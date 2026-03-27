@@ -63,7 +63,11 @@ app.get('/api/elo/:username', async (req, res) => {
         const wrMatch = cleanText.match(/Win Rate\s*([\d.]+%)/i);
         const winRate = wrMatch ? wrMatch[1] : null;
 
-        currentBucket = { label, winRate, entries: [], rank: null };
+        // Extract total match count from Session Recap header, e.g. "Matches 51"
+        const matchesRecapMatch = cleanText.match(/\bMatches\s+(\d+)/i);
+        const totalMatches = matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : null;
+
+        currentBucket = { label, winRate, totalMatches, entries: [], rank: null };
         dayBuckets.push(currentBucket);
         return;
       }
@@ -105,17 +109,22 @@ app.get('/api/elo/:username', async (req, res) => {
 
         const elo = parseInt(eloMatch[1], 10);
 
+        // Extract the grouped match count from text (e.g. "3 Matches" → 3)
+        const countMatch = fullText.match(/^(\d+)\s+Matches?\b/i);
+        const groupedCount = countMatch ? parseInt(countMatch[1], 10) : 1;
+
         // Grab rank from text if not yet set (e.g. "#35 Unreal")
         if (!currentBucket.rank) {
           const rankMatch = fullText.match(/#\d+\s+\w+/);
           if (rankMatch) currentBucket.rank = rankMatch[0];
         }
 
-        // Record the ELO but no chip (raw: null, change: 0)
+        // Record as a grouped chip (×N) — no individual ELO change
         currentBucket.entries.push({
           elo,
           change: 0,
-          raw: null,
+          raw: `×${groupedCount}`,
+          isGrouped: true,
         });
       }
 
@@ -123,7 +132,7 @@ app.get('/api/elo/:username', async (req, res) => {
 
 
     // Only keep days that have at least one real match result (not just grouped rows)
-    const filledBuckets = dayBuckets.filter(b => b.entries.some(e => e.raw !== null));
+    const filledBuckets = dayBuckets.filter(b => b.entries.some(e => !e.isGrouped));
 
     console.log(`[${username}] ${filledBuckets.length} day(s):`);
     filledBuckets.forEach(b => {
@@ -150,6 +159,13 @@ app.get('/api/elo/:username', async (req, res) => {
       // Only show chips for entries that have an actual change value
       const chips = b.entries.map(e => e.raw).filter(Boolean);
 
+      // Total match count: authoritative from Session Recap, fallback to expanding ×N chips
+      const computedTotal = chips.reduce((count, chip) => {
+        if (chip.startsWith('×')) return count + parseInt(chip.slice(1), 10);
+        return count + 1;
+      }, 0);
+      const totalMatches = b.totalMatches ?? computedTotal;
+
       return {
         label: b.label,
         rank: b.rank,
@@ -157,6 +173,7 @@ app.get('/api/elo/:username', async (req, res) => {
         entries: chips,
         netChange: netRaw,
         currentElo,
+        totalMatches,
       };
     });
 
