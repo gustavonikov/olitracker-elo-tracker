@@ -527,6 +527,43 @@
       position: relative;
     }
 
+    /* Asterisk shown on estimated net ELO */
+    .estimated-note {
+      font-size: 0.4em;
+      vertical-align: super;
+      color: rgba(148, 163, 184, 0.5);
+      cursor: help;
+      position: relative;
+      margin-left: 2px;
+    }
+
+    .estimated-note::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 0;
+      transform: translateY(4px);
+      background: rgba(15, 12, 28, 0.96);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      color: #cbd5e1;
+      font-size: 1.6em;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      letter-spacing: 0.01em;
+    }
+
+    .estimated-note:hover::after {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .chip-grouped::after {
       content: attr(data-tooltip);
       position: absolute;
@@ -798,13 +835,17 @@
       const chips = day.entries.map(e => {
         if (e.startsWith('×')) {
           const n = e.slice(1);
-          return `<span class="chip chip-grouped" data-tooltip="${n} matches grouped by OLI Tracker — individual ELO not available">${escapeHtml(e)}</span>`;
+          return `<span class="chip chip-grouped" data-tooltip="${n} matches grouped by OLI Tracker — ELO calculated from adjacent matches">${escapeHtml(e)}</span>`;
         }
         const chipCls = e.startsWith('+') ? 'chip-pos' : e.startsWith('-') ? 'chip-neg' : 'chip-neu';
         return `<span class="chip ${chipCls}">${escapeHtml(e)}</span>`;
       }).join('');
 
       const matchCount = day.totalMatches ?? day.entries.length;
+      const displayNet = day.netIsEstimated ? `<span style="font-size:0.55em;opacity:0.5;vertical-align:middle;margin-right:2px">~</span>${escapeHtml(net)}` : escapeHtml(net);
+      const estimatedNote = day.netIsEstimated
+        ? `<span class="estimated-note" data-tooltip="First grouped matches of the session — prior ELO unknown, net may be slightly off">*</span>`
+        : '';
 
       return `
         <div class="result-card">
@@ -820,7 +861,7 @@
           <div class="divider"></div>` : ''}
           <div class="elo-section">
             <div class="elo-label">Net ELO — ${escapeHtml(day.label)}</div>
-            <div class="elo-change ${cls}">${escapeHtml(net)}</div>
+            <div class="elo-change ${cls}">${displayNet}${estimatedNote}</div>
             ${(day.currentElo || day.winRate) ? `<div class="elo-total">
               ${day.currentElo ? `Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong>` : ''}
               ${(day.currentElo && day.winRate) ? '<span style="margin: 0 6px; opacity: 0.4;">|</span>' : ''}

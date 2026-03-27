@@ -131,6 +131,17 @@ app.get('/api/elo/:username', async (req, res) => {
     });
 
 
+    // Post-process: calculate ELO changes for grouped rows using consecutive ELO differences.
+    // Since OLI Tracker shows post-match ELO, change for grouped[i] = elo[i] - elo[i+1].
+    dayBuckets.forEach(b => {
+      for (let i = 0; i < b.entries.length; i++) {
+        if (b.entries[i].isGrouped && i + 1 < b.entries.length) {
+          b.entries[i].change = b.entries[i].elo - b.entries[i + 1].elo;
+        }
+        // If last entry is grouped: no prior ELO available, change stays 0 (estimated)
+      }
+    });
+
     // Only keep days that have at least one real match result (not just grouped rows)
     const filledBuckets = dayBuckets.filter(b => b.entries.some(e => !e.isGrouped));
 
@@ -151,6 +162,9 @@ app.get('/api/elo/:username', async (req, res) => {
     // Build response: one object per day
     const days = filledBuckets.map((b, i) => {
       const net = b.entries.reduce((s, e) => s + e.change, 0);
+      // Net is estimated if the oldest entry is grouped (its prior ELO is unknown)
+      const lastEntry = b.entries[b.entries.length - 1];
+      const netIsEstimated = lastEntry?.isGrouped === true;
       const netRaw = (net >= 0 ? '+' : '') + net;
       // OLI Tracker lists matches newest-first.
       // The ELO at the very end of the day is the first match we see for that day.
@@ -172,6 +186,7 @@ app.get('/api/elo/:username', async (req, res) => {
         winRate: b.winRate,
         entries: chips,
         netChange: netRaw,
+        netIsEstimated,
         currentElo,
         totalMatches,
       };
