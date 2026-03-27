@@ -77,6 +77,7 @@
       width: 100%;
       max-width: 560px;
       padding: 24px 20px;
+      margin-top: 12vh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -142,7 +143,8 @@
 
     #username-input {
       flex: 1;
-      background: rgba(30, 30, 46, 0.85); /* Slightly translucent dark bg */
+      background: rgba(30, 30, 46, 0.85);
+      /* Slightly translucent dark bg */
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 20px;
@@ -523,6 +525,67 @@
       line-height: 1.5;
     }
 
+    /* Compare Tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      background: rgba(30, 30, 46, 0.5);
+      padding: 6px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    .tab {
+      background: transparent;
+      border: none;
+      padding: 8px 24px;
+      border-radius: 99px;
+      color: var(--muted);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab:hover {
+      color: var(--text);
+    }
+
+    .tab.active {
+      background: rgba(124, 58, 237, 0.15);
+      color: var(--accent2);
+      border: 1px solid rgba(124, 58, 237, 0.3);
+    }
+
+    .compare-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .compare-input {
+      flex: 1;
+      background: rgba(30, 30, 46, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text);
+      outline: none;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .compare-input:focus {
+      border-color: rgba(168, 85, 247, 0.6);
+      background: rgba(30, 30, 46, 0.95);
+    }
+
     /* Mobile Enhancements */
     @media (max-width: 480px) {
       .input-group {
@@ -530,19 +593,24 @@
         gap: 8px;
         align-items: stretch;
       }
-      #username-input {
+
+      #username-input,
+      .compare-input {
         padding: 12px 14px;
         font-size: 0.95rem;
       }
+
       #search-btn {
         width: auto;
         padding: 12px 18px;
         font-size: 0.85rem;
       }
+
       .container {
         padding: 16px;
         margin-top: 8vh;
       }
+
       h1 {
         font-size: clamp(2rem, 8vw, 2.5rem);
       }
@@ -559,12 +627,36 @@
       <p class="subtitle">Look up any player's daily ranked ELO change</p>
     </div>
 
-    <!-- Search -->
-    <div class="search-card">
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" id="tab-lookup" onclick="switchTab('lookup')">Lookup</button>
+      <button class="tab" id="tab-compare" onclick="switchTab('compare')">Compare</button>
+    </div>
+
+    <!-- Search / Lookup -->
+    <div id="lookup-view" class="search-card">
       <div class="input-group">
         <input id="username-input" type="text" placeholder="Enter player name..." autocomplete="off"
           spellcheck="false" />
         <button id="search-btn" onclick="lookup()">Search</button>
+      </div>
+    </div>
+
+    <!-- Compare -->
+    <div id="compare-view" class="search-card" style="display: none;">
+      <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
+        Compare the net ranked ELO change of up to 5 players from their latest daily session.
+      </p>
+      <div id="all-compare-inputs-container" class="compare-inputs">
+        <!-- Dynamically managed players go here -->
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 16px;">
+        <button id="add-player-btn" onclick="addComparePlayer()"
+          style="background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); flex: 1; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s;">+
+          Add Player</button>
+        <button id="compare-btn" onclick="comparePlayers()"
+          style="flex: 2; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 14px 22px; transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35);">Compare</button>
       </div>
     </div>
 
@@ -691,6 +783,195 @@
     if (savedUser) {
       input.value = savedUser;
       lookup();
+    }
+
+    // Compare logic
+    const MAX_COMPARE_PLAYERS = 5;
+    const MIN_COMPARE_PLAYERS = 2;
+    let comparePlayerIdCounter = 0;
+
+    function addComparePlayer(autoFocus = true) {
+      const groups = document.querySelectorAll('.compare-input-group');
+      if (groups.length >= MAX_COMPARE_PLAYERS) return;
+
+      comparePlayerIdCounter++;
+      const id = comparePlayerIdCounter;
+
+      const container = document.getElementById('all-compare-inputs-container');
+      const group = document.createElement('div');
+      group.className = 'input-group compare-input-group';
+      group.id = `compare-player-${id}`;
+
+      // Button smartly placed inside the input field so it never gets cut off by screen edges
+      group.innerHTML = `
+        <input class="compare-input" type="text" autocomplete="off" spellcheck="false" style="width: 100%; transition: padding 0.2s ease;" />
+        <button class="remove-player-btn" onclick="removeComparePlayer(${id})" style="position: absolute; right: 6px; top: 6px; bottom: 6px; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; width: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; transition: all 0.2s; z-index: 2;" onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.1)'">✕</button>
+      `;
+      container.appendChild(group);
+
+      // Bind enter key
+      const newInput = group.querySelector('.compare-input');
+      newInput.addEventListener('keydown', e => { if (e.key === 'Enter') comparePlayers(); });
+      if (autoFocus) newInput.focus();
+
+      updateCompareInputsState();
+    }
+
+    function removeComparePlayer(id) {
+      const groups = document.querySelectorAll('.compare-input-group');
+      if (groups.length <= MIN_COMPARE_PLAYERS) return;
+
+      const group = document.getElementById(`compare-player-${id}`);
+      if (group) {
+        group.remove();
+        updateCompareInputsState();
+      }
+    }
+
+    function updateCompareInputsState() {
+      const groups = document.querySelectorAll('.compare-input-group');
+      const count = groups.length;
+
+      groups.forEach((group, index) => {
+        const input = group.querySelector('.compare-input');
+        input.placeholder = `Player ${index + 1}...`;
+
+        const removeBtn = group.querySelector('.remove-player-btn');
+        if (count <= MIN_COMPARE_PLAYERS) {
+          removeBtn.style.display = 'none';
+          input.style.paddingRight = '20px'; // normal padding
+        } else {
+          removeBtn.style.display = 'flex';
+          input.style.paddingRight = '50px'; // make room for button
+        }
+      });
+
+      const addBtn = document.getElementById('add-player-btn');
+      if (count >= MAX_COMPARE_PLAYERS) {
+        addBtn.style.display = 'none';
+      } else {
+        addBtn.style.display = 'block';
+      }
+    }
+
+    // Initialize the two required compare inputs right away
+    addComparePlayer(false);
+    addComparePlayer(false);
+
+    function switchTab(tab) {
+      area.innerHTML = '';
+      if (tab === 'lookup') {
+        document.getElementById('lookup-view').style.display = 'block';
+        document.getElementById('compare-view').style.display = 'none';
+        document.getElementById('tab-lookup').classList.add('active');
+        document.getElementById('tab-compare').classList.remove('active');
+        if (input.value.trim() && !btn.disabled) lookup();
+      } else {
+        document.getElementById('lookup-view').style.display = 'none';
+        document.getElementById('compare-view').style.display = 'block';
+        document.getElementById('tab-lookup').classList.remove('active');
+        document.getElementById('tab-compare').classList.add('active');
+      }
+    }
+
+    async function comparePlayers() {
+      const inputs = Array.from(document.querySelectorAll('.compare-input'))
+        .map(inp => inp.value.trim())
+        .filter(v => v);
+      if (inputs.length < 2) {
+        setError("Please enter at least 2 players to compare.");
+        return;
+      }
+
+      const compareBtn = document.getElementById('compare-btn');
+      compareBtn.disabled = true;
+      compareBtn.style.opacity = '0.5';
+      setLoading();
+
+      try {
+        const results = await Promise.all(inputs.map(username =>
+          fetch(`/api/elo/${encodeURIComponent(username)}`)
+            .then(r => r.json().then(data => ({ data, ok: r.ok })))
+            .catch(err => ({ data: { error: 'Network error' }, ok: false }))
+        ));
+
+        const playersData = [];
+        let errorMsgs = [];
+
+        for (let i = 0; i < results.length; i++) {
+          const res = results[i];
+          if (!res.ok) {
+            errorMsgs.push(`<b>${escapeHtml(inputs[i])}</b>: ${res.data.error || 'Unknown error'}`);
+          } else if (res.data.days && res.data.days.length > 0) {
+            const latestDay = res.data.days[0];
+            const netInt = parseInt(latestDay.netChange.replace('+', ''), 10);
+            playersData.push({
+              username: res.data.username,
+              netInt,
+              netRaw: latestDay.netChange,
+              rank: latestDay.rank || 'Unranked',
+              winRate: latestDay.winRate || 'N/A',
+              dayLabel: latestDay.label
+            });
+          } else {
+            playersData.push({
+              username: res.data.username,
+              netInt: 0,
+              netRaw: '0',
+              rank: 'No Data',
+              winRate: 'N/A',
+              dayLabel: 'N/A'
+            });
+          }
+        }
+
+        if (errorMsgs.length > 0) {
+          setError(errorMsgs.join('<br/>'));
+          return;
+        }
+
+        playersData.sort((a, b) => b.netInt - a.netInt);
+        setCompareResult(playersData);
+
+      } catch (e) {
+        setError('Could not complete comparison.');
+      } finally {
+        compareBtn.disabled = false;
+        compareBtn.style.opacity = '1';
+      }
+    }
+
+    function setCompareResult(playersData) {
+      const cards = playersData.map((p, index) => {
+        const isPositive = p.netInt > 0;
+        const isNegative = p.netInt < 0;
+        const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
+
+        return `
+          <div class="result-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
+              <div style="font-size: 1.5rem; font-weight: 800; color: var(--muted); width: 28px; text-align: center;">#${index + 1}</div>
+              <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <div style="font-size: 1.2rem; font-weight: 700; color: #fff;">${escapeHtml(p.username)}</div>
+                <div style="font-size: 0.8rem; color: var(--muted);">${escapeHtml(p.rank)} • WR: ${escapeHtml(p.winRate)}</div>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;">
+                <div class="elo-change ${cls}" style="font-size: 2.2rem;">${escapeHtml(p.netRaw)}</div>
+                <div style="font-size: 0.7rem; color: var(--muted);">${escapeHtml(p.dayLabel)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      area.innerHTML = `
+        <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.9rem;">
+          Leaderboard (latest session)
+        </div>
+        <div class="days-wrapper" style="gap: 0;">${cards}</div>
+        <div class="results-footer" style="justify-content: center;">
+          <span class="footer-credit">made by <strong>nikov</strong></span>
+        </div>`;
     }
   </script>
 </body>
