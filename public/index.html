@@ -127,42 +127,44 @@
       line-height: 1.5;
     }
 
-    /* ── Search Card ── */
+    /* ── Search Bar ── */
     .search-card {
       width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      margin-top: 10px;
+      margin-bottom: 24px;
     }
 
     .input-group {
       display: flex;
       gap: 10px;
+      position: relative;
     }
 
     #username-input {
       flex: 1;
-      background: var(--surface2);
+      background: rgba(30, 30, 46, 0.85); /* Slightly translucent dark bg */
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px 18px;
+      padding: 14px 20px;
       font-family: 'Outfit', sans-serif;
       font-size: 1rem;
       font-weight: 500;
       color: var(--text);
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(12px);
     }
 
     #username-input::placeholder {
       color: var(--muted);
+      font-weight: 400;
     }
 
     #username-input:focus {
-      border-color: rgba(124, 58, 237, 0.5);
-      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+      border-color: rgba(168, 85, 247, 0.6);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2), 0 12px 32px rgba(0, 0, 0, 0.4);
+      background: rgba(30, 30, 46, 0.95);
     }
 
     #search-btn {
@@ -282,6 +284,14 @@
       flex-direction: column;
       align-items: center;
       gap: 6px;
+    }
+
+    .result-player-header {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
     }
 
     .result-player-name {
@@ -512,6 +522,31 @@
       font-size: 0.875rem;
       line-height: 1.5;
     }
+
+    /* Mobile Enhancements */
+    @media (max-width: 480px) {
+      .input-group {
+        flex-direction: row;
+        gap: 8px;
+        align-items: stretch;
+      }
+      #username-input {
+        padding: 12px 14px;
+        font-size: 0.95rem;
+      }
+      #search-btn {
+        width: auto;
+        padding: 12px 18px;
+        font-size: 0.85rem;
+      }
+      .container {
+        padding: 16px;
+        margin-top: 8vh;
+      }
+      h1 {
+        font-size: clamp(2rem, 8vw, 2.5rem);
+      }
+    }
   </style>
 </head>
 
@@ -561,7 +596,7 @@
         </div>`;
     }
 
-    function buildDayCard(day, username, showName) {
+    function buildDayCard(day, username, url, showName) {
       const net = String(day.netChange);
       const isPositive = net.startsWith('+');
       const isNegative = net.startsWith('-');
@@ -575,8 +610,13 @@
       return `
         <div class="result-card">
           ${showName ? `<div class="result-player">
-            <div class="result-player-name">${escapeHtml(username)}</div>
-            ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
+            <div class="result-player-header">
+              <div class="result-player-name">${escapeHtml(username)}</div>
+              ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
+            </div>
+            <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
+              🔗 View full stats on OLI Tracker
+            </a>
           </div>
           <div class="divider"></div>` : ''}
           <div class="elo-section">
@@ -603,16 +643,13 @@
       }
 
       const cards = data.days.map((day, i) =>
-        buildDayCard(day, data.username, i === 0)
+        buildDayCard(day, data.username, data.url, i === 0)
       ).join('');
 
       area.innerHTML = `
         <div class="days-wrapper">${cards}</div>
-        <div class="results-footer">
+        <div class="results-footer" style="justify-content: center;">
           <span class="footer-credit">made by <strong>nikov</strong></span>
-          <a class="source-link" href="${escapeHtml(data.url)}" target="_blank" rel="noopener">
-            🔗 View full stats on OLI Tracker
-          </a>
         </div>`;
     }
 
