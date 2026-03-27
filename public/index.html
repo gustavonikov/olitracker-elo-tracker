@@ -820,8 +820,16 @@
               : `1 match — ELO not tracked by OLI Tracker`;
           return `<span class="chip chip-grouped" data-tooltip="${tooltipElo}">${escapeHtml(countPart)}</span>`;
         }
-        const chipCls = e.startsWith('+') ? 'chip-pos' : e.startsWith('-') ? 'chip-neg' : 'chip-neu';
-        return `<span class="chip ${chipCls}">${escapeHtml(e)}</span>`;
+        // Parse kills/outlived from individual chip: "+279|5|72"
+        const pipeIdx = e.indexOf('|');
+        const eloRaw  = pipeIdx >= 0 ? e.slice(0, pipeIdx) : e;
+        const chipCls = eloRaw.startsWith('+') ? 'chip-pos' : eloRaw.startsWith('-') ? 'chip-neg' : 'chip-neu';
+        if (pipeIdx >= 0) {
+          const [, killsStr, outlivedStr] = e.split('|');
+          const tooltip = `⚔ ${killsStr} kills · ${outlivedStr} outlived`;
+          return `<span class="chip ${chipCls}" data-tooltip="${tooltip}">${escapeHtml(eloRaw)}</span>`;
+        }
+        return `<span class="chip ${chipCls}">${escapeHtml(eloRaw)}</span>`;
       }).join('');
 
       const matchCount = day.totalMatches ?? day.entries.length;

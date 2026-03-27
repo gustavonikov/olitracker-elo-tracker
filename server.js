@@ -106,10 +106,16 @@ app.get('/api/elo/:username', async (req, res) => {
           }
         }
 
+        const rowText = $el.text().replace(/\s+/g, ' ').trim();
+        const killsM = rowText.match(/\bKills\s+(\d+)\b/i);
+        const outlivedM = rowText.match(/\bOutlived\s+(\d+)\b/i);
+
         currentBucket.entries.push({
           elo: parseInt(m[1], 10),
           change: parseInt(m[2], 10),
           raw: m[2],
+          kills: killsM ? parseInt(killsM[1], 10) : null,
+          outlived: outlivedM ? parseInt(outlivedM[1], 10) : null,
         });
 
       } else {
@@ -125,7 +131,13 @@ app.get('/api/elo/:username', async (req, res) => {
             const rankMatch = fullText.match(/#\d+\s+\w+/);
             if (rankMatch) currentBucket.rank = rankMatch[0];
           }
-          currentBucket.entries.push({ elo, change, raw: eloChangeMatch[2] });
+          const killsM2 = fullText.match(/\bKills\s+(\d+)\b/i);
+          const outlivedM2 = fullText.match(/\bOutlived\s+(\d+)\b/i);
+          currentBucket.entries.push({
+            elo, change, raw: eloChangeMatch[2],
+            kills: killsM2 ? parseInt(killsM2[1], 10) : null,
+            outlived: outlivedM2 ? parseInt(outlivedM2[1], 10) : null,
+          });
           return;
         }
 
@@ -214,6 +226,10 @@ app.get('/api/elo/:username', async (req, res) => {
           const known = e.change !== 0;
           const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
           return changeStr ? `${e.raw}:${changeStr}` : e.raw;
+        }
+        // Encode kills/outlived in chip string: "+279|5|72"
+        if (e.kills !== null && e.kills !== undefined) {
+          return `${e.raw}|${e.kills}|${e.outlived ?? 0}`;
         }
         return e.raw;
       }).filter(Boolean);
