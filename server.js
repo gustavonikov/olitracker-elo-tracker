@@ -52,11 +52,18 @@ app.get('/api/elo/:username', async (req, res) => {
         const text = $el.text();
         if (!text.includes('Session Recap')) return;
 
+        // Clean text to easily regex out the stats
+        const cleanText = text.replace(/\s+/g, ' ');
+
         // Extract the real calendar date, e.g. "March 27"
-        const dateMatch = text.match(MONTH_RE);
+        const dateMatch = cleanText.match(MONTH_RE);
         const label = dateMatch ? dateMatch[0] : `Day ${dayBuckets.length + 1}`;
 
-        currentBucket = { label, entries: [], rank: null };
+        // Extract win rate, e.g. "Win Rate 33.3%"
+        const wrMatch = cleanText.match(/Win Rate\s*([\d.]+%)/i);
+        const winRate = wrMatch ? wrMatch[1] : null;
+
+        currentBucket = { label, winRate, entries: [], rank: null };
         dayBuckets.push(currentBucket);
         return;
       }
@@ -115,9 +122,11 @@ app.get('/api/elo/:username', async (req, res) => {
       // OLI Tracker lists matches newest-first. 
       // The ELO at the very end of the day is the first match we see for that day.
       const currentElo = b.entries[0].elo;
+
       return {
         label: b.label,
         rank: b.rank,
+        winRate: b.winRate,
         entries: b.entries.map(e => e.raw),
         netChange: netRaw,
         currentElo,

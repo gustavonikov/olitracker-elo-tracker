@@ -622,7 +622,11 @@
           <div class="elo-section">
             <div class="elo-label">Net ELO — ${escapeHtml(day.label)}</div>
             <div class="elo-change ${cls}">${escapeHtml(net)}</div>
-            ${day.currentElo ? `<div class="elo-total">Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong></div>` : ''}
+            ${(day.currentElo || day.winRate) ? `<div class="elo-total">
+              ${day.currentElo ? `Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong>` : ''}
+              ${(day.currentElo && day.winRate) ? '<span style="margin: 0 6px; opacity: 0.4;">|</span>' : ''}
+              ${day.winRate ? `Win Rate: <strong>${escapeHtml(day.winRate)}</strong>` : ''}
+            </div>` : ''}
           </div>
           <div class="breakdown">
             <div class="breakdown-label">${day.entries.length} match${day.entries.length !== 1 ? 'es' : ''}</div>
