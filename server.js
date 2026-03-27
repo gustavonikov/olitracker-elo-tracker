@@ -157,12 +157,18 @@ app.get('/api/elo/:username', async (req, res) => {
           if (rankMatch) currentBucket.rank = rankMatch[0];
         }
 
+        // Scrape kills/outlived totals from grouped row (OLI shows aggregated stats)
+        const groupedKillsM = fullText.match(/\bKills\s+(\d+)\b/i);
+        const groupedOutlivedM = fullText.match(/\bOutlived\s+(\d+)\b/i);
+
         // Record as a ×N chip — no individual ELO change
         currentBucket.entries.push({
           elo,
           change: 0,
           raw: `×${groupedCount}`,
           isGrouped: true,
+          kills: groupedKillsM ? parseInt(groupedKillsM[1], 10) : null,
+          outlived: groupedOutlivedM ? parseInt(groupedOutlivedM[1], 10) : null,
         });
       }
 
@@ -245,7 +251,10 @@ app.get('/api/elo/:username', async (req, res) => {
         if (e.isGrouped) {
           const known = e.change !== 0;
           const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
-          return changeStr ? `${e.raw}:${changeStr}` : e.raw;
+          // Encode kills/outlived for grouped chips: "×3:+120|37|215" or "×3|37|215" (no ELO)
+          const hasStats = e.kills !== null && e.kills !== undefined;
+          const base = changeStr ? `${e.raw}:${changeStr}` : e.raw;
+          return hasStats ? `${base}|${e.kills}|${e.outlived ?? 0}` : base;
         }
         // Encode kills/outlived in chip string: "+279|5|72"
         if (e.kills !== null && e.kills !== undefined) {

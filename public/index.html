@@ -805,19 +805,49 @@
 
       const chips = day.entries.map(e => {
         if (e.startsWith('×')) {
-          // Format: "×3:+120" or just "×3" (unknown change)
+          // Possible formats:
+          //   "×3:+120|37|215"  — ELO + kills/outlived
+          //   "×3:+120"         — ELO only
+          //   "×3|37|215"       — no ELO, but kills/outlived
+          //   "×3"              — nothing extra
           const colonIdx = e.indexOf(':');
-          const countPart = colonIdx >= 0 ? e.slice(0, colonIdx) : e;
-          const changePart = colonIdx >= 0 ? e.slice(colonIdx + 1) : null;
-          const n = countPart.slice(1);
-          const isMulti = parseInt(n) > 1;
-          const tooltipElo = changePart
-            ? isMulti
-              ? `${n} matches grouped by OLI Tracker — ${changePart} ELO combined`
-              : `1 match — ${changePart} ELO (no individual breakdown available)`
-            : isMulti
-              ? `${n} matches grouped by OLI Tracker — ELO change unknown`
-              : `1 match — ELO not tracked by OLI Tracker`;
+          const hasElo   = colonIdx >= 0;
+
+          // Count part: everything before ':' or '|', whichever comes first
+          const firstSep  = hasElo ? colonIdx : e.indexOf('|');
+          const countPart = firstSep >= 0 ? e.slice(0, firstSep) : e;
+          const n         = countPart.slice(1);   // e.g. "3"
+          const isMulti   = parseInt(n) > 1;
+
+          // ELO part: between ':' and the next '|' (or end)
+          let eloPart = null;
+          if (hasElo) {
+            const afterColon = e.slice(colonIdx + 1);
+            const nextPipe   = afterColon.indexOf('|');
+            eloPart = nextPipe >= 0 ? afterColon.slice(0, nextPipe) : afterColon;
+          }
+
+          // Stats: find kills|outlived after the last segment separator
+          let statsSnippet = '';
+          const statsStart = hasElo ? e.indexOf('|', colonIdx) : e.indexOf('|');
+          if (statsStart >= 0) {
+            const [killsStr, outlivedStr] = e.slice(statsStart + 1).split('|');
+            if (killsStr !== undefined && outlivedStr !== undefined) {
+              statsSnippet = ` · ⚔ ${killsStr} kills · ${outlivedStr} outlived`;
+            }
+          }
+
+          let tooltipElo;
+          if (eloPart) {
+            tooltipElo = isMulti
+              ? `${n} matches grouped · ${eloPart} ELO combined${statsSnippet}`
+              : `1 match · ${eloPart} ELO (no individual breakdown)${statsSnippet}`;
+          } else {
+            tooltipElo = isMulti
+              ? `${n} matches grouped by OLI Tracker — ELO change unknown${statsSnippet}`
+              : `1 match — ELO not tracked by OLI Tracker${statsSnippet}`;
+          }
+
           return `<span class="chip chip-grouped" data-tooltip="${tooltipElo}">${escapeHtml(countPart)}</span>`;
         }
         // Parse kills/outlived from individual chip: "+279|5|72"
