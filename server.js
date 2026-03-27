@@ -112,7 +112,9 @@ app.get('/api/elo/:username', async (req, res) => {
     const days = filledBuckets.map((b, i) => {
       const net = b.entries.reduce((s, e) => s + e.change, 0);
       const netRaw = (net >= 0 ? '+' : '') + net;
-      const currentElo = b.entries[b.entries.length - 1].elo;
+      // OLI Tracker lists matches newest-first. 
+      // The ELO at the very end of the day is the first match we see for that day.
+      const currentElo = b.entries[0].elo;
       return {
         label: b.label,
         rank: b.rank,
