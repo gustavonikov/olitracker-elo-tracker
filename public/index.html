@@ -718,6 +718,8 @@
               ${day.currentElo ? `Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong>` : ''}
               ${(day.currentElo && day.winRate) ? '<span style="margin: 0 6px; opacity: 0.4;">|</span>' : ''}
               ${day.winRate ? `Win Rate: <strong>${escapeHtml(day.winRate)}</strong>` : ''}
+              <span style="margin: 0 6px; opacity: 0.4;">|</span>
+              Matches: <strong>${day.entries.length}</strong>
             </div>` : ''}
           </div>
           <div class="breakdown">
@@ -911,6 +913,7 @@
               netRaw: latestDay.netChange,
               rank: latestDay.rank || 'Unranked',
               winRate: latestDay.winRate || 'N/A',
+              matchCount: latestDay.entries.length,
               dayLabel: latestDay.label
             });
           } else {
@@ -951,9 +954,9 @@
           <div class="result-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
               <div style="font-size: 1.5rem; font-weight: 800; color: var(--muted); width: 28px; text-align: center;">#${index + 1}</div>
-              <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 3px;">
                 <div style="font-size: 1.2rem; font-weight: 700; color: #fff;">${escapeHtml(p.username)}</div>
-                <div style="font-size: 0.8rem; color: var(--muted);">${escapeHtml(p.rank)} • WR: ${escapeHtml(p.winRate)}</div>
+                <div style="font-size: 0.8rem; color: var(--muted);">${escapeHtml(p.rank)} • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''}</div>
               </div>
             </div>
             <div style="display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;">
