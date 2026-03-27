@@ -840,12 +840,12 @@
           let tooltipElo;
           if (eloPart) {
             tooltipElo = isMulti
-              ? `${n} matches grouped · ${eloPart} ELO combined${statsSnippet}`
-              : `1 match · ${eloPart} ELO (no individual breakdown)${statsSnippet}`;
+              ? `${n} matches grouped by OLI Tracker · ${eloPart} ELO combined${statsSnippet}`
+              : `1 match · ${eloPart} ELO${statsSnippet}`;
           } else {
             tooltipElo = isMulti
-              ? `${n} matches grouped by OLI Tracker — ELO change unknown${statsSnippet}`
-              : `1 match — ELO not tracked by OLI Tracker${statsSnippet}`;
+              ? `${n} matches grouped by OLI Tracker — ELO unknown${statsSnippet}`
+              : `1 match — ELO not tracked${statsSnippet}`;
           }
 
           return `<span class="chip chip-grouped" data-tooltip="${tooltipElo}">${escapeHtml(countPart)}</span>`;
