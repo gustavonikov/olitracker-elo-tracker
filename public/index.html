@@ -685,6 +685,113 @@
       background: rgba(30, 30, 46, 0.95);
     }
 
+    /* Search Dropdown (Suggestions) */
+    .dropdown-wrapper {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 100%;
+      background: rgba(19, 21, 28, 0.95);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      z-index: 100;
+      display: none;
+      overflow: hidden;
+      max-height: 280px;
+      overflow-y: auto;
+      animation: dropdownFade 0.2s ease;
+    }
+
+    @keyframes dropdownFade {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .dropdown-section-title {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dropdown-item {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .dropdown-item:hover {
+      background: rgba(124, 58, 237, 0.15);
+      padding-left: 20px;
+      color: var(--accent2);
+    }
+
+    .dropdown-icon {
+      font-size: 0.9rem;
+      width: 18px;
+      text-align: center;
+      opacity: 0.7;
+    }
+
+    /* Clear All Button in Dropdown */
+    .dropdown-clear-btn {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: all 0.2s;
+      border: none;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .dropdown-clear-btn:hover {
+      color: var(--loss);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    /* Result header fav button */
+    .fav-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      margin-right: -4px;
+      opacity: 0.6;
+    }
+
+    .fav-btn:hover {
+      transform: scale(1.1);
+      opacity: 1;
+    }
+
+    .fav-btn.active {
+      color: #fbbf24;
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.4));
+    }
+
     /* Mobile Enhancements */
     @media (max-width: 480px) {
       .input-group {
@@ -741,6 +848,9 @@
           <input id="username-input" type="text" placeholder="Enter player name..." autocomplete="off"
             spellcheck="false" />
           <button id="search-btn" onclick="lookup()">Search</button>
+          
+          <!-- Dropdown Suggestions -->
+          <div id="search-dropdown" class="dropdown-wrapper"></div>
         </div>
       </div>
 
@@ -796,6 +906,105 @@
           <div class="error-msg">${msg}</div>
         </div>`;
     }
+
+    // --- Favorites & History Logic ---
+    function getFavorites() {
+      return JSON.parse(localStorage.getItem('fav_players') || '[]');
+    }
+
+    function getHistory() {
+      return JSON.parse(localStorage.getItem('search_history') || '[]');
+    }
+
+    function toggleFavorite(name) {
+      let favs = getFavorites();
+      const idx = favs.indexOf(name);
+      if (idx >= 0) {
+        favs.splice(idx, 1);
+      } else {
+        favs.push(name);
+      }
+      localStorage.setItem('fav_players', JSON.stringify(favs));
+      
+      // Update star in current result if visible
+      const btn = document.querySelector('.fav-btn');
+      if (btn && btn.dataset.name === name) {
+        btn.classList.toggle('active');
+        btn.innerHTML = btn.classList.contains('active') ? '★' : '☆';
+      }
+    }
+
+    function saveToHistory(name) {
+      if (!name) return;
+      let history = getHistory();
+      // Remove if already exists to move to top
+      history = history.filter(h => h.toLowerCase() !== name.toLowerCase());
+      history.unshift(name);
+      // Limit to 10 for dropdown
+      history = history.slice(0, 10);
+      localStorage.setItem('search_history', JSON.stringify(history));
+    }
+
+    function clearHistory() {
+      localStorage.removeItem('search_history');
+      updateDropdown();
+    }
+
+    function updateDropdown(filter = '') {
+      const dropdown = document.getElementById('search-dropdown');
+      const val = filter.toLowerCase();
+      
+      const favs = getFavorites().filter(f => f.toLowerCase().includes(val));
+      const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h));
+      
+      if (favs.length === 0 && history.length === 0) {
+        dropdown.style.display = 'none';
+        return;
+      }
+      
+      let html = '';
+      
+      if (favs.length > 0) {
+        html += `<div class="dropdown-section-title"><span>★ Favorites</span></div>`;
+        favs.forEach(f => {
+          html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(f)}')">
+            <span class="dropdown-icon" style="color:#fbbf24">★</span>
+            <span>${escapeHtml(f)}</span>
+          </div>`;
+        });
+      }
+      
+      if (history.length > 0) {
+        html += `<div class="dropdown-section-title">
+          <span>🕒 Recent Searches</span>
+          <button class="dropdown-clear-btn" onmousedown="event.stopPropagation(); clearHistory()">Clear</button>
+        </div>`;
+        history.forEach(h => {
+          html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(h)}')">
+            <span class="dropdown-icon">🕒</span>
+            <span>${escapeHtml(h)}</span>
+          </div>`;
+        });
+      }
+      
+      dropdown.innerHTML = html;
+      dropdown.style.display = 'block';
+    }
+
+    function applySuggestion(name) {
+      input.value = name;
+      lookup();
+    }
+
+    // Input events for dropdown
+    input.addEventListener('focus', () => updateDropdown(input.value));
+    input.addEventListener('input', () => updateDropdown(input.value));
+    input.addEventListener('blur', () => {
+      // Delay to allow onmousedown on suggestions
+      setTimeout(() => {
+        document.getElementById('search-dropdown').style.display = 'none';
+      }, 150);
+    });
 
     function buildDayCard(day, username, url, showName) {
       const net = String(day.netChange);
@@ -887,10 +1096,15 @@
         ? `<span class="estimated-note" data-tooltip="First grouped matches of the session — prior ELO unknown, net may be slightly off">*</span>`
         : '';
 
+      const isFav = getFavorites().includes(username);
+
       return `
         <div class="result-card">
           ${showName ? `<div class="result-player">
             <div class="result-player-header">
+              <button class="fav-btn ${isFav ? 'active' : ''}" data-name="${escapeHtml(username)}" onclick="toggleFavorite('${escapeHtml(username)}')" title="Favorite player">
+                ${isFav ? '★' : '☆'}
+              </button>
               <div class="result-player-name">${escapeHtml(username)}</div>
               ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
             </div>
@@ -961,6 +1175,8 @@
           setResult(data);
           // Save valid search to sessionStorage (clears when tab closes)
           sessionStorage.setItem('lastUsername', username);
+          // Save to persistent history
+          saveToHistory(data.username || username);
         }
       } catch (e) {
         setError('Could not reach the server. Is it running?');
@@ -975,6 +1191,8 @@
       input.value = savedUser;
       lookup();
     }
+    
+    // Initial render of chips is gone, now handled by focus/input
 
     // ── Auto-refresh ──────────────────────────────────────────
     // Silently re-runs the current search every 10 min.
