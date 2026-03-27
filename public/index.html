@@ -524,6 +524,34 @@
       color: rgba(148, 163, 184, 0.5);
       border: 1px dashed rgba(100, 116, 139, 0.25);
       cursor: help;
+      position: relative;
+    }
+
+    .chip-grouped::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      transform: translateY(4px);
+      background: rgba(15, 12, 28, 0.96);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      color: #cbd5e1;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      letter-spacing: 0.01em;
+    }
+
+    .chip-grouped:hover::after {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     /* Multi-day wrapper */
@@ -770,7 +798,7 @@
       const chips = day.entries.map(e => {
         if (e.startsWith('×')) {
           const n = e.slice(1);
-          return `<span class="chip chip-grouped" title="${n} matches grouped by OLI Tracker — individual ELO not available">${escapeHtml(e)}</span>`;
+          return `<span class="chip chip-grouped" data-tooltip="${n} matches grouped by OLI Tracker — individual ELO not available">${escapeHtml(e)}</span>`;
         }
         const chipCls = e.startsWith('+') ? 'chip-pos' : e.startsWith('-') ? 'chip-neg' : 'chip-neu';
         return `<span class="chip ${chipCls}">${escapeHtml(e)}</span>`;
