@@ -848,6 +848,11 @@
               : `1 match — ELO not tracked${statsSnippet}`;
           }
 
+          if (!isMulti && eloPart) {
+            const chipCls = eloPart.startsWith('+') ? 'chip-pos' : eloPart.startsWith('-') ? 'chip-neg' : 'chip-neu';
+            return `<span class="chip ${chipCls}" data-tooltip="${tooltipElo}">${escapeHtml(eloPart)}</span>`;
+          }
+
           return `<span class="chip chip-grouped" data-tooltip="${tooltipElo}">${escapeHtml(countPart)}</span>`;
         }
         // Parse kills/outlived from individual chip: "+279|5|72"
