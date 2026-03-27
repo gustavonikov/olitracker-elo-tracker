@@ -190,7 +190,25 @@ app.get('/api/elo/:username', async (req, res) => {
       }
     });
 
-    // Only keep days that have at least one real match result (not just grouped rows)
+    // Cross-bucket fix: for the oldest entry of each day (last in entries[]),
+    // if its ELO change is unknown (grouped or ×1 with change=0),
+    // use the next bucket's (older day) currentElo as the prior ELO reference.
+    // change = elo[last entry of day N] - currentElo[day N-1 (older)]
+    dayBuckets.forEach((b, idx) => {
+      const lastEntry = b.entries[b.entries.length - 1];
+      if (!lastEntry) return;
+      const needsCalc = lastEntry.isGrouped || lastEntry.change === 0;
+      if (!needsCalc) return;
+      const olderBucket = dayBuckets[idx + 1];
+      if (!olderBucket || !olderBucket.entries.length) return;
+      const priorElo = olderBucket.entries[0].elo; // currentElo of older day
+      const change = lastEntry.elo - priorElo;
+      lastEntry.change = change;
+      if (!lastEntry.isGrouped) {
+        lastEntry.raw = (change >= 0 ? '+' : '') + change;
+      }
+    });
+
     const filledBuckets = dayBuckets.filter(b => b.entries.some(e => !e.isGrouped));
 
     console.log(`[${username}] ${filledBuckets.length} day(s):`);
@@ -212,7 +230,9 @@ app.get('/api/elo/:username', async (req, res) => {
       const net = b.entries.reduce((s, e) => s + e.change, 0);
       // Net is estimated if the oldest entry is grouped (its prior ELO is unknown)
       const lastEntry = b.entries[b.entries.length - 1];
-      const netIsEstimated = lastEntry?.isGrouped === true;
+      // Estimated only if last entry is grouped AND still has change=0
+      // (cross-bucket calculation already attempted above)
+      const netIsEstimated = lastEntry?.isGrouped === true && lastEntry.change === 0;
       const netRaw = (net >= 0 ? '+' : '') + net;
       // OLI Tracker lists matches newest-first.
       // The ELO at the very end of the day is the first match we see for that day.
