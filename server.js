@@ -171,11 +171,25 @@ app.get('/api/elo/:username', async (req, res) => {
       const currentElo = b.entries[0].elo;
 
       // Only show chips for entries that have an actual change value
-      const chips = b.entries.map(e => e.raw).filter(Boolean);
+      // For grouped rows, encode the calculated ELO change: ×3:+120 (or just ×3 if unknown)
+      const chips = b.entries.map(e => {
+        if (!e.raw) return null;
+        if (e.isGrouped) {
+          const known = e.change !== 0;
+          const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
+          return changeStr ? `${e.raw}:${changeStr}` : e.raw;
+        }
+        return e.raw;
+      }).filter(Boolean);
 
       // Total match count: authoritative from Session Recap, fallback to expanding ×N chips
       const computedTotal = chips.reduce((count, chip) => {
-        if (chip.startsWith('×')) return count + parseInt(chip.slice(1), 10);
+        if (chip.startsWith('×')) {
+          // Handle both "×3" and "×3:+120" formats
+          const colonIdx = chip.indexOf(':');
+          const nStr = colonIdx >= 0 ? chip.slice(1, colonIdx) : chip.slice(1);
+          return count + parseInt(nStr, 10);
+        }
         return count + 1;
       }, 0);
       const totalMatches = b.totalMatches ?? computedTotal;

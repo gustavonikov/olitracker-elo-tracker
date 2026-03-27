@@ -834,8 +834,15 @@
 
       const chips = day.entries.map(e => {
         if (e.startsWith('×')) {
-          const n = e.slice(1);
-          return `<span class="chip chip-grouped" data-tooltip="${n} matches grouped by OLI Tracker — ELO calculated from adjacent matches">${escapeHtml(e)}</span>`;
+          // Format: "×3:+120" or just "×3" (unknown change)
+          const colonIdx = e.indexOf(':');
+          const countPart = colonIdx >= 0 ? e.slice(0, colonIdx) : e;
+          const changePart = colonIdx >= 0 ? e.slice(colonIdx + 1) : null;
+          const n = countPart.slice(1);
+          const tooltipElo = changePart
+            ? `${n} matches grouped by OLI Tracker — ${changePart} ELO combined`
+            : `${n} matches grouped by OLI Tracker — ELO change unknown`;
+          return `<span class="chip chip-grouped" data-tooltip="${tooltipElo}">${escapeHtml(countPart)}</span>`;
         }
         const chipCls = e.startsWith('+') ? 'chip-pos' : e.startsWith('-') ? 'chip-neg' : 'chip-neu';
         return `<span class="chip ${chipCls}">${escapeHtml(e)}</span>`;
