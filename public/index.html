@@ -76,9 +76,10 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 560px;
+      max-width: 680px;
       padding: 24px 20px;
       margin-top: 7vh;
+      min-height: calc(100vh - 7vh);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -86,9 +87,18 @@
     }
 
     /* ── Header ── */
+    .top-section {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
     .header {
       text-align: center;
       margin-bottom: 40px;
+      width: 100%;
     }
 
     .badge {
@@ -140,6 +150,9 @@
       display: flex;
       gap: 10px;
       position: relative;
+      width: 438px;
+      max-width: 100%;
+      margin: 0 auto;
     }
 
     #username-input {
@@ -209,36 +222,39 @@
     }
 
     /* Loading */
-    .loading-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 40px 28px;
-      text-align: center;
+    .loading-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 20px;
+      padding: 60px 0 40px;
     }
 
     .spinner {
-      width: 40px;
-      height: 40px;
-      border: 3px solid rgba(124, 58, 237, 0.15);
+      width: 52px;
+      height: 52px;
+      border: 3px solid rgba(124, 58, 237, 0.12);
       border-top-color: var(--accent2);
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
+      filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.5));
     }
 
     @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
+      to { transform: rotate(360deg); }
     }
 
     .loading-text {
+      font-size: 1rem;
+      font-weight: 600;
       color: var(--muted);
-      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      animation: text-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes text-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
     }
 
     /* Error */
@@ -395,6 +411,8 @@
       display: flex;
       justify-content: center;
       padding: 40px 0 16px;
+      margin-top: auto;
+      width: 100%;
     }
 
     .footer-credit {
@@ -656,45 +674,49 @@
 
 <body>
   <div class="container">
-    <!-- Header -->
-    <div class="header">
-      <div class="badge"><span>🎮</span> Fortnite Ranked</div>
-      <h1>Nikov Daily <span>Tracker</span></h1>
-      <p class="subtitle">Look up any player's daily ranked ELO change</p>
-    </div>
-
-    <!-- Tabs -->
-    <div class="tabs">
-      <button class="tab active" id="tab-lookup" onclick="switchTab('lookup')">Lookup</button>
-      <button class="tab" id="tab-compare" onclick="switchTab('compare')">Compare</button>
-    </div>
-
-    <!-- Search / Lookup -->
-    <div id="lookup-view" class="search-card">
-      <div class="input-group">
-        <input id="username-input" type="text" placeholder="Enter player name..." autocomplete="off"
-          spellcheck="false" />
-        <button id="search-btn" onclick="lookup()">Search</button>
-      </div>
-    </div>
-
-    <!-- Compare -->
-    <div id="compare-view" class="search-card" style="display: none;">
-      <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
-        Compare the net ranked ELO change of up to 5 players from their latest daily session.
-      </p>
-      <div id="all-compare-inputs-container" class="compare-inputs">
-        <!-- Dynamically managed players go here -->
+    <!-- Top section (header + tabs + input) — stays narrow -->
+    <div class="top-section">
+      <!-- Header -->
+      <div class="header">
+        <div class="badge"><span>🎮</span> Fortnite Ranked</div>
+        <h1>Nikov Daily <span>Tracker</span></h1>
+        <p class="subtitle">Look up any player's daily ranked ELO change</p>
       </div>
 
-      <div style="display: flex; gap: 10px; margin-top: 16px;">
-        <button id="add-player-btn" onclick="addComparePlayer()"
-          style="background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); flex: 1; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s;">+
-          Add Player</button>
-        <button id="compare-btn" onclick="comparePlayers()"
-          style="flex: 2; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 14px 22px; transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35);">Compare</button>
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active" id="tab-lookup" onclick="switchTab('lookup')">Lookup</button>
+        <button class="tab" id="tab-compare" onclick="switchTab('compare')">Compare</button>
+      </div>
+
+      <!-- Search / Lookup -->
+      <div id="lookup-view" class="search-card">
+        <div class="input-group">
+          <input id="username-input" type="text" placeholder="Enter player name..." autocomplete="off"
+            spellcheck="false" />
+          <button id="search-btn" onclick="lookup()">Search</button>
+        </div>
+      </div>
+
+      <!-- Compare -->
+      <div id="compare-view" class="search-card" style="display: none;">
+        <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
+          Compare the net ranked ELO change of up to 5 players from their latest daily session.
+        </p>
+        <div id="all-compare-inputs-container" class="compare-inputs">
+          <!-- Dynamically managed players go here -->
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 16px;">
+          <button id="add-player-btn" onclick="addComparePlayer()"
+            style="background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); flex: 1; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s;">+
+            Add Player</button>
+          <button id="compare-btn" onclick="comparePlayers()"
+            style="flex: 2; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 14px 22px; transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35);">Compare</button>
+        </div>
       </div>
     </div>
+    <!-- /top-section -->
 
     <!-- Dynamic state area -->
     <div id="state-area"></div>
@@ -714,7 +736,7 @@
 
     function setLoading() {
       area.innerHTML = `
-        <div class="loading-card">
+        <div class="loading-wrap">
           <div class="spinner"></div>
           <p class="loading-text">Fetching ELO data…</p>
         </div>`;
