@@ -71,35 +71,59 @@ app.get('/api/elo/:username', async (req, res) => {
       // --- Match row: look for the ELO span ---
       if (!currentBucket) return; // no session started yet, skip
 
-      const eloSpan = $el.find('span').filter((__, s) =>
+      // Try full pattern first: "23574 ELO +68"
+      let eloSpan = $el.find('span').filter((__, s) =>
         /^\d+\s+ELO\s+[+-]\d+$/.test($(s).text().trim())
       ).first();
 
-      if (!eloSpan.length) return;
+      if (eloSpan.length) {
+        const eloText = eloSpan.text().trim();
+        const m = eloText.match(/^(\d+)\s+ELO\s+([+-]\d+)$/);
+        if (!m) return;
 
-      const eloText = eloSpan.text().trim();
-      const m = eloText.match(/^(\d+)\s+ELO\s+([+-]\d+)$/);
-      if (!m) return;
-
-      // Grab rank label (e.g. "#11 Unreal")
-      if (!currentBucket.rank) {
-        const parent = eloSpan.parent();
-        const firstSpan = parent.find('span').first();
-        if (firstSpan.length && firstSpan.text().trim() !== eloText) {
-          currentBucket.rank = firstSpan.text().trim();
+        // Grab rank label if not yet set
+        if (!currentBucket.rank) {
+          const parent = eloSpan.parent();
+          const firstSpan = parent.find('span').first();
+          if (firstSpan.length && firstSpan.text().trim() !== eloText) {
+            currentBucket.rank = firstSpan.text().trim();
+          }
         }
+
+        currentBucket.entries.push({
+          elo: parseInt(m[1], 10),
+          change: parseInt(m[2], 10),
+          raw: m[2],
+        });
+
+      } else {
+        // Fallback: grouped row ("2 Matches", "3 Matches") — has ELO but no change.
+        // These rows don't use a <span> for ELO, so search the full row text.
+        const fullText = $el.text().replace(/\s+/g, ' ').trim();
+        const eloMatch = fullText.match(/\b(\d{3,6})\s+ELO\b/);
+        if (!eloMatch) return;
+
+        const elo = parseInt(eloMatch[1], 10);
+
+        // Grab rank from text if not yet set (e.g. "#35 Unreal")
+        if (!currentBucket.rank) {
+          const rankMatch = fullText.match(/#\d+\s+\w+/);
+          if (rankMatch) currentBucket.rank = rankMatch[0];
+        }
+
+        // Record the ELO but no chip (raw: null, change: 0)
+        currentBucket.entries.push({
+          elo,
+          change: 0,
+          raw: null,
+        });
       }
 
-      currentBucket.entries.push({
-        elo: parseInt(m[1], 10),
-        change: parseInt(m[2], 10),
-        raw: m[2],
-      });
     });
 
 
-    // Remove trailing empty buckets (day separator seen but no more matches)
-    const filledBuckets = dayBuckets.filter(b => b.entries.length > 0);
+    // Only keep days that have at least one real match result (not just grouped rows)
+    const filledBuckets = dayBuckets.filter(b => b.entries.some(e => e.raw !== null));
 
     console.log(`[${username}] ${filledBuckets.length} day(s):`);
     filledBuckets.forEach(b => {
@@ -119,15 +143,18 @@ app.get('/api/elo/:username', async (req, res) => {
     const days = filledBuckets.map((b, i) => {
       const net = b.entries.reduce((s, e) => s + e.change, 0);
       const netRaw = (net >= 0 ? '+' : '') + net;
-      // OLI Tracker lists matches newest-first. 
+      // OLI Tracker lists matches newest-first.
       // The ELO at the very end of the day is the first match we see for that day.
       const currentElo = b.entries[0].elo;
+
+      // Only show chips for entries that have an actual change value
+      const chips = b.entries.map(e => e.raw).filter(Boolean);
 
       return {
         label: b.label,
         rank: b.rank,
         winRate: b.winRate,
-        entries: b.entries.map(e => e.raw),
+        entries: chips,
         netChange: netRaw,
         currentElo,
       };
