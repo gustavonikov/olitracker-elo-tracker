@@ -137,6 +137,12 @@ app.get('/api/elo/:username', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`\n🎮 OLI Tracker ELO server running at http://localhost:${PORT}\n`);
-});
+// Local dev: start server normally
+// Vercel: export app as a serverless function
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n🎮 OLI Tracker ELO server running at http://localhost:${PORT}\n`);
+  });
+}
+
+module.exports = app;
