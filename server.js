@@ -18,16 +18,28 @@ app.get('/api/elo/:username', async (req, res) => {
 
   const url = `https://olitracker.com/stats/${encodeURIComponent(username)}?timestamp=daily&group=ranked`;
 
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
   try {
-    const response = await axios.get(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.5',
-        'Referer': 'https://olitracker.com/',
-      },
-      timeout: 10000,
-    });
+    let response;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        response = await axios.get(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.5',
+            'Referer': 'https://olitracker.com/',
+          },
+          timeout: 15000,
+        });
+        break; // success
+      } catch (err) {
+        console.log(`[${username}] Attempt ${attempt} failed: ${err.message}`);
+        if (attempt < 3) await sleep(2000);
+        else throw err;
+      }
+    }
 
     const $ = cheerio.load(response.data);
 
@@ -145,14 +157,24 @@ app.get('/api/elo/:username', async (req, res) => {
     });
 
 
-    // Post-process: calculate ELO changes for grouped rows using consecutive ELO differences.
-    // Since OLI Tracker shows post-match ELO, change for grouped[i] = elo[i] - elo[i+1].
+    // Post-process: recalculate ELO changes using consecutive ELO differences, but only for:
+    // 1. Grouped entries (×N) — their combined ELO = elo[i] - elo[i+1]
+    // 2. The individual entry immediately MORE RECENT than a grouped entry (index i where i+1 is grouped)
+    //    — OLI Tracker sometimes reports accumulated ELO on this match, so we correct it.
+    // All other individual entries keep OLI's reported value.
     dayBuckets.forEach(b => {
       for (let i = 0; i < b.entries.length; i++) {
-        if (b.entries[i].isGrouped && i + 1 < b.entries.length) {
-          b.entries[i].change = b.entries[i].elo - b.entries[i + 1].elo;
+        if (i + 1 >= b.entries.length) continue; // last entry: keep OLI's value
+        const isGrouped = b.entries[i].isGrouped;
+        const nextIsGrouped = b.entries[i + 1].isGrouped;
+        if (isGrouped || nextIsGrouped) {
+          const recalc = b.entries[i].elo - b.entries[i + 1].elo;
+          b.entries[i].change = recalc;
+          if (!isGrouped) {
+            // Update the chip label for the adjacent individual entry
+            b.entries[i].raw = (recalc >= 0 ? '+' : '') + recalc;
+          }
         }
-        // If last entry is grouped: no prior ELO available, change stays 0 (estimated)
       }
     });
 
