@@ -101,9 +101,23 @@ app.get('/api/elo/:username', async (req, res) => {
         });
 
       } else {
-        // Fallback: grouped row ("2 Matches", "3 Matches") — has ELO but no change.
-        // These rows don't use a <span> for ELO, so search the full row text.
+        // Fallback: span not found — search the full row text.
         const fullText = $el.text().replace(/\s+/g, ' ').trim();
+
+        // First try: ELO + change in full text (different span structure, e.g. "7519 ELO +279")
+        const eloChangeMatch = fullText.match(/\b(\d{3,6})\s+ELO\s+([+-]\d+)\b/);
+        if (eloChangeMatch) {
+          const elo = parseInt(eloChangeMatch[1], 10);
+          const change = parseInt(eloChangeMatch[2], 10);
+          if (!currentBucket.rank) {
+            const rankMatch = fullText.match(/#\d+\s+\w+/);
+            if (rankMatch) currentBucket.rank = rankMatch[0];
+          }
+          currentBucket.entries.push({ elo, change, raw: eloChangeMatch[2] });
+          return;
+        }
+
+        // Second try: ELO only (grouped row or single match with no ELO change shown)
         const eloMatch = fullText.match(/\b(\d{3,6})\s+ELO\b/);
         if (!eloMatch) return;
 
@@ -119,7 +133,7 @@ app.get('/api/elo/:username', async (req, res) => {
           if (rankMatch) currentBucket.rank = rankMatch[0];
         }
 
-        // Record as a grouped chip (×N) — no individual ELO change
+        // Record as a ×N chip — no individual ELO change
         currentBucket.entries.push({
           elo,
           change: 0,

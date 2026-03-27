@@ -810,9 +810,14 @@
           const countPart = colonIdx >= 0 ? e.slice(0, colonIdx) : e;
           const changePart = colonIdx >= 0 ? e.slice(colonIdx + 1) : null;
           const n = countPart.slice(1);
+          const isMulti = parseInt(n) > 1;
           const tooltipElo = changePart
-            ? `${n} matches grouped by OLI Tracker — ${changePart} ELO combined`
-            : `${n} matches grouped by OLI Tracker — ELO change unknown`;
+            ? isMulti
+              ? `${n} matches grouped by OLI Tracker — ${changePart} ELO combined`
+              : `1 match — ${changePart} ELO (no individual breakdown available)`
+            : isMulti
+              ? `${n} matches grouped by OLI Tracker — ELO change unknown`
+              : `1 match — ELO not tracked by OLI Tracker`;
           return `<span class="chip chip-grouped" data-tooltip="${tooltipElo}">${escapeHtml(countPart)}</span>`;
         }
         const chipCls = e.startsWith('+') ? 'chip-pos' : e.startsWith('-') ? 'chip-neg' : 'chip-neu';
@@ -820,6 +825,20 @@
       }).join('');
 
       const matchCount = day.totalMatches ?? day.entries.length;
+
+      // Actual matches represented by chips (expand ×N groups)
+      const chipCount = day.entries.reduce((n, e) => {
+        if (e.startsWith('×')) {
+          const col = e.indexOf(':');
+          return n + parseInt(col >= 0 ? e.slice(1, col) : e.slice(1), 10);
+        }
+        return n + 1;
+      }, 0);
+      const hasGap = matchCount > chipCount;
+      const breakdownLabel = hasGap
+        ? `${chipCount} of ${matchCount} matches with ELO data`
+        : `${matchCount} match${matchCount !== 1 ? 'es' : ''}`;
+
       const displayNet = day.netIsEstimated ? `<span style="font-size:0.55em;opacity:0.5;vertical-align:middle;margin-right:2px">~</span>${escapeHtml(net)}` : escapeHtml(net);
       const estimatedNote = day.netIsEstimated
         ? `<span class="estimated-note" data-tooltip="First grouped matches of the session — prior ELO unknown, net may be slightly off">*</span>`
@@ -849,7 +868,7 @@
             </div>` : ''}
           </div>
           <div class="breakdown">
-            <div class="breakdown-label">${matchCount} match${matchCount !== 1 ? 'es' : ''}</div>
+            <div class="breakdown-label">${breakdownLabel}</div>
             <div class="chips">${chips}</div>
           </div>
         </div>`;
