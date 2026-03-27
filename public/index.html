@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,15 +8,22 @@
   <meta name="description" content="Look up any Fortnite player's daily ranked ELO change on OLI Tracker." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     :root {
       --bg: #0b0c10;
       --surface: #13151c;
       --surface2: #1a1d28;
-      --border: rgba(255,255,255,0.07);
+      --border: rgba(255, 255, 255, 0.07);
       --accent: #7c3aed;
       --accent2: #a855f7;
       --gain: #22c55e;
@@ -24,7 +32,8 @@
       --muted: #64748b;
     }
 
-    html, body {
+    html,
+    body {
       min-height: 100vh;
       background: var(--bg);
       font-family: 'Outfit', sans-serif;
@@ -41,8 +50,8 @@
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+        linear-gradient(rgba(124, 58, 237, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 58, 237, 0.04) 1px, transparent 1px);
       background-size: 40px 40px;
       pointer-events: none;
       z-index: 0;
@@ -57,7 +66,7 @@
       transform: translateX(-50%);
       width: 700px;
       height: 400px;
-      background: radial-gradient(ellipse at center, rgba(124,58,237,0.18) 0%, transparent 70%);
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.18) 0%, transparent 70%);
       pointer-events: none;
       z-index: 0;
     }
@@ -84,8 +93,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(124,58,237,0.15);
-      border: 1px solid rgba(124,58,237,0.3);
+      background: rgba(124, 58, 237, 0.15);
+      border: 1px solid rgba(124, 58, 237, 0.3);
       border-radius: 99px;
       padding: 4px 12px;
       font-size: 11px;
@@ -96,7 +105,9 @@
       margin-bottom: 18px;
     }
 
-    .badge span { font-size: 13px; }
+    .badge span {
+      font-size: 13px;
+    }
 
     h1 {
       font-size: clamp(2rem, 6vw, 3rem);
@@ -123,7 +134,7 @@
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 28px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
     .input-group {
@@ -145,10 +156,13 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    #username-input::placeholder { color: var(--muted); }
+    #username-input::placeholder {
+      color: var(--muted);
+    }
+
     #username-input:focus {
-      border-color: rgba(124,58,237,0.5);
-      box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+      border-color: rgba(124, 58, 237, 0.5);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
     }
 
     #search-btn {
@@ -163,13 +177,25 @@
       cursor: pointer;
       letter-spacing: 0.02em;
       transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
-      box-shadow: 0 4px 20px rgba(124,58,237,0.35);
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35);
       white-space: nowrap;
     }
 
-    #search-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124,58,237,0.45); }
-    #search-btn:active { transform: translateY(0); }
-    #search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    #search-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(124, 58, 237, 0.45);
+    }
+
+    #search-btn:active {
+      transform: translateY(0);
+    }
+
+    #search-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
 
     /* ── States ── */
     #state-area {
@@ -193,29 +219,49 @@
     .spinner {
       width: 40px;
       height: 40px;
-      border: 3px solid rgba(124,58,237,0.15);
+      border: 3px solid rgba(124, 58, 237, 0.15);
       border-top-color: var(--accent2);
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
     }
 
-    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
 
-    .loading-text { color: var(--muted); font-size: 0.9rem; }
+    .loading-text {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
 
     /* Error */
     .error-card {
-      background: rgba(239,68,68,0.07);
-      border: 1px solid rgba(239,68,68,0.2);
+      background: rgba(239, 68, 68, 0.07);
+      border: 1px solid rgba(239, 68, 68, 0.2);
       border-radius: 20px;
       padding: 24px 28px;
       text-align: center;
       animation: fadeUp 0.3s ease;
     }
 
-    .error-icon { font-size: 2rem; margin-bottom: 8px; }
-    .error-title { font-size: 1rem; font-weight: 600; color: #fca5a5; margin-bottom: 4px; }
-    .error-msg { color: var(--muted); font-size: 0.875rem; }
+    .error-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    .error-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fca5a5;
+      margin-bottom: 4px;
+    }
+
+    .error-msg {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
 
     /* Result */
     .result-card {
@@ -228,7 +274,7 @@
       align-items: center;
       gap: 24px;
       animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
     .result-player {
@@ -248,8 +294,8 @@
       font-size: 0.8rem;
       font-weight: 500;
       color: var(--accent2);
-      background: rgba(124,58,237,0.12);
-      border: 1px solid rgba(124,58,237,0.2);
+      background: rgba(124, 58, 237, 0.12);
+      border: 1px solid rgba(124, 58, 237, 0.2);
       border-radius: 99px;
       padding: 3px 10px;
     }
@@ -288,7 +334,7 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 0 24px rgba(34,197,94,0.4));
+      filter: drop-shadow(0 0 24px rgba(34, 197, 94, 0.4));
     }
 
     .elo-change.negative {
@@ -296,7 +342,7 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 0 24px rgba(239,68,68,0.4));
+      filter: drop-shadow(0 0 24px rgba(239, 68, 68, 0.4));
     }
 
     .elo-change.neutral {
@@ -312,7 +358,9 @@
       color: var(--muted);
     }
 
-    .elo-total strong { color: var(--text); }
+    .elo-total strong {
+      color: var(--text);
+    }
 
     /* Source link */
     .source-link {
@@ -325,7 +373,9 @@
       transition: color 0.2s;
     }
 
-    .source-link:hover { color: var(--accent2); }
+    .source-link:hover {
+      color: var(--accent2);
+    }
 
     /* Footer */
     .results-footer {
@@ -382,9 +432,23 @@
       font-family: 'Outfit', sans-serif;
     }
 
-    .chip-pos { background: rgba(34,197,94,0.12); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
-    .chip-neg { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
-    .chip-neu { background: rgba(100,116,139,0.12); color: var(--muted); border: 1px solid rgba(100,116,139,0.2); }
+    .chip-pos {
+      background: rgba(34, 197, 94, 0.12);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.25);
+    }
+
+    .chip-neg {
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+
+    .chip-neu {
+      background: rgba(100, 116, 139, 0.12);
+      color: var(--muted);
+      border: 1px solid rgba(100, 116, 139, 0.2);
+    }
 
     /* Multi-day wrapper */
     .days-wrapper {
@@ -402,7 +466,7 @@
       color: var(--muted);
       text-align: center;
       padding: 6px 12px;
-      background: rgba(255,255,255,0.03);
+      background: rgba(255, 255, 255, 0.03);
       border-radius: 99px;
       border: 1px solid var(--border);
       align-self: center;
@@ -410,8 +474,15 @@
 
     /* Animations */
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(16px); }
-      to   { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     /* No data */
@@ -424,11 +495,26 @@
       animation: fadeUp 0.3s ease;
     }
 
-    .no-data-icon { font-size: 2.5rem; margin-bottom: 12px; }
-    .no-data-title { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
-    .no-data-msg { color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
+    .no-data-icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+    }
+
+    .no-data-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .no-data-msg {
+      color: var(--muted);
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
   </style>
 </head>
+
 <body>
   <div class="container">
     <!-- Header -->
@@ -441,13 +527,8 @@
     <!-- Search -->
     <div class="search-card">
       <div class="input-group">
-        <input
-          id="username-input"
-          type="text"
-          placeholder="Enter player name..."
-          autocomplete="off"
-          spellcheck="false"
-        />
+        <input id="username-input" type="text" placeholder="Enter player name..." autocomplete="off"
+          spellcheck="false" />
         <button id="search-btn" onclick="lookup()">Search</button>
       </div>
     </div>
@@ -536,7 +617,7 @@
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     async function lookup() {
@@ -554,6 +635,8 @@
           setError(data.error || 'Unknown error');
         } else {
           setResult(data);
+          // Save valid search to sessionStorage (clears when tab closes)
+          sessionStorage.setItem('lastUsername', username);
         }
       } catch (e) {
         setError('Could not reach the server. Is it running?');
@@ -561,6 +644,14 @@
         btn.disabled = false;
       }
     }
+
+    // Restore last search on page reload
+    const savedUser = sessionStorage.getItem('lastUsername');
+    if (savedUser) {
+      input.value = savedUser;
+      lookup();
+    }
   </script>
 </body>
+
 </html>
