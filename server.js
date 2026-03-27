@@ -1,0 +1,142 @@
+const express = require('express');
+const axios = require('axios');
+const cheerio = require('cheerio');
+const path = require('path');
+
+const app = express();
+const PORT = 3000;
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/api/elo/:username', async (req, res) => {
+  const { username } = req.params;
+
+  if (!username || username.trim() === '') {
+    return res.status(400).json({ error: 'Username is required' });
+  }
+
+  const url = `https://olitracker.com/stats/${encodeURIComponent(username)}?timestamp=daily&group=ranked`;
+
+  try {
+    const response = await axios.get(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Referer': 'https://olitracker.com/',
+      },
+      timeout: 10000,
+    });
+
+    const $ = cheerio.load(response.data);
+
+    // --- Day-aware scraping ---
+    // Match rows:    win-outlinee / top-outlinee / loss-outlinee / grouped-outlinee
+    // Day separators: bg-base-600 divs whose text contains "Session Recap" (e.g. "Session Recap March 27")
+    // This is confirmed present in the server-rendered HTML.
+
+    const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlinee\b/;
+    const MONTH_RE = /(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}/i;
+
+    const dayBuckets = [];   // [{ label, entries: [{elo, change, raw}], rank }]
+    let currentBucket = null;
+
+    $('div.bg-base-600').each((_, el) => {
+      const $el = $(el);
+      const classes = $el.attr('class') || '';
+      const isMatchRow = MATCH_ROW_RE.test(classes);
+
+      if (!isMatchRow) {
+        // Only use as a day separator if it contains "Session Recap" text
+        const text = $el.text();
+        if (!text.includes('Session Recap')) return;
+
+        // Extract the real calendar date, e.g. "March 27"
+        const dateMatch = text.match(MONTH_RE);
+        const label = dateMatch ? dateMatch[0] : `Day ${dayBuckets.length + 1}`;
+
+        currentBucket = { label, entries: [], rank: null };
+        dayBuckets.push(currentBucket);
+        return;
+      }
+
+      // --- Match row: look for the ELO span ---
+      if (!currentBucket) return; // no session started yet, skip
+
+      const eloSpan = $el.find('span').filter((__, s) =>
+        /^\d+\s+ELO\s+[+-]\d+$/.test($(s).text().trim())
+      ).first();
+
+      if (!eloSpan.length) return;
+
+      const eloText = eloSpan.text().trim();
+      const m = eloText.match(/^(\d+)\s+ELO\s+([+-]\d+)$/);
+      if (!m) return;
+
+      // Grab rank label (e.g. "#11 Unreal")
+      if (!currentBucket.rank) {
+        const parent = eloSpan.parent();
+        const firstSpan = parent.find('span').first();
+        if (firstSpan.length && firstSpan.text().trim() !== eloText) {
+          currentBucket.rank = firstSpan.text().trim();
+        }
+      }
+
+      currentBucket.entries.push({
+        elo: parseInt(m[1], 10),
+        change: parseInt(m[2], 10),
+        raw: m[2],
+      });
+    });
+
+
+    // Remove trailing empty buckets (day separator seen but no more matches)
+    const filledBuckets = dayBuckets.filter(b => b.entries.length > 0);
+
+    console.log(`[${username}] ${filledBuckets.length} day(s):`);
+    filledBuckets.forEach(b => {
+      const net = b.entries.reduce((s, e) => s + e.change, 0);
+      console.log(`  ${b.label}: ${b.entries.length} entries, net ${net > 0 ? '+' : ''}${net}`);
+    });
+
+    if (filledBuckets.length === 0) {
+      return res.status(200).json({
+        username,
+        days: [],
+        message: 'No ELO change data available',
+      });
+    }
+
+    // Build response: one object per day
+    const days = filledBuckets.map((b, i) => {
+      const net = b.entries.reduce((s, e) => s + e.change, 0);
+      const netRaw = (net >= 0 ? '+' : '') + net;
+      const currentElo = b.entries[b.entries.length - 1].elo;
+      return {
+        label: b.label,
+        rank: b.rank,
+        entries: b.entries.map(e => e.raw),
+        netChange: netRaw,
+        currentElo,
+      };
+    });
+
+    return res.json({
+      username,
+      days,
+      url,
+    });
+
+  } catch (err) {
+    if (err.response?.status === 404) {
+      return res.status(404).json({ error: `Player "${username}" not found` });
+    }
+    console.error('Scrape error:', err.message);
+    return res.status(500).json({ error: 'Failed to fetch data. Try again later.' });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`\n🎮 OLI Tracker ELO server running at http://localhost:${PORT}\n`);
+});

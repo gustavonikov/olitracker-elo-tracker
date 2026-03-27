@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OLI ELO Tracker</title>
+  <meta name="description" content="Look up any Fortnite player's daily ranked ELO change on OLI Tracker." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0c10;
+      --surface: #13151c;
+      --surface2: #1a1d28;
+      --border: rgba(255,255,255,0.07);
+      --accent: #7c3aed;
+      --accent2: #a855f7;
+      --gain: #22c55e;
+      --loss: #ef4444;
+      --text: #e2e8f0;
+      --muted: #64748b;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Outfit', sans-serif;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* glow orbs */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 400px;
+      background: radial-gradient(ellipse at center, rgba(124,58,237,0.18) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.3);
+      border-radius: 99px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent2);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .badge span { font-size: 13px; }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 800;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #fff 30%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 400;
+      line-height: 1.5;
+    }
+
+    /* ── Search Card ── */
+    .search-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    #username-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #username-input::placeholder { color: var(--muted); }
+    #username-input:focus {
+      border-color: rgba(124,58,237,0.5);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+    }
+
+    #search-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.35);
+      white-space: nowrap;
+    }
+
+    #search-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124,58,237,0.45); }
+    #search-btn:active { transform: translateY(0); }
+    #search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── States ── */
+    #state-area {
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    /* Loading */
+    .loading-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(124,58,237,0.15);
+      border-top-color: var(--accent2);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text { color: var(--muted); font-size: 0.9rem; }
+
+    /* Error */
+    .error-card {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      border-radius: 20px;
+      padding: 24px 28px;
+      text-align: center;
+      animation: fadeUp 0.3s ease;
+    }
+
+    .error-icon { font-size: 2rem; margin-bottom: 8px; }
+    .error-title { font-size: 1rem; font-weight: 600; color: #fca5a5; margin-bottom: 4px; }
+    .error-msg { color: var(--muted); font-size: 0.875rem; }
+
+    /* Result */
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .result-player {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .result-player-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .result-rank {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--accent2);
+      background: rgba(124,58,237,0.12);
+      border: 1px solid rgba(124,58,237,0.2);
+      border-radius: 99px;
+      padding: 3px 10px;
+    }
+
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Big ELO number */
+    .elo-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .elo-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .elo-change {
+      font-size: clamp(3.5rem, 12vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .elo-change.positive {
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 24px rgba(34,197,94,0.4));
+    }
+
+    .elo-change.negative {
+      background: linear-gradient(135deg, #f87171, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 24px rgba(239,68,68,0.4));
+    }
+
+    .elo-change.neutral {
+      background: linear-gradient(135deg, #94a3b8, #64748b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .elo-total {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .elo-total strong { color: var(--text); }
+
+    /* Source link */
+    .source-link {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.2s;
+    }
+
+    .source-link:hover { color: var(--accent2); }
+
+    /* Footer */
+    .results-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 4px 8px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .footer-credit {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    .footer-credit strong {
+      color: var(--accent2);
+      font-weight: 700;
+    }
+
+    /* Breakdown */
+    .breakdown {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .breakdown-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .chip {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .chip-pos { background: rgba(34,197,94,0.12); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+    .chip-neg { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+    .chip-neu { background: rgba(100,116,139,0.12); color: var(--muted); border: 1px solid rgba(100,116,139,0.2); }
+
+    /* Multi-day wrapper */
+    .days-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .day-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      padding: 6px 12px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      align-self: center;
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* No data */
+    .no-data-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      animation: fadeUp 0.3s ease;
+    }
+
+    .no-data-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .no-data-title { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .no-data-msg { color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="badge"><span>🎮</span> Fortnite Ranked</div>
+      <h1>OLI ELO Tracker</h1>
+      <p class="subtitle">Look up any player's daily ranked ELO change</p>
+    </div>
+
+    <!-- Search -->
+    <div class="search-card">
+      <div class="input-group">
+        <input
+          id="username-input"
+          type="text"
+          placeholder="Enter player name..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="search-btn" onclick="lookup()">Search</button>
+      </div>
+    </div>
+
+    <!-- Dynamic state area -->
+    <div id="state-area"></div>
+  </div>
+
+  <script>
+    const input = document.getElementById('username-input');
+    const btn = document.getElementById('search-btn');
+    const area = document.getElementById('state-area');
+
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
+
+    function setLoading() {
+      area.innerHTML = `
+        <div class="loading-card">
+          <div class="spinner"></div>
+          <p class="loading-text">Fetching ELO data…</p>
+        </div>`;
+    }
+
+    function setError(msg) {
+      area.innerHTML = `
+        <div class="error-card">
+          <div class="error-icon">⚠️</div>
+          <div class="error-title">Something went wrong</div>
+          <div class="error-msg">${msg}</div>
+        </div>`;
+    }
+
+    function buildDayCard(day, username, showName) {
+      const net = String(day.netChange);
+      const isPositive = net.startsWith('+');
+      const isNegative = net.startsWith('-');
+      const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
+
+      const chips = day.entries.map(e => {
+        const chipCls = e.startsWith('+') ? 'chip-pos' : e.startsWith('-') ? 'chip-neg' : 'chip-neu';
+        return `<span class="chip ${chipCls}">${escapeHtml(e)}</span>`;
+      }).join('');
+
+      return `
+        <div class="result-card">
+          ${showName ? `<div class="result-player">
+            <div class="result-player-name">${escapeHtml(username)}</div>
+            ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
+          </div>
+          <div class="divider"></div>` : ''}
+          <div class="elo-section">
+            <div class="elo-label">Net ELO — ${escapeHtml(day.label)}</div>
+            <div class="elo-change ${cls}">${escapeHtml(net)}</div>
+            ${day.currentElo ? `<div class="elo-total">Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong></div>` : ''}
+          </div>
+          <div class="breakdown">
+            <div class="breakdown-label">${day.entries.length} match${day.entries.length !== 1 ? 'es' : ''}</div>
+            <div class="chips">${chips}</div>
+          </div>
+        </div>`;
+    }
+
+    function setResult(data) {
+      if (!data.days || data.days.length === 0) {
+        area.innerHTML = `
+          <div class="no-data-card">
+            <div class="no-data-icon">📭</div>
+            <div class="no-data-title">${escapeHtml(data.username)}</div>
+            <div class="no-data-msg">${data.message || 'No ELO change data available.'}</div>
+          </div>`;
+        return;
+      }
+
+      const cards = data.days.map((day, i) =>
+        buildDayCard(day, data.username, i === 0)
+      ).join('');
+
+      area.innerHTML = `
+        <div class="days-wrapper">${cards}</div>
+        <div class="results-footer">
+          <span class="footer-credit">made by <strong>nikov</strong></span>
+          <a class="source-link" href="${escapeHtml(data.url)}" target="_blank" rel="noopener">
+            🔗 View full stats on OLI Tracker
+          </a>
+        </div>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function lookup() {
+      const username = input.value.trim();
+      if (!username) { input.focus(); return; }
+
+      btn.disabled = true;
+      setLoading();
+
+      try {
+        const res = await fetch(`/api/elo/${encodeURIComponent(username)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          setError(data.error || 'Unknown error');
+        } else {
+          setResult(data);
+        }
+      } catch (e) {
+        setError('Could not reach the server. Is it running?');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
