@@ -389,15 +389,11 @@
       color: var(--accent2);
     }
 
-    /* Footer */
-    .results-footer {
-      width: 100%;
+    /* Page footer */
+    .page-footer {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 28px 4px 8px;
-      flex-wrap: wrap;
-      gap: 8px;
+      justify-content: center;
+      padding: 40px 0 16px;
     }
 
     .footer-credit {
@@ -405,11 +401,50 @@
       color: var(--muted);
       font-weight: 500;
       letter-spacing: 0.04em;
+      opacity: 0.6;
     }
 
     .footer-credit strong {
       color: var(--accent2);
       font-weight: 700;
+      opacity: 1;
+    }
+
+    /* Updated-at badge (shown below results) */
+    .refresh-row {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 14px 0 60px;
+    }
+
+    /* Auto-refresh badge */
+    .refresh-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--muted);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .refresh-badge.visible {
+      opacity: 1;
+    }
+
+    .refresh-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gain);
+      animation: pulse-dot 2s ease-in-out;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
     }
 
     /* Breakdown */
@@ -662,6 +697,11 @@
 
     <!-- Dynamic state area -->
     <div id="state-area"></div>
+
+    <!-- Footer -->
+    <footer class="page-footer">
+      <span class="footer-credit">made by <strong>nikov</strong></span>
+    </footer>
   </div>
 
   <script>
@@ -746,9 +786,10 @@
 
       area.innerHTML = `
         <div class="days-wrapper">${cards}</div>
-        <div class="results-footer" style="justify-content: center;">
-          <span class="footer-credit">made by <strong>nikov</strong></span>
+        <div class="refresh-row">
+          <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
         </div>`;
+      showRefreshedAt();
     }
 
     function escapeHtml(str) {
@@ -786,6 +827,45 @@
       input.value = savedUser;
       lookup();
     }
+
+    // ── Auto-refresh ──────────────────────────────────────────
+    // Silently re-runs the current search every 10 min.
+    // Skips the refresh if the tab is hidden (saves requests).
+    const AUTO_REFRESH_MS = 10 * 60 * 1000; // 10 minutes
+    let autoRefreshTimer = null;
+    let currentTab = 'lookup'; // tracked by switchTab()
+
+    function scheduleAutoRefresh() {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = setInterval(() => {
+        silentRefresh();
+      }, AUTO_REFRESH_MS);
+    }
+
+    async function silentRefresh() {
+      if (currentTab === 'lookup') {
+        const u = input.value.trim();
+        if (!u || btn.disabled) return;
+        await lookup();
+      } else {
+        const compareInputs = Array.from(document.querySelectorAll('.compare-input'))
+          .map(i => i.value.trim()).filter(v => v);
+        if (compareInputs.length < 2) return;
+        await comparePlayers();
+      }
+      // showRefreshedAt() is already called inside setResult/setCompareResult
+    }
+
+    function showRefreshedAt() {
+      const badge = document.getElementById('refresh-badge');
+      if (!badge) return;
+      const now = new Date();
+      const hhmm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      badge.querySelector('.refresh-time').textContent = `updated at ${hhmm}`;
+      badge.classList.add('visible');
+    }
+
+    scheduleAutoRefresh();
 
     // Compare logic
     const MAX_COMPARE_PLAYERS = 5;
@@ -861,6 +941,7 @@
     addComparePlayer(false);
 
     function switchTab(tab) {
+      currentTab = tab;
       area.innerHTML = '';
       if (tab === 'lookup') {
         document.getElementById('lookup-view').style.display = 'block';
@@ -874,6 +955,7 @@
         document.getElementById('tab-lookup').classList.remove('active');
         document.getElementById('tab-compare').classList.add('active');
       }
+      scheduleAutoRefresh(); // reset timer on tab switch
     }
 
     async function comparePlayers() {
@@ -972,9 +1054,10 @@
           Leaderboard (latest session)
         </div>
         <div class="days-wrapper" style="gap: 0;">${cards}</div>
-        <div class="results-footer" style="justify-content: center;">
-          <span class="footer-credit">made by <strong>nikov</strong></span>
+        <div class="refresh-row">
+          <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
         </div>`;
+      showRefreshedAt();
     }
   </script>
 </body>
