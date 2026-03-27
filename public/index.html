@@ -900,7 +900,7 @@
             ${(day.currentElo || day.winRate) ? `<div class="elo-total">
               ${day.currentElo ? `Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong>` : ''}
               ${(day.currentElo && day.winRate) ? '<span style="margin: 0 6px; opacity: 0.4;">|</span>' : ''}
-              ${day.winRate ? `Win Rate: <strong>${escapeHtml(day.winRate)}</strong>` : ''}
+              ${day.winRate ? `Win Rate: <strong>${escapeHtml(day.winRate)}${day.wins != null ? ` <span style="opacity:0.6;font-weight:500;font-size:0.9em">(${day.wins})</span>` : ''}</strong>` : ''}
               <span style="margin: 0 6px; opacity: 0.4;">|</span>
                Matches: <strong>${matchCount}</strong>
             </div>` : ''}

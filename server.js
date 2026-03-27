@@ -75,11 +75,15 @@ app.get('/api/elo/:username', async (req, res) => {
         const wrMatch = cleanText.match(/Win Rate\s*([\d.]+%)/i);
         const winRate = wrMatch ? wrMatch[1] : null;
 
+        // Extract wins count, e.g. "Wins 12"
+        const winsMatch = cleanText.match(/\bWins\s+(\d+)\b/i);
+        const wins = winsMatch ? parseInt(winsMatch[1], 10) : null;
+
         // Extract total match count from Session Recap header, e.g. "Matches 51"
         const matchesRecapMatch = cleanText.match(/\bMatches\s+(\d+)/i);
         const totalMatches = matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : null;
 
-        currentBucket = { label, winRate, totalMatches, entries: [], rank: null };
+        currentBucket = { label, winRate, wins, totalMatches, entries: [], rank: null };
         dayBuckets.push(currentBucket);
         return;
       }
@@ -279,6 +283,7 @@ app.get('/api/elo/:username', async (req, res) => {
         label: b.label,
         rank: b.rank,
         winRate: b.winRate,
+        wins: b.wins ?? null,
         entries: chips,
         netChange: netRaw,
         netIsEstimated,
