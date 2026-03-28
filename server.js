@@ -267,12 +267,15 @@ app.get('/api/elo/:username', async (req, res) => {
       const netRaw = netNum >= 0 ? `+${netNum}` : `${netNum}`;
       const currentElo = b.entries[0].elo;
 
+      const oldestMatch = allMatches[allMatches.length - 1];
+
       const chips = b.entries.map(e => {
         if (e.hasManualDelta) {
-          const known = e.change !== 0;
+          const isAbsoluteOldest = (e === oldestMatch);
+          const known = !isAbsoluteOldest; 
           const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
           const hasStats = e.kills !== null && e.kills !== undefined;
-          const base = changeStr ? `${e.raw}:${changeStr}` : e.raw;
+          const base = known ? `${e.raw}:${changeStr}` : e.raw;
           return hasStats ? `${base}|${e.kills}|${e.outlived ?? 0}` : base;
         }
         if (e.kills !== null && e.kills !== undefined) {

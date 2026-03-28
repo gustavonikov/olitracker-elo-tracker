@@ -1594,7 +1594,8 @@
           }
 
           if (!isMulti && eloPart) {
-            const chipCls = eloPart.startsWith('+') ? 'chip-pos' : eloPart.startsWith('-') ? 'chip-neg' : 'chip-neu';
+            const num = parseInt(eloPart, 10);
+            const chipCls = num > 0 ? 'chip-pos' : num < 0 ? 'chip-neg' : 'chip-neu';
             return `<span class="chip ${chipCls}" data-tooltip="${tooltipElo}">${escapeHtml(eloPart)}</span>`;
           }
 
@@ -1603,7 +1604,8 @@
         // Parse kills/outlived from individual chip: "+279|5|72"
         const pipeIdx = e.indexOf('|');
         const eloRaw = pipeIdx >= 0 ? e.slice(0, pipeIdx) : e;
-        const chipCls = eloRaw.startsWith('+') ? 'chip-pos' : eloRaw.startsWith('-') ? 'chip-neg' : 'chip-neu';
+        const num = parseInt(eloRaw, 10);
+        const chipCls = num > 0 ? 'chip-pos' : num < 0 ? 'chip-neg' : 'chip-neu';
         if (pipeIdx >= 0) {
           const [eloRaw, killsStr, outlivedStr] = e.split('|');
           const tooltipKills = `🔫 ${killsStr} Kills`;
