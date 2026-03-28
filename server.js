@@ -11,9 +11,43 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const FETCH_RETRIES = 3;
 
-// Simple in-memory cache to prevent redundant scraping within short windows
 const searchCache = new Map();
 const CACHE_TTL = 5000; // 5 seconds
+
+// Leaderboard cache (1 hour) to keep the app fast and OLI Tracker happy
+let topPlayersCache = null;
+let topPlayersExpiry = 0;
+
+app.get('/api/top-players', async (req, res) => {
+  const now = Date.now();
+  if (topPlayersCache && now < topPlayersExpiry) {
+    return res.json(topPlayersCache);
+  }
+
+  try {
+    const { data: html } = await axios.get('https://olitracker.com/ranked/battle-royale', {
+      timeout: 10000,
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    const $ = cheerio.load(html);
+    const players = [];
+    
+    // Scrape valid player names from the leaderboard table
+    $('a[href^="/stats/"]').each((i, el) => {
+      const name = $(el).text().trim();
+      if (name && !players.includes(name)) {
+        players.push(name);
+      }
+    });
+
+    topPlayersCache = players.slice(0, 100);
+    topPlayersExpiry = now + (60 * 60 * 1000); // 1 hour
+    res.json(topPlayersCache);
+  } catch (err) {
+    console.error('[!] Leaderboard scrape failed:', err.message);
+    res.status(500).json([]);
+  }
+});
 
 app.get('/api/elo/:username', async (req, res) => {
   res.set('Cache-Control', 'no-store');

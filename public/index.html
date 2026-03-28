@@ -1466,6 +1466,15 @@
       }, 150);
     }
 
+    let topUnrealPlayers = [];
+    async function fetchTopPlayers() {
+      try {
+        const r = await fetch('/api/top-players');
+        if (r.ok) topUnrealPlayers = await r.json();
+      } catch (e) {}
+    }
+    fetchTopPlayers();
+
     function updateDropdown(targetInput) {
       if (dropdownTimeout) {
         clearTimeout(dropdownTimeout);
@@ -1475,11 +1484,38 @@
       const dropdown = document.getElementById('search-dropdown');
       const filter = targetInput.value;
       const val = filter.toLowerCase();
+      
+      const getBadgeUI = (name) => {
+        const idx = topUnrealPlayers.indexOf(name);
+        if (idx === -1) return { html: '' };
+        if (idx === 0) return { 
+          html: `<div style="font-size: 0.6rem; color: #fbbf24; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 800; opacity: 1; letter-spacing: 0.05em;">RANK 1</div>` 
+        };
+        if (idx === 1) return { 
+          html: `<div style="font-size: 0.6rem; color: #38bdf8; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 800;">RANK 2</div>` 
+        };
+        if (idx === 2) return { 
+          html: `<div style="font-size: 0.6rem; color: #f97316; background: rgba(249, 115, 22, 0.1); border: 1px solid rgba(249, 115, 22, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 800;">RANK 3</div>` 
+        };
+        if (idx < 5) return { 
+          html: `<div style="font-size: 0.6rem; color: #fb7185; background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 700;">TOP 5</div>` 
+        };
+        if (idx < 10) return { 
+          html: `<div style="font-size: 0.6rem; color: #e2e8f0; background: rgba(226, 232, 240, 0.1); border: 1px solid rgba(226, 232, 240, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 700;">TOP 10</div>` 
+        };
+        if (idx < 25) return { 
+          html: `<div style="font-size: 0.6rem; color: var(--muted); background: rgba(100, 116, 139, 0.1); border: 1px solid rgba(100, 116, 139, 0.2); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 600;">TOP 25</div>` 
+        };
+        return { html: '' };
+      };
 
       const favs = getFavorites().filter(f => f.toLowerCase().includes(val));
       const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h));
+      const top100 = topUnrealPlayers.filter(p => 
+        p.toLowerCase().includes(val) && !favs.includes(p) && !history.includes(p)
+      ).slice(0, 8); // Limit suggestions to avoid huge dropdowns
 
-      if (favs.length === 0 && history.length === 0) {
+      if (favs.length === 0 && history.length === 0 && top100.length === 0) {
         dropdown.style.display = 'none';
         return;
       }
@@ -1493,9 +1529,11 @@
       if (favs.length > 0) {
         html += `<div class="dropdown-section-title"><span><span class="dropdown-section-icon" style="color:#fbbf24">★</span> FAVORITES</span></div>`;
         favs.forEach(f => {
+          const badge = getBadgeUI(f);
           html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(f)}')">
             <span class="dropdown-icon dropdown-icon-star" style="color:#fbbf24">★</span>
             <span style="flex: 1">${escapeHtml(f)}</span>
+            ${badge.html}
             <button class="dropdown-item-remove" onmousedown="event.stopPropagation(); event.preventDefault(); removeFromFavorites('${escapeHtml(f)}')" title="Remove from favorites">&times;</button>
           </div>`;
         });
@@ -1507,10 +1545,24 @@
           <button class="dropdown-clear-btn" onmousedown="event.stopPropagation(); event.preventDefault(); clearHistory()">Clear All</button>
         </div>`;
         history.forEach(h => {
+          const badge = getBadgeUI(h);
           html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(h)}')">
             <span class="dropdown-icon">🕒</span>
             <span style="flex: 1">${escapeHtml(h)}</span>
+            ${badge.html}
             <button class="dropdown-item-remove" onmousedown="event.stopPropagation(); event.preventDefault(); removeFromHistory('${escapeHtml(h)}')" title="Remove from history">&times;</button>
+          </div>`;
+        });
+      }
+
+      if (top100.length > 0) {
+        html += `<div class="dropdown-section-title"><span><span class="dropdown-section-icon">🏆</span> TOP 100 UNREAL</span></div>`;
+        top100.forEach(p => {
+          const badge = getBadgeUI(p);
+          html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(p)}')">
+            <span class="dropdown-icon">🏆</span>
+            <span style="flex: 1">${escapeHtml(p)}</span>
+            ${badge.html}
           </div>`;
         });
       }
