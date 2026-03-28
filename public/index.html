@@ -699,9 +699,27 @@
       z-index: 100;
       display: none;
       overflow: hidden;
-      max-height: 280px;
+      max-height: 315px;
       overflow-y: auto;
       animation: dropdownFade 0.2s ease;
+    }
+
+    /* Custom scrollbar for dropdown */
+    .dropdown-wrapper::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .dropdown-wrapper::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .dropdown-wrapper::-webkit-scrollbar-thumb {
+      background: rgba(124, 58, 237, 0.3);
+      border-radius: 99px;
+    }
+
+    .dropdown-wrapper::-webkit-scrollbar-thumb:hover {
+      background: rgba(124, 58, 237, 0.5);
     }
 
     @keyframes dropdownFade {
