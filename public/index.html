@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     *,
     *::before,
@@ -32,6 +33,7 @@
       --loss: #ef4444;
       --text: #e2e8f0;
       --muted: #64748b;
+      --card-bg: #1a1d28;
     }
 
     html,
@@ -40,10 +42,9 @@
       background: var(--bg);
       font-family: 'Outfit', sans-serif;
       color: var(--text);
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
       overflow-x: hidden;
+      margin: 0;
+      padding: 0;
     }
 
     /* animated background grid */
@@ -77,24 +78,30 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 920px;
-      /* Expanded for 15-column layout */
-      padding: 24px 20px;
-      margin-top: 7vh;
-      min-height: calc(100vh - 7vh);
+      max-width: 800px;
+      margin: 0 auto;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0;
+      padding: 40px 20px 20px;
+    }
+
+    /* All direct children centered */
+    .container > .top-section,
+    .container > #result-area,
+    .container > .chart-container,
+    .container > .refresh-row {
+      width: 100%;
+      max-width: 760px;
     }
 
     /* ── Header ── */
     .top-section {
-      width: 100%;
-      max-width: 520px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      margin-bottom: 24px;
     }
 
     .header {
@@ -627,9 +634,10 @@
     /* Multi-day wrapper */
     .days-wrapper {
       width: 100%;
+      max-width: 760px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 20px;
     }
 
     .day-label {
@@ -725,8 +733,9 @@
     .compare-inputs {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 20px;
       width: 100%;
+      max-width: 760px;
     }
 
     .compare-input {
@@ -853,6 +862,16 @@
     }
 
     /* Result header fav button */
+    .page-footer {
+      margin-top: auto;
+      padding-top: 60px;
+      padding-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      width: 100%;
+      text-align: center;
+    }
+
     .fav-btn {
       background: none;
       border: none;
@@ -909,6 +928,33 @@
         font-size: clamp(2rem, 8vw, 2.5rem);
       }
     }
+    canvas {
+      max-width: 100% !important;
+      height: 100% !important;
+    }
+
+    .chart-container {
+      background: var(--card-bg, #1a1d28);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 24px 32px;
+      margin-top: 20px;
+      width: 100%;
+      max-width: 760px;
+      display: none;
+      height: 380px;
+      position: relative;
+      box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+    }
+    .chart-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+      text-align: center;
+    }
   </style>
 </head>
 
@@ -935,7 +981,7 @@
         <div class="input-group">
           <input id="username-input" type="text" placeholder="Epic Username..." autocomplete="off"
             spellcheck="false" />
-          <button id="search-btn" onclick="lookup()">Analyze</button>
+          <button id="search-btn" onclick="console.log('Search clicked'); lookup()">Analyze</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -962,8 +1008,19 @@
     </div>
     <!-- /top-section -->
 
-    <!-- Dynamic state area -->
-    <div id="state-area"></div>
+    <!-- Results Area (Days Wrapper) -->
+    <div id="result-area"></div>
+
+    <!-- Chart Section -->
+    <div id="chart-section" class="chart-container">
+      <div class="chart-title">ELO Evolution</div>
+      <canvas id="elo-chart"></canvas>
+    </div>
+
+    <!-- Refresh Status Badge -->
+    <div class="refresh-row">
+      <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
+    </div>
 
     <!-- Footer -->
     <footer class="page-footer">
@@ -974,11 +1031,14 @@
   <script>
     const input = document.getElementById('username-input');
     const btn = document.getElementById('search-btn');
-    const area = document.getElementById('state-area');
+    const area = document.getElementById('result-area');
+    const chartSection = document.getElementById('chart-section');
+    let eloChart = null;
 
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { console.log('Searching via Enter...'); lookup(); } });
 
     function setLoading() {
+      chartSection.style.display = 'none';
       area.innerHTML = `
         <div class="loading-wrap">
           <div class="spinner"></div>
@@ -987,6 +1047,7 @@
     }
 
     function setError(msg) {
+      chartSection.style.display = 'none';
       area.innerHTML = `
         <div class="error-card">
           <div class="error-icon">⚠️</div>
@@ -1245,6 +1306,7 @@
 
     function setResult(data) {
       if (!data.days || data.days.length === 0) {
+        chartSection.style.display = 'none';
         area.innerHTML = `
           <div class="no-data-card">
             <div class="no-data-icon">📭</div>
@@ -1258,12 +1320,109 @@
         buildDayCard(day, data.username, data.url, i === 0)
       ).join('');
 
-      area.innerHTML = `
-        <div class="days-wrapper">${cards}</div>
-        <div class="refresh-row">
-          <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
-        </div>`;
+      area.innerHTML = `<div class="days-wrapper">${cards}</div>`;
       showRefreshedAt();
+      renderChart(data.progression);
+    }
+
+    function renderChart(history) {
+      if (!history || history.length < 2) {
+        chartSection.style.display = 'none';
+        return;
+      }
+
+      chartSection.style.display = 'block';
+      const ctx = document.getElementById('elo-chart').getContext('2d');
+      if (eloChart) eloChart.destroy();
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+      gradient.addColorStop(0, 'rgba(124, 58, 237, 0.2)');
+      gradient.addColorStop(1, 'rgba(124, 58, 237, 0)');
+
+      eloChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: history.map((_, i) => i + 1), // Match indices
+          datasets: [{
+            label: 'ELO',
+            data: history.map(h => h.elo),
+            borderColor: '#a855f7',
+            borderWidth: 3,
+            backgroundColor: gradient,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#a855f7',
+            pointBorderColor: '#fff',
+            pointHoverRadius: 6,
+            pointRadius: 0, // Hidden by default for a clean line
+            pointHitRadius: 20 // Active area for tooltips
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          layout: {
+            padding: {
+              bottom: 15,
+              left: 5 // Stability for Y-axis
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: true,
+              backgroundColor: '#111827',
+              borderColor: 'rgba(124, 58, 237, 0.3)',
+              borderWidth: 1,
+              titleColor: '#94a3b8',
+              bodyColor: '#fff',
+              titleFont: { family: 'Outfit', size: 13, weight: 700 },
+              bodyFont: { family: 'Outfit', size: 13 },
+              padding: 12,
+              displayColors: false,
+              callbacks: {
+                title: (items) => {
+                  const idx = items[0].dataIndex;
+                  return `${history[idx].label} (Match #${idx + 1})`;
+                },
+                label: (context) => {
+                  const idx = context.dataIndex;
+                  const e = history[idx];
+                  let txt = `ELO: ${e.elo}`;
+                  if (e.kills != null) txt += ` • Kills: ${e.kills}`;
+                  return txt;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: { 
+                color: '#94a3b8', 
+                font: { family: 'Outfit', size: 11 },
+                padding: 10
+              }
+            },
+            x: {
+              title: { display: true, text: 'Match Number', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+              grid: { display: false },
+              ticks: { 
+                color: '#94a3b8', 
+                font: { family: 'Outfit', size: 11 },
+                maxRotation: 0,
+                autoSkip: true,
+                maxTicksLimit: 15
+              }
+            }
+          }
+        }
+      });
     }
 
     function escapeHtml(str) {

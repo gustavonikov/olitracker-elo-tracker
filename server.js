@@ -14,6 +14,7 @@ const searchCache = new Map();
 const CACHE_TTL = 15000; // 15 seconds
 
 app.get('/api/elo/:username', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const { username } = req.params;
 
   if (!username || username.trim() === '') {
@@ -280,11 +281,33 @@ app.get('/api/elo/:username', async (req, res) => {
         netChange: netRaw,
         netIsEstimated,
         currentElo,
-        totalMatches: b.totalMatches ?? computedTotal,
+        totalMatches: computedTotal,
       };
     }).filter(Boolean);
 
-    const resultData = { username, days, url };
+    // Prepare flat match-level progression for the chart
+    const progression = [];
+    // dayBuckets is chronological (index 0 is newest)
+    // We want the chart to go from oldest to newest, so we traverse backwards
+    for (let i = dayBuckets.length - 1; i >= 0; i--) {
+      const b = dayBuckets[i];
+      if (!b.entries || b.entries.length === 0) continue;
+
+      // entries within a day are newest-to-oldest, so we traverse them backwards too
+      for (let j = b.entries.length - 1; j >= 0; j--) {
+        const e = b.entries[j];
+        if (e.elo != null) {
+          progression.push({
+            elo: e.elo,
+            label: `${b.label} • ${e.isGrouped ? 'Group' : 'Match'}`,
+            kills: e.kills,
+            outlived: e.outlived
+          });
+        }
+      }
+    }
+
+    const resultData = { username, days, progression, url };
     searchCache.set(username.toLowerCase(), { timestamp: Date.now(), data: resultData });
     return res.json(resultData);
 
