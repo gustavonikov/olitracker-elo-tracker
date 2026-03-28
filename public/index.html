@@ -1657,7 +1657,9 @@
           </div>
           <div class="breakdown">
             <div class="breakdown-label">${breakdownLabel}</div>
-            <div class="chips">${chipsHtml}</div>
+            <div class="chips">
+              ${chipsHtml || `<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>`}
+            </div>
           </div>
           ${sessionNotice}
         </div>`;
@@ -1677,7 +1679,26 @@
         return;
       }
 
-      const cards = data.days.map((day, i) =>
+      const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+      let displayDays = [...data.days];
+      
+      // If we have data but none of it is from 'Today', prepend a 0-ELO placeholder for today.
+      if (displayDays.length > 0 && displayDays[0].label !== targetDay) {
+        displayDays.unshift({
+          label: targetDay,
+          netChange: "0",
+          entries: [],
+          totalMatches: 0,
+          currentElo: data.days[0].currentElo, // Maintain continuity
+          rank: data.days[0].rank,
+          winRate: "0%",
+          wins: 0,
+          totalKills: 0,
+          avgKills: "0.00"
+        });
+      }
+
+      const cards = displayDays.map((day, i) =>
         buildDayCard(day, data.username, data.url, i === 0)
       ).join('');
 
