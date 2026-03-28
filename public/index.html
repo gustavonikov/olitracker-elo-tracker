@@ -2219,14 +2219,17 @@
           }
         }
 
-        if (errorMsgs.length > 0) {
+        // If we have at least 2 valid players, show results (even if some failed)
+        if (playersData.length >= 2) {
+          playersData.sort((a, b) => b.netInt - a.netInt);
+          setCompareResult(playersData, errorMsgs);
+          renderCompareChart(playersData);
+        } else if (errorMsgs.length > 0) {
+          // If we don't have enough players to compare, show the specific errors
           setError(errorMsgs.join('<br/>'));
-          return;
+        } else {
+          setError("Not enough valid player data found to perform a comparison.");
         }
-
-        playersData.sort((a, b) => b.netInt - a.netInt);
-        setCompareResult(playersData);
-        renderCompareChart(playersData);
 
       } catch (e) {
         setError('Could not complete comparison.');
@@ -2236,8 +2239,16 @@
       }
     }
 
-    function setCompareResult(playersData) {
+    function setCompareResult(playersData, errors = []) {
       if (currentTab !== 'compare') return;
+      
+      const errorHtml = errors.length > 0 
+        ? `<div class="error-notice-mini" style="margin-top:16px; padding:12px; background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.15); border-radius:12px; font-size:0.75rem; color:#fca5a5; max-width: 500px; margin-left: auto; margin-right: auto;">
+            <div style="font-weight:700; margin-bottom:4px; opacity:0.8; text-transform:uppercase; letter-spacing:0.04em;">⚠️ Some players could not be synced:</div>
+            ${errors.join('<br/>')}
+           </div>`
+        : '';
+
       const cards = playersData.map((p, index) => {
         const isPositive = p.netInt > 0;
         const isNegative = p.netInt < 0;
@@ -2264,7 +2275,8 @@
         <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
           Session Leaderboard
         </div>
-        <div class="days-wrapper" style="gap: 0;">${cards}</div>`;
+        <div class="days-wrapper" style="gap: 0;">${cards}</div>
+        ${errorHtml}`;
     }
 
     function renderCompareChart(playersData) {
