@@ -1202,6 +1202,11 @@
     const chartSection = document.getElementById('chart-section');
     let eloChart = null;
 
+    // --- Global State & Timers ---
+    let currentTab = 'lookup'; 
+    let autoRefreshTimer = null;
+    const AUTO_REFRESH_MS = 10 * 60 * 1000; // 10 minutes
+
     // ── Global Master Tooltip System (Prioritized) ──────────────────
     (function () {
       console.log('Tooltip initialized');
@@ -1568,6 +1573,7 @@
     }
 
     function setResult(data) {
+      if (currentTab !== 'lookup') return;
       if (!data.days || data.days.length === 0) {
         chartSection.style.display = 'none';
         area.innerHTML = `
@@ -1769,10 +1775,6 @@
     // ── Auto-refresh ──────────────────────────────────────────
     // Silently re-runs the current search every 10 min.
     // Skips the refresh if the tab is hidden (saves requests).
-    const AUTO_REFRESH_MS = 10 * 60 * 1000; // 10 minutes
-    let autoRefreshTimer = null;
-    let currentTab = 'lookup'; // tracked by switchTab()
-
     function scheduleAutoRefresh() {
       clearInterval(autoRefreshTimer);
       autoRefreshTimer = setInterval(() => {
@@ -1881,6 +1883,8 @@
     function switchTab(tab) {
       currentTab = tab;
       area.innerHTML = '';
+      chartSection.style.display = 'none';
+      document.getElementById('search-dropdown').style.display = 'none';
       if (tab === 'lookup') {
         document.getElementById('lookup-view').style.display = 'block';
         document.getElementById('compare-view').style.display = 'none';
@@ -1917,6 +1921,9 @@
             .catch(err => ({ data: { error: 'Network error' }, ok: false }))
         ));
 
+        // Determine today's label in UTC (matching OLI Tracker's reset window)
+        const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
         const playersData = [];
         let errorMsgs = [];
 
@@ -1925,17 +1932,32 @@
           if (!res.ok) {
             errorMsgs.push(`<b>${escapeHtml(inputs[i])}</b>: ${res.data.error || 'Unknown error'}`);
           } else if (res.data.days && res.data.days.length > 0) {
-            const latestDay = res.data.days[0];
-            const netInt = parseInt(latestDay.netChange.replace('+', ''), 10);
-            playersData.push({
-              username: res.data.username,
-              netInt,
-              netRaw: latestDay.netChange,
-              rank: latestDay.rank || 'Unranked',
-              winRate: latestDay.winRate || 'N/A',
-              matchCount: latestDay.entries.length,
-              dayLabel: latestDay.label
-            });
+            // Find the entry that matches our Target Day
+            const dayEntry = res.data.days.find(d => d.label === targetDay);
+            
+            if (dayEntry) {
+              const netInt = parseInt(dayEntry.netChange.replace('+', ''), 10);
+              playersData.push({
+                username: res.data.username,
+                netInt,
+                netRaw: dayEntry.netChange,
+                rank: dayEntry.rank || res.data.days[0].rank || 'Unranked',
+                winRate: dayEntry.winRate || '0%',
+                matchCount: dayEntry.entries.length,
+                dayLabel: dayEntry.label
+              });
+            } else {
+              // No activity on the target day for this player
+              playersData.push({
+                username: res.data.username,
+                netInt: 0,
+                netRaw: '0',
+                rank: res.data.days[0].rank || 'Unranked',
+                winRate: '0%',
+                matchCount: 0,
+                dayLabel: targetDay
+              });
+            }
           } else {
             playersData.push({
               username: res.data.username,
@@ -1943,7 +1965,8 @@
               netRaw: '0',
               rank: 'No Data',
               winRate: 'N/A',
-              dayLabel: 'N/A'
+              matchCount: 0,
+              dayLabel: targetDay || 'N/A'
             });
           }
         }
@@ -1965,6 +1988,7 @@
     }
 
     function setCompareResult(playersData) {
+      if (currentTab !== 'compare') return;
       const cards = playersData.map((p, index) => {
         const isPositive = p.netInt > 0;
         const isNegative = p.netInt < 0;
@@ -1991,10 +2015,7 @@
         <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
           Session Leaderboard
         </div>
-        <div class="days-wrapper" style="gap: 0;">${cards}</div>
-        <div class="refresh-row">
-          <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
-        </div>`;
+        <div class="days-wrapper" style="gap: 0;">${cards}</div>`;
       showRefreshedAt();
     }
 
