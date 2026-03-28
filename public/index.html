@@ -997,6 +997,33 @@
       background: rgba(239, 68, 68, 0.1);
     }
 
+    .dropdown-item-remove {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0 4px;
+      opacity: 0;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      height: 22px;
+      width: 22px;
+      border-radius: 4px;
+    }
+
+    .dropdown-item:hover .dropdown-item-remove {
+      opacity: 1;
+    }
+
+    .dropdown-item-remove:hover {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--loss);
+    }
+
     /* Result header fav button */
     .page-footer {
       margin-top: auto;
@@ -1315,6 +1342,21 @@
       updateDropdown();
     }
 
+    function removeFromHistory(name) {
+      let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
+      const filtered = raw.filter(item => {
+        const itemName = typeof item === 'string' ? item : item.name;
+        return itemName.toLowerCase() !== name.toLowerCase();
+      });
+      localStorage.setItem('search_history', JSON.stringify(filtered));
+      updateDropdown(input.value);
+    }
+
+    function removeFromFavorites(name) {
+      toggleFavorite(name);
+      updateDropdown(input.value);
+    }
+
     function updateDropdown(filter = '') {
       const dropdown = document.getElementById('search-dropdown');
       const val = filter.toLowerCase();
@@ -1334,7 +1376,8 @@
         favs.forEach(f => {
           html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(f)}')">
             <span class="dropdown-icon dropdown-icon-star" style="color:#fbbf24">★</span>
-            <span>${escapeHtml(f)}</span>
+            <span style="flex: 1">${escapeHtml(f)}</span>
+            <button class="dropdown-item-remove" onmousedown="event.stopPropagation(); removeFromFavorites('${escapeHtml(f)}')" title="Remove from favorites">&times;</button>
           </div>`;
         });
       }
@@ -1342,12 +1385,13 @@
       if (history.length > 0) {
         html += `<div class="dropdown-section-title">
           <span><span class="dropdown-section-icon">🕒</span> RECENT SEARCHES</span>
-          <button class="dropdown-clear-btn" onmousedown="event.stopPropagation(); clearHistory()">Clear</button>
+          <button class="dropdown-clear-btn" onmousedown="event.stopPropagation(); clearHistory()">Clear All</button>
         </div>`;
         history.forEach(h => {
           html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(h)}')">
             <span class="dropdown-icon">🕒</span>
-            <span>${escapeHtml(h)}</span>
+            <span style="flex: 1">${escapeHtml(h)}</span>
+            <button class="dropdown-item-remove" onmousedown="event.stopPropagation(); removeFromHistory('${escapeHtml(h)}')" title="Remove from history">&times;</button>
           </div>`;
         });
       }
@@ -1665,6 +1709,7 @@
       if (!username) { input.focus(); return; }
 
       btn.disabled = true;
+      btn.innerText = 'Syncing...';
       setLoading();
 
       try {
@@ -1697,6 +1742,7 @@
         setError('Could not reach the server. Is it running?');
       } finally {
         btn.disabled = false;
+        btn.innerText = 'Track';
       }
     }
 
