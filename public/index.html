@@ -1864,14 +1864,17 @@
     }
 
     function removeComparePlayer(id) {
-      const groups = document.querySelectorAll('.compare-input-group');
-      if (groups.length <= MIN_COMPARE_PLAYERS) return;
-
-      const group = document.getElementById(`compare-player-${id}`);
-      if (group) {
-        group.remove();
-        updateCompareInputsState();
+      const el = document.getElementById(`compare-player-${id}`);
+      if (el) {
+        // Safety: if dropdown is inside the element we are removing, rescue it!
+        const dropdown = document.getElementById('search-dropdown');
+        if (el.contains(dropdown)) {
+          document.body.appendChild(dropdown);
+          dropdown.style.display = 'none';
+        }
+        el.remove();
       }
+      updateCompareInputsState();
     }
 
     function updateCompareInputsState() {
@@ -1908,8 +1911,10 @@
       currentTab = tab;
       sessionStorage.setItem('activeTab', tab);
       area.innerHTML = '';
-      chartSection.style.display = 'none';
-      document.getElementById('search-dropdown').style.display = 'none';
+      if (chartSection) chartSection.style.display = 'none';
+      
+      const dropdown = document.getElementById('search-dropdown');
+      if (dropdown) dropdown.style.display = 'none';
       if (tab === 'lookup') {
         document.getElementById('lookup-view').style.display = 'block';
         document.getElementById('compare-view').style.display = 'none';
