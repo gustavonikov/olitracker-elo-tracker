@@ -1334,6 +1334,7 @@
 
     function setLoading() {
       chartSection.style.display = 'none';
+      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
       area.innerHTML = `
         <div class="loading-wrap">
           <div class="spinner"></div>
@@ -1343,6 +1344,7 @@
 
     function setError(msg) {
       chartSection.style.display = 'none';
+      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
       area.innerHTML = `
         <div class="error-card">
           <div class="error-icon">⚠️</div>
@@ -1660,6 +1662,7 @@
       if (currentTab !== 'lookup') return;
       if (!data.days || data.days.length === 0) {
         chartSection.style.display = 'none';
+        if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
         area.innerHTML = `
           <div class="no-data-card">
             <div class="no-data-icon">📭</div>
