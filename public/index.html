@@ -913,7 +913,18 @@
     }
 
     function getHistory() {
-      return JSON.parse(localStorage.getItem('search_history') || '[]');
+      const raw = JSON.parse(localStorage.getItem('search_history') || '[]');
+      const now = Date.now();
+      // Filter out expired items (and handle old simple string format)
+      const filtered = raw.filter(item => {
+        if (typeof item === 'string') return true; // Keep old data but convert it on next save
+        return item.expiry > now;
+      });
+      // Update storage if items were pruned
+      if (filtered.length !== raw.length) {
+        localStorage.setItem('search_history', JSON.stringify(filtered));
+      }
+      return filtered.map(item => (typeof item === 'string' ? item : item.name));
     }
 
     function toggleFavorite(name) {
@@ -934,15 +945,26 @@
       }
     }
 
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
     function saveToHistory(name) {
       if (!name) return;
-      let history = getHistory();
-      // Remove if already exists to move to top
-      history = history.filter(h => h.toLowerCase() !== name.toLowerCase());
-      history.unshift(name);
-      // Limit to 10 for dropdown
-      history = history.slice(0, 10);
-      localStorage.setItem('search_history', JSON.stringify(history));
+      let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
+      const now = Date.now();
+      
+      // Filter out copies of current name and keep others that haven't expired
+      raw = raw.filter(item => {
+        const itemName = typeof item === 'string' ? item : item.name;
+        const itemExpiry = typeof item === 'string' ? now + SEVEN_DAYS_MS : item.expiry;
+        return itemName.toLowerCase() !== name.toLowerCase() && itemExpiry > now;
+      });
+      
+      // Insert fresh entry at the top
+      raw.unshift({ name, expiry: now + SEVEN_DAYS_MS });
+      
+      // Limit to 10 for dropdown visibility
+      raw = raw.slice(0, 10);
+      localStorage.setItem('search_history', JSON.stringify(raw));
     }
 
     function clearHistory() {
