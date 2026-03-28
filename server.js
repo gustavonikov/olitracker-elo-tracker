@@ -9,6 +9,8 @@ const PORT = 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+const FETCH_RETRIES = 3;
+
 // Simple in-memory cache to prevent redundant scraping within short windows
 const searchCache = new Map();
 const CACHE_TTL = 5000; // 5 seconds
@@ -51,9 +53,12 @@ app.get('/api/elo/:username', async (req, res) => {
         });
         break; // success
       } catch (err) {
-        console.log(`[${username}] Attempt ${attempt} failed: ${err.message}`);
-        if (attempt < 3) await sleep(2000);
-        else throw err;
+        // Silent retries unless final failure
+        if (attempt === FETCH_RETRIES) {
+          console.error(`[${username}] All attempts failed for ${username}.`);
+          throw err;
+        }
+        await sleep(2000);
       }
     }
 

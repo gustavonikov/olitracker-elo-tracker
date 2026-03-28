@@ -182,6 +182,70 @@
       margin-bottom: 24px;
     }
 
+    #all-compare-inputs-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    /* SPECIFIC ISOLATION FOR COMPARE TAB */
+    .compare-input-group {
+      width: 100% !important;
+      max-width: 500px !important;
+      margin-bottom: 8px !important;
+      position: relative !important;
+      display: flex !important;
+    }
+
+    .compare-input {
+      background: rgba(255, 255, 255, 0.05) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-radius: 12px !important;
+      color: #fff !important;
+      font-family: 'Outfit', sans-serif !important;
+      font-size: 1rem !important;
+      padding: 10px 16px !important;
+      padding-right: 48px !important; /* Space for buttons */
+      outline: none !important;
+      transition: all 0.2s !important;
+      width: 100% !important;
+      height: 48px !important; /* Fixed height for consistency */
+    }
+
+    .compare-input:focus {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1) !important;
+    }
+
+    .clear-btn-compare {
+      position: absolute !important;
+      right: 12px !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      background: rgba(255, 255, 255, 0.1) !important;
+      border: none !important;
+      color: var(--muted) !important;
+      width: 24px !important;
+      height: 24px !important;
+      border-radius: 50% !important;
+      font-size: 16px !important;
+      cursor: pointer !important;
+      display: flex !important;
+      opacity: 1; /* Born visible */
+      align-items: center !important;
+      justify-content: center !important;
+      transition: all 0.2s !important;
+      z-index: 9999 !important;
+    }
+
+    .clear-btn-compare:hover {
+      background: rgba(255, 255, 255, 0.2) !important;
+      color: #fff !important;
+    }
+
     .input-group {
       display: flex;
       gap: 10px;
@@ -1145,7 +1209,7 @@
           <div class="input-wrapper">
             <input id="username-input" type="text" placeholder="Epic Username..." autocomplete="off"
               spellcheck="false" />
-            <button id="clear-input-btn" onclick="clearInput()" title="Clear input">&times;</button>
+            <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()" title="Clear input">&times;</button>
           </div>
           <button id="search-btn" onclick="console.log('Search clicked'); lookup(true)">Track</button>
 
@@ -1163,12 +1227,12 @@
           <!-- Dynamically managed players go here -->
         </div>
 
-        <div style="display: flex; gap: 10px; margin-top: 16px;">
+        <div id="compare-actions-row" style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
           <button id="add-player-btn" onclick="addComparePlayer()"
-            style="background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); flex: 1; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s;">+
+            style="background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); flex: 1; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s; height: 50px;">+
             Add Player</button>
           <button id="compare-btn" onclick="comparePlayers()"
-            style="flex: 2; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 14px 22px; transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35);">Compare</button>
+            style="flex: 2; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 14px 22px; transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35); height: 50px;">Compare</button>
         </div>
       </div>
     </div>
@@ -1195,17 +1259,22 @@
   </div>
 
   <script>
-    const input = document.getElementById('username-input');
-    const clearBtn = document.getElementById('clear-input-btn');
-    const btn = document.getElementById('search-btn');
-    const area = document.getElementById('result-area');
-    const chartSection = document.getElementById('chart-section');
-    let eloChart = null;
+    const MAX_COMPARE_PLAYERS = 5;
+    const MIN_COMPARE_PLAYERS = 2;
+    let comparePlayerIdCounter = 0;
 
     // --- Global State & Timers ---
     let currentTab = 'lookup'; 
     let autoRefreshTimer = null;
     const AUTO_REFRESH_MS = 10 * 60 * 1000; // 10 minutes
+
+    const input = document.getElementById('username-input');
+    const clearBtn = document.getElementById('clear-input-btn');
+    const btn = document.getElementById('search-btn');
+    const area = document.getElementById('result-area');
+    const chartSection = document.getElementById('chart-section');
+    const updatedAtBadge = document.getElementById('refresh-badge');
+    let eloChart = null;
 
     // ── Global Master Tooltip System (Prioritized) ──────────────────
     (function () {
@@ -1416,6 +1485,9 @@
       if (activeInputForDropdown === input) {
         updateClearBtn();
         lookup();
+      } else {
+        // Essential for Compare tab: wake up the 'X' button
+        updateCompareInputsState();
       }
     }
 
@@ -1785,8 +1857,6 @@
     if (savedTab) currentTab = savedTab;
     switchTab(currentTab);
 
-    // Initial render of chips is gone, now handled by focus/input
-
     // ── Auto-refresh ──────────────────────────────────────────
     // Silently re-runs the current search every 10 min.
     // Skips the refresh if the tab is hidden (saves requests).
@@ -1812,20 +1882,46 @@
     }
 
     function showRefreshedAt() {
-      const badge = document.getElementById('refresh-badge');
-      if (!badge) return;
+      if (!updatedAtBadge) return;
       const now = new Date();
       const hhmm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      badge.querySelector('.refresh-time').textContent = `updated at ${hhmm}`;
-      badge.classList.add('visible');
+      const timeEl = updatedAtBadge.querySelector('.refresh-time');
+      if (timeEl) timeEl.textContent = `updated at ${hhmm}`;
+      updatedAtBadge.classList.add('visible');
     }
 
     scheduleAutoRefresh();
 
     // Compare logic
-    const MAX_COMPARE_PLAYERS = 5;
-    const MIN_COMPARE_PLAYERS = 2;
-    let comparePlayerIdCounter = 0;
+
+    function renderCompareInput(id, value = '') {
+      const div = document.createElement('div');
+      div.className = 'compare-input-group';
+      div.id = `compare-player-${id}`;
+      div.innerHTML = `
+        <input class="compare-input" type="text" autocomplete="off" spellcheck="false" value="${value}" 
+               oninput="updateDropdown(this); updateCompareInputsState()" 
+               style="position: relative; z-index: 1;" />
+        <button class="clear-btn-compare" onmousedown="event.preventDefault();" onclick="clearCompareInput(${id})" id="clear-compare-${id}" 
+                title="Clear input" style="z-index: 10; font-weight: 700;">&times;</button>
+        <button class="remove-player-btn" onclick="removeComparePlayer(${id})" id="remove-compare-${id}"
+                style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; width: 32px; height: 32px; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; transition: all 0.2s; z-index: 11; font-weight: 700;" 
+                onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.1)'" title="Remove player">&times;</button>
+      `;
+      return div;
+    }
+
+    function updateClearBtnStateForId(id) {
+      updateCompareInputsState();
+    }
+
+    function clearCompareInput(id) {
+      const input = document.querySelector(`#compare-player-${id} .compare-input`);
+      input.value = '';
+      updateClearBtnStateForId(id);
+      input.focus();
+      updateDropdown(input);
+    }
 
     function addComparePlayer(autoFocus = true) {
       const groups = document.querySelectorAll('.compare-input-group');
@@ -1835,15 +1931,7 @@
       const id = comparePlayerIdCounter;
 
       const container = document.getElementById('all-compare-inputs-container');
-      const group = document.createElement('div');
-      group.className = 'input-group compare-input-group';
-      group.id = `compare-player-${id}`;
-
-      // Button smartly placed inside the input field so it never gets cut off by screen edges
-      group.innerHTML = `
-        <input class="compare-input" type="text" autocomplete="off" spellcheck="false" style="width: 100%; transition: padding 0.2s ease;" />
-        <button class="remove-player-btn" onclick="removeComparePlayer(${id})" style="position: absolute; right: 6px; top: 6px; bottom: 6px; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; width: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; transition: all 0.2s; z-index: 2;" onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.1)'">✕</button>
-      `;
+      const group = renderCompareInput(id);
       container.appendChild(group);
 
       // Bind enter key
@@ -1858,15 +1946,30 @@
           document.getElementById('search-dropdown').style.display = 'none';
         }, 150);
       });
+      newInput.addEventListener('blur', () => {
+        setTimeout(() => {
+          document.getElementById('search-dropdown').style.display = 'none';
+        }, 150);
+      });
 
       if (autoFocus) newInput.focus();
       updateCompareInputsState();
     }
+    
+    // Explicit sync for button visibility in initial state
+    setTimeout(() => {
+      const g = document.querySelectorAll('.compare-input-group');
+      if (g.length === 2) {
+        g.forEach(group => {
+          const id = group.id.replace('compare-player-', '');
+          updateClearBtnStateForId(id);
+        });
+      }
+    }, 100);
 
     function removeComparePlayer(id) {
       const el = document.getElementById(`compare-player-${id}`);
       if (el) {
-        // Safety: if dropdown is inside the element we are removing, rescue it!
         const dropdown = document.getElementById('search-dropdown');
         if (el.contains(dropdown)) {
           document.body.appendChild(dropdown);
@@ -1886,12 +1989,24 @@
         input.placeholder = `Player ${index + 1}...`;
 
         const removeBtn = group.querySelector('.remove-player-btn');
+        const clearBtn = group.querySelector('.clear-btn-compare');
+
+        // --- Visibility Switch (Opacity-based for reliability) ---
         if (count <= MIN_COMPARE_PLAYERS) {
-          removeBtn.style.display = 'none';
-          input.style.paddingRight = '20px'; // normal padding
+          if (removeBtn) removeBtn.style.display = 'none';
+          input.style.paddingRight = '48px'; 
+          if (clearBtn) {
+            const hasText = input.value.trim().length > 0;
+            clearBtn.style.opacity = hasText ? '1' : '0';
+            clearBtn.style.pointerEvents = hasText ? 'auto' : 'none';
+          }
         } else {
-          removeBtn.style.display = 'flex';
-          input.style.paddingRight = '50px'; // make room for button
+          if (removeBtn) removeBtn.style.display = 'flex';
+          input.style.paddingRight = '48px';
+          if (clearBtn) {
+            clearBtn.style.opacity = '0';
+            clearBtn.style.pointerEvents = 'none';
+          }
         }
       });
 
@@ -1912,6 +2027,7 @@
       sessionStorage.setItem('activeTab', tab);
       area.innerHTML = '';
       if (chartSection) chartSection.style.display = 'none';
+      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
       
       const dropdown = document.getElementById('search-dropdown');
       if (dropdown) dropdown.style.display = 'none';
@@ -1926,11 +2042,18 @@
         document.getElementById('compare-view').style.display = 'block';
         document.getElementById('tab-lookup').classList.remove('active');
         document.getElementById('tab-compare').classList.add('active');
+        updateCompareInputsState();
+        // Force sync visibility for all inputs
+        document.querySelectorAll('.compare-input-group').forEach(g => {
+          const id = g.id.replace('compare-player-', '');
+          updateClearBtnStateForId(id);
+        });
       }
       scheduleAutoRefresh(); // reset timer on tab switch
     }
 
     async function comparePlayers() {
+      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
       const inputs = Array.from(document.querySelectorAll('.compare-input'))
         .map(inp => inp.value.trim())
         .filter(v => v);
@@ -2123,7 +2246,7 @@
             const originalFit = chart.legend.fit;
             chart.legend.fit = function() {
               originalFit.bind(chart.legend)();
-              this.height += 40;
+              this.height += 25;
             }
           }
         }],
