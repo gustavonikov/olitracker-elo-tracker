@@ -60,6 +60,33 @@
       z-index: 0;
     }
 
+    #app-tooltip {
+      position: absolute;
+      background-color: #0f172a !important; /* Rich solid dark blue-black */
+      border: 1px solid rgba(124, 58, 237, 0.4);
+      padding: 12px 16px !important;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: #fff;
+      pointer-events: none;
+      z-index: 99999 !important;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      transition: opacity 0.2s, transform 0.2s;
+      width: max-content;
+      max-width: 300px !important;
+      white-space: normal !important;
+      line-height: 1.5 !important;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+    }
+
+    #app-tooltip.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
     /* glow orbs */
     body::after {
       content: '';
@@ -715,6 +742,35 @@
       margin-bottom: 12px;
     }
 
+    /* Info Icon & Tooltip */
+    .info-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin-left: 4px;
+      cursor: help;
+      transform: translateY(1.5px); /* Robust vertical centering */
+      transition: all 0.2s;
+      opacity: 0.65;
+      color: var(--muted);
+      background: transparent !important;
+      border: none !important;
+    }
+
+    .info-icon:hover {
+      opacity: 1;
+      color: var(--accent2);
+      transform: scale(1.1);
+    }
+
+    .info-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     .no-data-title {
       font-size: 1rem;
       font-weight: 600;
@@ -1046,7 +1102,7 @@
               spellcheck="false" />
             <button id="clear-input-btn" onclick="clearInput()" title="Clear input">&times;</button>
           </div>
-          <button id="search-btn" onclick="console.log('Search clicked'); lookup()">Track</button>
+          <button id="search-btn" onclick="console.log('Search clicked'); lookup(true)">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -1101,7 +1157,7 @@
     const chartSection = document.getElementById('chart-section');
     let eloChart = null;
 
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { console.log('Searching via Enter...'); lookup(); } });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { console.log('Searching via Enter...'); lookup(true); } });
 
     // Handle clear button visibility
     function updateClearBtn() {
@@ -1295,20 +1351,22 @@
           if (statsStart >= 0) {
             const [killsStr, outlivedStr] = e.slice(statsStart + 1).split('|');
             if (killsStr !== undefined && outlivedStr !== undefined) {
-              statsSnippet = ` · 🔫 ${killsStr} Kills · 👥 ${outlivedStr} Outlived`;
+              statsSnippet = `<div style='margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1); display:grid; grid-template-columns: 1fr 1fr; gap:8px;'>
+                <span>🔫 ${killsStr} Kills</span>
+                <span>👥 ${outlivedStr} Outlived</span>
+              </div>`;
             }
           }
 
-          let tooltipElo;
           if (eloPart) {
             tooltipElo = isMulti
-              ? `${n} matches grouped in OLI Tracker history · ${eloPart} ELO total${statsSnippet}`
-              : `1 match · ${eloPart} ELO${statsSnippet}`;
+              ? `<div style='margin-bottom:6px; font-weight:700;'>${n} Matches Grouped</div><div style='color:var(--muted)'>${eloPart} ELO total${statsSnippet}</div>`
+              : `<div style='margin-bottom:4px; font-weight:700;'>1 Individual Match</div><div style='color:var(--muted)'>${eloPart} ELO${statsSnippet}</div>`;
 
           } else {
             tooltipElo = isMulti
-              ? `${n} matches grouped in OLI Tracker history — ELO unknown${statsSnippet}`
-              : `1 match — ELO not tracked${statsSnippet}`;
+              ? `<div style='margin-bottom:6px; font-weight:700;'>${n} Matches Grouped</div><div style='color:var(--muted)'>ELO data unknown${statsSnippet}</div>`
+              : `<div style='margin-bottom:4px; font-weight:700;'>Individual Match</div><div style='color:var(--muted)'>ELO not tracked${statsSnippet}</div>`;
           }
 
           if (!isMulti && eloPart) {
@@ -1323,8 +1381,10 @@
         const eloRaw = pipeIdx >= 0 ? e.slice(0, pipeIdx) : e;
         const chipCls = eloRaw.startsWith('+') ? 'chip-pos' : eloRaw.startsWith('-') ? 'chip-neg' : 'chip-neu';
         if (pipeIdx >= 0) {
-          const [, killsStr, outlivedStr] = e.split('|');
-          const tooltip = `🔫 ${killsStr} Kills · 👥 ${outlivedStr} Outlived`;
+          const [eloRaw, killsStr, outlivedStr] = e.split('|');
+          const tooltipKills = `🔫 ${killsStr} Kills`;
+          const tooltipOutlived = `👥 ${outlivedStr} Outlived`;
+          const tooltip = `<div style='padding:2px 0'>${tooltipKills} · ${tooltipOutlived}</div>`;
           return `<span class="chip ${chipCls}" data-tooltip="${tooltip}">${escapeHtml(eloRaw)}</span>`;
         }
         return `<span class="chip ${chipCls}">${escapeHtml(eloRaw)}</span>`;
@@ -1352,6 +1412,12 @@
 
 
       const isFav = getFavorites().includes(username);
+      
+      // Calculate local time for UTC 00:00 reset
+      const resetDate = new Date();
+      resetDate.setUTCHours(0, 0, 0, 0);
+      const localResetTime = resetDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const utcNote = `OLI Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
 
       return `
         <div class="result-card">
@@ -1369,7 +1435,16 @@
           </div>
           <div class="divider"></div>` : ''}
           <div class="elo-section">
-            <div class="elo-label">Net ELO — ${escapeHtml(day.label)}</div>
+            <div class="elo-label">
+              Net ELO — ${escapeHtml(day.label)}
+              <span class="info-icon" data-tooltip="${utcNote}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </span>
+            </div>
             <div class="elo-change ${cls}">${displayNet}${estimatedNote}</div>
             ${(day.currentElo || day.winRate) ? `<div class="elo-total">
               ${day.currentElo ? `Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong>` : ''}
@@ -1523,7 +1598,7 @@
       return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    async function lookup() {
+    async function lookup(force = false) {
       const username = input.value.trim();
       if (!username) { input.focus(); return; }
 
@@ -1531,7 +1606,8 @@
       setLoading();
 
       try {
-        const res = await fetch(`/api/elo/${encodeURIComponent(username)}`);
+        const url = `/api/elo/${encodeURIComponent(username)}${force ? '?skipCache=1' : ''}`;
+        const res = await fetch(url);
         const data = await res.json();
 
         if (!res.ok) {
@@ -1562,12 +1638,23 @@
       }
     }
 
-    // Restore last search on page reload
+    // Handle search triggers on load (URL priority > Session storage)
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlName = urlParams.get('name');
     const savedUser = sessionStorage.getItem('lastUsername');
-    if (savedUser) {
+    
+    if (urlName) {
+      input.value = urlName;
+      updateClearBtn();
+      lookup(true); // Always force fresh data on direct load/F5
+    } else if (savedUser) {
       input.value = savedUser;
-      lookup();
+      updateClearBtn();
+      lookup(true); // Always force fresh data on refresh
     }
+    
+    // Initial UI state setup (force lookup if we have a value)
+    switchTab(currentTab);
 
     // Initial render of chips is gone, now handled by focus/input
 
@@ -1589,7 +1676,7 @@
       if (currentTab === 'lookup') {
         const u = input.value.trim();
         if (!u || btn.disabled) return;
-        await lookup();
+        await lookup(false);
       } else {
         const compareInputs = Array.from(document.querySelectorAll('.compare-input'))
           .map(i => i.value.trim()).filter(v => v);
@@ -1812,7 +1899,7 @@
         const el = e.target.closest('[data-tooltip]');
         if (!el) return;
         current = el;
-        tip.textContent = el.dataset.tooltip;
+        tip.innerHTML = el.dataset.tooltip;
         tip.classList.add('visible');
       });
 
