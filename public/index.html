@@ -1328,8 +1328,9 @@
     function clearInput() {
       input.value = '';
       updateClearBtn();
+      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
       input.focus();
-      updateDropdown();
+      updateDropdown(input);
     }
 
     function setLoading() {
@@ -1415,7 +1416,7 @@
 
     function clearHistory() {
       localStorage.removeItem('search_history');
-      updateDropdown();
+      updateDropdown(activeInputForDropdown);
     }
 
     let activeInputForDropdown = input;
@@ -1483,6 +1484,8 @@
     }
 
     function applySuggestion(name) {
+      const dropdown = document.getElementById('search-dropdown');
+      if (dropdown) dropdown.style.display = 'none';
       activeInputForDropdown.value = name;
       if (activeInputForDropdown === input) {
         updateClearBtn();
@@ -1804,6 +1807,8 @@
 
     async function lookup(force = false) {
       const username = input.value.trim();
+      const dropdown = document.getElementById('search-dropdown');
+      if (dropdown) dropdown.style.display = 'none';
       if (!username) { input.focus(); return; }
 
       btn.disabled = true;
@@ -2061,6 +2066,8 @@
 
     async function comparePlayers() {
       if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+      const dropdown = document.getElementById('search-dropdown');
+      if (dropdown) dropdown.style.display = 'none';
       const inputs = Array.from(document.querySelectorAll('.compare-input'))
         .map(inp => inp.value.trim())
         .filter(v => v);
