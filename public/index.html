@@ -1537,11 +1537,23 @@
         if (!res.ok) {
           setError(data.error || 'Unknown error');
         } else {
+          const officialName = data.username || username;
+          
+          // Update UI with canonical name
+          input.value = officialName;
+          updateClearBtn();
+          
+          // Sync URL naming
+          const newUrl = new URL(window.location);
+          newUrl.searchParams.set('name', officialName);
+          window.history.replaceState({}, '', newUrl);
+
           setResult(data);
+          
           // Save valid search to sessionStorage (clears when tab closes)
-          sessionStorage.setItem('lastUsername', username);
-          // Save to persistent history
-          saveToHistory(data.username || username);
+          sessionStorage.setItem('lastUsername', officialName);
+          // Save to persistent history using the CANONICAL name
+          saveToHistory(officialName);
         }
       } catch (e) {
         setError('Could not reach the server. Is it running?');

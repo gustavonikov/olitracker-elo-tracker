@@ -57,6 +57,18 @@ app.get('/api/elo/:username', async (req, res) => {
 
     const $ = cheerio.load(response.data);
 
+    // --- Canonical Username Extraction ---
+    // OLI <title> is usually "Username's Fortnite Ranked Match History"
+    const pageTitle = $('title').text() || '';
+    const canonicalUsername = pageTitle.includes("'s") 
+      ? pageTitle.split("'s")[0].trim() 
+      : (pageTitle.split('•')[0].trim() || username);
+    
+    // Check if what we got is actually a username (not just "Fortnite Match History")
+    const finalUsername = (canonicalUsername && canonicalUsername.length > 1 && !canonicalUsername.includes('OLI Tracker'))
+      ? canonicalUsername
+      : username;
+
     // --- Day-aware scraping ---
     // Match rows:    win-outlinee / top-outlinee / loss-outlinee / grouped-outlinee
     // Day separators: bg-base-600 divs whose text contains "Session Recap" (e.g. "Session Recap March 27")
@@ -311,8 +323,8 @@ app.get('/api/elo/:username', async (req, res) => {
       }
     }
 
-    const resultData = { username, days, progression, url };
-    searchCache.set(username.toLowerCase(), { timestamp: Date.now(), data: resultData });
+    const resultData = { username: finalUsername, days, progression, url };
+    searchCache.set(finalUsername.toLowerCase(), { timestamp: Date.now(), data: resultData });
     return res.json(resultData);
 
   } catch (err) {
