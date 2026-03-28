@@ -9,11 +9,24 @@ const PORT = 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Simple in-memory cache to prevent redundant scraping within short windows
+const searchCache = new Map();
+const CACHE_TTL = 15000; // 15 seconds
+
 app.get('/api/elo/:username', async (req, res) => {
   const { username } = req.params;
 
   if (!username || username.trim() === '') {
     return res.status(400).json({ error: 'Username is required' });
+  }
+
+  // Check cache first for performance
+  const cacheKey = username.toLowerCase();
+  if (searchCache.has(cacheKey)) {
+    const cached = searchCache.get(cacheKey);
+    if (Date.now() - cached.timestamp < CACHE_TTL) {
+      return res.json(cached.data);
+    }
   }
 
   const url = `https://olitracker.com/stats/${encodeURIComponent(username)}?timestamp=daily&group=ranked`;
@@ -56,6 +69,7 @@ app.get('/api/elo/:username', async (req, res) => {
 
     $('div.bg-base-600').each((_, el) => {
       const $el = $(el);
+      if (!$el.text().trim()) return; // Early exit for empty nodes
       const classes = $el.attr('class') || '';
       const isMatchRow = MATCH_ROW_RE.test(classes);
 
@@ -199,48 +213,63 @@ app.get('/api/elo/:username', async (req, res) => {
     }
 
     // Build response: one object per day
-    const days = filledBuckets.map((b, i) => {
-      const net = b.entries.reduce((s, e) => s + e.change, 0);
-      // Net is estimated if the oldest entry is grouped (its prior ELO is unknown)
-      const lastEntry = b.entries[b.entries.length - 1];
-      // Estimated only if last entry is grouped AND still has change=0
-      // (cross-bucket calculation already attempted above)
-      const netIsEstimated = lastEntry?.isGrouped === true && lastEntry.change === 0;
-      const netRaw = (net >= 0 ? '+' : '') + net;
-      // OLI Tracker lists matches newest-first.
-      // The ELO at the very end of the day is the first match we see for that day.
+    const days = dayBuckets.map(b => {
+      if (!b.entries || b.entries.length === 0) return null;
+
+
+      let netNum = 0;
+      let netIsEstimated = false;
+
+      // Group matches are newest-to-oldest, so indices [i] are newer than [i+1]
+      // To calculate change for entry [i], we subtract the ELO of entry [i+1]
+      for (let i = 0; i < b.entries.length; i++) {
+        const current = b.entries[i];
+        const next = b.entries[i+1]; // The chronologically older match
+
+        if (current.isGrouped) {
+          // Grouped rows: if we have a next elo, calculate total group change
+          if (next) {
+            current.change = current.elo - next.elo;
+          } else {
+            // Last match of the session is grouped: we don't know the starting ELO
+            current.change = 0;
+            netIsEstimated = true;
+          }
+        } else {
+          // Individual rows: usually have their own change value from OLI,
+          // but we verify/recalculate across boundaries using the next match
+          if (next) {
+            current.change = current.elo - next.elo;
+          }
+        }
+        netNum += current.change;
+      }
+
+      const netRaw = netNum >= 0 ? `+${netNum}` : `${netNum}`;
       const currentElo = b.entries[0].elo;
 
-      // Only show chips for entries that have an actual change value
-      // For grouped rows, encode the calculated ELO change: ×3:+120 (or just ×3 if unknown)
       const chips = b.entries.map(e => {
-        if (!e.raw) return null;
         if (e.isGrouped) {
           const known = e.change !== 0;
           const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
-          // Encode kills/outlived for grouped chips: "×3:+120|37|215" or "×3|37|215" (no ELO)
           const hasStats = e.kills !== null && e.kills !== undefined;
           const base = changeStr ? `${e.raw}:${changeStr}` : e.raw;
           return hasStats ? `${base}|${e.kills}|${e.outlived ?? 0}` : base;
         }
-        // Encode kills/outlived in chip string: "+279|5|72"
         if (e.kills !== null && e.kills !== undefined) {
           return `${e.raw}|${e.kills}|${e.outlived ?? 0}`;
         }
         return e.raw;
       }).filter(Boolean);
 
-      // Total match count: authoritative from Session Recap, fallback to expanding ×N chips
       const computedTotal = chips.reduce((count, chip) => {
         if (chip.startsWith('×')) {
-          // Handle both "×3" and "×3:+120" formats
           const colonIdx = chip.indexOf(':');
           const nStr = colonIdx >= 0 ? chip.slice(1, colonIdx) : chip.slice(1);
           return count + parseInt(nStr, 10);
         }
         return count + 1;
       }, 0);
-      const totalMatches = b.totalMatches ?? computedTotal;
 
       return {
         label: b.label,
@@ -251,15 +280,13 @@ app.get('/api/elo/:username', async (req, res) => {
         netChange: netRaw,
         netIsEstimated,
         currentElo,
-        totalMatches,
+        totalMatches: b.totalMatches ?? computedTotal,
       };
-    });
+    }).filter(Boolean);
 
-    return res.json({
-      username,
-      days,
-      url,
-    });
+    const resultData = { username, days, url };
+    searchCache.set(username.toLowerCase(), { timestamp: Date.now(), data: resultData });
+    return res.json(resultData);
 
   } catch (err) {
     if (err.response?.status === 404) {
