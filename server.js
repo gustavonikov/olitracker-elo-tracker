@@ -197,7 +197,8 @@ app.get('/api/elo/:username', async (req, res) => {
             elo: parseInt(eloMatch[1], 10),
             change: 0,
             raw: `×${groupedCount}`,
-            isGrouped: true,
+            isGrouped: groupedCount > 1,
+            hasManualDelta: true,
             groupedCount: groupedCount,
             kills: groupedKillsM ? parseInt(groupedKillsM[1], 10) : null,
             outlived: groupedOutlivedM ? parseInt(groupedOutlivedM[1], 10) : null,
@@ -215,7 +216,7 @@ app.get('/api/elo/:username', async (req, res) => {
       
       // If either match is grouped, OLI's reported change might be accumulated or zero.
       // Force recalculation to ensure consistency.
-      if (current.isGrouped || previous.isGrouped) {
+      if (current.hasManualDelta || previous.hasManualDelta) {
         const diff = current.elo - previous.elo;
         current.change = diff;
         if (!current.isGrouped) {
@@ -254,14 +255,15 @@ app.get('/api/elo/:username', async (req, res) => {
         const current = b.entries[i];
         const next = b.entries[i+1]; // The chronologically older match
 
-        if (current.isGrouped) {
+        if (current.hasManualDelta) {
           if (next) {
             current.change = current.elo - next.elo;
           } else {
-
-            // Last match of the session is grouped: we don't know the starting ELO
+            // Last match of the session is grouped/manual: we don't know the starting ELO
             current.change = 0;
-            netIsEstimated = true;
+            if (current.isGrouped) {
+              netIsEstimated = true;
+            }
           }
         } else {
           // Individual rows: usually have their own change value from OLI,
@@ -277,7 +279,7 @@ app.get('/api/elo/:username', async (req, res) => {
       const currentElo = b.entries[0].elo;
 
       const chips = b.entries.map(e => {
-        if (e.isGrouped) {
+        if (e.hasManualDelta) {
           const known = e.change !== 0;
           const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
           const hasStats = e.kills !== null && e.kills !== undefined;
@@ -320,16 +322,14 @@ app.get('/api/elo/:username', async (req, res) => {
     // Prepare flat match-level progression for the chart
     const progression = [];
     let cumulativeMatches = 0;
-    // We want the chart to go from oldest to newest, so we traverse buckets backwards
     for (let i = dayBuckets.length - 1; i >= 0; i--) {
       const b = dayBuckets[i];
       if (!b.entries || b.entries.length === 0) continue;
 
-      // entries within a day are newest-to-oldest, so we traverse them backwards too
       for (let j = b.entries.length - 1; j >= 0; j--) {
         const e = b.entries[j];
         if (e.elo != null) {
-          const count = e.isGrouped ? (e.groupedCount || 1) : 1;
+          const count = e.hasManualDelta ? (e.groupedCount || 1) : 1;
           cumulativeMatches += count;
           progression.push({
             elo: e.elo,
