@@ -76,7 +76,7 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 680px;
+      max-width: 920px; /* Expanded for 15-column layout */
       padding: 24px 20px;
       margin-top: 7vh;
       min-height: calc(100vh - 7vh);
@@ -292,7 +292,8 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 32px 28px;
+      padding: 32px 36px;
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -487,42 +488,66 @@
     }
 
     .chips {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(15, 1fr); /* 15 columns for widescreen view */
       gap: 6px;
       justify-content: center;
+      width: 100%;
+    }
+
+    /* Keep it readable on small screens */
+    @media (max-width: 800px) {
+      .chips {
+        grid-template-columns: repeat(8, 1fr);
+      }
+    }
+    
+    @media (max-width: 500px) {
+      .chips {
+        grid-template-columns: repeat(5, 1fr);
+      }
     }
 
     .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-size: 0.8rem;
       font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 99px;
+      padding: 6px 4px; /* Increased padding */
+      width: 100%;
+      min-width: 0;
+      border-radius: 8px; /* Less rounded for a more modern card feel */
       font-family: 'Outfit', sans-serif;
+      text-align: center;
     }
 
     .chip-pos {
       background: rgba(34, 197, 94, 0.12);
       color: #4ade80;
       border: 1px solid rgba(34, 197, 94, 0.25);
+      border-radius: 8px;
     }
 
     .chip-neg {
       background: rgba(239, 68, 68, 0.12);
       color: #f87171;
       border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 8px;
     }
 
     .chip-neu {
       background: rgba(100, 116, 139, 0.12);
       color: var(--muted);
       border: 1px solid rgba(100, 116, 139, 0.2);
+      border-radius: 8px;
     }
 
     .chip-grouped {
       background: rgba(100, 116, 139, 0.07);
       color: rgba(148, 163, 184, 0.5);
       border: 1px dashed rgba(100, 116, 139, 0.25);
+      border-radius: 8px;
       cursor: help;
       position: relative;
     }
