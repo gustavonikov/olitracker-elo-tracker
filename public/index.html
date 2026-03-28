@@ -1882,7 +1882,7 @@
     }
 
     function showRefreshedAt() {
-      if (!updatedAtBadge) return;
+      if (!updatedAtBadge || currentTab !== 'lookup') return;
       const now = new Date();
       const hhmm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const timeEl = updatedAtBadge.querySelector('.refresh-time');
@@ -2201,7 +2201,6 @@
           Session Leaderboard
         </div>
         <div class="days-wrapper" style="gap: 0;">${cards}</div>`;
-      showRefreshedAt();
     }
 
     function renderCompareChart(playersData) {
