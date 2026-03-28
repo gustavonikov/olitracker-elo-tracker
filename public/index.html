@@ -1611,7 +1611,10 @@
       const utcNote = `OLI Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
 
       const sessionNotice = !showName 
-        ? `<div class="session-notice" style="font-size:0.7rem; color:var(--muted); margin-top:16px; text-align:center;">Note: This session is shown separately because OLI Tracker reset its recording (usually at 00:00 UTC).</div>`
+        ? `<div class="session-notice" style="font-size:0.72rem; color:var(--muted); margin-top:24px; text-align:center; opacity:0.8; line-height:1.4;">
+             <strong style="color:var(--accent2); text-transform:uppercase; font-size:0.65rem; letter-spacing:0.05em; display:block; margin-bottom:4px;">Notice</strong>
+             Previous session data is <strong>temporary</strong>. Access to these earlier matches depends on each profile's OLI Tracker history, which may not be available for all players or once today's match logs cycle out older records.
+           </div>`
         : '';
 
       return `
