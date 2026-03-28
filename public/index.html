@@ -811,15 +811,33 @@
       font-weight: 800;
       color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.1em;
-      padding: 12px 16px 6px;
+      letter-spacing: 0.12em;
+      padding: 16px 16px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
+    .dropdown-section-title > span {
+      display: flex;
+      align-items: center;
+    }
+    
+    .dropdown-section-icon {
+      font-size: 1.15rem;
+      width: 22px;
+      height: 22px;
+      margin-right: 12px;
+      opacity: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
     .dropdown-item {
       padding: 10px 16px;
+      padding-left: 16px; 
       display: flex;
       align-items: center;
       gap: 12px;
@@ -827,20 +845,31 @@
       color: var(--text);
       font-size: 0.95rem;
       font-weight: 500;
-      transition: all 0.15s;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-left: 3px solid transparent;
     }
 
     .dropdown-item:hover {
-      background: rgba(124, 58, 237, 0.15);
-      padding-left: 20px;
+      background: rgba(124, 58, 237, 0.08);
       color: var(--accent2);
+      border-left-color: var(--accent);
     }
 
     .dropdown-icon {
-      font-size: 0.9rem;
-      width: 18px;
+      font-size: 0.85rem;
+      width: 22px;
+      height: 22px;
       text-align: center;
-      opacity: 0.7;
+      opacity: 0.6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dropdown-icon-star {
+      font-size: 1rem;
+      line-height: 1;
     }
 
     /* Clear All Button in Dropdown */
@@ -981,7 +1010,7 @@
         <div class="input-group">
           <input id="username-input" type="text" placeholder="Epic Username..." autocomplete="off"
             spellcheck="false" />
-          <button id="search-btn" onclick="console.log('Search clicked'); lookup()">Analyze</button>
+          <button id="search-btn" onclick="console.log('Search clicked'); lookup()">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -1136,10 +1165,10 @@
       let html = '';
 
       if (favs.length > 0) {
-        html += `<div class="dropdown-section-title"><span>★ Favorites</span></div>`;
+        html += `<div class="dropdown-section-title"><span><span class="dropdown-section-icon" style="color:#fbbf24">★</span> FAVORITES</span></div>`;
         favs.forEach(f => {
           html += `<div class="dropdown-item" onmousedown="applySuggestion('${escapeHtml(f)}')">
-            <span class="dropdown-icon" style="color:#fbbf24">★</span>
+            <span class="dropdown-icon dropdown-icon-star" style="color:#fbbf24">★</span>
             <span>${escapeHtml(f)}</span>
           </div>`;
         });
@@ -1147,7 +1176,7 @@
 
       if (history.length > 0) {
         html += `<div class="dropdown-section-title">
-          <span>🕒 Recent Searches</span>
+          <span><span class="dropdown-section-icon">🕒</span> RECENT SEARCHES</span>
           <button class="dropdown-clear-btn" onmousedown="event.stopPropagation(); clearHistory()">Clear</button>
         </div>`;
         history.forEach(h => {
