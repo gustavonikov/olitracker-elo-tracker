@@ -23,6 +23,13 @@ app.get('/api/elo/:username', async (req, res) => {
     return res.status(400).json({ error: 'Username is required' });
   }
 
+  // --- Detailed Logging for Dashboard Visibility ---
+  const source = req.query.source || 'unknown';
+  const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+  const referer = req.headers['referer'] || 'Direct/Unknown';
+  const ua = req.headers['user-agent'] || 'No-UA';
+  console.log(`\n[🔍 ${source.toUpperCase()}] Player: ${username} | From: ${referer} | IP: ${ip} | UA: ${ua.slice(0, 50)}...`);
+
   // Check cache first for performance (unless forced skip)
   const cacheKey = username.toLowerCase();
   const skipCache = req.query.skipCache === '1';

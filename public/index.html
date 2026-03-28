@@ -1858,7 +1858,7 @@
       setLoading();
 
       try {
-        const url = `/api/elo/${encodeURIComponent(username)}${force ? '?skipCache=1' : ''}`;
+        const url = `/api/elo/${encodeURIComponent(username)}?source=lookup${force ? '&skipCache=1' : ''}`;
         const res = await fetch(url);
         const data = await res.json();
 
@@ -2125,7 +2125,7 @@
 
       try {
         const results = await Promise.all(inputs.map(username =>
-          fetch(`/api/elo/${encodeURIComponent(username)}`)
+          fetch(`/api/elo/${encodeURIComponent(username)}?source=compare`)
             .then(r => r.json().then(data => ({ data, ok: r.ok })))
             .catch(err => ({ data: { error: 'Network error' }, ok: false }))
         ));
