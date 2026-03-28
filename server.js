@@ -172,6 +172,7 @@ app.get('/api/elo/:username', async (req, res) => {
             change: 0,
             raw: `×${groupedCount}`,
             isGrouped: true,
+            groupedCount: groupedCount,
             kills: groupedKillsM ? parseInt(groupedKillsM[1], 10) : null,
             outlived: groupedOutlivedM ? parseInt(groupedOutlivedM[1], 10) : null,
           });
@@ -287,8 +288,8 @@ app.get('/api/elo/:username', async (req, res) => {
 
     // Prepare flat match-level progression for the chart
     const progression = [];
-    // dayBuckets is chronological (index 0 is newest)
-    // We want the chart to go from oldest to newest, so we traverse backwards
+    let cumulativeMatches = 0;
+    // We want the chart to go from oldest to newest, so we traverse buckets backwards
     for (let i = dayBuckets.length - 1; i >= 0; i--) {
       const b = dayBuckets[i];
       if (!b.entries || b.entries.length === 0) continue;
@@ -297,11 +298,14 @@ app.get('/api/elo/:username', async (req, res) => {
       for (let j = b.entries.length - 1; j >= 0; j--) {
         const e = b.entries[j];
         if (e.elo != null) {
+          const count = e.isGrouped ? (e.groupedCount || 1) : 1;
+          cumulativeMatches += count;
           progression.push({
             elo: e.elo,
             label: `${b.label} • ${e.isGrouped ? 'Group' : 'Match'}`,
             kills: e.kills,
-            outlived: e.outlived
+            matchCount: cumulativeMatches,
+            delta: count
           });
         }
       }

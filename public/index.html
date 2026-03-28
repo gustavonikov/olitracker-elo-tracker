@@ -1342,7 +1342,7 @@
       eloChart = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: history.map((_, i) => i + 1), // Match indices
+          labels: history.map(h => h.matchCount), // Mathematical match indices
           datasets: [{
             label: 'ELO',
             data: history.map(h => h.elo),
@@ -1387,7 +1387,12 @@
               callbacks: {
                 title: (items) => {
                   const idx = items[0].dataIndex;
-                  return `${history[idx].label} (Match #${idx + 1})`;
+                  const p = history[idx];
+                  if (p.delta > 1) {
+                    const start = p.matchCount - p.delta + 1;
+                    return `${p.label} (Matches #${start} - #${p.matchCount})`;
+                  }
+                  return `${p.label} (Match #${p.matchCount})`;
                 },
                 label: (context) => {
                   const idx = context.dataIndex;
