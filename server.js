@@ -25,7 +25,7 @@ app.get('/api/elo/:username', async (req, res) => {
 
   // --- Detailed Logging for Dashboard Visibility ---
   const source = req.query.source || 'unknown';
-  const city = req.headers['x-vercel-ip-city'];
+  const city = req.headers['x-vercel-ip-city'] ? decodeURIComponent(req.headers['x-vercel-ip-city']) : null;
   const country = req.headers['x-vercel-ip-country'];
   const location = city ? `${city}${country ? `, ${country}` : ''}` : 'Localhost/Unknown';
   console.log(`[🔍 ${source.toUpperCase()}] Player: ${username} | ${location}`);
