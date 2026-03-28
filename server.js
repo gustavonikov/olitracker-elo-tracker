@@ -207,21 +207,18 @@ app.get('/api/elo/:username', async (req, res) => {
       }
     });
 
-    // Post-process: recalculate ELO changes across ALL buckets to fix the "+161" bug.
-    // We trust the math [Current ELO - Previous ELO] whenever grouped matches are involved.
     const allMatches = dayBuckets.flatMap(b => b.entries);
+    // Link ALL matches across day boundaries to ensure accurate ELO flow
     for (let i = 0; i < allMatches.length - 1; i++) {
       const current = allMatches[i];
       const previous = allMatches[i + 1];
       
-      // If either match is grouped, OLI's reported change might be accumulated or zero.
-      // Force recalculation to ensure consistency.
-      if (current.hasManualDelta || previous.hasManualDelta) {
-        const diff = current.elo - previous.elo;
-        current.change = diff;
-        if (!current.isGrouped) {
-          current.raw = (diff >= 0 ? '+' : '') + diff;
-        }
+      const diff = current.elo - previous.elo;
+      current.change = diff;
+      
+      // Update the "raw" display (+XX) for individual matches to stay in sync
+      if (!current.hasManualDelta) {
+        current.raw = (diff >= 0 ? '+' : '') + diff;
       }
     }
 
@@ -253,25 +250,17 @@ app.get('/api/elo/:username', async (req, res) => {
       // To calculate change for entry [i], we subtract the ELO of entry [i+1]
       for (let i = 0; i < b.entries.length; i++) {
         const current = b.entries[i];
-        const next = b.entries[i+1]; // The chronologically older match
 
-        if (current.hasManualDelta) {
-          if (next) {
-            current.change = current.elo - next.elo;
-          } else {
-            // Last match of the session is grouped/manual: we don't know the starting ELO
-            current.change = 0;
-            if (current.isGrouped) {
-              netIsEstimated = true;
-            }
-          }
-        } else {
-          // Individual rows: usually have their own change value from OLI,
-          // but we verify/recalculate across boundaries using the next match
-          if (next) {
-            current.change = current.elo - next.elo;
+        // Only mark as estimated if it's the absolute oldest record in the whole history
+        const isAbsoluteOldest = (current === allMatches[allMatches.length - 1]);
+
+        if (isAbsoluteOldest) {
+          current.change = 0;
+          if (current.isGrouped) {
+            netIsEstimated = true;
           }
         }
+        
         netNum += current.change;
       }
 
