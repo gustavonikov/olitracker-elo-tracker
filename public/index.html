@@ -1203,8 +1203,9 @@
 
       const displayNet = escapeHtml(net);
       const estimatedNote = day.netIsEstimated
-        ? `<span class="estimated-note" data-tooltip="First grouped matches of the session — prior ELO unknown, net may be slightly off">*</span>`
+        ? `<span class="estimated-note" data-tooltip="Matches started as grouped — exact ELO change is unknown for the first block of this day.">*</span>`
         : '';
+
 
       const isFav = getFavorites().includes(username);
 
