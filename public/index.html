@@ -195,6 +195,36 @@
       background: rgba(30, 30, 46, 0.95);
     }
 
+    /* Clear Button */
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    #clear-input-btn {
+      position: absolute;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: var(--muted);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    #clear-input-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
     #search-btn {
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       border: none;
@@ -1011,8 +1041,11 @@
       <!-- Search / Lookup -->
       <div id="lookup-view" class="search-card">
         <div class="input-group">
-          <input id="username-input" type="text" placeholder="Epic Username..." autocomplete="off"
-            spellcheck="false" />
+          <div class="input-wrapper">
+            <input id="username-input" type="text" placeholder="Epic Username..." autocomplete="off"
+              spellcheck="false" />
+            <button id="clear-input-btn" onclick="clearInput()" title="Clear input">&times;</button>
+          </div>
           <button id="search-btn" onclick="console.log('Search clicked'); lookup()">Track</button>
 
           <!-- Dropdown Suggestions -->
@@ -1062,12 +1095,28 @@
 
   <script>
     const input = document.getElementById('username-input');
+    const clearBtn = document.getElementById('clear-input-btn');
     const btn = document.getElementById('search-btn');
     const area = document.getElementById('result-area');
     const chartSection = document.getElementById('chart-section');
     let eloChart = null;
 
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { console.log('Searching via Enter...'); lookup(); } });
+
+    // Handle clear button visibility
+    function updateClearBtn() {
+      clearBtn.style.display = input.value ? 'flex' : 'none';
+    }
+    input.addEventListener('input', updateClearBtn);
+    // Important: run on init for auto-filled inputs
+    window.addEventListener('load', updateClearBtn);
+
+    function clearInput() {
+      input.value = '';
+      updateClearBtn();
+      input.focus();
+      updateDropdown();
+    }
 
     function setLoading() {
       chartSection.style.display = 'none';
@@ -1196,6 +1245,7 @@
 
     function applySuggestion(name) {
       input.value = name;
+      updateClearBtn();
       lookup();
     }
 
@@ -1364,6 +1414,13 @@
       }
 
       chartSection.style.display = 'block';
+
+      // Set dynamic chart title with date range
+      const startLabel = history[0].label.split(' • ')[0];
+      const endLabel = history[history.length - 1].label.split(' • ')[0];
+      const dateRange = (startLabel === endLabel) ? startLabel : `${startLabel} - ${endLabel}`;
+      document.querySelector('.chart-title').textContent = `ELO Evolution • ${dateRange}`;
+
       const ctx = document.getElementById('elo-chart').getContext('2d');
       if (eloChart) eloChart.destroy();
 
