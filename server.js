@@ -51,8 +51,8 @@ app.get('/api/elo/:username', async (req, res) => {
     const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlinee\b/;
     const MONTH_RE = /(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}/i;
 
-    const dayBuckets = [];   // [{ label, entries: [{elo, change, raw}], rank }]
-    let currentBucket = null;
+    const dayBuckets = [{ label: 'Live Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null }];
+    let currentBucket = dayBuckets[0];
 
     $('div.bg-base-600').each((_, el) => {
       const $el = $(el);
@@ -60,31 +60,31 @@ app.get('/api/elo/:username', async (req, res) => {
       const isMatchRow = MATCH_ROW_RE.test(classes);
 
       if (!isMatchRow) {
-        // Only use as a day separator if it contains "Session Recap" text
         const text = $el.text();
         if (!text.includes('Session Recap')) return;
 
-        // Clean text to easily regex out the stats
         const cleanText = text.replace(/\s+/g, ' ');
-
-        // Extract the real calendar date, e.g. "March 27"
         const dateMatch = cleanText.match(MONTH_RE);
-        const label = dateMatch ? dateMatch[0] : `Day ${dayBuckets.length + 1}`;
+        const label = dateMatch ? dateMatch[0] : `Day ${dayBuckets.length}`;
 
-        // Extract win rate, e.g. "Win Rate 33.3%"
+        // If current bucket was a placeholder or same day, update it
+        if (currentBucket.entries.length > 0 || !currentBucket.label.includes('Session')) {
+           currentBucket.label = label;
+        }
+
         const wrMatch = cleanText.match(/Win Rate\s*([\d.]+%)/i);
-        const winRate = wrMatch ? wrMatch[1] : null;
+        currentBucket.winRate = wrMatch ? wrMatch[1] : currentBucket.winRate;
 
-        // Extract wins count, e.g. "Wins 12"
         const winsMatch = cleanText.match(/\bWins\s+(\d+)\b/i);
-        const wins = winsMatch ? parseInt(winsMatch[1], 10) : null;
+        currentBucket.wins = winsMatch ? parseInt(winsMatch[1], 10) : currentBucket.wins;
 
-        // Extract total match count from Session Recap header, e.g. "Matches 51"
         const matchesRecapMatch = cleanText.match(/\bMatches\s+(\d+)/i);
-        const totalMatches = matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : null;
+        currentBucket.totalMatches = matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : currentBucket.totalMatches;
 
-        currentBucket = { label, winRate, wins, totalMatches, entries: [], rank: null };
-        dayBuckets.push(currentBucket);
+        // Start a new bucket for matches below this header
+        const newBucket = { label: 'Previous Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null };
+        dayBuckets.push(newBucket);
+        currentBucket = newBucket;
         return;
       }
 
@@ -179,47 +179,25 @@ app.get('/api/elo/:username', async (req, res) => {
     });
 
 
-    // Post-process: recalculate ELO changes using consecutive ELO differences, but only for:
-    // 1. Grouped entries (×N) — their combined ELO = elo[i] - elo[i+1]
-    // 2. The individual entry immediately MORE RECENT than a grouped entry (index i where i+1 is grouped)
-    //    — OLI Tracker sometimes reports accumulated ELO on this match, so we correct it.
-    // All other individual entries keep OLI's reported value.
-    dayBuckets.forEach(b => {
-      for (let i = 0; i < b.entries.length; i++) {
-        if (i + 1 >= b.entries.length) continue; // last entry: keep OLI's value
-        const isGrouped = b.entries[i].isGrouped;
-        const nextIsGrouped = b.entries[i + 1].isGrouped;
-        if (isGrouped || nextIsGrouped) {
-          const recalc = b.entries[i].elo - b.entries[i + 1].elo;
-          b.entries[i].change = recalc;
-          if (!isGrouped) {
-            // Update the chip label for the adjacent individual entry
-            b.entries[i].raw = (recalc >= 0 ? '+' : '') + recalc;
-          }
+    // Post-process: recalculate ELO changes across ALL buckets to fix the "+161" bug.
+    // We trust the math [Current ELO - Previous ELO] whenever grouped matches are involved.
+    const allMatches = dayBuckets.flatMap(b => b.entries);
+    for (let i = 0; i < allMatches.length - 1; i++) {
+      const current = allMatches[i];
+      const previous = allMatches[i + 1];
+      
+      // If either match is grouped, OLI's reported change might be accumulated or zero.
+      // Force recalculation to ensure consistency.
+      if (current.isGrouped || previous.isGrouped) {
+        const diff = current.elo - previous.elo;
+        current.change = diff;
+        if (!current.isGrouped) {
+          current.raw = (diff >= 0 ? '+' : '') + diff;
         }
       }
-    });
+    }
 
-    // Cross-bucket fix: for the oldest entry of each day (last in entries[]),
-    // if its ELO change is unknown (grouped or ×1 with change=0),
-    // use the next bucket's (older day) currentElo as the prior ELO reference.
-    // change = elo[last entry of day N] - currentElo[day N-1 (older)]
-    dayBuckets.forEach((b, idx) => {
-      const lastEntry = b.entries[b.entries.length - 1];
-      if (!lastEntry) return;
-      const needsCalc = lastEntry.isGrouped || lastEntry.change === 0;
-      if (!needsCalc) return;
-      const olderBucket = dayBuckets[idx + 1];
-      if (!olderBucket || !olderBucket.entries.length) return;
-      const priorElo = olderBucket.entries[0].elo; // currentElo of older day
-      const change = lastEntry.elo - priorElo;
-      lastEntry.change = change;
-      if (!lastEntry.isGrouped) {
-        lastEntry.raw = (change >= 0 ? '+' : '') + change;
-      }
-    });
-
-    const filledBuckets = dayBuckets.filter(b => b.entries.some(e => !e.isGrouped));
+    const filledBuckets = dayBuckets.filter(b => b.entries.length > 0);
 
     console.log(`[${username}] ${filledBuckets.length} day(s):`);
     filledBuckets.forEach(b => {
