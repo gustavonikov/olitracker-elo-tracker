@@ -357,6 +357,24 @@
       margin-bottom: 4px;
     }
 
+    .session-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 30px;
+      cursor: help;
+      transition: color 0.2s;
+      width: 100%;
+      text-align: center;
+      gap: 6px;
+    }
+    .session-badge:hover {
+      color: #fff;
+    }
+
     .error-msg {
       color: var(--muted);
       font-size: 0.875rem;
@@ -669,19 +687,19 @@
     /* Global fixed tooltip — never clipped by overflow */
     #app-tooltip {
       position: fixed;
-      background: rgba(15, 12, 28, 0.96);
-      border: 1px solid rgba(168, 85, 247, 0.3);
+      background: rgba(15, 12, 28, 0.98);
+      border: 1px solid rgba(168, 85, 247, 0.4);
       color: #cbd5e1;
       font-size: 0.85rem;
       font-weight: 500;
-      padding: 6px 11px;
+      padding: 8px 12px;
       border-radius: 8px;
       white-space: nowrap;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.12s ease;
-      z-index: 9999;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.1s ease;
+      z-index: 999999 !important;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
       letter-spacing: 0.01em;
       top: 0;
       left: 0;
@@ -1157,6 +1175,45 @@
     const chartSection = document.getElementById('chart-section');
     let eloChart = null;
 
+    // ── Global Master Tooltip System (Prioritized) ──────────────────
+    (function () {
+      console.log('Tooltip initialized');
+      const toolTipEl = document.getElementById('app-tooltip');
+      let activeEl = null;
+
+      document.addEventListener('mouseover', e => {
+        const target = e.target.closest('[data-tooltip]');
+        if (!target) return;
+        activeEl = target;
+        const tipVal = target.getAttribute('data-tooltip') || '';
+        if (tipVal) {
+          toolTipEl.innerHTML = tipVal;
+          toolTipEl.classList.add('visible');
+        }
+      });
+
+      document.addEventListener('mouseout', e => {
+        const target = e.target.closest('[data-tooltip]');
+        if (!target || target !== activeEl) return;
+        activeEl = null;
+        toolTipEl.classList.remove('visible');
+      });
+
+      document.addEventListener('mousemove', e => {
+        if (!activeEl) return;
+        const offX = 15;
+        const offY = 15;
+        let x = e.clientX + offX;
+        let y = e.clientY - toolTipEl.offsetHeight - offY;
+
+        if (x + toolTipEl.offsetWidth + 20 > window.innerWidth) x = e.clientX - toolTipEl.offsetWidth - offX;
+        if (y < 20) y = e.clientY + offY + 10;
+
+        toolTipEl.style.left = x + 'px';
+        toolTipEl.style.top = y + 'px';
+      });
+    })();
+
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { console.log('Searching via Enter...'); lookup(true); } });
 
     // Handle clear button visibility
@@ -1321,7 +1378,8 @@
       const isNegative = net.startsWith('-');
       const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
 
-      const chips = day.entries.map(e => {
+      const chipsHtml = day.entries.map(e => {
+        let tooltipElo = '';
         if (e.startsWith('×')) {
           // Possible formats:
           //   "×3:+120|37|215"  — ELO + kills/outlived
@@ -1387,7 +1445,7 @@
           const tooltip = `<div style='padding:2px 0'>${tooltipKills} · ${tooltipOutlived}</div>`;
           return `<span class="chip ${chipCls}" data-tooltip="${tooltip}">${escapeHtml(eloRaw)}</span>`;
         }
-        return `<span class="chip ${chipCls}">${escapeHtml(eloRaw)}</span>`;
+        return `<span class="chip ${chipCls}" data-tooltip="Match #${day.totalMatches - (day.entries.length - 1 - day.entries.indexOf(e))} • ELO change not tracked">${escapeHtml(eloRaw)}</span>`;
       }).join('');
 
       const matchCount = day.totalMatches ?? day.entries.length;
@@ -1413,11 +1471,14 @@
 
       const isFav = getFavorites().includes(username);
       
-      // Calculate local time for UTC 00:00 reset
       const resetDate = new Date();
       resetDate.setUTCHours(0, 0, 0, 0);
       const localResetTime = resetDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       const utcNote = `OLI Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
+
+      const sessionNotice = !showName 
+        ? `<div class="session-notice" style="font-size:0.7rem; color:var(--muted); margin-top:16px; text-align:center;">Note: This session is shown separately because OLI Tracker reset its recording (usually at 00:00 UTC).</div>`
+        : '';
 
       return `
         <div class="result-card">
@@ -1456,8 +1517,9 @@
           </div>
           <div class="breakdown">
             <div class="breakdown-label">${breakdownLabel}</div>
-            <div class="chips">${chips}</div>
+            <div class="chips">${chipsHtml}</div>
           </div>
+          ${sessionNotice}
         </div>`;
     }
 
@@ -1890,37 +1952,7 @@
       showRefreshedAt();
     }
 
-    // ── Global fixed tooltip (never clipped by overflow) ──────────────────
-    (function () {
-      const tip = document.getElementById('app-tooltip');
-      let current = null;
-
-      document.addEventListener('mouseover', e => {
-        const el = e.target.closest('[data-tooltip]');
-        if (!el) return;
-        current = el;
-        tip.innerHTML = el.dataset.tooltip;
-        tip.classList.add('visible');
-      });
-
-      document.addEventListener('mouseout', e => {
-        const el = e.target.closest('[data-tooltip]');
-        if (!el || el !== current) return;
-        current = null;
-        tip.classList.remove('visible');
-      });
-
-      document.addEventListener('mousemove', e => {
-        if (!current) return;
-        const pad = 10;
-        let x = e.clientX + 14;
-        let y = e.clientY - tip.offsetHeight - 10;
-        if (x + tip.offsetWidth + pad > window.innerWidth) x = e.clientX - tip.offsetWidth - 14;
-        if (y < pad) y = e.clientY + 18;
-        tip.style.left = x + 'px';
-        tip.style.top = y + 'px';
-      });
-    })();
+    switchTab(currentTab);
   </script>
 </body>
 
