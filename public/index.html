@@ -1100,7 +1100,7 @@
       background: var(--card-bg, #1a1d28);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 24px 24px 32px;
+      padding: 24px 24px 50px;
       margin-top: 20px;
       width: 100%;
       max-width: 760px;
@@ -1110,12 +1110,12 @@
       box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
     }
     .chart-title {
-      font-size: 0.8rem;
-      font-weight: 700;
       color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin-bottom: 20px;
+      margin-bottom: 0;
       text-align: center;
     }
   </style>
@@ -1157,7 +1157,7 @@
       <!-- Compare -->
       <div id="compare-view" class="search-card" style="display: none;">
         <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
-          Compare daily rank progress for up to 5 players.
+          Compare today's rank progress for up to 5 players (UTC Reset).
         </p>
         <div id="all-compare-inputs-container" class="compare-inputs">
           <!-- Dynamically managed players go here -->
@@ -1347,6 +1347,8 @@
       updateDropdown();
     }
 
+    let activeInputForDropdown = input;
+
     function removeFromHistory(name) {
       let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
       const filtered = raw.filter(item => {
@@ -1354,16 +1356,18 @@
         return itemName.toLowerCase() !== name.toLowerCase();
       });
       localStorage.setItem('search_history', JSON.stringify(filtered));
-      updateDropdown(input.value);
+      updateDropdown(activeInputForDropdown);
     }
 
     function removeFromFavorites(name) {
       toggleFavorite(name);
-      updateDropdown(input.value);
+      updateDropdown(activeInputForDropdown);
     }
 
-    function updateDropdown(filter = '') {
+    function updateDropdown(targetInput) {
+      activeInputForDropdown = targetInput;
       const dropdown = document.getElementById('search-dropdown');
+      const filter = targetInput.value;
       const val = filter.toLowerCase();
 
       const favs = getFavorites().filter(f => f.toLowerCase().includes(val));
@@ -1374,8 +1378,10 @@
         return;
       }
 
-      let html = '';
+      // Attach dropdown to the current input wrapper
+      targetInput.parentNode.appendChild(dropdown);
 
+      let html = '';
       if (favs.length > 0) {
         html += `<div class="dropdown-section-title"><span><span class="dropdown-section-icon" style="color:#fbbf24">★</span> FAVORITES</span></div>`;
         favs.forEach(f => {
@@ -1406,14 +1412,16 @@
     }
 
     function applySuggestion(name) {
-      input.value = name;
-      updateClearBtn();
-      lookup();
+      activeInputForDropdown.value = name;
+      if (activeInputForDropdown === input) {
+        updateClearBtn();
+        lookup();
+      }
     }
 
     // Input events for dropdown
-    input.addEventListener('focus', () => updateDropdown(input.value));
-    input.addEventListener('input', () => updateDropdown(input.value));
+    input.addEventListener('focus', () => updateDropdown(input));
+    input.addEventListener('input', () => updateDropdown(input));
     input.addEventListener('blur', () => {
       // Delay to allow onmousedown on suggestions
       setTimeout(() => {
@@ -1629,28 +1637,33 @@
             tension: 0.4,
             pointBackgroundColor: '#a855f7',
             pointBorderColor: '#fff',
-            pointHoverRadius: 6,
-            pointRadius: 0, // Hidden by default for a clean line
-            pointHitRadius: 20 // Active area for tooltips
+            pointBorderWidth: 1.5,
+            pointHoverRadius: 4,
+            pointRadius: 0, 
+            pointHitRadius: 20 
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: {
-            mode: 'index',
-            intersect: false,
-          },
           layout: {
             padding: {
-              bottom: 15,
-              left: 5 // Stability for Y-axis
+              top: 70,
+              bottom: 60,
+              left: 10,
+              right: 10
             }
           },
           plugins: {
-            legend: { display: false },
+            title: { display: false },
+            legend: { 
+              display: false,
+              labels: { padding: 40 }
+            },
             tooltip: {
               enabled: true,
+              mode: 'index',
+              intersect: false,
               backgroundColor: '#111827',
               borderColor: 'rgba(124, 58, 237, 0.3)',
               borderWidth: 1,
@@ -1768,6 +1781,8 @@
     }
     
     // Initial UI state setup (force lookup if we have a value)
+    const savedTab = sessionStorage.getItem('activeTab');
+    if (savedTab) currentTab = savedTab;
     switchTab(currentTab);
 
     // Initial render of chips is gone, now handled by focus/input
@@ -1834,8 +1849,17 @@
       // Bind enter key
       const newInput = group.querySelector('.compare-input');
       newInput.addEventListener('keydown', e => { if (e.key === 'Enter') comparePlayers(); });
-      if (autoFocus) newInput.focus();
+      
+      // Bind suggestions
+      newInput.addEventListener('focus', () => updateDropdown(newInput));
+      newInput.addEventListener('input', () => updateDropdown(newInput));
+      newInput.addEventListener('blur', () => {
+        setTimeout(() => {
+          document.getElementById('search-dropdown').style.display = 'none';
+        }, 150);
+      });
 
+      if (autoFocus) newInput.focus();
       updateCompareInputsState();
     }
 
@@ -1882,6 +1906,7 @@
 
     function switchTab(tab) {
       currentTab = tab;
+      sessionStorage.setItem('activeTab', tab);
       area.innerHTML = '';
       chartSection.style.display = 'none';
       document.getElementById('search-dropdown').style.display = 'none';
@@ -1937,6 +1962,34 @@
             
             if (dayEntry) {
               const netInt = parseInt(dayEntry.netChange.replace('+', ''), 10);
+              
+              // Reconstruct today-only progression from entries
+              let currentDelta = 0;
+              const todayProg = [{ delta: 0, absolute: (res.data.days[0].currentElo - netInt) }];
+              
+              // Entries are newest first, so we reverse for chart chronological order
+              [...dayEntry.entries].reverse().forEach(e => {
+                let delta = 0;
+                if (e.startsWith('×')) {
+                  const colon = e.indexOf(':');
+                  if (colon >= 0) {
+                    const afterColon = e.slice(colon + 1);
+                    const pipe = afterColon.indexOf('|');
+                    delta = parseInt(pipe >= 0 ? afterColon.slice(0, pipe) : afterColon);
+                  }
+                } else {
+                  const pipe = e.indexOf('|');
+                  delta = parseInt(pipe >= 0 ? e.slice(0, pipe) : e);
+                }
+                if (!isNaN(delta)) {
+                  currentDelta += delta;
+                  todayProg.push({ 
+                    delta: currentDelta, 
+                    absolute: todayProg[0].absolute + currentDelta 
+                  });
+                }
+              });
+
               playersData.push({
                 username: res.data.username,
                 netInt,
@@ -1944,10 +1997,11 @@
                 rank: dayEntry.rank || res.data.days[0].rank || 'Unranked',
                 winRate: dayEntry.winRate || '0%',
                 matchCount: dayEntry.entries.length,
-                dayLabel: dayEntry.label
+                dayLabel: dayEntry.label,
+                todayProg
               });
             } else {
-              // No activity on the target day for this player
+              // No activity on target day
               playersData.push({
                 username: res.data.username,
                 netInt: 0,
@@ -1955,7 +2009,8 @@
                 rank: res.data.days[0].rank || 'Unranked',
                 winRate: '0%',
                 matchCount: 0,
-                dayLabel: targetDay
+                dayLabel: targetDay,
+                todayProg: [{ delta: 0, absolute: res.data.days[0].currentElo }]
               });
             }
           } else {
@@ -1966,7 +2021,8 @@
               rank: 'No Data',
               winRate: 'N/A',
               matchCount: 0,
-              dayLabel: targetDay || 'N/A'
+              dayLabel: targetDay || 'N/A',
+              todayProg: []
             });
           }
         }
@@ -1978,6 +2034,7 @@
 
         playersData.sort((a, b) => b.netInt - a.netInt);
         setCompareResult(playersData);
+        renderCompareChart(playersData);
 
       } catch (e) {
         setError('Could not complete comparison.');
@@ -2017,6 +2074,114 @@
         </div>
         <div class="days-wrapper" style="gap: 0;">${cards}</div>`;
       showRefreshedAt();
+    }
+
+    function renderCompareChart(playersData) {
+      const validPlayers = playersData.filter(p => p.todayProg && p.todayProg.length > 0);
+      if (validPlayers.length === 0) {
+        chartSection.style.display = 'none';
+        return;
+      }
+
+      chartSection.style.display = 'block';
+      const colors = ['#a855f7', '#10b981', '#3b82f6', '#ec4899', '#f59e0b'];
+      
+      const ctx = document.getElementById('elo-chart').getContext('2d');
+      if (eloChart) eloChart.destroy();
+
+      const datasets = validPlayers.map((p, i) => ({
+        label: '  ' + p.username,
+        data: p.todayProg.map(pt => pt.delta),
+        absoluteElo: p.todayProg.map(pt => pt.absolute),
+        borderColor: colors[i % colors.length],
+        borderWidth: 3,
+        backgroundColor: colors[i % colors.length] + '12',
+        fill: false,
+        tension: 0.4,
+        pointBackgroundColor: colors[i % colors.length],
+        pointBorderColor: '#fff',
+        pointBorderWidth: 1.5,
+        pointHoverRadius: 4,
+        pointRadius: 0,
+        pointHitRadius: 15
+      }));
+
+      // Title range (Today only)
+      const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+      document.querySelector('.chart-title').textContent = `Today's Session Evolution • ${targetDay}`;
+
+      eloChart = new Chart(ctx, {
+        type: 'line',
+        plugins: [{
+          id: 'legendMargin',
+          beforeInit(chart) {
+            const originalFit = chart.legend.fit;
+            chart.legend.fit = function() {
+              originalFit.bind(chart.legend)();
+              this.height += 40;
+            }
+          }
+        }],
+        data: {
+          labels: Array.from({ length: Math.max(...validPlayers.map(p => p.todayProg.length)) }, (_, j) => j),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { 
+              display: true, 
+              position: 'top', 
+              labels: { 
+                color: '#94a3b8', 
+                usePointStyle: true,
+                pointStyle: 'circle',
+                boxWidth: 8,
+                font: { family: 'Outfit', size: 11, weight: 600 },
+                padding: 40
+              } 
+            },
+            title: { display: false },
+            layout: {
+              padding: { top: 10, bottom: 60, left: 10, right: 10 }
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              backgroundColor: '#111827',
+              borderColor: 'rgba(255, 255, 255, 0.1)',
+              borderWidth: 1,
+              boxWidth: 6,
+              boxHeight: 6,
+              usePointStyle: true,
+              titleFont: { family: 'Outfit', weight: 700 },
+              bodyFont: { family: 'Outfit' },
+              callbacks: {
+                title: (context) => `Match #${context[0].label}`,
+                label: (context) => {
+                  const ds = context.dataset;
+                  const val = context.parsed.y;
+                  const abs = ds.absoluteElo[context.dataIndex];
+                  return `${ds.label}: ${val > 0 ? '+' : ''}${val} (${abs} ELO)`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: { 
+              title: { display: true, text: 'Net ELO Change', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
+              ticks: { color: '#94a3b8' } 
+            },
+            x: { 
+              title: { display: true, text: 'Matches Tracked', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+              grid: { display: false }, 
+              ticks: { color: '#94a3b8' } 
+            }
+          }
+        }
+      });
     }
 
     switchTab(currentTab);
