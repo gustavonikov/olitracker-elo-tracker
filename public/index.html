@@ -534,7 +534,7 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 0 24px rgba(34, 197, 94, 0.4));
+      filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.3));
     }
 
     .elo-change.negative {
@@ -542,7 +542,7 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 0 24px rgba(239, 68, 68, 0.4));
+      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.3));
     }
 
     .elo-change.neutral {
@@ -1639,7 +1639,11 @@
             ${(day.currentElo || day.winRate) ? `<div class="elo-total">
               ${day.currentElo ? `Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong>` : ''}
               ${(day.currentElo && day.winRate) ? '<span style="margin: 0 6px; opacity: 0.4;">|</span>' : ''}
-              ${day.winRate ? `Win Rate: <strong>${escapeHtml(day.winRate)}${day.wins != null ? ` <span style="opacity:0.6;font-weight:500;font-size:0.9em">(${day.wins})</span>` : ''}</strong>` : ''}
+              ${day.winRate ? `Win Rate: <strong>${escapeHtml(day.winRate)}</strong>${day.wins != null ? ` <span style="opacity: 0.7; font-weight: 600; font-size: 0.9em; margin-left: 4px;">(${day.wins})</span>` : ''}` : ''}
+              ${(day.totalKills != null) ? `
+                <span style="margin: 0 6px; opacity: 0.4;">|</span>
+                Kills: <strong>${day.totalKills}</strong> <span style="opacity: 0.7; font-weight: 600; font-size: 0.9em; margin-left: 4px;">(avg: ${day.avgKills})</span>
+              ` : ''}
               <span style="margin: 0 6px; opacity: 0.4;">|</span>
                Matches: <strong>${matchCount}</strong>
             </div>` : ''}
@@ -2124,7 +2128,9 @@
                 netRaw: dayEntry.netChange,
                 rank: dayEntry.rank || res.data.days[0].rank || 'Unranked',
                 winRate: dayEntry.winRate || '0%',
-                matchCount: dayEntry.entries.length,
+                matchCount: dayEntry.totalMatches || dayEntry.entries.length,
+                totalKills: dayEntry.totalKills,
+                avgKills: dayEntry.avgKills,
                 dayLabel: dayEntry.label,
                 todayProg
               });
@@ -2185,7 +2191,7 @@
               <div style="font-size: 1.5rem; font-weight: 800; color: var(--muted); width: 28px; text-align: center;">#${index + 1}</div>
               <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 3px;">
                 <div style="font-size: 1.2rem; font-weight: 700; color: #fff;">${escapeHtml(p.username)}</div>
-                <div style="font-size: 0.8rem; color: var(--muted);">${escapeHtml(p.rank)} • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''}</div>
+                <div style="font-size: 0.8rem; color: var(--muted);">${escapeHtml(p.rank)} • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''} • ${p.totalKills || 0} Kills (avg ${p.avgKills || '0.00'})</div>
               </div>
             </div>
             <div style="display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;">

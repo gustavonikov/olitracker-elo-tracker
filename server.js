@@ -292,6 +292,9 @@ app.get('/api/elo/:username', async (req, res) => {
         return count + 1;
       }, 0);
 
+      const totalKills = b.entries.reduce((s, e) => s + (e.kills || 0), 0);
+      const avgKills = computedTotal > 0 ? (totalKills / computedTotal).toFixed(2) : '0.00';
+
       return {
         label: b.label,
         rank: b.rank,
@@ -302,6 +305,8 @@ app.get('/api/elo/:username', async (req, res) => {
         netIsEstimated,
         currentElo,
         totalMatches: computedTotal,
+        totalKills,
+        avgKills,
       };
     }).filter(Boolean);
 
