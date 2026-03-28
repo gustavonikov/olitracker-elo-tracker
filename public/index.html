@@ -76,7 +76,8 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 920px; /* Expanded for 15-column layout */
+      max-width: 920px;
+      /* Expanded for 15-column layout */
       padding: 24px 20px;
       margin-top: 7vh;
       min-height: calc(100vh - 7vh);
@@ -244,7 +245,9 @@
     }
 
     @keyframes spin {
-      to { transform: rotate(360deg); }
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     .loading-text {
@@ -256,8 +259,15 @@
     }
 
     @keyframes text-pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.45; }
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.45;
+      }
     }
 
     /* Error */
@@ -360,6 +370,13 @@
       font-weight: 900;
       line-height: 1;
       letter-spacing: -0.02em;
+
+      /* New centering logic: absolute-star approach */
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      margin: 0 auto;
     }
 
     .elo-change.positive {
@@ -466,8 +483,17 @@
     }
 
     @keyframes pulse-dot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.7); }
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.4;
+        transform: scale(0.7);
+      }
     }
 
     /* Breakdown */
@@ -489,7 +515,8 @@
 
     .chips {
       display: grid;
-      grid-template-columns: repeat(15, 1fr); /* 15 columns for widescreen view */
+      grid-template-columns: repeat(15, 1fr);
+      /* 15 columns for widescreen view */
       gap: 6px;
       justify-content: center;
       width: 100%;
@@ -501,7 +528,7 @@
         grid-template-columns: repeat(8, 1fr);
       }
     }
-    
+
     @media (max-width: 500px) {
       .chips {
         grid-template-columns: repeat(5, 1fr);
@@ -514,10 +541,12 @@
       justify-content: center;
       font-size: 0.8rem;
       font-weight: 700;
-      padding: 6px 4px; /* Increased padding */
+      padding: 6px 4px;
+      /* Increased padding */
       width: 100%;
       min-width: 0;
-      border-radius: 8px; /* Less rounded for a more modern card feel */
+      border-radius: 8px;
+      /* Less rounded for a more modern card feel */
       font-family: 'Outfit', sans-serif;
       text-align: center;
     }
@@ -554,11 +583,19 @@
 
     /* Asterisk shown on estimated net ELO */
     .estimated-note {
+      position: absolute;
+      right: -13px;
+      top: 12px;
       font-size: 0.4em;
-      vertical-align: super;
-      color: rgba(148, 163, 184, 0.5);
+      opacity: 1;
       cursor: help;
-      margin-left: 2px;
+      -webkit-text-fill-color: var(--gain);
+      background: none;
+      filter: none;
+    }
+
+    .elo-change.negative .estimated-note {
+      -webkit-text-fill-color: var(--loss);
     }
 
     /* Global fixed tooltip — never clipped by overflow */
@@ -748,8 +785,15 @@
     }
 
     @keyframes dropdownFade {
-      from { opacity: 0; transform: translateY(-8px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .dropdown-section-title {
@@ -799,7 +843,7 @@
       border-radius: 4px;
       transition: all 0.2s;
       border: none;
-      background: rgba(255,255,255,0.03);
+      background: rgba(255, 255, 255, 0.03);
     }
 
     .dropdown-clear-btn:hover {
@@ -891,7 +935,7 @@
           <input id="username-input" type="text" placeholder="Enter player name..." autocomplete="off"
             spellcheck="false" />
           <button id="search-btn" onclick="lookup()">Search</button>
-          
+
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
         </div>
@@ -979,7 +1023,7 @@
         favs.push(name);
       }
       localStorage.setItem('fav_players', JSON.stringify(favs));
-      
+
       // Update star in current result if visible
       const btn = document.querySelector('.fav-btn');
       if (btn && btn.dataset.name === name) {
@@ -994,17 +1038,17 @@
       if (!name) return;
       let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
       const now = Date.now();
-      
+
       // Filter out copies of current name and keep others that haven't expired
       raw = raw.filter(item => {
         const itemName = typeof item === 'string' ? item : item.name;
         const itemExpiry = typeof item === 'string' ? now + SEVEN_DAYS_MS : item.expiry;
         return itemName.toLowerCase() !== name.toLowerCase() && itemExpiry > now;
       });
-      
+
       // Insert fresh entry at the top
       raw.unshift({ name, expiry: now + SEVEN_DAYS_MS });
-      
+
       // Limit to 10 for dropdown visibility
       raw = raw.slice(0, 10);
       localStorage.setItem('search_history', JSON.stringify(raw));
@@ -1018,17 +1062,17 @@
     function updateDropdown(filter = '') {
       const dropdown = document.getElementById('search-dropdown');
       const val = filter.toLowerCase();
-      
+
       const favs = getFavorites().filter(f => f.toLowerCase().includes(val));
       const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h));
-      
+
       if (favs.length === 0 && history.length === 0) {
         dropdown.style.display = 'none';
         return;
       }
-      
+
       let html = '';
-      
+
       if (favs.length > 0) {
         html += `<div class="dropdown-section-title"><span>★ Favorites</span></div>`;
         favs.forEach(f => {
@@ -1038,7 +1082,7 @@
           </div>`;
         });
       }
-      
+
       if (history.length > 0) {
         html += `<div class="dropdown-section-title">
           <span>🕒 Recent Searches</span>
@@ -1051,7 +1095,7 @@
           </div>`;
         });
       }
-      
+
       dropdown.innerHTML = html;
       dropdown.style.display = 'block';
     }
@@ -1085,19 +1129,19 @@
           //   "×3|37|215"       — no ELO, but kills/outlived
           //   "×3"              — nothing extra
           const colonIdx = e.indexOf(':');
-          const hasElo   = colonIdx >= 0;
+          const hasElo = colonIdx >= 0;
 
           // Count part: everything before ':' or '|', whichever comes first
-          const firstSep  = hasElo ? colonIdx : e.indexOf('|');
+          const firstSep = hasElo ? colonIdx : e.indexOf('|');
           const countPart = firstSep >= 0 ? e.slice(0, firstSep) : e;
-          const n         = countPart.slice(1);   // e.g. "3"
-          const isMulti   = parseInt(n) > 1;
+          const n = countPart.slice(1);   // e.g. "3"
+          const isMulti = parseInt(n) > 1;
 
           // ELO part: between ':' and the next '|' (or end)
           let eloPart = null;
           if (hasElo) {
             const afterColon = e.slice(colonIdx + 1);
-            const nextPipe   = afterColon.indexOf('|');
+            const nextPipe = afterColon.indexOf('|');
             eloPart = nextPipe >= 0 ? afterColon.slice(0, nextPipe) : afterColon;
           }
 
@@ -1131,7 +1175,7 @@
         }
         // Parse kills/outlived from individual chip: "+279|5|72"
         const pipeIdx = e.indexOf('|');
-        const eloRaw  = pipeIdx >= 0 ? e.slice(0, pipeIdx) : e;
+        const eloRaw = pipeIdx >= 0 ? e.slice(0, pipeIdx) : e;
         const chipCls = eloRaw.startsWith('+') ? 'chip-pos' : eloRaw.startsWith('-') ? 'chip-neg' : 'chip-neu';
         if (pipeIdx >= 0) {
           const [, killsStr, outlivedStr] = e.split('|');
@@ -1156,7 +1200,7 @@
         ? `${chipCount} of ${matchCount} matches with ELO data`
         : `${matchCount} match${matchCount !== 1 ? 'es' : ''}`;
 
-      const displayNet = day.netIsEstimated ? `<span style="font-size:0.55em;opacity:0.5;vertical-align:middle;margin-right:2px">~</span>${escapeHtml(net)}` : escapeHtml(net);
+      const displayNet = escapeHtml(net);
       const estimatedNote = day.netIsEstimated
         ? `<span class="estimated-note" data-tooltip="First grouped matches of the session — prior ELO unknown, net may be slightly off">*</span>`
         : '';
@@ -1256,7 +1300,7 @@
       input.value = savedUser;
       lookup();
     }
-    
+
     // Initial render of chips is gone, now handled by focus/input
 
     // ── Auto-refresh ──────────────────────────────────────────
@@ -1519,7 +1563,7 @@
         if (x + tip.offsetWidth + pad > window.innerWidth) x = e.clientX - tip.offsetWidth - 14;
         if (y < pad) y = e.clientY + 18;
         tip.style.left = x + 'px';
-        tip.style.top  = y + 'px';
+        tip.style.top = y + 'px';
       });
     })();
   </script>
