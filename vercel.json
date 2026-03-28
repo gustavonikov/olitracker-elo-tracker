@@ -11,11 +11,7 @@
       "handle": "filesystem"
     },
     {
-      "src": "/_vercel/(.*)",
-      "continue": true
-    },
-    {
-      "src": "/(.*)",
+      "src": "/((?!_vercel/).*)",
       "dest": "/server.js"
     }
   ]
