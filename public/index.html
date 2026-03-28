@@ -920,7 +920,7 @@
       <div class="header">
         <div class="badge"><span>🎮</span> Fortnite Ranked</div>
         <h1>Nikov Daily <span>Tracker</span></h1>
-        <p class="subtitle">Track your ranked journey. Matches extracted from OLI Tracker history.</p>
+        <p class="subtitle">Track your daily ranked progress. Matches extracted from OLI Tracker history.</p>
       </div>
 
       <!-- Tabs -->
@@ -944,7 +944,7 @@
       <!-- Compare -->
       <div id="compare-view" class="search-card" style="display: none;">
         <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
-          Compare daily performance across up to 5 rivals.
+          Compare daily rank progress for up to 5 players.
         </p>
         <div id="all-compare-inputs-container" class="compare-inputs">
           <!-- Dynamically managed players go here -->
@@ -1198,7 +1198,7 @@
       }, 0);
       const hasGap = matchCount > chipCount;
       const breakdownLabel = hasGap
-        ? `${chipCount} of ${matchCount} matches with ELO data`
+        ? `${chipCount} of ${matchCount} matches tracked`
         : `${matchCount} match${matchCount !== 1 ? 'es' : ''}`;
 
       const displayNet = escapeHtml(net);
