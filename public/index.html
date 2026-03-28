@@ -607,17 +607,25 @@
     }
 
     .footer-credit {
-      font-size: 0.72rem;
+      font-size: 0.85rem;
       color: var(--muted);
       font-weight: 500;
       letter-spacing: 0.04em;
-      opacity: 0.6;
+      opacity: 0.7;
     }
 
-    .footer-credit strong {
+    .footer-credit a {
       color: var(--accent2);
       font-weight: 700;
+      text-decoration: none;
       opacity: 1;
+      display: inline-block;
+      transition: all 0.2s ease;
+    }
+
+    .footer-credit a:hover {
+      color: #fff;
+      transform: scale(1.1);
     }
 
     /* Updated-at badge (shown below results) */
@@ -1274,7 +1282,7 @@
 
     <!-- Footer -->
     <footer class="page-footer">
-      <span class="footer-credit">made by <strong>nikov</strong></span>
+      <span class="footer-credit">made by <a href="https://fortnitetracker.com/profile/all/nikov%20%E6%9A%81" target="_blank" rel="noopener noreferrer">nikov</a></span>
     </footer>
   </div>
 
