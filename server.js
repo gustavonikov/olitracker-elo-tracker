@@ -25,10 +25,10 @@ app.get('/api/elo/:username', async (req, res) => {
 
   // --- Detailed Logging for Dashboard Visibility ---
   const source = req.query.source || 'unknown';
-  const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
-  const referer = req.headers['referer'] || 'Direct/Unknown';
-  const ua = req.headers['user-agent'] || 'No-UA';
-  console.log(`\n[🔍 ${source.toUpperCase()}] Player: ${username} | From: ${referer} | IP: ${ip} | UA: ${ua.slice(0, 50)}...`);
+  const city = req.headers['x-vercel-ip-city'];
+  const country = req.headers['x-vercel-ip-country'];
+  const location = city ? `${city}${country ? `, ${country}` : ''}` : 'Localhost/Unknown';
+  console.log(`[🔍 ${source.toUpperCase()}] Player: ${username} | ${location}`);
 
   // Check cache first for performance (unless forced skip)
   const cacheKey = username.toLowerCase();
