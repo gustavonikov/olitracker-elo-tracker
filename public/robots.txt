@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://olitracking-mapping.vercel.app/sitemap.xml
