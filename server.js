@@ -67,28 +67,27 @@ app.get('/api/elo/:username', async (req, res) => {
         const dateMatch = cleanText.match(MONTH_RE);
         const dayLabel = dateMatch ? dateMatch[0].trim() : `Session ${dayBuckets.length}`;
         
-        const wrMatch = cleanText.match(/Win Rate\s*[:|]?\s*([\d.]+%)/i);
-        const winsMatch = cleanText.match(/(\d+)\s+Wins?\b/i);
-        const matchesRecapMatch = cleanText.match(/(\d+)\s+Matches?\b/i);
+        // Use more specific regex to avoid capturing the Date (Day 27) as Wins/Matches
+        const wrMatch = cleanText.match(/Win Rate\s*[:|]?\s*([\d.]+%)/i) || cleanText.match(/\b([\d.]+%)\s+Win Rate\b/i);
+        const winsMatch = cleanText.match(/\bWins\s*[:|]?\s*(\d+)\b/i) || cleanText.match(/\b(\d+)\s+Wins?\b/i);
+        const matchesRecapMatch = cleanText.match(/\bMatches\s*[:|]?\s*(\d+)\b/i) || cleanText.match(/\b(\d+)\s+Matches?\b/i);
 
-        // OLI headers summarize the matches ABOVE them.
-        // If current bucket has entries, it's the right place to put this recap data.
+        // OLI headers summarize the matches that follow (BELOW).
         if (currentBucket.entries.length > 0) {
-          currentBucket.label = dayLabel;
-          if (wrMatch) currentBucket.winRate = wrMatch[1];
-          if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
-          if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
-
-          // Prepare next bucket for matches appearing below this header
-          const newBucket = { label: 'Previous Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null };
-          dayBuckets.push(newBucket);
-          currentBucket = newBucket;
+            currentBucket = { 
+                label: dayLabel, 
+                entries: [], 
+                rank: null, 
+                wins: winsMatch ? parseInt(winsMatch[1], 10) : null,
+                winRate: wrMatch ? wrMatch[1] : null,
+                totalMatches: matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : null
+            };
+            dayBuckets.push(currentBucket);
         } else {
-          // If current bucket is empty, this header might be "Ahead-of-time" or redundant
-          currentBucket.label = dayLabel;
-          if (wrMatch) currentBucket.winRate = wrMatch[1];
-          if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
-          if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
+            currentBucket.label = dayLabel;
+            if (wrMatch) currentBucket.winRate = wrMatch[1];
+            if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
+            if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
         }
         return;
       }
