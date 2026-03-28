@@ -208,7 +208,7 @@ app.get('/api/elo/:username', async (req, res) => {
       return res.status(200).json({
         username,
         days: [],
-        message: 'No ELO change data available',
+        message: 'No recent ranked activity found for this player.',
       });
     }
 
@@ -227,10 +227,10 @@ app.get('/api/elo/:username', async (req, res) => {
         const next = b.entries[i+1]; // The chronologically older match
 
         if (current.isGrouped) {
-          // Grouped rows: if we have a next elo, calculate total group change
           if (next) {
             current.change = current.elo - next.elo;
           } else {
+
             // Last match of the session is grouped: we don't know the starting ELO
             current.change = 0;
             netIsEstimated = true;
@@ -290,11 +290,12 @@ app.get('/api/elo/:username', async (req, res) => {
 
   } catch (err) {
     if (err.response?.status === 404) {
-      return res.status(404).json({ error: `Player "${username}" not found` });
+      return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Check if the username is correct.` });
     }
     console.error('Scrape error:', err.message);
-    return res.status(500).json({ error: 'Failed to fetch data. Try again later.' });
+    return res.status(500).json({ error: 'OLI Tracker is not responding. Please try again in a moment.' });
   }
+
 });
 
 // Local dev: start server normally

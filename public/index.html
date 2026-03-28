@@ -920,7 +920,7 @@
       <div class="header">
         <div class="badge"><span>🎮</span> Fortnite Ranked</div>
         <h1>Nikov Daily <span>Tracker</span></h1>
-        <p class="subtitle">Daily ranked ELO history extracted from OLI Tracker logs</p>
+        <p class="subtitle">Track your ranked journey. Matches extracted from OLI Tracker history.</p>
       </div>
 
       <!-- Tabs -->
@@ -932,9 +932,9 @@
       <!-- Search / Lookup -->
       <div id="lookup-view" class="search-card">
         <div class="input-group">
-          <input id="username-input" type="text" placeholder="Enter player name..." autocomplete="off"
+          <input id="username-input" type="text" placeholder="Epic Username..." autocomplete="off"
             spellcheck="false" />
-          <button id="search-btn" onclick="lookup()">Search</button>
+          <button id="search-btn" onclick="lookup()">Analyze</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -944,7 +944,7 @@
       <!-- Compare -->
       <div id="compare-view" class="search-card" style="display: none;">
         <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
-          Compare the net ranked ELO change of up to 5 players from their latest daily session.
+          Compare daily performance across up to 5 rivals.
         </p>
         <div id="all-compare-inputs-container" class="compare-inputs">
           <!-- Dynamically managed players go here -->
@@ -981,7 +981,7 @@
       area.innerHTML = `
         <div class="loading-wrap">
           <div class="spinner"></div>
-          <p class="loading-text">Fetching ELO data…</p>
+          <p class="loading-text">Syncing session logs…</p>
         </div>`;
     }
 
@@ -989,7 +989,7 @@
       area.innerHTML = `
         <div class="error-card">
           <div class="error-icon">⚠️</div>
-          <div class="error-title">Something went wrong</div>
+          <div class="error-title">Sync Interrupted</div>
           <div class="error-msg">${msg}</div>
         </div>`;
     }
@@ -1527,8 +1527,8 @@
       }).join('');
 
       area.innerHTML = `
-        <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.9rem;">
-          Leaderboard (latest session)
+        <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+          Session Leaderboard
         </div>
         <div class="days-wrapper" style="gap: 0;">${cards}</div>
         <div class="refresh-row">
