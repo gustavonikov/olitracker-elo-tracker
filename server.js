@@ -11,7 +11,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Simple in-memory cache to prevent redundant scraping within short windows
 const searchCache = new Map();
-const CACHE_TTL = 15000; // 15 seconds
+const CACHE_TTL = 5000; // 5 seconds
 
 app.get('/api/elo/:username', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -21,9 +21,11 @@ app.get('/api/elo/:username', async (req, res) => {
     return res.status(400).json({ error: 'Username is required' });
   }
 
-  // Check cache first for performance
+  // Check cache first for performance (unless forced skip)
   const cacheKey = username.toLowerCase();
-  if (searchCache.has(cacheKey)) {
+  const skipCache = req.query.skipCache === '1';
+
+  if (!skipCache && searchCache.has(cacheKey)) {
     const cached = searchCache.get(cacheKey);
     if (Date.now() - cached.timestamp < CACHE_TTL) {
       return res.json(cached.data);
@@ -324,7 +326,11 @@ app.get('/api/elo/:username', async (req, res) => {
     }
 
     const resultData = { username: finalUsername, days, progression, url };
-    searchCache.set(finalUsername.toLowerCase(), { timestamp: Date.now(), data: resultData });
+    const cacheEntry = { timestamp: Date.now(), data: resultData };
+    // Cache under both the requested input name and the official canonical name
+    searchCache.set(username.toLowerCase(), cacheEntry);
+    searchCache.set(finalUsername.toLowerCase(), cacheEntry);
+    
     return res.json(resultData);
 
   } catch (err) {
