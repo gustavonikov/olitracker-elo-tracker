@@ -49,7 +49,7 @@ app.get('/api/elo/:username', async (req, res) => {
     // This is confirmed present in the server-rendered HTML.
 
     const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlinee\b/;
-    const MONTH_RE = /(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}/i;
+    const MONTH_RE = /(Today|Yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\s*(\d{1,2})?/i;
 
     const dayBuckets = [{ label: 'Live Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null }];
     let currentBucket = dayBuckets[0];
@@ -65,33 +65,37 @@ app.get('/api/elo/:username', async (req, res) => {
 
         const cleanText = text.replace(/\s+/g, ' ');
         const dateMatch = cleanText.match(MONTH_RE);
-        const label = dateMatch ? dateMatch[0] : `Day ${dayBuckets.length}`;
+        const dayLabel = dateMatch ? dateMatch[0].trim() : `Session ${dayBuckets.length}`;
+        
+        const wrMatch = cleanText.match(/Win Rate\s*[:|]?\s*([\d.]+%)/i);
+        const winsMatch = cleanText.match(/(\d+)\s+Wins?\b/i);
+        const matchesRecapMatch = cleanText.match(/(\d+)\s+Matches?\b/i);
 
-        // If current bucket was a placeholder or same day, update it
-        if (currentBucket.entries.length > 0 || !currentBucket.label.includes('Session')) {
-           currentBucket.label = label;
+        // OLI headers summarize the matches ABOVE them.
+        // If current bucket has entries, it's the right place to put this recap data.
+        if (currentBucket.entries.length > 0) {
+          currentBucket.label = dayLabel;
+          if (wrMatch) currentBucket.winRate = wrMatch[1];
+          if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
+          if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
+
+          // Prepare next bucket for matches appearing below this header
+          const newBucket = { label: 'Previous Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null };
+          dayBuckets.push(newBucket);
+          currentBucket = newBucket;
+        } else {
+          // If current bucket is empty, this header might be "Ahead-of-time" or redundant
+          currentBucket.label = dayLabel;
+          if (wrMatch) currentBucket.winRate = wrMatch[1];
+          if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
+          if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
         }
-
-        const wrMatch = cleanText.match(/Win Rate\s*([\d.]+%)/i);
-        currentBucket.winRate = wrMatch ? wrMatch[1] : currentBucket.winRate;
-
-        const winsMatch = cleanText.match(/\bWins\s+(\d+)\b/i);
-        currentBucket.wins = winsMatch ? parseInt(winsMatch[1], 10) : currentBucket.wins;
-
-        const matchesRecapMatch = cleanText.match(/\bMatches\s+(\d+)/i);
-        currentBucket.totalMatches = matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : currentBucket.totalMatches;
-
-        // Start a new bucket for matches below this header
-        const newBucket = { label: 'Previous Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null };
-        dayBuckets.push(newBucket);
-        currentBucket = newBucket;
         return;
       }
 
-      // --- Match row: look for the ELO span ---
-      if (!currentBucket) return; // no session started yet, skip
+      // --- Match row processing ---
+      if (!currentBucket) return;
 
-      // Try full pattern first: "23574 ELO +68"
       let eloSpan = $el.find('span').filter((__, s) =>
         /^\d+\s+ELO\s+[+-]\d+$/.test($(s).text().trim())
       ).first();
@@ -99,85 +103,67 @@ app.get('/api/elo/:username', async (req, res) => {
       if (eloSpan.length) {
         const eloText = eloSpan.text().trim();
         const m = eloText.match(/^(\d+)\s+ELO\s+([+-]\d+)$/);
-        if (!m) return;
-
-        // Grab rank label if not yet set
-        if (!currentBucket.rank) {
-          const parent = eloSpan.parent();
-          const firstSpan = parent.find('span').first();
-          if (firstSpan.length && firstSpan.text().trim() !== eloText) {
-            currentBucket.rank = firstSpan.text().trim();
+        if (m) {
+          if (!currentBucket.rank) {
+             const parent = eloSpan.parent();
+             const firstSpan = parent.find('span').first();
+             if (firstSpan.length && firstSpan.text().trim() !== eloText) {
+               currentBucket.rank = firstSpan.text().trim();
+             }
           }
+          const rowText = $el.text().replace(/\s+/g, ' ').trim();
+          const killsM = rowText.match(/\bKills\s+(\d+)\b/i);
+          const outlivedM = rowText.match(/\bOutlived\s+(\d+)\b/i);
+
+          currentBucket.entries.push({
+            elo: parseInt(m[1], 10),
+            change: parseInt(m[2], 10),
+            raw: m[2],
+            kills: killsM ? parseInt(killsM[1], 10) : null,
+            outlived: outlivedM ? parseInt(outlivedM[1], 10) : null,
+          });
         }
-
-        const rowText = $el.text().replace(/\s+/g, ' ').trim();
-        const killsM = rowText.match(/\bKills\s+(\d+)\b/i);
-        const outlivedM = rowText.match(/\bOutlived\s+(\d+)\b/i);
-
-        currentBucket.entries.push({
-          elo: parseInt(m[1], 10),
-          change: parseInt(m[2], 10),
-          raw: m[2],
-          kills: killsM ? parseInt(killsM[1], 10) : null,
-          outlived: outlivedM ? parseInt(outlivedM[1], 10) : null,
-        });
-
       } else {
-        // Fallback: span not found — search the full row text.
         const fullText = $el.text().replace(/\s+/g, ' ').trim();
-
-        // First try: ELO + change in full text (different span structure, e.g. "7519 ELO +279")
         const eloChangeMatch = fullText.match(/\b(\d{3,6})\s+ELO\s+([+-]\d+)\b/);
         if (eloChangeMatch) {
-          const elo = parseInt(eloChangeMatch[1], 10);
-          const change = parseInt(eloChangeMatch[2], 10);
+          const killsM2 = fullText.match(/\bKills\s+(\d+)\b/i);
+          const outlivedM2 = fullText.match(/\bOutlived\s+(\d+)\b/i);
           if (!currentBucket.rank) {
             const rankMatch = fullText.match(/#\d+\s+\w+/);
             if (rankMatch) currentBucket.rank = rankMatch[0];
           }
-          const killsM2 = fullText.match(/\bKills\s+(\d+)\b/i);
-          const outlivedM2 = fullText.match(/\bOutlived\s+(\d+)\b/i);
           currentBucket.entries.push({
-            elo, change, raw: eloChangeMatch[2],
+            elo: parseInt(eloChangeMatch[1], 10),
+            change: parseInt(eloChangeMatch[2], 10),
+            raw: eloChangeMatch[2],
             kills: killsM2 ? parseInt(killsM2[1], 10) : null,
             outlived: outlivedM2 ? parseInt(outlivedM2[1], 10) : null,
           });
           return;
         }
 
-        // Second try: ELO only (grouped row or single match with no ELO change shown)
         const eloMatch = fullText.match(/\b(\d{3,6})\s+ELO\b/);
-        if (!eloMatch) return;
-
-        const elo = parseInt(eloMatch[1], 10);
-
-        // Extract the grouped match count from text (e.g. "3 Matches" → 3)
-        const countMatch = fullText.match(/^(\d+)\s+Matches?\b/i);
-        const groupedCount = countMatch ? parseInt(countMatch[1], 10) : 1;
-
-        // Grab rank from text if not yet set (e.g. "#35 Unreal")
-        if (!currentBucket.rank) {
-          const rankMatch = fullText.match(/#\d+\s+\w+/);
-          if (rankMatch) currentBucket.rank = rankMatch[0];
+        if (eloMatch) {
+          const countMatch = fullText.match(/^(\d+)\s+Matches?\b/i);
+          const groupedCount = countMatch ? parseInt(countMatch[1], 10) : 1;
+          const groupedKillsM = fullText.match(/\bKills\s+(\d+)\b/i);
+          const groupedOutlivedM = fullText.match(/\bOutlived\s+(\d+)\b/i);
+          if (!currentBucket.rank) {
+            const rankMatch = fullText.match(/#\d+\s+\w+/);
+            if (rankMatch) currentBucket.rank = rankMatch[0];
+          }
+          currentBucket.entries.push({
+            elo: parseInt(eloMatch[1], 10),
+            change: 0,
+            raw: `×${groupedCount}`,
+            isGrouped: true,
+            kills: groupedKillsM ? parseInt(groupedKillsM[1], 10) : null,
+            outlived: groupedOutlivedM ? parseInt(groupedOutlivedM[1], 10) : null,
+          });
         }
-
-        // Scrape kills/outlived totals from grouped row (OLI shows aggregated stats)
-        const groupedKillsM = fullText.match(/\bKills\s+(\d+)\b/i);
-        const groupedOutlivedM = fullText.match(/\bOutlived\s+(\d+)\b/i);
-
-        // Record as a ×N chip — no individual ELO change
-        currentBucket.entries.push({
-          elo,
-          change: 0,
-          raw: `×${groupedCount}`,
-          isGrouped: true,
-          kills: groupedKillsM ? parseInt(groupedKillsM[1], 10) : null,
-          outlived: groupedOutlivedM ? parseInt(groupedOutlivedM[1], 10) : null,
-        });
       }
-
     });
-
 
     // Post-process: recalculate ELO changes across ALL buckets to fix the "+161" bug.
     // We trust the math [Current ELO - Previous ELO] whenever grouped matches are involved.
