@@ -1905,14 +1905,37 @@
       const ctx = document.getElementById('elo-chart').getContext('2d');
       if (eloChart) eloChart.destroy();
 
-      const gradient = ctx.createLinearGradient(0, 0, 0, 250);
-      gradient.addColorStop(0, 'rgba(124, 58, 237, 0.2)');
-      gradient.addColorStop(1, 'rgba(124, 58, 237, 0)');
+      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+      gradient.addColorStop(0, 'rgba(168, 85, 247, 0.25)');
+      gradient.addColorStop(1, 'rgba(168, 85, 247, 0)');
 
       eloChart = new Chart(ctx, {
         type: 'line',
+        plugins: [{
+          id: 'customAnnotations',
+          afterDraw: (chart) => {
+            const { ctx, scales: { x, y } } = chart;
+            ctx.save();
+
+            // 1. Draw Vertical Crosshair (only if tooltip is active)
+            if (chart.tooltip?._active?.length) {
+              const activePoint = chart.tooltip._active[0];
+              const xPos = activePoint.element.x;
+              ctx.beginPath();
+              ctx.setLineDash([5, 5]);
+              ctx.moveTo(xPos, y.top);
+              ctx.lineTo(xPos, y.bottom);
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            ctx.restore();
+          }
+        }],
         data: {
-          labels: history.map(h => h.matchCount), // Mathematical match indices
+          labels: history.map(h => h.matchCount),
           datasets: [{
             label: 'ELO',
             data: history.map(h => h.elo),
@@ -1924,7 +1947,7 @@
             pointBackgroundColor: '#a855f7',
             pointBorderColor: '#fff',
             pointBorderWidth: 1.5,
-            pointHoverRadius: 4,
+            pointHoverRadius: 6,
             pointRadius: 0, 
             pointHitRadius: 20 
           }]
@@ -1933,25 +1956,17 @@
           responsive: true,
           maintainAspectRatio: false,
           layout: {
-            padding: {
-              top: 30,
-              bottom: 10,
-              left: 10,
-              right: 10
-            }
+            padding: { top: 20, bottom: 15, left: 10, right: 10 }
           },
           plugins: {
             title: { display: false },
-            legend: { 
-              display: false,
-              labels: { padding: 40 }
-            },
+            legend: { display: false },
             tooltip: {
               enabled: true,
               mode: 'index',
               intersect: false,
-              backgroundColor: '#111827',
-              borderColor: 'rgba(124, 58, 237, 0.3)',
+              backgroundColor: 'rgba(17, 24, 39, 0.95)',
+              borderColor: 'rgba(168, 85, 247, 0.4)',
               borderWidth: 1,
               titleColor: '#94a3b8',
               bodyColor: '#fff',
@@ -2471,6 +2486,24 @@
               this.height += 25;
             }
           }
+        }, {
+          id: 'verticalLine',
+          afterDraw: (chart) => {
+            const { ctx, scales: { y } } = chart;
+            if (chart.tooltip?._active?.length) {
+              const activePoint = chart.tooltip._active[0];
+              const xPos = activePoint.element.x;
+              ctx.save();
+              ctx.beginPath();
+              ctx.setLineDash([5, 5]);
+              ctx.moveTo(xPos, y.top);
+              ctx.lineTo(xPos, y.bottom);
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = 'rgba(168, 85, 247, 0.35)';
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
         }],
         data: {
           labels: Array.from({ length: Math.max(...validPlayers.map(p => p.todayProg.length)) }, (_, j) => j),
@@ -2499,21 +2532,21 @@
             tooltip: {
               mode: 'index',
               intersect: false,
-              backgroundColor: '#111827',
-              borderColor: 'rgba(255, 255, 255, 0.1)',
+              backgroundColor: 'rgba(17, 24, 39, 0.95)',
+              borderColor: 'rgba(168, 85, 247, 0.4)',
               borderWidth: 1,
-              boxWidth: 6,
-              boxHeight: 6,
+              padding: 12,
               usePointStyle: true,
-              titleFont: { family: 'Outfit', weight: 700 },
-              bodyFont: { family: 'Outfit' },
+              titleFont: { family: 'Outfit', size: 13, weight: 700 },
+              bodyFont: { family: 'Outfit', size: 12 },
               callbacks: {
-                title: (context) => `Match #${context[0].label}`,
+                title: (context) => `Session Progress • Match #${context[0].label}`,
                 label: (context) => {
                   const ds = context.dataset;
                   const val = context.parsed.y;
                   const abs = ds.absoluteElo[context.dataIndex];
-                  return `${ds.label}: ${val > 0 ? '+' : ''}${val} (${abs} ELO)`;
+                  const name = ds.label.trim(); // Remove leading spacing if any
+                  return `${name}  •  ${val > 0 ? '+' : ''}${val} (${abs} ELO)`;
                 }
               }
             }
