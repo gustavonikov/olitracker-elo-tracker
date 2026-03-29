@@ -800,6 +800,149 @@
       border-radius: 8px;
     }
 
+    /* Comparison Battle Card */
+    .battle-card {
+        background: rgba(8, 8, 8, 0.85);
+        border: 1px solid rgba(139, 92, 246, 0.25);
+        border-radius: 28px;
+        padding: 24px;
+        margin: 0 auto 12px auto;
+        max-width: 620px;
+        position: relative;
+        overflow: hidden;
+        backdrop-filter: blur(12px);
+        animation: fadeUp 0.4s ease;
+        display: flex;
+        flex-direction: column;
+    }
+    .battle-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.08) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .battle-date-pill {
+        align-self: center;
+        background: rgba(139, 92, 246, 0.12);
+        color: var(--accent2);
+        font-size: 0.62rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 4px 12px;
+        border-radius: 100px;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        margin-bottom: 14px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .battle-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        position: relative;
+        gap: 16px;
+    }
+    .battle-player {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        overflow: hidden;
+    }
+    .battle-player-name {
+        font-size: 1.25rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #fff;
+        margin-bottom: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    .vs-badge {
+        background: #fff;
+        color: #000;
+        font-weight: 950;
+        font-size: 0.8rem;
+        padding: 4px 10px;
+        border-radius: 8px;
+        transform: rotate(-10deg);
+        box-shadow: 0 0 25px rgba(255,255,255,0.25);
+        flex-shrink: 0;
+        z-index: 2;
+    }
+    .battle-row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 20px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .battle-row:last-child { border: none; }
+    .battle-stat-val {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.7);
+        transition: all 0.3s ease;
+    }
+    .battle-stat-label {
+        font-size: 0.6rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--muted);
+        letter-spacing: 0.12em;
+        text-align: center;
+        min-width: 100px;
+        opacity: 0.8;
+    }
+    .battle-winner {
+        color: #ffffff !important;
+        text-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+        font-weight: 800;
+    }
+    .clickable-player {
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .clickable-player:hover {
+      color: var(--accent2) !important;
+      text-shadow: 0 0 10px rgba(139, 92, 246, 0.4);
+    }
+
+    .clickable-player::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 1.5px;
+      background: var(--accent2);
+      transition: width 0.2s ease;
+      opacity: 0.6;
+    }
+
+    .clickable-player:hover::after {
+      width: 100%;
+    }
+
+    .win-crown {
+        font-size: 0.85rem;
+        margin: 0 6px;
+    }
+    .battle-p1 { text-align: right; }
+    .battle-p2 { text-align: left; }
+
     .chip-grouped {
       border-radius: 8px;
       cursor: help;
@@ -2316,32 +2459,50 @@
             if (dayEntry) {
               const netInt = parseInt(dayEntry.netChange.replace('+', ''), 10);
               
-              // Reconstruct today-only progression from entries
-              let currentDelta = 0;
-              const todayProg = [{ delta: 0, absolute: (res.data.days[0].currentElo - netInt) }];
+              // Reconstruct today-only progression with gap-filling for linear match scale
+              const originalPoints = [{ x: 0, y: 0 }];
+              let tempEloSum = 0;
+              let tempMatchSum = 0;
               
-              // Entries are newest first, so we reverse for chart chronological order
               [...dayEntry.entries].reverse().forEach(e => {
                 let delta = 0;
+                let matchCount = 1;
                 if (e.startsWith('×')) {
                   const colon = e.indexOf(':');
                   if (colon >= 0) {
+                    matchCount = parseInt(e.slice(1, colon), 10) || 1;
                     const afterColon = e.slice(colon + 1);
                     const pipe = afterColon.indexOf('|');
-                    delta = parseInt(pipe >= 0 ? afterColon.slice(0, pipe) : afterColon);
+                    delta = parseInt(pipe >= 0 ? afterColon.slice(0, pipe) : afterColon, 10);
                   }
                 } else {
                   const pipe = e.indexOf('|');
-                  delta = parseInt(pipe >= 0 ? e.slice(0, pipe) : e);
+                  delta = parseInt(pipe >= 0 ? e.slice(0, pipe) : e, 10);
                 }
                 if (!isNaN(delta)) {
-                  currentDelta += delta;
-                  todayProg.push({ 
-                    delta: currentDelta, 
-                    absolute: todayProg[0].absolute + currentDelta 
-                  });
+                  tempEloSum += delta;
+                  tempMatchSum += matchCount;
+                  originalPoints.push({ x: tempMatchSum, y: tempEloSum });
                 }
               });
+
+              // Interpolate to have a point for every single match integer
+              const todayProg = [];
+              for (let j = 0; j < originalPoints.length - 1; j++) {
+                const pStart = originalPoints[j];
+                const pEnd = originalPoints[j + 1];
+                const matchDiff = pEnd.x - pStart.x;
+                const eloDiff = pEnd.y - pStart.y;
+                
+                for (let m = 0; m < matchDiff; m++) {
+                  const progress = m / matchDiff;
+                  todayProg.push({ 
+                    x: pStart.x + m, 
+                    y: Math.round(pStart.y + (eloDiff * progress)) 
+                  });
+                }
+              }
+              todayProg.push(originalPoints[originalPoints.length - 1]);
 
               playersData.push({
                 username: res.data.username,
@@ -2384,9 +2545,11 @@
 
         // If we have at least 2 valid players, show results (even if some failed)
         if (playersData.length >= 2) {
-          playersData.sort((a, b) => b.netInt - a.netInt);
+          if (playersData.length > 2) {
+            playersData.sort((a, b) => b.netInt - a.netInt);
+          }
+          chartSection.style.display = 'none';
           setCompareResult(playersData, errorMsgs);
-          renderCompareChart(playersData);
         } else if (errorMsgs.length > 0) {
           // If we don't have enough players to compare, show the specific errors
           setError(errorMsgs.join('<br/>'));
@@ -2412,31 +2575,125 @@
            </div>`
         : '';
 
+      const count = playersData.length;
+      let battleCardHtml = '';
+      
+      let maxNet = -999999;
+      let maxKills = -1;
+      playersData.forEach(p => {
+        if (p.netInt > maxNet) maxNet = p.netInt;
+        const ak = parseFloat(p.avgKills) || 0;
+        if (ak > maxKills) maxKills = ak;
+      });
+
+      if (count === 2) {
+        const p1 = playersData[0];
+        const p2 = playersData[1];
+        
+        const ak1 = parseFloat(p1.avgKills) || 0;
+        const ak2 = parseFloat(p2.avgKills) || 0;
+        const wr1 = parseFloat(p1.winRate) || 0;
+        const wr2 = parseFloat(p2.winRate) || 0;
+        const tk1 = p1.totalKills || 0;
+        const tk2 = p2.totalKills || 0;
+
+        const eloWinner = p1.netInt > p2.netInt ? 1 : (p2.netInt > p1.netInt ? 2 : 0);
+        const killWinner = ak1 > ak2 ? 1 : (ak2 > ak1 ? 2 : 0);
+        const wrWinner = wr1 > wr2 ? 1 : (wr2 > wr1 ? 2 : 0);
+        const matchWinner = p1.matchCount > p2.matchCount ? 1 : (p2.matchCount > p1.matchCount ? 2 : 0);
+
+        battleCardHtml = `
+          <div class="battle-card">
+            <div class="battle-date-pill">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                MATCHES SYNCED • ${escapeHtml(p1.dayLabel.toUpperCase())}
+            </div>
+
+            <div class="battle-header">
+              <div class="battle-player">
+                <a href="?player=${encodeURIComponent(p1.username)}" target="_blank" class="battle-player-name clickable-player" title="Open player history in new tab">${escapeHtml(p1.username)}</a>
+                <span style="background:rgba(139,92,246,0.15); color:var(--accent2); font-size:0.65rem; font-weight:800; padding:2px 10px; border-radius:6px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); margin-top:4px;">${escapeHtml(p1.rank || 'Unreal')}</span>
+              </div>
+              <div class="vs-badge">VS</div>
+              <div class="battle-player">
+                <a href="?player=${encodeURIComponent(p2.username)}" target="_blank" class="battle-player-name clickable-player" title="Open player history in new tab">${escapeHtml(p2.username)}</a>
+                <span style="background:rgba(139,92,246,0.15); color:var(--accent2); font-size:0.65rem; font-weight:800; padding:2px 10px; border-radius:6px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); margin-top:4px;">${escapeHtml(p2.rank || 'Unreal')}</span>
+              </div>
+            </div>
+            
+            <div class="battle-row">
+              <div class="battle-stat-val battle-p1 ${eloWinner === 1 ? 'battle-winner' : ''}">${p1.netInt > 0 ? '+' : ''}${p1.netInt}${eloWinner === 1 ? '<span class="win-crown">🔥</span>' : ''}</div>
+              <div class="battle-stat-label">Net ELO Today</div>
+              <div class="battle-stat-val battle-p2 ${eloWinner === 2 ? 'battle-winner' : ''}">${p2.netInt > 0 ? '+' : ''}${p2.netInt}${eloWinner === 2 ? '<span class="win-crown">🔥</span>' : ''}</div>
+            </div>
+
+            <div class="battle-row">
+              <div class="battle-stat-val battle-p1 ${wrWinner === 1 ? 'battle-winner' : ''}">${escapeHtml(p1.winRate)}${wrWinner === 1 ? '<span class="win-crown">👑</span>' : ''}</div>
+              <div class="battle-stat-label">Win Rate</div>
+              <div class="battle-stat-val battle-p2 ${wrWinner === 2 ? 'battle-winner' : ''}">${escapeHtml(p2.winRate)}${wrWinner === 2 ? '<span class="win-crown">👑</span>' : ''}</div>
+            </div>
+
+            <div class="battle-row">
+              <div class="battle-stat-val battle-p1 ${killWinner === 1 ? 'battle-winner' : ''}">
+                ${ak1.toFixed(2)} <span style="font-size:0.8rem; opacity:0.9; margin-left:4px;">(${tk1})</span>
+                ${killWinner === 1 ? '<span class="win-crown">🔫</span>' : ''}
+              </div>
+              <div class="battle-stat-label">Avg Kills <span style="font-size:0.5rem; opacity:0.6; vertical-align:middle;">(total)</span></div>
+              <div class="battle-stat-val battle-p2 ${killWinner === 2 ? 'battle-winner' : ''}">
+                ${killWinner === 2 ? '<span class="win-crown">🔫</span>' : ''}
+                ${ak2.toFixed(2)} <span style="font-size:0.8rem; opacity:0.9; margin-right:4px;">(${tk2})</span>
+              </div>
+            </div>
+
+            <div class="battle-row">
+              <div class="battle-stat-val battle-p1 ${matchWinner === 1 ? 'battle-winner' : ''}">${p1.matchCount}${matchWinner === 1 ? '<span class="win-crown">👟</span>' : ''}</div>
+              <div class="battle-stat-label">Matches Played</div>
+              <div class="battle-stat-val battle-p2 ${matchWinner === 2 ? 'battle-winner' : ''}">${p2.matchCount}${matchWinner === 2 ? '<span class="win-crown">👟</span>' : ''}</div>
+            </div>
+          </div>
+        `;
+        area.innerHTML = battleCardHtml + errorHtml;
+        return;
+      }
+
       const cards = playersData.map((p, index) => {
         const isPositive = p.netInt > 0;
         const isNegative = p.netInt < 0;
         const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
+        
+        const akVal = parseFloat(p.avgKills) || 0;
+        const isEloLeader = p.netInt === maxNet && maxNet !== 0;
+        const isKillLeader = akVal === maxKills && maxKills !== 0;
 
         return `
-          <div class="result-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px;">
+          <div class="result-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden;">
+            ${isEloLeader ? `<div style="position:absolute; top:0; left:0; width:3px; height:100%; background:var(--accent2); box-shadow: 0 0 10px var(--accent2);"></div>` : ''}
             <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
-              <div style="font-size: 1.5rem; font-weight: 800; color: var(--muted); width: 28px; text-align: center;">#${index + 1}</div>
-              <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 3px;">
-                <div style="font-size: 1.2rem; font-weight: 700; color: #fff;">${escapeHtml(p.username)}</div>
-                <div style="font-size: 0.8rem; color: var(--muted);">${escapeHtml(p.rank)} • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''} • ${p.totalKills || 0} Kills (avg ${p.avgKills || '0.00'})</div>
+              <div style="font-size: 1.3rem; font-weight: 800; color: var(--muted); width: 28px; text-align: center;">#${index + 1}</div>
+              <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 4px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <a href="?player=${encodeURIComponent(p.username)}" target="_blank" class="clickable-player" title="Open player history in new tab" style="font-size: 1.1rem; font-weight: 700; color: #fff; text-decoration: none;">${escapeHtml(p.username)}</a>
+                    ${isEloLeader ? `<span style="background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3);">🔥 Leader</span>` : ''}
+                    ${isKillLeader ? `<span style="background:rgba(16,185,129,0.15); color:#10b981; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(16,185,129,0.3);">🔫 Kills Lead</span>` : ''}
+                </div>
+                <div style="font-size: 0.78rem; color: var(--muted); display:flex; align-items:center; gap:8px;">
+                    <span style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.2); padding:1px 6px; border-radius:4px; font-size: 0.65rem; color:var(--accent2); font-weight:700; text-transform:uppercase;">${escapeHtml(p.rank)}</span>
+                    • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''} • ${p.totalKills || 0} Kills (avg ${p.avgKills || '0.00'})
+                </div>
               </div>
             </div>
             <div style="display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;">
-                <div class="elo-change ${cls}" style="font-size: 2.2rem;">${escapeHtml(p.netRaw)}</div>
-                <div style="font-size: 0.7rem; color: var(--muted);">${escapeHtml(p.dayLabel)}</div>
+                <div class="elo-change ${cls}" style="font-size: 2.1rem;">${escapeHtml(p.netRaw)}</div>
+                <div style="font-size: 0.65rem; color: var(--muted);">${escapeHtml(p.dayLabel)}</div>
             </div>
           </div>
         `;
       }).join('');
 
       area.innerHTML = `
-        <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
-          Session Leaderboard
+        ${battleCardHtml}
+        <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.5;">
+          Session Multi-Comparison
         </div>
         <div class="days-wrapper" style="gap: 0;">${cards}</div>
         ${errorHtml}`;
@@ -2457,8 +2714,7 @@
 
       const datasets = validPlayers.map((p, i) => ({
         label: '  ' + p.username,
-        data: p.todayProg.map(pt => pt.delta),
-        absoluteElo: p.todayProg.map(pt => pt.absolute),
+        data: p.todayProg, 
         borderColor: colors[i % colors.length],
         borderWidth: 3,
         backgroundColor: colors[i % colors.length] + '12',
@@ -2490,13 +2746,13 @@
         }, {
           id: 'verticalLine',
           afterDraw: (chart) => {
-            const { ctx, scales: { y } } = chart;
+            const { ctx, scales: { y, x } } = chart;
             if (chart.tooltip?._active?.length) {
               const activePoint = chart.tooltip._active[0];
               const xPos = activePoint.element.x;
               ctx.save();
-              ctx.beginPath();
               ctx.setLineDash([5, 5]);
+              ctx.beginPath();
               ctx.moveTo(xPos, y.top);
               ctx.lineTo(xPos, y.bottom);
               ctx.lineWidth = 1.5;
@@ -2507,7 +2763,6 @@
           }
         }],
         data: {
-          labels: Array.from({ length: Math.max(...validPlayers.map(p => p.todayProg.length)) }, (_, j) => j),
           datasets
         },
         options: {
@@ -2541,13 +2796,12 @@
               titleFont: { family: 'Outfit', size: 13, weight: 700 },
               bodyFont: { family: 'Outfit', size: 12 },
               callbacks: {
-                title: (context) => `Session Progress • Match #${context[0].label}`,
+                title: (context) => `After ${context[0].parsed.x} Matches`,
                 label: (context) => {
                   const ds = context.dataset;
                   const val = context.parsed.y;
-                  const abs = ds.absoluteElo[context.dataIndex];
-                  const name = ds.label.trim(); // Remove leading spacing if any
-                  return `${name}  •  ${val > 0 ? '+' : ''}${val} (${abs} ELO)`;
+                  const name = ds.label.trim();
+                  return `${name}: ${val > 0 ? '+' : ''}${val} ELO`;
                 }
               }
             }
@@ -2559,14 +2813,35 @@
               ticks: { color: '#94a3b8' } 
             },
             x: { 
+              type: 'linear',
               title: { display: true, text: 'Matches Tracked', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
               grid: { display: false }, 
-              ticks: { color: '#94a3b8' } 
+              ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } 
             }
           }
         }
       });
     }
+
+    function goToPlayer(username) {
+      const baseUrl = window.location.origin + window.location.pathname;
+      window.open(`${baseUrl}?player=${encodeURIComponent(username)}`, '_blank');
+    }
+
+    // Auto-lookup from URL param on load
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const player = params.get('player');
+      if (player) {
+        // Force switch to lookup tab UI
+        switchTab('lookup');
+        document.getElementById('username-input').value = player;
+        // Small delay to ensure everything is ready
+        setTimeout(() => {
+          lookup(true);
+        }, 100);
+      }
+    });
 
     switchTab(currentTab);
   </script>
