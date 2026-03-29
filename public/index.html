@@ -913,6 +913,7 @@
       position: relative;
       transition: all 0.2s ease;
       text-decoration: none;
+      color: inherit;
     }
 
     .clickable-player:hover {
@@ -1942,7 +1943,7 @@
         : '';
 
       return `
-        <div class="result-card">
+        <div class="result-card" data-net="${day.netChange}">
           ${showName ? `<div class="result-player">
             <div class="result-player-header">
               <button class="fav-btn ${isFav ? 'active' : ''}" data-name="${escapeHtml(username)}" onclick="toggleFavorite('${escapeHtml(username)}')" title="Favorite player">
@@ -2053,6 +2054,22 @@
       gradient.addColorStop(0, 'rgba(168, 85, 247, 0.25)');
       gradient.addColorStop(1, 'rgba(168, 85, 247, 0)');
 
+      // 1. Map data beginning with a "Match 0" point
+      // We start at Match 0 with the same ELO as the first recorded match to keep it continuous
+      const chartData = [
+        { x: 0, y: history[0].elo, label: 'Session Start', kills: 0, delta: 0 }
+      ];
+      
+      history.forEach(h => {
+        chartData.push({
+          x: h.matchCount || 0,
+          y: h.elo,
+          label: h.label,
+          kills: h.kills,
+          delta: h.delta
+        });
+      });
+
       eloChart = new Chart(ctx, {
         type: 'line',
         plugins: [{
@@ -2060,8 +2077,6 @@
           afterDraw: (chart) => {
             const { ctx, scales: { x, y } } = chart;
             ctx.save();
-
-            // 1. Draw Vertical Crosshair (only if tooltip is active)
             if (chart.tooltip?._active?.length) {
               const activePoint = chart.tooltip._active[0];
               const xPos = activePoint.element.x;
@@ -2072,92 +2087,77 @@
               ctx.lineWidth = 1.5;
               ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
               ctx.stroke();
-              ctx.setLineDash([]);
+              ctx.restore();
             }
-
-            ctx.restore();
           }
         }],
         data: {
-          labels: history.map(h => h.matchCount),
           datasets: [{
-            label: 'ELO',
-            data: history.map(h => h.elo),
+            label: ' ELO Evolution',
+            data: chartData,
             borderColor: '#a855f7',
-            borderWidth: 3,
+            borderWidth: 3.5,
             backgroundColor: gradient,
             fill: true,
-            tension: 0.4,
+            tension: 0.35,
             pointBackgroundColor: '#a855f7',
             pointBorderColor: '#fff',
             pointBorderWidth: 1.5,
+            pointRadius: 0,
             pointHoverRadius: 6,
-            pointRadius: 0, 
-            pointHitRadius: 20 
+            pointHitRadius: 15
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          layout: {
-            padding: { top: 20, bottom: 15, left: 10, right: 10 }
-          },
+          interaction: { mode: 'nearest', intersect: false, axis: 'x' },
           plugins: {
-            title: { display: false },
             legend: { display: false },
             tooltip: {
-              enabled: true,
-              mode: 'index',
-              intersect: false,
               backgroundColor: 'rgba(17, 24, 39, 0.95)',
               borderColor: 'rgba(168, 85, 247, 0.4)',
               borderWidth: 1,
-              titleColor: '#94a3b8',
-              bodyColor: '#fff',
-              titleFont: { family: 'Outfit', size: 13, weight: 700 },
-              bodyFont: { family: 'Outfit', size: 13 },
               padding: 12,
-              displayColors: false,
+              usePointStyle: true,
+              titleFont: { family: 'Outfit', size: 13, weight: 700 },
+              bodyFont: { family: 'Outfit', size: 12 },
               callbacks: {
                 title: (items) => {
-                  const idx = items[0].dataIndex;
-                  const p = history[idx];
+                  const p = items[0].raw;
+                  const datePart = (p.label && p.label.includes(' • ')) ? p.label.split(' • ')[0] : '';
                   if (p.delta > 1) {
-                    const start = p.matchCount - p.delta + 1;
-                    return `${p.label} (Matches #${start} - #${p.matchCount})`;
+                    const start = p.x - p.delta + 1;
+                    return `${datePart} • Matches #${start} - #${p.x}`;
                   }
-                  return `${p.label} (Match #${p.matchCount})`;
+                  return p.x === 0 ? 'Session Start' : `${datePart} • Match #${p.x}`;
                 },
                 label: (context) => {
-                  const idx = context.dataIndex;
-                  const e = history[idx];
-                  let txt = `ELO: ${e.elo}`;
-                  if (e.kills != null) txt += ` • Kills: ${e.kills}`;
-                  return txt;
+                  const item = context.raw;
+                  let statLabel = `ELO: ${context.parsed.y.toLocaleString()}`;
+                  if (item.kills != null && item.kills > 0) {
+                    statLabel += ` • Kills: ${item.kills}`;
+                  }
+                  return statLabel;
                 }
               }
             }
           },
           scales: {
-            y: {
-              title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-              grid: { color: 'rgba(255, 255, 255, 0.05)' },
-              ticks: { 
-                color: '#94a3b8', 
-                font: { family: 'Outfit', size: 11 },
-                padding: 10
-              }
+            y: { 
+                title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+                grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
+                ticks: { color: '#94a3b8' } 
             },
-            x: {
-              title: { display: true, text: 'Match Number', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-              grid: { display: false },
-              ticks: { 
-                color: '#94a3b8', 
-                font: { family: 'Outfit', size: 11 },
-                maxRotation: 0,
-                autoSkip: true,
-                maxTicksLimit: 15
-              }
+            x: { 
+                type: 'linear',
+                title: { display: true, text: 'Cumulative Matches', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+                grid: { display: false }, 
+                ticks: { 
+                  color: '#94a3b8',
+                  stepSize: 5,
+                  precision: 0
+                } 
             }
           }
         }
