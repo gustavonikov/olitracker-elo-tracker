@@ -1,7 +1,7 @@
 {
   "name": "olitracking-mapping",
   "version": "1.0.0",
-  "description": "OLI Tracker ELO lookup tool",
+  "description": "Oli Tracker ELO lookup tool",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
