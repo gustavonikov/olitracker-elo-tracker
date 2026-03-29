@@ -14,7 +14,7 @@ const FETCH_RETRIES = 3;
 const searchCache = new Map();
 const CACHE_TTL = 5000; // 5 seconds
 
-// Leaderboard cache (1 hour) to keep the app fast and OLI Tracker happy
+// Leaderboard cache (1 hour) to keep the app fast and Oli Tracker happy
 let topPlayersCache = null;
 let topPlayersExpiry = 0;
 
@@ -113,7 +113,7 @@ app.get('/api/elo/:username', async (req, res) => {
       : (pageTitle.split('•')[0].trim() || username);
     
     // Check if what we got is actually a username (not just "Fortnite Match History")
-    const finalUsername = (canonicalUsername && canonicalUsername.length > 1 && !canonicalUsername.includes('OLI Tracker'))
+    const finalUsername = (canonicalUsername && canonicalUsername.length > 1 && !canonicalUsername.toLowerCase().includes('oli tracker'))
       ? canonicalUsername
       : username;
 
@@ -381,7 +381,7 @@ app.get('/api/elo/:username', async (req, res) => {
       return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Check if the username is correct.` });
     }
     console.error('Scrape error:', err.message);
-    return res.status(500).json({ error: 'OLI Tracker is not responding. Please try again in a moment.' });
+    return res.status(500).json({ error: 'Oli Tracker is not responding. Please try again in a moment.' });
   }
 
 });
@@ -390,7 +390,7 @@ app.get('/api/elo/:username', async (req, res) => {
 // Vercel: export app as a serverless function
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`\n🎮 OLI Tracker ELO server running at http://localhost:${PORT}\n`);
+    console.log(`\n🎮 Oli Tracker ELO server running at http://localhost:${PORT}\n`);
   });
 }
 

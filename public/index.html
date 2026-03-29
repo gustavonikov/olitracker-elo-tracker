@@ -157,6 +157,40 @@
       width: 100%;
     }
 
+    .top-utility {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 48px; /* Lower title by increasing margin */
+      padding: 0 10px;
+      z-index: 10;
+    }
+
+    .utility-link {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      padding: 6px 16px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.05); /* Pure glass transparency */
+      border: 1px solid rgba(255, 255, 255, 0.1); /* Subtle glass edge */
+      backdrop-filter: blur(10px); /* Frosted glass effect */
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      letter-spacing: 0.04em;
+    }
+
+    .utility-link:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -1427,14 +1461,23 @@
 
 <body>
   <div id="app-tooltip"></div>
-  <div class="container">
+    <div class="container">
+    <!-- Balanced Top Utility Bar (Resources) -->
+    <div class="top-utility">
+      <a href="https://fortnitetracker.com/ranked-leaderboard/br-combined" target="_blank" class="utility-link" data-tooltip="View Official Fortnite Tracker Leaderboard">
+        Fortnite Tracker Leaderboard
+      </a>
+      <a href="https://olitracker.com/ranked/battle-royale" target="_blank" class="utility-link" data-tooltip="View Official Oli Tracker Leaderboard">
+        Oli Tracker Leaderboard
+      </a>
+    </div>
+
     <!-- Top section (header + tabs + input) — stays narrow -->
     <div class="top-section">
       <!-- Header -->
       <div class="header">
-        <div class="badge"><span>🎮</span> Fortnite Ranked</div>
         <h1>Nikov Daily <span>Tracker</span></h1>
-        <p class="subtitle">Track your daily ranked progress. Matches extracted from OLI Tracker history.</p>
+        <p class="subtitle">Track your daily ranked progress. Matches extracted from Oli Tracker history.</p>
       </div>
 
       <!-- Tabs -->
@@ -1935,11 +1978,11 @@
       const resetDate = new Date();
       resetDate.setUTCHours(0, 0, 0, 0);
       const localResetTime = resetDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const utcNote = `OLI Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
+      const utcNote = `Oli Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
 
       const sessionNotice = !showName 
         ? `<div class="session-notice" style="font-size:0.72rem; color:var(--muted); margin-top:16px; text-align:center; opacity:0.8; line-height:1.4;">
-             <strong style="color:var(--accent2); text-transform:uppercase; font-size:0.65rem; letter-spacing:0.05em;">Notice:</strong> Older session data is <strong>temporary</strong>. Access to these earlier matches depends on each profile's OLI Tracker history, which may not be available for all players or once today's match logs cycle out older records.
+             <strong style="color:var(--accent2); text-transform:uppercase; font-size:0.65rem; letter-spacing:0.05em;">Notice:</strong> Older session data is <strong>temporary</strong>. Access to these earlier matches depends on each profile's Oli Tracker history, which may not be available for all players or once today's match logs cycle out older records.
            </div>`
         : '';
 
@@ -1954,7 +1997,7 @@
               ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
             </div>
             <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
-              🔗 View full stats on OLI Tracker
+              🔗 View full stats on Oli Tracker
             </a>
           </div>
           <div class="divider"></div>` : ''}
@@ -2447,7 +2490,7 @@
             .catch(err => ({ data: { error: 'Network error' }, ok: false }))
         ));
 
-        // Determine today's label in UTC (matching OLI Tracker's reset window)
+        // Determine today's label in UTC (matching Oli Tracker's reset window)
         const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 
         const playersData = [];
