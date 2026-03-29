@@ -1740,13 +1740,14 @@
               </span>`;
           }
 
-          if (!isMulti && eloPart) {
-            const num = parseInt(eloPart, 10);
-            const chipCls = num > 0 ? 'chip-pos' : num < 0 ? 'chip-neg' : 'chip-neu';
-            return `<span class="chip ${chipCls}" data-tooltip="${tooltipElo}">${escapeHtml(eloPart)}</span>`;
+          if (!isMulti) {
+            const displayElo = eloPart ? escapeHtml(eloPart) : '??';
+            const num = parseInt(eloPart || '0', 10);
+            const chipCls = (eloPart && num > 0) ? 'chip-pos' : (eloPart && num < 0) ? 'chip-neg' : 'chip-neu';
+            return `<span class="chip ${chipCls}" data-tooltip="${tooltipElo.replace(/"/g, '&quot;')}">${displayElo}</span>`;
           }
 
-          return `<span class="chip chip-grouped" data-tooltip="${tooltipElo}">${escapeHtml(countPart)}</span>`;
+          return `<span class="chip chip-grouped" data-tooltip="${tooltipElo.replace(/"/g, '&quot;')}">${escapeHtml(countPart)}</span>`;
         }
         // Parse kills/outlived from individual chip: "+279|5|72"
         const pipeIdx = e.indexOf('|');
