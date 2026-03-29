@@ -12,13 +12,13 @@
 
 ## ✨ Overview
 
-**Nikov Tracker** is a premium web application designed for competitive Fortnite players who need more than just raw data. While most trackers present a cluttered view, Nikov Tracker aggregates scraping data from OLI Tracker to provide a clean, session-based breakdown of your performance.
+**Nikov Tracker** is a premium web application designed for competitive Fortnite players who need more than just raw data. While most trackers present a cluttered view, Nikov Tracker aggregates scraping data from Oli Tracker to provide a clean, session-based breakdown of your performance.
 
 ### 🚀 Key Features
 
 *   **⚡ Real-Time Tracking**: Instant scraping of Fortnite Ranked ELO through a robust Node.js backend.
 *   **📊 Dynamic Progression Chart**: Visualizes your ELO journey across sessions using Chart.js.
-*   **🎯 Intelligent Grouping**: Fixes common OLI Tracker bugs where grouped matches show zero or incorrect ELO changes.
+*   **🎯 Intelligent Grouping**: Fixes common Oli Tracker bugs where grouped matches show zero or incorrect ELO changes.
 *   **📈 Performance Metrics**: Track Total Kills, Average Kills, and "Outlived" counts per session.
 *   **🎭 Glassmorphism UI**: A stunning, modern dark-mode interface built with Vanilla CSS for maximum performance.
 *   **🏆 Comparison Dashboard**: Look up and compare multiple players simultaneously to track relative progress.
@@ -78,7 +78,7 @@ This project is optimized for **Vercel**.
 ## 🧠 Why Nikov Tracker?
 
 ### The "Grouped Match" Fix
-OLI Tracker often groups consecutive matches, which can lead to confusing "+0 ELO" results or aggregated changes that don't reflect individual performance. **Nikov Tracker** implements a custom recalculation engine that:
+Oli Tracker often groups consecutive matches, which can lead to confusing "+0 ELO" results or aggregated changes that don't reflect individual performance. **Nikov Tracker** implements a custom recalculation engine that:
 1.  Analyzes the ELO delta between chronological match entries.
 2.  Infers missing ELO changes in grouped sessions.
 3.  Displays a "Live Session" estimate when data is still being processed by the underlying source.
