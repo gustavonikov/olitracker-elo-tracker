@@ -1853,7 +1853,7 @@
             const [killsStr, outlivedStr] = e.slice(statsStart + 1).split('|');
             if (killsStr !== undefined && outlivedStr !== undefined) {
               statsSnippet = `<div style='margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1); display:grid; grid-template-columns: 1fr 1fr; gap:8px;'>
-                <span>🔫 ${killsStr} Kills</span>
+                <span>💀 ${killsStr} Kills</span>
                 <span>👥 ${outlivedStr} Outlived</span>
               </div>`;
             }
@@ -1900,7 +1900,7 @@
         const chipCls = num > 0 ? 'chip-pos' : num < 0 ? 'chip-neg' : 'chip-neu';
         if (pipeIdx >= 0) {
           const [eloRaw, killsStr, outlivedStr] = e.split('|');
-          const tooltipKills = `🔫 ${killsStr} Kills`;
+          const tooltipKills = `💀 ${killsStr} Kills`;
           const tooltipOutlived = `👥 ${outlivedStr} Outlived`;
           const tooltip = `<div style='padding:2px 0'>${tooltipKills} · ${tooltipOutlived}</div>`;
           return `<span class="chip ${chipCls}" data-tooltip="${tooltip}">${escapeHtml(eloRaw)}</span>`;
