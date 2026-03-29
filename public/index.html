@@ -547,6 +547,33 @@
       box-shadow: 0 0 10px rgba(124, 58, 237, 0.4);
     }
 
+    .search-tip {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 28px;
+      text-align: center;
+      max-width: 550px;
+      margin-left: auto;
+      margin-right: auto;
+      line-height: 1.6;
+      transition: all 0.3s ease;
+    }
+
+    .search-tip .tip-label {
+      color: var(--accent2);
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+
+    .search-tip.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
     .divider {
       width: 100%;
       height: 1px;
@@ -1499,6 +1526,10 @@
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
         </div>
+        <!-- Dynamic Search Tip (Hidden when browsing) -->
+        <div id="search-tip" class="search-tip">
+          <strong class="tip-label">Tip:</strong> Evite partidas agrupadas mantendo o site oficial do <strong>Oli Tracker</strong> aberto enquanto você joga.
+        </div>
       </div>
 
       <!-- Compare -->
@@ -1609,6 +1640,12 @@
     // Handle clear button visibility
     function updateClearBtn() {
       clearBtn.style.display = input.value ? 'flex' : 'none';
+      const searchTip = document.getElementById('search-tip');
+      if (input.value) {
+        searchTip.classList.add('hidden');
+      } else {
+        searchTip.classList.remove('hidden');
+      }
     }
     input.addEventListener('input', updateClearBtn);
     // Important: run on init for auto-filled inputs
