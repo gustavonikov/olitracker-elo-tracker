@@ -1849,15 +1849,16 @@
           // Stats: find kills|outlived after the last segment separator
           let statsSnippet = '';
           const statsStart = hasElo ? e.indexOf('|', colonIdx) : e.indexOf('|');
-          if (statsStart >= 0) {
-            const [killsStr, outlivedStr] = e.slice(statsStart + 1).split('|');
-            if (killsStr !== undefined && outlivedStr !== undefined) {
-              statsSnippet = `<div style='margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1); display:grid; grid-template-columns: 1fr 1fr; gap:8px;'>
-                <span>💀 ${killsStr} Kills</span>
-                <span>👥 ${outlivedStr} Outlived</span>
-              </div>`;
-            }
+        if (statsStart >= 0) {
+          const [killsStr, outlivedStr] = e.slice(statsStart + 1).split('|');
+          if (killsStr !== undefined && outlivedStr !== undefined) {
+            statsSnippet = `<div style='margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1); display:flex; gap:10px; align-items:center;'>
+              <span>💀 ${killsStr} Kills</span>
+              <span style='opacity: 0.3;'>|</span>
+              <span>👥 ${outlivedStr} Outlived</span>
+            </div>`;
           }
+        }
 
           if (eloPart) {
             tooltipElo = isMulti
@@ -1902,7 +1903,7 @@
           const [eloRaw, killsStr, outlivedStr] = e.split('|');
           const tooltipKills = `💀 ${killsStr} Kills`;
           const tooltipOutlived = `👥 ${outlivedStr} Outlived`;
-          const tooltip = `<div style='padding:2px 0'>${tooltipKills} · ${tooltipOutlived}</div>`;
+          const tooltip = `<div style='display:flex; gap:10px; align-items:center;'>${tooltipKills} <span style='opacity:0.3;'>|</span> ${tooltipOutlived}</div>`;
           return `<span class="chip ${chipCls}" data-tooltip="${tooltip}">${escapeHtml(eloRaw)}</span>`;
         }
         return `<span class="chip ${chipCls}" data-tooltip="Match #${day.totalMatches - (day.entries.length - 1 - day.entries.indexOf(e))} • ELO change not tracked">${escapeHtml(eloRaw)}</span>`;
