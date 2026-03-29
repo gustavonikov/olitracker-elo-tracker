@@ -1897,8 +1897,9 @@
 
     function buildDayCard(day, username, url, showName) {
       const net = String(day.netChange);
-      const isPositive = net.startsWith('+');
-      const isNegative = net.startsWith('-');
+      const netNum = parseInt(net, 10);
+      const isPositive = netNum > 0;
+      const isNegative = netNum < 0;
       const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
 
       const chipsHtml = day.entries.map(e => {
