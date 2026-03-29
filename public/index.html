@@ -2581,15 +2581,28 @@
 
       const count = playersData.length;
       let battleCardHtml = '';
+
+      // SHARED METALLIC THEME
+      const goldGrad = 'linear-gradient(180deg, #fde68a 0%, #d4af37 45%, #b45309 100%)';
+      const silverGrad = 'linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%)';
+      const bronzeGrad = 'linear-gradient(180deg, #fed7aa 0%, #a8763e 45%, #7c2d12 100%)';
       
+      // Find superlatives for badges
       let maxNet = -999999;
-      let maxKills = -1;
+      let maxAvgKills = -1;
+      let maxWR = -1;
+      let maxMatches = -1;
+
       playersData.forEach(p => {
         if (p.netInt > maxNet) maxNet = p.netInt;
-        const ak = parseFloat(p.avgKills) || 0;
-        if (ak > maxKills) maxKills = ak;
+        const akVal = parseFloat(p.avgKills) || 0;
+        if (akVal > maxAvgKills) maxAvgKills = akVal;
+        const wrVal = parseFloat(p.winRate) || 0;
+        if (wrVal > maxWR) maxWR = wrVal;
+        if (p.matchCount > maxMatches) maxMatches = p.matchCount;
       });
 
+      // Special VS view for exactly 2 players
       if (count === 2) {
         const p1 = playersData[0];
         const p2 = playersData[1];
@@ -2605,6 +2618,9 @@
         const killWinner = ak1 > ak2 ? 1 : (ak2 > ak1 ? 2 : 0);
         const wrWinner = wr1 > wr2 ? 1 : (wr2 > wr1 ? 2 : 0);
         const matchWinner = p1.matchCount > p2.matchCount ? 1 : (p2.matchCount > p1.matchCount ? 2 : 0);
+
+        const winColor = goldGrad; 
+        const loseColor = 'rgba(255,255,255,0.55)'; 
 
         battleCardHtml = `
           <div class="battle-card">
@@ -2626,33 +2642,69 @@
             </div>
             
             <div class="battle-row">
-              <div class="battle-stat-val battle-p1 ${eloWinner === 1 ? 'battle-winner' : ''}">${p1.netInt > 0 ? '+' : ''}${p1.netInt}${eloWinner === 1 ? '<span class="win-crown">🔥</span>' : ''}</div>
+              <div class="battle-stat-val battle-p1" style="${eloWinner === 1 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="${eloWinner === 1 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${eloWinner === 2 ? loseColor : '#fff'}`}">
+                  ${p1.netInt > 0 ? '+' : ''}${p1.netInt}
+                </span>
+                ${eloWinner === 1 ? '🔥' : ''}
+              </div>
               <div class="battle-stat-label">Net ELO Today</div>
-              <div class="battle-stat-val battle-p2 ${eloWinner === 2 ? 'battle-winner' : ''}">${p2.netInt > 0 ? '+' : ''}${p2.netInt}${eloWinner === 2 ? '<span class="win-crown">🔥</span>' : ''}</div>
+              <div class="battle-stat-val battle-p2" style="${eloWinner === 2 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="${eloWinner === 2 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${eloWinner === 1 ? loseColor : '#fff'}`}">
+                  ${p2.netInt > 0 ? '+' : ''}${p2.netInt}
+                </span>
+                ${eloWinner === 2 ? '🔥' : ''}
+              </div>
             </div>
 
             <div class="battle-row">
-              <div class="battle-stat-val battle-p1 ${wrWinner === 1 ? 'battle-winner' : ''}">${escapeHtml(p1.winRate)}${wrWinner === 1 ? '<span class="win-crown">👑</span>' : ''}</div>
+              <div class="battle-stat-val battle-p1" style="${wrWinner === 1 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="${wrWinner === 1 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${wrWinner === 2 ? loseColor : '#fff'}`}">
+                   ${escapeHtml(p1.winRate)}
+                </span>
+                ${wrWinner === 1 ? '👑' : ''}
+              </div>
               <div class="battle-stat-label">Win Rate</div>
-              <div class="battle-stat-val battle-p2 ${wrWinner === 2 ? 'battle-winner' : ''}">${escapeHtml(p2.winRate)}${wrWinner === 2 ? '<span class="win-crown">👑</span>' : ''}</div>
+              <div class="battle-stat-val battle-p2" style="${wrWinner === 2 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="${wrWinner === 2 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${wrWinner === 1 ? loseColor : '#fff'}`}">
+                  ${escapeHtml(p2.winRate)}
+                </span>
+                ${wrWinner === 2 ? '👑' : ''}
+              </div>
             </div>
 
             <div class="battle-row">
-              <div class="battle-stat-val battle-p1 ${killWinner === 1 ? 'battle-winner' : ''}">
-                ${ak1.toFixed(2)} <span style="font-size:0.8rem; opacity:0.9; margin-left:4px;">(${tk1})</span>
-                ${killWinner === 1 ? '<span class="win-crown">🔫</span>' : ''}
+              <div class="battle-stat-val battle-p1" style="${killWinner === 1 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="${killWinner === 1 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${killWinner === 2 ? loseColor : '#fff'}`}">
+                   ${ak1.toFixed(2)}
+                </span> 
+                <span style="font-size: 0.75rem; opacity: 0.7; color: #fff;">(${tk1})</span>
+                ${killWinner === 1 ? '💀' : ''}
               </div>
               <div class="battle-stat-label">Avg Kills <span style="font-size:0.5rem; opacity:0.6; vertical-align:middle;">(total)</span></div>
-              <div class="battle-stat-val battle-p2 ${killWinner === 2 ? 'battle-winner' : ''}">
-                ${killWinner === 2 ? '<span class="win-crown">🔫</span>' : ''}
-                ${ak2.toFixed(2)} <span style="font-size:0.8rem; opacity:0.9; margin-right:4px;">(${tk2})</span>
+              <div class="battle-stat-val battle-p2" style="${killWinner === 2 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="font-size: 0.75rem; opacity: 0.7; color: #fff;">(${tk2})</span>
+                <span style="${killWinner === 2 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${killWinner === 1 ? loseColor : '#fff'}`}">
+                  ${ak2.toFixed(2)}
+                </span>
+                ${killWinner === 2 ? '💀' : ''}
               </div>
             </div>
 
             <div class="battle-row">
-              <div class="battle-stat-val battle-p1 ${matchWinner === 1 ? 'battle-winner' : ''}">${p1.matchCount}${matchWinner === 1 ? '<span class="win-crown">👟</span>' : ''}</div>
-              <div class="battle-stat-label">Matches Played</div>
-              <div class="battle-stat-val battle-p2 ${matchWinner === 2 ? 'battle-winner' : ''}">${p2.matchCount}${matchWinner === 2 ? '<span class="win-crown">👟</span>' : ''}</div>
+              <div class="battle-stat-val battle-p1" style="${matchWinner === 1 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="${matchWinner === 1 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${matchWinner === 2 ? loseColor : '#fff'}`}">
+                  ${p1.matchCount}
+                </span>
+                ${matchWinner === 1 ? '⚡' : ''}
+              </div>
+              <div class="battle-stat-label">Matches</div>
+              <div class="battle-stat-val battle-p2" style="${matchWinner === 2 ? 'text-shadow: 0 0 4px rgba(212,175,55,0.2);' : ''}">
+                <span style="${matchWinner === 2 ? `background:${winColor}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;` : `color:${matchWinner === 1 ? loseColor : '#fff'}`}">
+                   ${p2.matchCount}
+                </span>
+                ${matchWinner === 2 ? '⚡' : ''}
+              </div>
             </div>
           </div>
         `;
@@ -2660,34 +2712,61 @@
         return;
       }
 
+      // Multi-Comparison List View (Rank gradients)
       const cards = playersData.map((p, index) => {
         const isPositive = p.netInt > 0;
         const isNegative = p.netInt < 0;
         const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
         
         const akVal = parseFloat(p.avgKills) || 0;
+        const wrVal = parseFloat(p.winRate) || 0;
+
         const isEloLeader = p.netInt === maxNet && maxNet !== 0;
-        const isKillLeader = akVal === maxKills && maxKills !== 0;
+        const isKillLeader = akVal === maxAvgKills && maxAvgKills !== 0;
+        const isWRLeader = wrVal === maxWR && maxWR !== 0;
+        const isGrinder = p.matchCount === maxMatches && maxMatches !== 0;
+
+        // METALLIC GRADIENTS
+        let rankColorStyle = 'color: #64748b;';
+        let barColor = '#64748b';
+        let rankGlow = '';
+        if (index === 0) { 
+          barColor = '#d4af37';
+          rankColorStyle = `background: linear-gradient(180deg, #fde68a 0%, #d4af37 45%, #b45309 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 2px rgba(212,175,55,0.3));`;
+          rankGlow = 'rgba(212, 175, 55, 0.1)'; 
+        } else if (index === 1) { 
+          barColor = '#cbd5e1';
+          rankColorStyle = `background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
+          rankGlow = 'rgba(203, 213, 225, 0.08)'; 
+        } else if (index === 2) { 
+          barColor = '#a8763e';
+          rankColorStyle = `background: linear-gradient(180deg, #fed7aa 0%, #a8763e 45%, #7c2d12 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
+          rankGlow = 'rgba(168, 118, 62, 0.04)'; 
+        }
 
         return `
-          <div class="result-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden;">
-            ${isEloLeader ? `<div style="position:absolute; top:0; left:0; width:3px; height:100%; background:var(--accent2); box-shadow: 0 0 10px var(--accent2);"></div>` : ''}
+          <div class="result-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden; ${rankGlow ? `background: linear-gradient(90deg, ${rankGlow} 0%, transparent 100%);` : ''}">
+            ${index < 3 ? `<div style="position:absolute; top:0; left:0; width:3px; height:100%; background:${barColor}; box-shadow: 0 0 10px ${barColor};"></div>` : ''}
             <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
-              <div style="font-size: 1.3rem; font-weight: 800; color: var(--muted); width: 28px; text-align: center;">#${index + 1}</div>
-              <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 4px;">
-                <div style="display:flex; align-items:center; gap:8px;">
+              <div style="font-size: 1.5rem; font-weight: 900; width: 34px; text-align: center; ${rankColorStyle}">#${index + 1}</div>
+              <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 8px;">
+                <div style="display:flex; align-items:center; flex-wrap: wrap; gap:6px;">
                     <a href="?player=${encodeURIComponent(p.username)}" target="_blank" class="clickable-player" title="Open player history in new tab" style="font-size: 1.1rem; font-weight: 700; color: #fff; text-decoration: none;">${escapeHtml(p.username)}</a>
-                    ${isEloLeader ? `<span style="background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3);">🔥 Leader</span>` : ''}
-                    ${isKillLeader ? `<span style="background:rgba(16,185,129,0.15); color:#10b981; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(16,185,129,0.3);">🔫 Kills Lead</span>` : ''}
+                    ${isEloLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">🔥</span><span>Leader</span></span>` : ''}
+                    ${isKillLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(16,185,129,0.15); color:#10b981; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(16,185,129,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">💀</span><span>Kills Lead</span></span>` : ''}
+                    ${isWRLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(59,130,246,0.15); color:#3b82f6; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(59,130,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">👑</span><span>Elite WR</span></span>` : ''}
+                    ${isGrinder ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(245,158,11,0.15); color:#f59e0b; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(245,158,11,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">⚡</span><span>Grinder</span></span>` : ''}
                 </div>
                 <div style="font-size: 0.78rem; color: var(--muted); display:flex; align-items:center; gap:8px;">
-                    <span style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.2); padding:1px 6px; border-radius:4px; font-size: 0.65rem; color:var(--accent2); font-weight:700; text-transform:uppercase;">${escapeHtml(p.rank)}</span>
+                    <span style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.15); padding:1px 6px; border-radius:4px; font-size: 0.65rem; color:var(--accent2); font-weight:700; text-transform:uppercase;">${escapeHtml(p.rank)}</span>
                     • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''} • ${p.totalKills || 0} Kills (avg ${p.avgKills || '0.00'})
                 </div>
               </div>
             </div>
             <div style="display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;">
-                <div class="elo-change ${cls}" style="font-size: 2.1rem;">${escapeHtml(p.netRaw)}</div>
+                <div class="elo-change ${cls}" style="font-size: 2.1rem;">
+                    ${escapeHtml(p.netRaw)}
+                </div>
                 <div style="font-size: 0.65rem; color: var(--muted);">${escapeHtml(p.dayLabel)}</div>
             </div>
           </div>
@@ -2695,7 +2774,6 @@
       }).join('');
 
       area.innerHTML = `
-        ${battleCardHtml}
         <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.5;">
           Session Multi-Comparison
         </div>
