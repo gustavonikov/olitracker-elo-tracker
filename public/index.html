@@ -2070,6 +2070,8 @@
         });
       });
 
+      const maxMatch = chartData[chartData.length - 1].x;
+
       eloChart = new Chart(ctx, {
         type: 'line',
         plugins: [{
@@ -2151,12 +2153,14 @@
             },
             x: { 
                 type: 'linear',
+                max: maxMatch,
                 title: { display: true, text: 'Cumulative Matches', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
                 grid: { display: false }, 
                 ticks: { 
                   color: '#94a3b8',
                   stepSize: 5,
-                  precision: 0
+                  precision: 0,
+                  callback: function(v) { return (v % 5 === 0) ? v : null; }
                 } 
             }
           }
