@@ -696,7 +696,7 @@ function setCompareResult(playersData, errors = []) {
     }
 
     return `
-      <a href="?player=${encodeURIComponent(p.username)}" target="_blank" class="result-card clickable-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden; ${rankGlow ? `background: linear-gradient(90deg, ${rankGlow} 0%, transparent 100%);` : ''}">
+      <a href="?name=${encodeURIComponent(p.username)}" target="_blank" class="result-card clickable-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden; ${rankGlow ? `background: linear-gradient(90deg, ${rankGlow} 0%, transparent 100%);` : ''}">
         ${index < 3 ? `<div style="position:absolute; top:0; left:0; width:3px; height:100%; background:${barColor}; box-shadow: 0 0 10px ${barColor};"></div>` : ''}
         <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
           <div style="font-size: 1.5rem; font-weight: 900; width: 34px; text-align: center; ${rankColorStyle}">#${index + 1}</div>
