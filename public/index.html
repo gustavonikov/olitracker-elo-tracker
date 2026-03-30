@@ -231,7 +231,7 @@
       const compareBtn = document.getElementById('compare-btn');
       if (compareBtn) {
         compareBtn.disabled = true;
-        compareBtn.style.opacity = '0.5';
+        compareBtn.innerText = 'Syncing...';
       }
       setLoading();
 
@@ -318,7 +318,7 @@
       } finally {
         if (compareBtn) {
           compareBtn.disabled = false;
-          compareBtn.style.opacity = '1';
+          compareBtn.innerText = 'Compare';
         }
       }
     }
