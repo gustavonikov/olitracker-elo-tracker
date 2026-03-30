@@ -261,7 +261,7 @@ function buildDayCard(day, username, url, showName) {
         </div>` : ''}
       </div>
       <div class="breakdown">
-        <div class="breakdown-label">${day.entries.length} tracked segments</div>
+        <div class="breakdown-label">${day.entries.length} match records</div>
         <div class="chips">
           ${chipsHtml || `<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>`}
         </div>
@@ -777,7 +777,7 @@ function renderCompareChart(playersData) {
           padding: 12,
           usePointStyle: true,
           callbacks: {
-            title: (context) => `Tracked Segment #${context[0].parsed.x}`,
+            title: (context) => `Match Record #${context[0].parsed.x}`,
             label: (context) => {
               const item = context.raw;
               if (!item) return '';
@@ -790,7 +790,12 @@ function renderCompareChart(playersData) {
       },
       scales: {
         y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
-        x: { type: 'linear', grid: { display: false }, ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } }
+        x: { 
+          type: 'linear', 
+          grid: { display: false }, 
+          title: { display: true, text: 'Session Chronology', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+          ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } 
+        }
       }
     }
   });
