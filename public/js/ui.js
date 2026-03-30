@@ -164,13 +164,14 @@ function buildDayCard(day, username, url, showName) {
       }
       tooltipHtml += `<div style='color:var(--muted)'>${eloPart ? `${eloPart} ELO total` : 'ELO data unknown'}${statsSnippet}</div>`;
 
+      const numPart = parseInt(eloPart || '0', 10);
+      const colorClass = numPart > 0 ? 'chip-pos' : numPart < 0 ? 'chip-neg' : 'chip-neu';
+
       if (!isMulti) {
-        return `<span class="chip chip-neu" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloPart || '??')}</span>`;
+        return `<span class="chip ${colorClass}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloPart || '??')}</span>`;
       }
 
-      const numPart = parseInt(eloPart || '0', 10);
       const glowColor = numPart > 0 ? 'rgba(74, 222, 128, 0.3)' : numPart < 0 ? 'rgba(248, 113, 113, 0.3)' : 'rgba(148, 163, 184, 0.2)';
-      const colorClass = numPart > 0 ? 'chip-pos' : numPart < 0 ? 'chip-neg' : 'chip-neu';
 
       return `
         <span class="chip chip-grouped ${colorClass}" 
