@@ -1,0 +1,340 @@
+const axios = require('axios');
+const cheerio = require('cheerio');
+
+const FETCH_RETRIES = 3;
+
+/**
+ * Scrapes the leaderboard for top players names.
+ * @returns {Promise<string[]>}
+ */
+async function scrapeTopPlayers() {
+  try {
+    const { data: html } = await axios.get('https://olitracker.com/ranked/battle-royale', {
+      timeout: 10000,
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    const $ = cheerio.load(html);
+    const players = [];
+    
+    $('a[href^="/stats/"]').each((i, el) => {
+      const name = $(el).text().trim();
+      if (name && !players.includes(name)) {
+        players.push(name);
+      }
+    });
+
+    return players.slice(0, 100);
+  } catch (err) {
+    console.error('[!] Leaderboard scrape failed:', err.message);
+    throw err;
+  }
+}
+
+/**
+ * Scrapes a specific player's ELO data and match history.
+ * @param {string} username 
+ * @returns {Promise<Object>}
+ */
+async function scrapePlayerElo(username) {
+  const url = `https://olitracker.com/stats/${encodeURIComponent(username)}?timestamp=daily&group=ranked`;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  let response;
+  for (let attempt = 1; attempt <= FETCH_RETRIES; attempt++) {
+    try {
+      response = await axios.get(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Referer': 'https://olitracker.com/',
+        },
+        timeout: 15000,
+      });
+      break; 
+    } catch (err) {
+      if (attempt === FETCH_RETRIES) {
+        console.error(`[${username}] All attempts failed for ${username}.`);
+        throw err;
+      }
+      await sleep(2000);
+    }
+  }
+
+  const $ = cheerio.load(response.data);
+
+  // --- Canonical Username Extraction ---
+  const pageTitle = $('title').text() || '';
+  const canonicalUsername = pageTitle.includes("'s") 
+    ? pageTitle.split("'s")[0].trim() 
+    : (pageTitle.split('•')[0].trim() || username);
+  
+  const finalUsername = (canonicalUsername && canonicalUsername.length > 1 && !canonicalUsername.toLowerCase().includes('oli tracker'))
+    ? canonicalUsername
+    : username;
+
+  // --- Day-aware scraping ---
+  const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlinee\b/;
+  const MONTH_RE = /(Today|Yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\s*(\d{1,2})?/i;
+
+  const dayBuckets = [{ label: 'Live Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null }];
+  let currentBucket = dayBuckets[0];
+
+  $('div.bg-base-600').each((_, el) => {
+    const $el = $(el);
+    if (!$el.text().trim()) return; 
+    const classes = $el.attr('class') || '';
+    const isMatchRow = MATCH_ROW_RE.test(classes);
+
+    const typeMatch = classes.match(MATCH_ROW_RE);
+    const matchType = typeMatch ? typeMatch[1] : null;
+
+    if (!isMatchRow) {
+      const text = $el.text();
+      if (!text.includes('Session Recap')) return;
+
+      const cleanText = text.replace(/\s+/g, ' ');
+      const dateMatch = cleanText.match(MONTH_RE);
+      const dayLabel = dateMatch ? dateMatch[0].trim() : `Session ${dayBuckets.length}`;
+      
+      const wrMatch = cleanText.match(/Win Rate\s*[:|]?\s*([\d.]+%)/i) || cleanText.match(/\b([\d.]+%)\s+Win Rate\b/i);
+      const winsMatch = cleanText.match(/\bWins\s*[:|]?\s*(\d+)\b/i) || cleanText.match(/\b(\d+)\s+Wins?\b/i);
+      const matchesRecapMatch = cleanText.match(/\bMatches\s*[:|]?\s*(\d+)\b/i) || cleanText.match(/\b(\d+)\s+Matches?\b/i);
+
+      if (currentBucket.entries.length > 0) {
+          currentBucket = { 
+              label: dayLabel, 
+              entries: [], 
+              rank: null, 
+              wins: winsMatch ? parseInt(winsMatch[1], 10) : null,
+              winRate: wrMatch ? wrMatch[1] : null,
+              totalMatches: matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : null
+          };
+          dayBuckets.push(currentBucket);
+      } else {
+          currentBucket.label = dayLabel;
+          if (wrMatch) currentBucket.winRate = wrMatch[1];
+          if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
+          if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
+      }
+      return;
+    }
+
+    // Match row processing
+    let eloSpan = $el.find('span').filter((__, s) =>
+      /^\d+\s+ELO\s+[+-]\d+$/.test($(s).text().trim())
+    ).first();
+
+    if (eloSpan.length) {
+      const eloText = eloSpan.text().trim();
+      const m = eloText.match(/^(\d+)\s+ELO\s+[+-]\d+$/);
+      if (m) {
+        if (!currentBucket.rank) {
+           const parent = eloSpan.parent();
+           const firstSpan = parent.find('span').first();
+           if (firstSpan.length && firstSpan.text().trim() !== eloText) {
+             currentBucket.rank = firstSpan.text().trim();
+           }
+        }
+        const rowText = $el.text().replace(/\s+/g, ' ').trim();
+        const matchKills = rowText.match(/\bKills\s+(\d+)\b/i);
+        const matchOutlived = rowText.match(/\bOutlived\s+(\d+)\b/i);
+
+        const rawStatus = $el.find('div').first().text().trim();
+        let finalStatus = (rawStatus && !rawStatus.toLowerCase().includes('match')) ? rawStatus : matchType;
+        if (finalStatus) {
+          const modeM = $el.text().match(/\b(Solo|Duos|Trios|Squads)\b/i);
+          const mode = modeM ? ` (${modeM[0]})` : '';
+          if (finalStatus.toLowerCase().includes('victory')) finalStatus = `Victory${mode}`;
+          else if (finalStatus.toLowerCase().includes('defeat')) finalStatus = `Defeat${mode}`;
+          else if (finalStatus.toLowerCase().includes('top')) {
+            const topM = finalStatus.match(/Top\s+\d+/i);
+            finalStatus = (topM ? topM[0] : 'Top Placement') + mode;
+          }
+        }
+
+        currentBucket.entries.push({
+          elo: parseInt(m[1], 10),
+          change: 0,
+          raw: '0', 
+          kills: matchKills ? parseInt(matchKills[1], 10) : null,
+          outlived: matchOutlived ? parseInt(matchOutlived[1], 10) : null,
+          type: finalStatus
+        });
+      }
+    } else {
+      const fullText = $el.text().replace(/\s+/g, ' ').trim();
+      const eloChangeMatch = fullText.match(/\b(\d{3,6})\s+ELO\s+([+-]\d+)\b/);
+      if (eloChangeMatch) {
+        const matchKills = fullText.match(/\bKills\s+(\d+)\b/i);
+        const matchOutlived = fullText.match(/\bOutlived\s+(\d+)\b/i);
+        const rawStatus = $el.find('div').first().text().trim();
+        let finalStatus = (rawStatus && !rawStatus.toLowerCase().includes('match')) ? rawStatus : matchType;
+        if (finalStatus) {
+          const modeM = $el.text().match(/\b(Solo|Duos|Trios|Squads)\b/i);
+          const mode = modeM ? ` (${modeM[0]})` : '';
+          if (finalStatus.toLowerCase().includes('victory')) finalStatus = `Victory${mode}`;
+          else if (finalStatus.toLowerCase().includes('defeat')) finalStatus = `Defeat${mode}`;
+          else if (finalStatus.toLowerCase().includes('top')) {
+            const topM = finalStatus.match(/Top\s+\d+/i);
+            finalStatus = (topM ? topM[0] : 'Top Placement') + mode;
+          }
+        }
+
+        if (!currentBucket.rank) {
+          const rankMatch = fullText.match(/#\d+\s+\w+/);
+          if (rankMatch) currentBucket.rank = rankMatch[0];
+        }
+
+        currentBucket.entries.push({
+          elo: parseInt(eloChangeMatch[1], 10),
+          change: parseInt(eloChangeMatch[2], 10),
+          raw: eloChangeMatch[2],
+          kills: matchKills ? parseInt(matchKills[1], 10) : null,
+          outlived: matchOutlived ? parseInt(matchOutlived[1], 10) : null,
+          type: finalStatus
+        });
+        return;
+      }
+
+      const eloMatch = fullText.match(/\b(\d{3,6})\s+ELO\b/);
+      if (eloMatch) {
+        const countMatch = fullText.match(/^(\d+)\s+Matches?\b/i);
+        const groupedCount = countMatch ? parseInt(countMatch[1], 10) : 1;
+        const matchKills = fullText.match(/\bKills\s+(\d+)\b/i);
+        const matchOutlived = fullText.match(/\bOutlived\s+(\d+)\b/i);
+        const rawStatus = $el.find('div').first().text().trim();
+        let finalStatus = (rawStatus && !rawStatus.toLowerCase().includes('match')) ? rawStatus : matchType;
+        if (finalStatus) {
+          const modeM = $el.text().match(/\b(Solo|Duos|Trios|Squads)\b/i);
+          const mode = modeM ? ` (${modeM[0]})` : '';
+          if (finalStatus.toLowerCase().includes('victory')) finalStatus = `Victory${mode}`;
+          else if (finalStatus.toLowerCase().includes('defeat')) finalStatus = `Defeat${mode}`;
+          else if (finalStatus.toLowerCase().includes('top')) {
+            const topM = finalStatus.match(/Top\s+\d+/i);
+            finalStatus = (topM ? topM[0] : 'Top Placement') + mode;
+          }
+        }
+
+        if (!currentBucket.rank) {
+          const rankMatch = fullText.match(/#\d+\s+\w+/);
+          if (rankMatch) currentBucket.rank = rankMatch[0];
+        }
+
+        currentBucket.entries.push({
+          elo: parseInt(eloMatch[1], 10),
+          change: 0,
+          raw: `×${groupedCount}`,
+          isGrouped: groupedCount > 1,
+          hasManualDelta: true,
+          groupedCount: groupedCount,
+          kills: matchKills ? parseInt(matchKills[1], 10) : null,
+          outlived: matchOutlived ? parseInt(matchOutlived[1], 10) : null,
+          type: finalStatus
+        });
+      }
+    }
+  });
+
+  const allMatches = dayBuckets.flatMap(b => b.entries);
+  for (let i = 0; i < allMatches.length - 1; i++) {
+    const current = allMatches[i];
+    const previous = allMatches[i + 1];
+    const diff = current.elo - previous.elo;
+    current.change = diff;
+    if (!current.hasManualDelta) {
+      current.raw = (diff >= 0 ? '+' : '') + diff;
+    }
+  }
+
+  const filledBuckets = dayBuckets.filter(b => b.entries.length > 0);
+  if (filledBuckets.length === 0) {
+    return { username: finalUsername, days: [], message: 'No recent ranked activity found for this player.', url };
+  }
+
+  const days = dayBuckets.map(b => {
+    if (!b.entries || b.entries.length === 0) return null;
+
+    let netNum = 0;
+    let netIsEstimated = false;
+
+    for (let i = 0; i < b.entries.length; i++) {
+      const current = b.entries[i];
+      const isAbsoluteOldest = (current === allMatches[allMatches.length - 1]);
+      if (isAbsoluteOldest) {
+        current.change = 0;
+        if (current.isGrouped) netIsEstimated = true;
+      }
+      netNum += current.change;
+    }
+
+    const netRaw = netNum >= 0 ? `+${netNum}` : `${netNum}`;
+    const oldestMatch = allMatches[allMatches.length - 1];
+
+    const chips = b.entries.map(e => {
+      const type = e.type || '';
+      if (e.hasManualDelta) {
+        const isAbsoluteOldest = (e === oldestMatch);
+        const known = !isAbsoluteOldest; 
+        const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
+        const base = known ? `${e.raw}:${changeStr}` : e.raw;
+        return `${base}|${e.kills ?? ''}|${e.outlived ?? ''}|${type}`;
+      }
+      return `${e.raw}|${e.kills ?? ''}|${e.outlived ?? ''}|${type}`;
+    }).filter(Boolean);
+
+    const computedTotal = chips.reduce((count, chip) => {
+      if (chip.startsWith('×')) {
+        const colonIdx = chip.indexOf(':');
+        const nStr = colonIdx >= 0 ? chip.slice(1, colonIdx) : chip.slice(1);
+        return count + parseInt(nStr, 10);
+      }
+      return count + 1;
+    }, 0);
+
+    const totalKills = b.entries.reduce((s, e) => s + (e.kills || 0), 0);
+    const avgKills = computedTotal > 0 ? (totalKills / computedTotal).toFixed(2) : '0.00';
+
+    return {
+      label: b.label,
+      rank: b.rank,
+      winRate: b.winRate,
+      wins: b.wins ?? null,
+      entries: chips,
+      netChange: netRaw,
+      netIsEstimated,
+      currentElo: b.entries[0].elo,
+      totalMatches: computedTotal,
+      totalKills,
+      avgKills,
+    };
+  }).filter(Boolean);
+
+  const progression = [];
+  let cumulativeMatches = 0;
+  for (let i = dayBuckets.length - 1; i >= 0; i--) {
+    const b = dayBuckets[i];
+    if (!b.entries || b.entries.length === 0) continue;
+    for (let j = b.entries.length - 1; j >= 0; j--) {
+      const e = b.entries[j];
+      if (e.elo != null) {
+        const count = e.hasManualDelta ? (e.groupedCount || 1) : 1;
+        cumulativeMatches += count;
+        progression.push({
+          elo: e.elo,
+          label: `${b.label} • ${e.isGrouped ? 'Group' : 'Match'}`,
+          kills: e.kills,
+          matchCount: cumulativeMatches,
+          delta: count
+        });
+      }
+    }
+  }
+
+  return { username: finalUsername, days, progression, url, rawBuckets: filledBuckets };
+}
+
+module.exports = {
+  scrapeTopPlayers,
+  scrapePlayerElo
+};
