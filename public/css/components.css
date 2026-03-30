@@ -437,7 +437,8 @@
       font-weight: 500;
       padding: 8px 12px;
       border-radius: 8px;
-      white-space: nowrap;
+      max-width: 350px;
+      white-space: normal;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.1s ease;
