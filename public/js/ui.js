@@ -2,7 +2,7 @@
  * UI components and rendering logic for Nikov Tracker.
  */
 
-import { escapeHtml, getFavorites, getHistory, saveToHistory, clearHistory, removeFromHistory, toggleFavoriteStorage } from './utils.js';
+import { escapeHtml, getFavorites, getHistory, saveToHistory, clearHistory, removeFromHistory, toggleFavoriteStorage } from './utils.js?v=1.0.2';
 
 // Constants
 const MAX_COMPARE_PLAYERS = 5;

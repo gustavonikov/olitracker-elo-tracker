@@ -8,6 +8,11 @@
   ],
   "routes": [
     {
+      "src": "/js/(.*)",
+      "dest": "/js/$1",
+      "headers": { "cache-control": "s-maxage=31536000, stale-while-revalidate" }
+    },
+    {
       "handle": "filesystem"
     },
     {
