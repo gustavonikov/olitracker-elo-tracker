@@ -1,0 +1,130 @@
+/* 
+ * Nikov Tracker - Base Styles
+ * Structural foundations: Variables, Global Resets, Backgrounds, and Layout Containers
+ */
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0b0c10;
+      --surface: rgba(19, 21, 28, 0.82);
+      --surface2: rgba(26, 29, 40, 0.9);
+      --border: rgba(124, 58, 237, 0.2);
+      --accent: #7c3aed;
+      --accent2: #a855f7;
+      --gain: #22c55e;
+      --loss: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --card-bg: rgba(19, 21, 28, 0.82);
+      --radius-card: 24px;
+      --radius-ui: 12px;
+    }
+
+    html,
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Outfit', sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124, 58, 237, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 58, 237, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* glow orbs */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 400px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.18) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 20px;
+    }
+
+    /* All direct children centered */
+    .container > .top-section,
+    .container > #result-area,
+    .container > .chart-container,
+    .container > .refresh-row {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Mobile Enhancements */
+    @media (max-width: 480px) {
+      .input-group {
+        flex-direction: row;
+        gap: 8px;
+        align-items: stretch;
+      }
+
+      #username-input,
+      .compare-input {
+        padding: 12px 14px;
+        font-size: 0.95rem;
+      }
+
+      #search-btn {
+        width: auto;
+        padding: 12px 18px;
+        font-size: 0.85rem;
+      }
+
+      .container {
+        padding: 16px;
+        margin-top: 8vh;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 8vw, 2.5rem);
+      }
+    }
