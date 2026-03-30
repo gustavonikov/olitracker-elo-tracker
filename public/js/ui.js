@@ -16,7 +16,7 @@ function setLoading() {
   const area = document.getElementById('result-area');
   const chartSection = document.getElementById('chart-section');
   const updatedAtBadge = document.getElementById('refresh-badge');
-  
+
   if (chartSection) chartSection.style.display = 'none';
   if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
   if (area) {
@@ -36,7 +36,7 @@ function setError(msg) {
   const area = document.getElementById('result-area');
   const chartSection = document.getElementById('chart-section');
   const updatedAtBadge = document.getElementById('refresh-badge');
-  
+
   if (chartSection) chartSection.style.display = 'none';
   if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
   if (area) {
@@ -56,9 +56,9 @@ function updateClearBtn() {
   const input = document.getElementById('username-input');
   const clearBtn = document.getElementById('clear-input-btn');
   const searchTip = document.getElementById('search-tip');
-  
+
   if (!input || !clearBtn) return;
-  
+
   clearBtn.style.display = input.value ? 'flex' : 'none';
   if (searchTip) {
     if (input.value) {
@@ -76,7 +76,7 @@ function clearInput() {
   const input = document.getElementById('username-input');
   const updatedAtBadge = document.getElementById('refresh-badge');
   if (!input) return;
-  
+
   input.value = '';
   updateClearBtn();
   if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
@@ -156,16 +156,16 @@ function buildDayCard(day, username, url, showName) {
       const countNum = parseInt(n, 10);
       const isMulti = countNum > 1;
       const eloPart = hasElo ? header.slice(colonIdx + 1) : null;
-      
+
       const matchIndexEnd = day.totalMatches - matchesProcessed;
       const matchIndexStart = matchIndexEnd - countNum + 1;
       matchesProcessed += countNum;
 
-      const indexLabel = isMulti 
-        ? `${countNum} Matches Grouped (#${matchIndexStart}-${matchIndexEnd})` 
+      const indexLabel = isMulti
+        ? `${countNum} Matches Grouped (#${matchIndexStart}-${matchIndexEnd})`
         : `Match #${matchIndexEnd}`;
       let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>${indexLabel}</div>`;
-      
+
       if (type && type !== 'grouped') {
         tooltipHtml += `<div style='color:${statusColor}; font-weight:600; font-size:0.8rem; margin-bottom:4px;'>${statusIcon}${matchStatusText}</div>`;
       }
@@ -178,7 +178,7 @@ function buildDayCard(day, username, url, showName) {
       const numPart = parseInt(eloPart || '0', 10);
       const glowColor = numPart > 0 ? 'rgba(74, 222, 128, 0.3)' : numPart < 0 ? 'rgba(248, 113, 113, 0.3)' : 'rgba(148, 163, 184, 0.2)';
       const colorClass = numPart > 0 ? 'chip-pos' : numPart < 0 ? 'chip-neg' : 'chip-neu';
-      
+
       return `
         <span class="chip chip-grouped ${colorClass}" 
                style="box-shadow: 0 0 12px ${glowColor}; border-style: dashed !important;" 
@@ -192,7 +192,7 @@ function buildDayCard(day, username, url, showName) {
       const num = parseInt(eloRaw, 10);
       const chipCls = (eloRaw && num > 0) ? 'chip-pos' : (eloRaw && num < 0) ? 'chip-neg' : 'chip-neu';
       const matchIndex = day.totalMatches - (matchesProcessed - 1);
-      
+
       let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>Match #${matchIndex}</div>`;
       if (type) {
         tooltipHtml += `<div style='color:${statusColor}; font-weight:600; font-size:0.8rem; margin-bottom:4px;'>${statusIcon}${matchStatusText}</div>`;
@@ -215,7 +215,7 @@ function buildDayCard(day, username, url, showName) {
   const localResetTime = resetDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const utcNote = `Oli Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
 
-  const sessionNotice = !showName 
+  const sessionNotice = !showName
     ? `<div class="session-notice" style="font-size:0.72rem; color:var(--muted); margin-top:16px; text-align:center; opacity:0.8; line-height:1.4;">
          <strong style="color:var(--accent2); text-transform:uppercase; font-size:0.65rem; letter-spacing:0.05em;">Notice:</strong> Older session data is <strong>temporary</strong>. Access to these earlier matches depends on each profile's Oli Tracker history, which may not be available for all players or once today's match logs cycle out older records.
        </div>`
@@ -291,7 +291,7 @@ function renderChart(history) {
   const canvas = document.getElementById('elo-chart');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  
+
   if (eloChart) eloChart.destroy();
 
   const gradient = ctx.createLinearGradient(0, 0, 0, 300);
@@ -301,7 +301,7 @@ function renderChart(history) {
   const chartData = [
     { x: 0, y: history[0].elo, label: 'Session Start', kills: 0, delta: 0 }
   ];
-  
+
   history.forEach(h => {
     chartData.push({
       x: h.matchCount || 0,
@@ -355,6 +355,12 @@ function renderChart(history) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: {
+          top: 20,
+          bottom: 30,
+        }
+      },
       interaction: { mode: 'nearest', intersect: false, axis: 'x' },
       plugins: {
         legend: { display: false },
@@ -388,22 +394,22 @@ function renderChart(history) {
         }
       },
       scales: {
-        y: { 
-            title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-            grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
-            ticks: { color: '#94a3b8' } 
+        y: {
+          title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+          grid: { color: 'rgba(255, 255, 255, 0.05)' },
+          ticks: { color: '#94a3b8' }
         },
-        x: { 
-            type: 'linear',
-            max: maxMatch,
-            title: { display: true, text: 'Cumulative Matches', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-            grid: { display: false }, 
-            ticks: { 
-              color: '#94a3b8',
-              stepSize: 5,
-              precision: 0,
-              callback: function(v) { return (v % 5 === 0) ? v : null; }
-            } 
+        x: {
+          type: 'linear',
+          max: maxMatch,
+          title: { display: true, text: 'Cumulative Matches', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+          grid: { display: false },
+          ticks: {
+            color: '#94a3b8',
+            stepSize: 5,
+            precision: 0,
+            callback: function (v) { return (v % 5 === 0) ? v : null; }
+          }
         }
       }
     }
@@ -418,7 +424,7 @@ function setResult(data, currentTab) {
   const area = document.getElementById('result-area');
   const chartSection = document.getElementById('chart-section');
   const updatedAtBadge = document.getElementById('refresh-badge');
-  
+
   if (!data.days || data.days.length === 0) {
     if (chartSection) chartSection.style.display = 'none';
     if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
@@ -435,7 +441,7 @@ function setResult(data, currentTab) {
 
   const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
   let displayDays = [...data.days];
-  
+
   if (displayDays.length > 0 && displayDays[0].label !== targetDay) {
     displayDays.unshift({
       label: targetDay,
@@ -471,7 +477,7 @@ function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
 
   const filter = targetInput.value;
   const val = filter.toLowerCase();
-  
+
   const getBadgeUI = (name) => {
     const idx = topUnrealPlayers.indexOf(name);
     if (idx === -1) return { html: '' };
@@ -480,7 +486,7 @@ function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
       1: { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.1)', border: 'rgba(56, 189, 248, 0.3)', text: 'RANK 2' },
       2: { color: '#f97316', bg: 'rgba(249, 115, 22, 0.1)', border: 'rgba(249, 115, 22, 0.3)', text: 'RANK 3' }
     };
-    
+
     if (badgeStyles[idx]) {
       const s = badgeStyles[idx];
       return { html: `<div style="font-size: 0.6rem; color: ${s.color}; background: ${s.bg}; border: 1px solid ${s.border}; padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 800; opacity: 1; letter-spacing: 0.05em;">${s.text}</div>` };
@@ -493,7 +499,7 @@ function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
 
   const favs = getFavorites().filter(f => f.toLowerCase().includes(val));
   const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h));
-  const top100 = topUnrealPlayers.filter(p => 
+  const top100 = topUnrealPlayers.filter(p =>
     p.toLowerCase().includes(val) && !favs.includes(p) && !history.includes(p)
   ).slice(0, 8);
 
@@ -588,7 +594,7 @@ function updateCompareInputsState() {
 
     if (count <= MIN_COMPARE_PLAYERS) {
       if (removeBtn) removeBtn.style.display = 'none';
-      if (input) input.style.paddingRight = '48px'; 
+      if (input) input.style.paddingRight = '48px';
       if (clearBtn) {
         const hasText = input.value.trim().length > 0;
         clearBtn.style.opacity = hasText ? '1' : '0';
@@ -620,8 +626,8 @@ function updateCompareInputsState() {
 function setCompareResult(playersData, errors = []) {
   const area = document.getElementById('result-area');
   if (!area) return;
-  
-  const errorHtml = errors.length > 0 
+
+  const errorHtml = errors.length > 0
     ? `<div class="error-notice-mini" style="margin-top:16px; padding:12px; background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.15); border-radius:12px; font-size:0.75rem; color:#fca5a5; max-width: 500px; margin-left: auto; margin-right: auto;">
         <div style="font-weight:700; margin-bottom:4px; opacity:0.8; text-transform:uppercase; letter-spacing:0.04em;">⚠️ Some players could not be synced:</div>
         ${errors.join('<br/>')}
@@ -648,7 +654,7 @@ function setCompareResult(playersData, errors = []) {
     const isPositive = p.netInt > 0;
     const isNegative = p.netInt < 0;
     const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
-    
+
     const akVal = parseFloat(p.avgKills) || 0;
     const wrVal = parseFloat(p.winRate) || 0;
 
@@ -660,18 +666,18 @@ function setCompareResult(playersData, errors = []) {
     let rankColorStyle = 'color: #64748b;';
     let barColor = '#64748b';
     let rankGlow = '';
-    if (index === 0) { 
+    if (index === 0) {
       barColor = '#d4af37';
       rankColorStyle = `background: linear-gradient(180deg, #fde68a 0%, #d4af37 45%, #b45309 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 2px rgba(212,175,55,0.3));`;
-      rankGlow = 'rgba(212, 175, 55, 0.1)'; 
-    } else if (index === 1) { 
+      rankGlow = 'rgba(212, 175, 55, 0.1)';
+    } else if (index === 1) {
       barColor = '#cbd5e1';
       rankColorStyle = `background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
-      rankGlow = 'rgba(203, 213, 225, 0.08)'; 
-    } else if (index === 2) { 
+      rankGlow = 'rgba(203, 213, 225, 0.08)';
+    } else if (index === 2) {
       barColor = '#a8763e';
       rankColorStyle = `background: linear-gradient(180deg, #fed7aa 0%, #a8763e 45%, #7c2d12 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
-      rankGlow = 'rgba(168, 118, 62, 0.04)'; 
+      rankGlow = 'rgba(168, 118, 62, 0.04)';
     }
 
     return `
@@ -725,16 +731,16 @@ function renderCompareChart(playersData) {
 
   if (chartSection) chartSection.style.display = 'block';
   const colors = ['#a855f7', '#10b981', '#3b82f6', '#ec4899', '#f59e0b'];
-  
+
   const canvas = document.getElementById('elo-chart');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  
+
   if (eloChart) eloChart.destroy();
 
   const datasets = validPlayers.map((p, i) => ({
     label: '  ' + p.username,
-    data: p.todayProg, 
+    data: p.todayProg,
     borderColor: colors[i % colors.length],
     borderWidth: 3,
     backgroundColor: colors[i % colors.length] + '12',
@@ -755,20 +761,51 @@ function renderCompareChart(playersData) {
   eloChart = new Chart(ctx, {
     type: 'line',
     data: { datasets },
+    plugins: [{
+      id: 'verticalLine',
+      afterDraw: (chart) => {
+        if (chart.tooltip?._active?.length) {
+          const { ctx, scales: { y } } = chart;
+          const activePoint = chart.tooltip._active[0];
+          const xPos = activePoint.element.x;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 5]);
+          ctx.moveTo(xPos, y.top);
+          ctx.lineTo(xPos, y.bottom);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }],
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: {
+          top: 20,
+          bottom: 20,
+        }
+      },
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
       plugins: {
-        legend: { 
-          display: true, 
-          position: 'top', 
-          labels: { 
-            color: '#94a3b8', 
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: {
+            padding: 30,
+            color: '#94a3b8',
             usePointStyle: true,
             pointStyle: 'circle',
-            boxWidth: 8,
-            font: { family: 'Outfit', size: 11, weight: 600 } 
-          } 
+            boxWidth: 7,
+            boxHeight: 7,
+            font: { family: 'Outfit', size: 14, weight: 700 }
+          }
         },
         tooltip: {
           backgroundColor: 'rgba(17, 24, 39, 0.95)',
@@ -786,15 +823,15 @@ function renderCompareChart(playersData) {
               return ` ${name}  •  ${val > 0 ? '+' : ''}${val} ELO`;
             }
           }
-        }
+        },
       },
       scales: {
         y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
-        x: { 
-          type: 'linear', 
-          grid: { display: false }, 
+        x: {
+          type: 'linear',
+          grid: { display: false },
           title: { display: true, text: 'Session Chronology', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-          ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } 
+          ticks: { color: '#94a3b8', stepSize: 1, precision: 0 }
         }
       }
     }
