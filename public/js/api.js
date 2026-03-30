@@ -16,6 +16,11 @@ export async function getTopPlayers() {
   return [];
 }
 
+// Global Bridge
+window.getTopPlayers = getTopPlayers;
+window.fetchPlayerData = fetchPlayerData;
+window.fetchComparison = fetchComparison;
+
 /**
  * Fetches ELO data for a specific username.
  * @param {string} username - The epic username to fetch.
@@ -54,3 +59,8 @@ export async function fetchComparison(usernames) {
   
   return data;
 }
+
+// Global Bridge
+window.getTopPlayers = getTopPlayers;
+window.fetchPlayerData = fetchPlayerData;
+window.fetchComparison = fetchComparison;

@@ -115,3 +115,13 @@ export function toggleFavoriteStorage(name) {
   localStorage.setItem('fav_players', JSON.stringify(favs));
   return isFav;
 }
+
+// Global Bridge
+window.escapeHtml = escapeHtml;
+window.getFavorites = getFavorites;
+window.getHistory = getHistory;
+window.saveToHistory = saveToHistory;
+window.clearHistory = clearHistory;
+window.removeFromHistory = removeFromHistory;
+window.toggleFavoriteStorage = toggleFavoriteStorage;
+window.SEVEN_DAYS_MS = SEVEN_DAYS_MS;

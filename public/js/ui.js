@@ -2,8 +2,6 @@
  * UI components and rendering logic for Nikov Tracker.
  */
 
-import { escapeHtml, getFavorites, getHistory, saveToHistory, clearHistory, removeFromHistory, toggleFavoriteStorage } from './utils.js?v=1.0.2';
-
 // Constants
 const MAX_COMPARE_PLAYERS = 5;
 const MIN_COMPARE_PLAYERS = 2;
@@ -731,6 +729,23 @@ export function setCompareResult(playersData, errors = []) {
     ${errorHtml}`;
   renderCompareChart(playersData);
 }
+
+// Global Bridge
+window.MAX_COMPARE_PLAYERS = MAX_COMPARE_PLAYERS;
+window.MIN_COMPARE_PLAYERS = MIN_COMPARE_PLAYERS;
+window.setLoading = setLoading;
+window.setError = setError;
+window.updateClearBtn = updateClearBtn;
+window.clearInput = clearInput;
+window.showRefreshedAt = showRefreshedAt;
+window.buildDayCard = buildDayCard;
+window.renderChart = renderChart;
+window.setResult = setResult;
+window.updateDropdown = updateDropdown;
+window.renderCompareInput = renderCompareInput;
+window.updateCompareInputsState = updateCompareInputsState;
+window.setCompareResult = setCompareResult;
+window.renderCompareChart = renderCompareChart;
 
 /**
  * Renders comparison chart for multiple players.
