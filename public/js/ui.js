@@ -162,7 +162,8 @@ function buildDayCard(day, username, url, showName) {
       if (type && type !== 'grouped') {
         tooltipHtml += `<div style='color:${statusColor}; font-weight:600; font-size:0.8rem; margin-bottom:4px;'>${statusIcon}${matchStatusText}</div>`;
       }
-      tooltipHtml += `<div style='color:var(--muted)'>${eloPart ? `${eloPart} ELO total` : 'ELO data unknown'}${statsSnippet}</div>`;
+      const eloLabelText = isMulti ? 'ELO total' : 'ELO change';
+      tooltipHtml += `<div style='color:var(--muted)'>${eloPart ? `${eloPart} ${eloLabelText}` : 'ELO data unknown'}${statsSnippet}</div>`;
 
       const numPart = parseInt(eloPart || '0', 10);
       const colorClass = numPart > 0 ? 'chip-pos' : numPart < 0 ? 'chip-neg' : 'chip-neu';
