@@ -48,18 +48,10 @@ function setError(msg) {
 function updateClearBtn() {
   const input = document.getElementById('username-input');
   const clearBtn = document.getElementById('clear-input-btn');
-  const searchTip = document.getElementById('search-tip');
 
   if (!input || !clearBtn) return;
 
   clearBtn.style.display = input.value ? 'flex' : 'none';
-  if (searchTip) {
-    if (input.value) {
-      searchTip.classList.add('hidden');
-    } else {
-      searchTip.classList.remove('hidden');
-    }
-  }
 }
 
 /**
@@ -558,7 +550,7 @@ function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
  */
 function renderCompareInput(id, value = '') {
   const container = createEl('div', 'compare-input-group', { id: `compare-player-${id}` });
-  
+
   const input = createEl('input', 'compare-input', {
     type: 'text',
     autocomplete: 'off',
