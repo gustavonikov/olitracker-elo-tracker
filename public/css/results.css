@@ -428,22 +428,6 @@
       text-shadow: 0 0 10px rgba(139, 92, 246, 0.4);
     }
 
-    .clickable-player::after {
-      content: '';
-      position: absolute;
-      bottom: -2px;
-      left: 0;
-      width: 0;
-      height: 1.5px;
-      background: var(--accent2);
-      transition: width 0.2s ease;
-      opacity: 0.6;
-    }
-
-    .clickable-player:hover::after {
-      width: 100%;
-    }
-
     .win-crown {
       font-size: 0.85rem;
       margin: 0 6px;
