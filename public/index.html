@@ -452,6 +452,7 @@
       const isNegative = netNum < 0;
       const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
 
+      let matchesProcessed = 0;
       const chipsHtml = day.entries.map(e => {
         const parts = e.split('|');
         const header = parts[0] || '';
@@ -497,14 +498,27 @@
           const firstSep = hasElo ? colonIdx : header.length;
           const countPart = header.slice(0, firstSep);
           const n = countPart.slice(1);
-          const isMulti = parseInt(n) > 1;
+          const countNum = parseInt(n, 10);
+          const isMulti = countNum > 1;
           const eloPart = hasElo ? header.slice(colonIdx + 1) : null;
           
-          let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>${n} Matches Grouped</div>`;
+          const matchIndexEnd = day.totalMatches - matchesProcessed;
+          const matchIndexStart = matchIndexEnd - countNum + 1;
+          matchesProcessed += countNum;
+
+          const indexLabel = isMulti 
+            ? `${countNum} Matches Grouped (#${matchIndexStart}-${matchIndexEnd})` 
+            : `Match #${matchIndexEnd}`;
+          let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>${indexLabel}</div>`;
+          
           if (type && type !== 'grouped') {
             tooltipHtml += `<div style='color:${statusColor}; font-weight:600; font-size:0.8rem; margin-bottom:4px;'>${statusIcon}${matchStatusText}</div>`;
           }
           tooltipHtml += `<div style='color:var(--muted)'>${eloPart ? `${eloPart} ELO total` : 'ELO data unknown'}${statsSnippet}</div>`;
+
+          if (!isMulti) {
+            return `<span class="chip chip-neu" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloPart || '??')}</span>`;
+          }
 
           const numPart = parseInt(eloPart || '0', 10);
           const glowColor = numPart > 0 ? 'rgba(74, 222, 128, 0.3)' : numPart < 0 ? 'rgba(248, 113, 113, 0.3)' : 'rgba(148, 163, 184, 0.2)';
@@ -512,17 +526,18 @@
           
           return `
             <span class="chip chip-grouped ${colorClass}" 
-                  style="box-shadow: 0 0 12px ${glowColor}; border-style: dashed !important;" 
-                  data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">
+                   style="box-shadow: 0 0 12px ${glowColor}; border-style: dashed !important;" 
+                   data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">
               <span class="cycler-elo">${escapeHtml(eloPart || '??')}</span>
               <span class="cycler-count">×${n}</span>
             </span>`;
         } else {
           // Individual match
+          matchesProcessed += 1;
           const eloRaw = header;
           const num = parseInt(eloRaw, 10);
           const chipCls = (eloRaw && num > 0) ? 'chip-pos' : (eloRaw && num < 0) ? 'chip-neg' : 'chip-neu';
-          const matchIndex = day.totalMatches - (day.entries.length - 1 - day.entries.indexOf(e));
+          const matchIndex = day.totalMatches - (matchesProcessed - 1);
           
           let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>Match #${matchIndex}</div>`;
           if (type) {
