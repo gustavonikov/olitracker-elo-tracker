@@ -710,7 +710,7 @@ function setCompareResult(playersData, errors = []) {
   }).join('');
 
   area.innerHTML = `
-    <div style="margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; opacity: 0.5;">
+    <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;">
       DAILY ELO RANKING
     </div>
     <div class="days-wrapper" style="gap: 0;">${cards}</div>
@@ -826,10 +826,10 @@ function renderCompareChart(playersData) {
         },
       },
       scales: {
-        y: { 
+        y: {
           title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-          grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
-          ticks: { color: '#94a3b8' } 
+          grid: { color: 'rgba(255, 255, 255, 0.05)' },
+          ticks: { color: '#94a3b8' }
         },
         x: {
           type: 'linear',

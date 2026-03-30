@@ -536,11 +536,11 @@
     }
 
     .elo-label {
-      font-size: 0.75rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 800;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: #cbd5e1;
     }
 
     .elo-change {
@@ -741,11 +741,11 @@
     }
 
     .breakdown-label {
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: #cbd5e1;
       text-align: center;
     }
 
@@ -1465,11 +1465,11 @@
       -webkit-backdrop-filter: blur(16px);
     }
     .chart-title {
-      color: var(--muted);
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      color: #cbd5e1;
       margin-bottom: 24px;
       text-align: center;
     }
