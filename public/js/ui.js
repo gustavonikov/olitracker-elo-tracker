@@ -696,13 +696,13 @@ function setCompareResult(playersData, errors = []) {
     }
 
     return `
-      <div class="result-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden; ${rankGlow ? `background: linear-gradient(90deg, ${rankGlow} 0%, transparent 100%);` : ''}">
+      <a href="?player=${encodeURIComponent(p.username)}" target="_blank" class="result-card clickable-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden; ${rankGlow ? `background: linear-gradient(90deg, ${rankGlow} 0%, transparent 100%);` : ''}">
         ${index < 3 ? `<div style="position:absolute; top:0; left:0; width:3px; height:100%; background:${barColor}; box-shadow: 0 0 10px ${barColor};"></div>` : ''}
         <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
           <div style="font-size: 1.5rem; font-weight: 900; width: 34px; text-align: center; ${rankColorStyle}">#${index + 1}</div>
           <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 8px;">
             <div style="display:flex; align-items:center; flex-wrap: wrap; gap:6px;">
-                <a href="?player=${encodeURIComponent(p.username)}" target="_blank" class="clickable-player" title="Open player history in new tab" style="font-size: 1.1rem; font-weight: 700; color: #fff; text-decoration: none;">${escapeHtml(p.username)}</a>
+                <span class="clickable-player" title="Open player history in new tab" style="font-size: 1.1rem; font-weight: 700; color: #fff; text-decoration: none;">${escapeHtml(p.username)}</span>
                 ${isEloLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">🔥</span><span>Leader</span></span>` : ''}
                 ${isKillLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(16,185,129,0.15); color:#10b981; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(16,185,129,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">💀</span><span>Kills Lead</span></span>` : ''}
                 ${isWRLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(59,130,246,0.15); color:#3b82f6; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(59,130,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">👑</span><span>Elite WR</span></span>` : ''}
@@ -720,7 +720,7 @@ function setCompareResult(playersData, errors = []) {
             </div>
             <div style="font-size: 0.65rem; color: var(--muted);">${escapeHtml(p.dayLabel)}</div>
         </div>
-      </div>
+      </a>
     `;
   }).join('');
 
