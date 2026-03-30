@@ -87,9 +87,7 @@
         <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
           Compare today's rank progress for up to 5 players (UTC Reset).
         </p>
-        <div id="all-compare-inputs-container" class="compare-inputs-wrapper">
-          <div id="all-compare-inputs-container-inner" class="compare-inputs"></div>
-        </div>
+        <div id="all-compare-inputs-container" class="compare-inputs"></div>
 
         <div id="compare-actions-row" style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
           <button id="add-player-btn" onclick="addComparePlayer()"
@@ -396,7 +394,7 @@
       if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
 
       if (tabId === 'compare') {
-        const container = document.getElementById('all-compare-inputs-container-inner');
+        const container = document.getElementById('all-compare-inputs-container');
         if (container.children.length === 0) {
           addComparePlayer(false);
           addComparePlayer(false);
@@ -405,7 +403,7 @@
     }
 
     function addComparePlayer(autoFocus = true) {
-      const wrapper = document.getElementById('all-compare-inputs-container-inner');
+      const wrapper = document.getElementById('all-compare-inputs-container');
       if (wrapper.children.length >= MAX_COMPARE_PLAYERS) return;
 
       comparePlayerIdCounter++;

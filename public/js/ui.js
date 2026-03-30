@@ -759,12 +759,23 @@ function renderCompareChart(playersData) {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: true, position: 'top', labels: { color: '#94a3b8', font: { family: 'Outfit', size: 11, weight: 600 } } },
+        legend: { 
+          display: true, 
+          position: 'top', 
+          labels: { 
+            color: '#94a3b8', 
+            usePointStyle: true,
+            pointStyle: 'circle',
+            boxWidth: 8,
+            font: { family: 'Outfit', size: 11, weight: 600 } 
+          } 
+        },
         tooltip: {
           backgroundColor: 'rgba(17, 24, 39, 0.95)',
           borderColor: 'rgba(168, 85, 247, 0.4)',
           borderWidth: 1,
           padding: 12,
+          usePointStyle: true,
           callbacks: {
             title: (context) => `Tracked Segment #${context[0].parsed.x}`,
             label: (context) => {
