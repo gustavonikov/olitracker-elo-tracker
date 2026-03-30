@@ -5,8 +5,9 @@
 import { escapeHtml, getFavorites, getHistory, saveToHistory, clearHistory, removeFromHistory, toggleFavoriteStorage } from './utils.js';
 
 // Constants
-export const MAX_COMPARE_PLAYERS = 5;
-export const MIN_COMPARE_PLAYERS = 2;
+const MAX_COMPARE_PLAYERS = 5;
+const MIN_COMPARE_PLAYERS = 2;
+export { MAX_COMPARE_PLAYERS, MIN_COMPARE_PLAYERS };
 
 // Chart instance (shared)
 let eloChart = null;
