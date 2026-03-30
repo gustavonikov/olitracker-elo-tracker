@@ -80,10 +80,6 @@
         <div id="search-tip" class="search-tip">
           <strong class="tip-label">Tip:</strong> Avoid grouped matches by keeping your <strong>Oli Tracker</strong> profile page open while you play.
         </div>
-        <!-- Refresh Status Badge -->
-        <div class="refresh-row">
-          <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
-        </div>
       </div>
 
       <!-- Compare -->
@@ -105,10 +101,17 @@
     <!-- Results Area (Days Wrapper) -->
     <div id="result-area"></div>
 
+
     <!-- Chart Section -->
     <div id="chart-section" class="chart-container">
       <div class="chart-title">ELO Evolution</div>
       <canvas id="elo-chart"></canvas>
+    </div>
+
+    <div id="status-container">
+      <div class="refresh-row">
+        <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
+      </div>
     </div>
 
 
@@ -392,8 +395,10 @@
         newUrl.searchParams.set('tab', 'compare');
         if (area) area.innerHTML = '';
         if (chartSection) chartSection.style.display = 'none';
+        document.getElementById('status-container').style.display = 'none';
       } else {
         newUrl.searchParams.delete('tab');
+        document.getElementById('status-container').style.display = 'block';
       }
       window.history.replaceState({}, '', newUrl);
 
