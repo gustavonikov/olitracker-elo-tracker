@@ -2,14 +2,14 @@
  * Utility functions and localStorage management for the Nikov Tracker.
  */
 
-export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Escapes HTML to prevent XSS.
  * @param {string} str - The string to escape.
  * @returns {string} The escaped string.
  */
-export function escapeHtml(str) {
+function escapeHtml(str) {
   if (!str && str !== 0) return '';
   return String(str).replace(/[&<>"']/g, c => ({
     '&': '&amp;',
@@ -24,7 +24,7 @@ export function escapeHtml(str) {
  * Gets favorite players from localStorage.
  * @returns {string[]} An array of player names.
  */
-export function getFavorites() {
+function getFavorites() {
   return JSON.parse(localStorage.getItem('fav_players') || '[]');
 }
 
@@ -32,7 +32,7 @@ export function getFavorites() {
  * Gets search history from localStorage, pruning expired items.
  * @returns {string[]} An array of recently searched player names.
  */
-export function getHistory() {
+function getHistory() {
   const raw = JSON.parse(localStorage.getItem('search_history') || '[]');
   const now = Date.now();
   
@@ -54,7 +54,7 @@ export function getHistory() {
  * Saves a name to search history with a 7-day expiry.
  * @param {string} name - The player name to save.
  */
-export function saveToHistory(name) {
+function saveToHistory(name) {
   if (!name) return;
   let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
   const now = Date.now();
@@ -77,7 +77,7 @@ export function saveToHistory(name) {
 /**
  * Clears all search history.
  */
-export function clearHistory() {
+function clearHistory() {
   localStorage.removeItem('search_history');
 }
 
@@ -85,7 +85,7 @@ export function clearHistory() {
  * Removes a specific name from history.
  * @param {string} name - The player name to remove.
  */
-export function removeFromHistory(name) {
+function removeFromHistory(name) {
   let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
   const filtered = raw.filter(item => {
     const itemName = typeof item === 'string' ? item : item.name;
@@ -99,7 +99,7 @@ export function removeFromHistory(name) {
  * @param {string} name - The player name to toggle.
  * @returns {boolean} New state (true if favorited).
  */
-export function toggleFavoriteStorage(name) {
+function toggleFavoriteStorage(name) {
   let favs = getFavorites();
   const idx = favs.indexOf(name);
   let isFav = false;
@@ -116,7 +116,7 @@ export function toggleFavoriteStorage(name) {
   return isFav;
 }
 
-// Global Bridge
+// Global Exposure
 window.escapeHtml = escapeHtml;
 window.getFavorites = getFavorites;
 window.getHistory = getHistory;

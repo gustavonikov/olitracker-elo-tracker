@@ -5,7 +5,6 @@
 // Constants
 const MAX_COMPARE_PLAYERS = 5;
 const MIN_COMPARE_PLAYERS = 2;
-export { MAX_COMPARE_PLAYERS, MIN_COMPARE_PLAYERS };
 
 // Chart instance (shared)
 let eloChart = null;
@@ -13,7 +12,7 @@ let eloChart = null;
 /**
  * Sets the result area to loading state.
  */
-export function setLoading() {
+function setLoading() {
   const area = document.getElementById('result-area');
   const chartSection = document.getElementById('chart-section');
   const updatedAtBadge = document.getElementById('refresh-badge');
@@ -33,7 +32,7 @@ export function setLoading() {
  * Sets the result area to error state.
  * @param {string} msg - The error message to display.
  */
-export function setError(msg) {
+function setError(msg) {
   const area = document.getElementById('result-area');
   const chartSection = document.getElementById('chart-section');
   const updatedAtBadge = document.getElementById('refresh-badge');
@@ -53,7 +52,7 @@ export function setError(msg) {
 /**
  * Updates the visibility of the clear button and search tip.
  */
-export function updateClearBtn() {
+function updateClearBtn() {
   const input = document.getElementById('username-input');
   const clearBtn = document.getElementById('clear-input-btn');
   const searchTip = document.getElementById('search-tip');
@@ -73,7 +72,7 @@ export function updateClearBtn() {
 /**
  * Clears the main username input.
  */
-export function clearInput() {
+function clearInput() {
   const input = document.getElementById('username-input');
   const updatedAtBadge = document.getElementById('refresh-badge');
   if (!input) return;
@@ -88,7 +87,7 @@ export function clearInput() {
  * Shows the last refresh time in the badge.
  * @param {string} currentTab - The active tab ID.
  */
-export function showRefreshedAt(currentTab) {
+function showRefreshedAt(currentTab) {
   const updatedAtBadge = document.getElementById('refresh-badge');
   if (!updatedAtBadge || currentTab !== 'lookup') return;
   const now = new Date();
@@ -100,13 +99,8 @@ export function showRefreshedAt(currentTab) {
 
 /**
  * Generates the HTML for a single day result card.
- * @param {Object} day - Day data object.
- * @param {string} username - Player username.
- * @param {string} url - Oli Tracker profile URL.
- * @param {boolean} showName - Whether to show the player header.
- * @returns {string} HTML string for the card.
  */
-export function buildDayCard(day, username, url, showName) {
+function buildDayCard(day, username, url, showName) {
   const net = String(day.netChange);
   const netNum = parseInt(net, 10);
   const isPositive = netNum > 0;
@@ -278,9 +272,8 @@ export function buildDayCard(day, username, url, showName) {
 
 /**
  * Renders the ELO evolution chart.
- * @param {Object[]} history - Progression data points.
  */
-export function renderChart(history) {
+function renderChart(history) {
   const chartSection = document.getElementById('chart-section');
   if (!history || history.length < 2) {
     if (chartSection) chartSection.style.display = 'none';
@@ -419,10 +412,8 @@ export function renderChart(history) {
 
 /**
  * Renders the lookup results in the UI.
- * @param {Object} data - Player data object from API.
- * @param {string} currentTab - The active tab ID.
  */
-export function setResult(data, currentTab) {
+function setResult(data, currentTab) {
   if (currentTab !== 'lookup') return;
   const area = document.getElementById('result-area');
   const chartSection = document.getElementById('chart-section');
@@ -473,10 +464,8 @@ export function setResult(data, currentTab) {
 
 /**
  * Updates the search dropdown suggestions.
- * @param {HTMLElement} targetInput - The input element triggering the dropdown.
- * @param {string[]} topUnrealPlayers - Array of top player names for badges.
  */
-export function updateDropdown(targetInput, topUnrealPlayers = []) {
+function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
   const dropdown = document.getElementById('search-dropdown');
   if (!dropdown || !targetInput) return;
 
@@ -565,11 +554,8 @@ export function updateDropdown(targetInput, topUnrealPlayers = []) {
 
 /**
  * Creates a compare input DOM element.
- * @param {number|string} id - Unique ID for the input group.
- * @param {string} [value=''] - Initial value.
- * @returns {HTMLElement} The input group element.
  */
-export function renderCompareInput(id, value = '') {
+function renderCompareInput(id, value = '') {
   const div = document.createElement('div');
   div.className = 'compare-input-group';
   div.id = `compare-player-${id}`;
@@ -587,9 +573,9 @@ export function renderCompareInput(id, value = '') {
 }
 
 /**
- * Updates the state (placeholders and button visibility) of comparison inputs.
+ * Updates comparison inputs state.
  */
-export function updateCompareInputsState() {
+function updateCompareInputsState() {
   const groups = document.querySelectorAll('.compare-input-group');
   const count = groups.length;
 
@@ -629,11 +615,9 @@ export function updateCompareInputsState() {
 }
 
 /**
- * Renders the comparison results in the UI.
- * @param {Object[]} playersData - Data for all compared players.
- * @param {string[]} [errors=[]] - Optional error messages to display.
+ * Renders comparison results.
  */
-export function setCompareResult(playersData, errors = []) {
+function setCompareResult(playersData, errors = []) {
   const area = document.getElementById('result-area');
   if (!area) return;
   
@@ -644,7 +628,6 @@ export function setCompareResult(playersData, errors = []) {
        </div>`
     : '';
 
-  // Find superlatives for badges
   let maxNet = -999999;
   let maxAvgKills = -1;
   let maxWR = -1;
@@ -659,7 +642,6 @@ export function setCompareResult(playersData, errors = []) {
     if (p.matchCount > maxMatches) maxMatches = p.matchCount;
   });
 
-  // Force sort by Net ELO descending
   playersData.sort((a, b) => b.netInt - a.netInt);
 
   const cards = playersData.map((p, index) => {
@@ -730,28 +712,10 @@ export function setCompareResult(playersData, errors = []) {
   renderCompareChart(playersData);
 }
 
-// Global Bridge
-window.MAX_COMPARE_PLAYERS = MAX_COMPARE_PLAYERS;
-window.MIN_COMPARE_PLAYERS = MIN_COMPARE_PLAYERS;
-window.setLoading = setLoading;
-window.setError = setError;
-window.updateClearBtn = updateClearBtn;
-window.clearInput = clearInput;
-window.showRefreshedAt = showRefreshedAt;
-window.buildDayCard = buildDayCard;
-window.renderChart = renderChart;
-window.setResult = setResult;
-window.updateDropdown = updateDropdown;
-window.renderCompareInput = renderCompareInput;
-window.updateCompareInputsState = updateCompareInputsState;
-window.setCompareResult = setCompareResult;
-window.renderCompareChart = renderCompareChart;
-
 /**
- * Renders comparison chart for multiple players.
- * @param {Object[]} playersData - Array of player data objects.
+ * Renders comparison chart.
  */
-export function renderCompareChart(playersData) {
+function renderCompareChart(playersData) {
   const chartSection = document.getElementById('chart-section');
   const validPlayers = playersData.filter(p => p.todayProg && p.todayProg.length > 0);
   if (validPlayers.length === 0) {
@@ -790,72 +754,17 @@ export function renderCompareChart(playersData) {
 
   eloChart = new Chart(ctx, {
     type: 'line',
-    plugins: [{
-      id: 'legendMargin',
-      beforeInit(chart) {
-        const originalFit = chart.legend.fit;
-        chart.legend.fit = function() {
-          originalFit.bind(chart.legend)();
-          this.height += 25;
-        }
-      }
-    }, {
-      id: 'verticalLine',
-      afterDraw: (chart) => {
-        const { ctx, scales: { y } } = chart;
-        if (chart.tooltip?._active?.length) {
-          const activePoint = chart.tooltip._active[0];
-          const xPos = activePoint.element.x;
-          ctx.save();
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.moveTo(xPos, y.top);
-          ctx.lineTo(xPos, y.bottom);
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = 'rgba(168, 85, 247, 0.35)';
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-    }],
-    data: {
-      datasets
-    },
+    data: { datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { 
-          display: true, 
-          position: 'top', 
-          labels: { 
-            color: '#94a3b8', 
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 8,
-            font: { family: 'Outfit', size: 11, weight: 600 },
-            padding: 40
-          } 
-        },
-        title: { display: false },
-        layout: {
-          padding: { top: 10, bottom: 10, left: 10, right: 10 }
-        },
+        legend: { display: true, position: 'top', labels: { color: '#94a3b8', font: { family: 'Outfit', size: 11, weight: 600 } } },
         tooltip: {
-          mode: 'nearest',
-          axis: 'x',
-          intersect: false,
           backgroundColor: 'rgba(17, 24, 39, 0.95)',
           borderColor: 'rgba(168, 85, 247, 0.4)',
           borderWidth: 1,
           padding: 12,
-          boxWidth: 8,
-          boxHeight: 8,
-          usePointStyle: true,
-          titleFont: { family: 'Outfit', size: 14, weight: 800 },
-          bodyFont: { family: 'Outfit', size: 12, weight: 600 },
-          bodySpacing: 10,
-          itemPadding: 4,
           callbacks: {
             title: (context) => `Tracked Segment #${context[0].parsed.x}`,
             label: (context) => {
@@ -863,34 +772,32 @@ export function renderCompareChart(playersData) {
               if (!item) return '';
               const val = context.parsed.y;
               const name = context.dataset.label.trim();
-              
-              const trueX = item.trueX || item.x;
-              let contextLabel = '';
-              if (item.matchDelta > 1) {
-                const start = trueX - item.matchDelta + 1;
-                contextLabel = `(Grouped #${start}-${trueX})`;
-              } else {
-                contextLabel = `(Match #${trueX})`;
-              }
-
-              return ` ${name} ${contextLabel}  •  ${val > 0 ? '+' : ''}${val} ELO`;
+              return ` ${name}  •  ${val > 0 ? '+' : ''}${val} ELO`;
             }
           }
         }
       },
       scales: {
-        y: { 
-          title: { display: true, text: 'Net ELO Change', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-          grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
-          ticks: { color: '#94a3b8' } 
-        },
-        x: { 
-          type: 'linear',
-          title: { display: true, text: 'Tracked Segments', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-          grid: { display: false }, 
-          ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } 
-        }
+        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+        x: { type: 'linear', grid: { display: false }, ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } }
       }
     }
   });
 }
+
+// Global Exposure
+window.MAX_COMPARE_PLAYERS = MAX_COMPARE_PLAYERS;
+window.MIN_COMPARE_PLAYERS = MIN_COMPARE_PLAYERS;
+window.setLoading = setLoading;
+window.setError = setError;
+window.updateClearBtn = updateClearBtn;
+window.clearInput = clearInput;
+window.showRefreshedAt = showRefreshedAt;
+window.buildDayCard = buildDayCard;
+window.renderChart = renderChart;
+window.setResult = setResult;
+window.renderSearchDropdown = updateDropdownInternal;
+window.renderCompareInput = renderCompareInput;
+window.updateCompareInputsState = updateCompareInputsState;
+window.setCompareResult = setCompareResult;
+window.renderCompareChart = renderCompareChart;

@@ -6,7 +6,7 @@
  * Fetches the top 100 players from the backend.
  * @returns {Promise<string[]>} A promise that resolves to an array of player names.
  */
-export async function getTopPlayers() {
+async function getTopPlayers() {
   try {
     const r = await fetch('/api/top-players');
     if (r.ok) return await r.json();
@@ -16,18 +16,13 @@ export async function getTopPlayers() {
   return [];
 }
 
-// Global Bridge
-window.getTopPlayers = getTopPlayers;
-window.fetchPlayerData = fetchPlayerData;
-window.fetchComparison = fetchComparison;
-
 /**
  * Fetches ELO data for a specific username.
  * @param {string} username - The epic username to fetch.
  * @param {boolean} [force=false] - Whether to skip cache.
  * @returns {Promise<Object>} A promise that resolves to the player data object.
  */
-export async function fetchPlayerData(username, force = false) {
+async function fetchPlayerData(username, force = false) {
   const url = `/api/elo/${encodeURIComponent(username)}?source=lookup${force ? '&skipCache=1' : ''}`;
   const res = await fetch(url);
   const data = await res.json();
@@ -44,7 +39,7 @@ export async function fetchPlayerData(username, force = false) {
  * @param {string[]} usernames - Array of usernames to compare.
  * @returns {Promise<Object>} A promise that resolves to the comparison data object.
  */
-export async function fetchComparison(usernames) {
+async function fetchComparison(usernames) {
   if (!usernames || usernames.length < 2) {
     throw new Error('Comparison requires at least 2 players');
   }
@@ -60,7 +55,7 @@ export async function fetchComparison(usernames) {
   return data;
 }
 
-// Global Bridge
+// Global Exposure
 window.getTopPlayers = getTopPlayers;
 window.fetchPlayerData = fetchPlayerData;
 window.fetchComparison = fetchComparison;
