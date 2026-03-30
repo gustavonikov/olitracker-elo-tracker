@@ -1,13 +1,6 @@
-/**
- * UI components and rendering logic for Nikov Tracker.
- */
+const { MAX_PLAYERS, MIN_PLAYERS } = CONFIG.COMPARE;
 
-// Constants
-const MAX_COMPARE_PLAYERS = 5;
-const MIN_COMPARE_PLAYERS = 2;
-
-// Chart instance (shared)
-let eloChart = null;
+// UI Utilities are globally scoped via window.createEl, etc.
 
 /**
  * Sets the result area to loading state.
@@ -562,20 +555,40 @@ function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
  * Creates a compare input DOM element.
  */
 function renderCompareInput(id, value = '') {
-  const div = document.createElement('div');
-  div.className = 'compare-input-group';
-  div.id = `compare-player-${id}`;
-  div.innerHTML = `
-    <input class="compare-input" type="text" autocomplete="off" spellcheck="false" value="${value}" 
-           oninput="window.updateDropdown(this); window.updateCompareInputsState()" 
-           style="position: relative; z-index: 1;" />
-    <button class="clear-btn-compare" onmousedown="event.preventDefault();" onclick="window.clearCompareInput(${id})" id="clear-compare-${id}" 
-            title="Clear input" style="z-index: 10; font-weight: 700;">&times;</button>
-    <button class="remove-player-btn" onclick="window.removeComparePlayer(${id})" id="remove-compare-${id}"
-            style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; width: 32px; height: 32px; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; transition: all 0.2s; z-index: 11; font-weight: 700;" 
-            onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.1)'" title="Remove player">&times;</button>
-  `;
-  return div;
+  const container = createEl('div', 'compare-input-group', { id: `compare-player-${id}` });
+  
+  const input = createEl('input', 'compare-input', {
+    type: 'text',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    value: value,
+    placeholder: `Player...`,
+    style: 'position: relative; z-index: 1;'
+  });
+  input.oninput = () => {
+    window.updateDropdown(input);
+    updateCompareInputsState();
+  };
+
+  const clearBtn = createEl('button', 'clear-btn-compare', {
+    id: `clear-compare-${id}`,
+    title: 'Clear input',
+    style: 'z-index: 10; font-weight: 700;'
+  }, '×');
+  clearBtn.onmousedown = (e) => e.preventDefault();
+  clearBtn.onclick = () => window.clearCompareInput(id);
+
+  const removeBtn = createEl('button', 'remove-player-btn', {
+    id: `remove-compare-${id}`,
+    title: 'Remove player',
+    style: 'position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; width: 32px; height: 32px; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; transition: all 0.2s; z-index: 11; font-weight: 700;'
+  }, '×');
+  removeBtn.onmouseover = () => removeBtn.style.background = 'rgba(239, 68, 68, 0.2)';
+  removeBtn.onmouseout = () => removeBtn.style.background = 'rgba(239, 68, 68, 0.1)';
+  removeBtn.onclick = () => window.removeComparePlayer(id);
+
+  container.append(input, clearBtn, removeBtn);
+  return container;
 }
 
 /**
@@ -592,7 +605,7 @@ function updateCompareInputsState() {
     const removeBtn = group.querySelector('.remove-player-btn');
     const clearBtn = group.querySelector('.clear-btn-compare');
 
-    if (count <= MIN_COMPARE_PLAYERS) {
+    if (count <= MIN_PLAYERS) {
       if (removeBtn) removeBtn.style.display = 'none';
       if (input) input.style.paddingRight = '48px';
       if (clearBtn) {
@@ -612,7 +625,7 @@ function updateCompareInputsState() {
 
   const addBtn = document.getElementById('add-player-btn');
   if (addBtn) {
-    if (count >= MAX_COMPARE_PLAYERS) {
+    if (count >= MAX_PLAYERS) {
       addBtn.style.display = 'none';
     } else {
       addBtn.style.display = 'block';
@@ -718,143 +731,17 @@ function setCompareResult(playersData, errors = []) {
   renderCompareChart(playersData);
 }
 
-/**
- * Renders comparison chart.
- */
-function renderCompareChart(playersData) {
-  const chartSection = document.getElementById('chart-section');
-  const validPlayers = playersData.filter(p => p.todayProg && p.todayProg.length > 0);
-  if (validPlayers.length === 0) {
-    if (chartSection) chartSection.style.display = 'none';
-    return;
-  }
-
-  if (chartSection) chartSection.style.display = 'block';
-  const colors = ['#a855f7', '#10b981', '#3b82f6', '#ec4899', '#f59e0b'];
-
-  const canvas = document.getElementById('elo-chart');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-
-  if (eloChart) eloChart.destroy();
-
-  const datasets = validPlayers.map((p, i) => ({
-    label: '  ' + p.username,
-    data: p.todayProg,
-    borderColor: colors[i % colors.length],
-    borderWidth: 3,
-    backgroundColor: colors[i % colors.length] + '12',
-    fill: false,
-    tension: 0,
-    pointBackgroundColor: colors[i % colors.length],
-    pointBorderColor: '#fff',
-    pointBorderWidth: 1.5,
-    pointHoverRadius: 6,
-    pointRadius: 0,
-    pointHitRadius: 25
-  }));
-
-  const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-  const titleEl = document.querySelector('.chart-title');
-  if (titleEl) titleEl.textContent = `Today's Session Evolution • ${targetDay}`;
-
-  eloChart = new Chart(ctx, {
-    type: 'line',
-    data: { datasets },
-    plugins: [{
-      id: 'verticalLine',
-      afterDraw: (chart) => {
-        if (chart.tooltip?._active?.length) {
-          const { ctx, scales: { y } } = chart;
-          const activePoint = chart.tooltip._active[0];
-          const xPos = activePoint.element.x;
-          ctx.save();
-          ctx.beginPath();
-          ctx.setLineDash([5, 5]);
-          ctx.moveTo(xPos, y.top);
-          ctx.lineTo(xPos, y.bottom);
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-    }],
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: {
-        padding: {
-          top: 20,
-          bottom: 20,
-        }
-      },
-      interaction: {
-        mode: 'index',
-        intersect: false,
-      },
-      plugins: {
-        legend: {
-          display: true,
-          position: 'bottom',
-          labels: {
-            padding: 30,
-            color: '#94a3b8',
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 7,
-            boxHeight: 7,
-            font: { family: 'Outfit', size: 14, weight: 700 }
-          }
-        },
-        tooltip: {
-          backgroundColor: 'rgba(17, 24, 39, 0.95)',
-          borderColor: 'rgba(168, 85, 247, 0.4)',
-          borderWidth: 1,
-          padding: 12,
-          usePointStyle: true,
-          callbacks: {
-            title: (context) => `Match Record #${context[0].parsed.x}`,
-            label: (context) => {
-              const item = context.raw;
-              if (!item) return '';
-              const val = context.parsed.y;
-              const name = context.dataset.label.trim();
-              return ` ${name}  •  ${val > 0 ? '+' : ''}${val} ELO`;
-            }
-          }
-        },
-      },
-      scales: {
-        y: {
-          title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-          grid: { color: 'rgba(255, 255, 255, 0.05)' },
-          ticks: { color: '#94a3b8' }
-        },
-        x: {
-          type: 'linear',
-          grid: { display: false },
-          title: { display: true, text: 'Cumulative Matches', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
-          ticks: { color: '#94a3b8', stepSize: 1, precision: 0 }
-        }
-      }
-    }
-  });
-}
-
 // Global Exposure
-window.MAX_COMPARE_PLAYERS = MAX_COMPARE_PLAYERS;
-window.MIN_COMPARE_PLAYERS = MIN_COMPARE_PLAYERS;
+window.MAX_COMPARE_PLAYERS = MAX_PLAYERS;
+window.MIN_COMPARE_PLAYERS = MIN_PLAYERS;
 window.setLoading = setLoading;
 window.setError = setError;
 window.updateClearBtn = updateClearBtn;
 window.clearInput = clearInput;
 window.showRefreshedAt = showRefreshedAt;
 window.buildDayCard = buildDayCard;
-window.renderChart = renderChart;
 window.setResult = setResult;
 window.renderSearchDropdown = updateDropdownInternal;
 window.renderCompareInput = renderCompareInput;
 window.updateCompareInputsState = updateCompareInputsState;
 window.setCompareResult = setCompareResult;
-window.renderCompareChart = renderCompareChart;

@@ -116,6 +116,24 @@ function toggleFavoriteStorage(name) {
   return isFav;
 }
 
+/**
+ * Clean Code Helper: Creates a DOM element with classes and attributes.
+ * Reduces boilerplate in the UI layer.
+ */
+function createEl(tag, classes = [], attrs = {}, text = '') {
+  const el = document.createElement(tag);
+  if (Array.isArray(classes)) {
+    classes.forEach(c => c && el.classList.add(c));
+  } else if (classes && typeof classes === 'string') {
+    el.classList.add(classes);
+  }
+  for (const [key, val] of Object.entries(attrs)) {
+    el.setAttribute(key, val);
+  }
+  if (text) el.textContent = text;
+  return el;
+}
+
 // Global Exposure
 window.escapeHtml = escapeHtml;
 window.getFavorites = getFavorites;
@@ -124,4 +142,5 @@ window.saveToHistory = saveToHistory;
 window.clearHistory = clearHistory;
 window.removeFromHistory = removeFromHistory;
 window.toggleFavoriteStorage = toggleFavoriteStorage;
+window.createEl = createEl;
 window.SEVEN_DAYS_MS = SEVEN_DAYS_MS;

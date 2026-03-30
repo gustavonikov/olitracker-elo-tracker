@@ -127,9 +127,11 @@
   </div>
 
   <!-- Global Scripts (Stable Order) -->
-  <script src="/js/utils.js?v=1.1.0"></script>
-  <script src="/js/api.js?v=1.1.0"></script>
-  <script src="/js/ui.js?v=1.1.0"></script>
+  <script src="/js/config.js?v=1.1.2"></script>
+  <script src="/js/utils.js?v=1.1.2"></script>
+  <script src="/js/api.js?v=1.1.2"></script>
+  <script src="/js/charts.js?v=1.1.2"></script>
+  <script src="/js/ui.js?v=1.1.2"></script>
 
   <script>
     // --- Global State & Timers ---
@@ -416,7 +418,7 @@
 
     function addComparePlayer(autoFocus = true) {
       const wrapper = document.getElementById('all-compare-inputs-container');
-      if (wrapper.children.length >= MAX_COMPARE_PLAYERS) return;
+      if (wrapper.children.length >= CONFIG.COMPARE.MAX_PLAYERS) return;
 
       comparePlayerIdCounter++;
       const id = comparePlayerIdCounter;
