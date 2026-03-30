@@ -84,6 +84,8 @@ async function scrapePlayerElo(username) {
     const $el = $(el);
     if (!$el.text().trim()) return; 
     const classes = $el.attr('class') || '';
+    if ($el.text().includes('Reload')) return; 
+
     const isMatchRow = MATCH_ROW_RE.test(classes);
 
     const typeMatch = classes.match(MATCH_ROW_RE);
