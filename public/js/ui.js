@@ -826,11 +826,15 @@ function renderCompareChart(playersData) {
         },
       },
       scales: {
-        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+        y: { 
+          title: { display: true, text: 'ELO Score', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+          grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
+          ticks: { color: '#94a3b8' } 
+        },
         x: {
           type: 'linear',
           grid: { display: false },
-          title: { display: true, text: 'Session Chronology', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
+          title: { display: true, text: 'Cumulative Matches', color: '#64748b', font: { family: 'Outfit', size: 10, weight: 600 } },
           ticks: { color: '#94a3b8', stepSize: 1, precision: 0 }
         }
       }
