@@ -1473,27 +1473,3 @@
       margin-bottom: 24px;
       text-align: center;
     }
-    .custom-legend {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 16px;
-      margin: 8px 0 35px; /* DISTANCE FROM TITLE (top) TO GRID (bottom) */
-      width: 100%;
-    }
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-family: 'Outfit', sans-serif;
-      font-size: 13px;
-      font-weight: 700;
-      color: #94a3b8;
-    }
-    .legend-marker {
-      width: 10px; /* HALF SIZE of text height */
-      height: 10px;
-      border-radius: 50%;
-      border: 1.5px solid #fff;
-      box-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
-    }
