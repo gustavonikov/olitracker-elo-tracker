@@ -80,6 +80,10 @@
         <div id="search-tip" class="search-tip">
           <strong class="tip-label">Tip:</strong> Avoid grouped matches by keeping your <strong>Oli Tracker</strong> profile page open while you play.
         </div>
+        <!-- Refresh Status Badge -->
+        <div class="refresh-row">
+          <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
+        </div>
       </div>
 
       <!-- Compare -->
@@ -90,9 +94,7 @@
         <div id="all-compare-inputs-container" class="compare-inputs"></div>
 
         <div id="compare-actions-row" style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
-          <button id="add-player-btn" onclick="addComparePlayer()"
-            style="background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); flex: 1; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s; height: 50px;">+
-            Add Player</button>
+          <button id="add-player-btn" onclick="addComparePlayer()">+ Add Player</button>
           <button id="compare-btn" onclick="comparePlayers()"
             style="flex: 2; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 14px 22px; transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35); height: 50px;">Compare</button>
         </div>
@@ -109,10 +111,6 @@
       <canvas id="elo-chart"></canvas>
     </div>
 
-    <!-- Refresh Status Badge -->
-    <div class="refresh-row">
-      <span class="refresh-badge" id="refresh-badge"><span class="refresh-dot"></span><span class="refresh-time"></span></span>
-    </div>
 
     <!-- Footer -->
     <footer class="page-footer">
@@ -389,9 +387,15 @@
       document.getElementById('lookup-view').style.display = (tabId === 'lookup') ? 'block' : 'none';
       document.getElementById('compare-view').style.display = (tabId === 'compare') ? 'block' : 'none';
       
-      if (area) area.innerHTML = '';
-      if (chartSection) chartSection.style.display = 'none';
-      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+      const newUrl = new URL(window.location);
+      if (tabId === 'compare') {
+        newUrl.searchParams.set('tab', 'compare');
+        if (area) area.innerHTML = '';
+        if (chartSection) chartSection.style.display = 'none';
+      } else {
+        newUrl.searchParams.delete('tab');
+      }
+      window.history.replaceState({}, '', newUrl);
 
       if (tabId === 'compare') {
         const container = document.getElementById('all-compare-inputs-container');
@@ -456,13 +460,21 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const urlName = urlParams.get('name');
+    const urlTab = urlParams.get('tab');
+
+    if (urlTab === 'compare') {
+      switchTab('compare');
+    } else {
+      switchTab('lookup');
+    }
+
     if (urlName) {
       input.value = urlName;
       updateClearBtn();
-      window.addEventListener('load', () => lookup(true));
+      if (currentTab === 'lookup') {
+        window.addEventListener('load', () => lookup(true));
+      }
     }
-
-    switchTab('lookup');
 
     // Global Exposure for UI Handlers
     window.switchTab = switchTab;

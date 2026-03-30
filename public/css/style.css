@@ -207,63 +207,6 @@
       flex-direction: column;
       align-items: center;
       width: 100%;
-      margin-top: 20px;
-    }
-
-    /* SPECIFIC ISOLATION FOR COMPARE TAB */
-    .compare-input-group {
-      width: 100% !important;
-      max-width: 500px !important;
-      margin-bottom: 8px !important;
-      position: relative !important;
-      display: flex !important;
-    }
-
-    .compare-input {
-      background: rgba(255, 255, 255, 0.05) !important;
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      border-radius: 12px !important;
-      color: #fff !important;
-      font-family: 'Outfit', sans-serif !important;
-      font-size: 1rem !important;
-      padding: 10px 16px !important;
-      padding-right: 48px !important; /* Space for buttons */
-      outline: none !important;
-      transition: all 0.2s !important;
-      width: 100% !important;
-      height: 48px !important; /* Fixed height for consistency */
-    }
-
-    .compare-input:focus {
-      background: rgba(255, 255, 255, 0.08) !important;
-      border-color: var(--primary) !important;
-      box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1) !important;
-    }
-
-    .clear-btn-compare {
-      position: absolute !important;
-      right: 12px !important;
-      top: 50% !important;
-      transform: translateY(-50%) !important;
-      background: rgba(255, 255, 255, 0.1) !important;
-      border: none !important;
-      color: var(--muted) !important;
-      width: 24px !important;
-      height: 24px !important;
-      border-radius: 50% !important;
-      font-size: 16px !important;
-      cursor: pointer !important;
-      display: flex !important;
-      opacity: 1; /* Born visible */
-      align-items: center !important;
-      justify-content: center !important;
-      transition: all 0.2s !important;
-      z-index: 9999 !important;
-    }
-
-    .clear-btn-compare:hover {
-      background: rgba(255, 255, 255, 0.2) !important;
-      color: #fff !important;
     }
 
     .input-group {
@@ -300,10 +243,46 @@
       font-weight: 400;
     }
 
-    #username-input:focus {
-      border-color: rgba(168, 85, 247, 0.6);
-      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2), 0 12px 32px rgba(0, 0, 0, 0.4);
+    #username-input:focus,
+    .compare-input:focus {
+      border-color: rgba(168, 85, 247, 0.6) !important;
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2), 0 12px 32px rgba(0, 0, 0, 0.4) !important;
       background: rgba(30, 30, 46, 0.95);
+    }
+
+    #add-player-btn {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      border: 1px solid var(--border);
+      flex: 1;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #add-player-btn:hover {
+      background: rgba(124, 58, 237, 0.08);
+      border-color: rgba(124, 58, 237, 0.3);
+      color: var(--accent2);
+    }
+
+    #add-player-btn:active,
+    #search-btn:active,
+    #compare-btn:active {
+      transform: scale(0.97);
+    }
+
+    #compare-btn:hover,
+    #search-btn:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
     }
 
     /* Clear Button */
@@ -1189,11 +1168,20 @@
       max-width: 760px;
     }
 
+    /* SPECIFIC ISOLATION FOR COMPARE TAB */
+    .compare-input-group {
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 8px;
+      position: relative;
+      display: flex;
+    }
+
     .compare-input {
       flex: 1;
-      background: rgba(30, 30, 46, 0.85);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--radius-ui);
       padding: 14px 20px;
       font-family: 'Outfit', sans-serif;
       font-size: 1rem;
@@ -1201,11 +1189,40 @@
       color: var(--text);
       outline: none;
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
-    .compare-input:focus {
-      border-color: rgba(168, 85, 247, 0.6);
-      background: rgba(30, 30, 46, 0.95);
+
+    .compare-input::placeholder {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .clear-btn-compare {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: var(--muted);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      z-index: 10;
+    }
+
+    .clear-btn-compare:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
     }
 
     /* Search Dropdown (Suggestions) */
