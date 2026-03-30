@@ -1912,91 +1912,85 @@
       const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
 
       const chipsHtml = day.entries.map(e => {
-        let tooltipElo = '';
-        if (e.startsWith('×')) {
-          // Possible formats:
-          //   "×3:+120|37|215"  — ELO + kills/outlived
-          //   "×3:+120"         — ELO only
-          //   "×3|37|215"       — no ELO, but kills/outlived
-          //   "×3"              — nothing extra
-          const colonIdx = e.indexOf(':');
-          const hasElo = colonIdx >= 0;
+        const parts = e.split('|');
+        const header = parts[0] || '';
+        const kills = parts[1] || '';
+        const outlived = parts[2] || '';
+        const type = parts[3] || '';
 
-          // Count part: everything before ':' or '|', whichever comes first
-          const firstSep = hasElo ? colonIdx : e.indexOf('|');
-          const countPart = firstSep >= 0 ? e.slice(0, firstSep) : e;
-          const n = countPart.slice(1);   // e.g. "3"
+        const isGrouped = header.startsWith('×');
+        const colonIdx = header.indexOf(':');
+        const hasElo = colonIdx >= 0;
+
+        let matchStatusText = '';
+        let statusColor = 'var(--muted)';
+        let statusIcon = '';
+
+        const typeLower = type.toLowerCase();
+        if (typeLower.includes('victory') || type === 'win') {
+          matchStatusText = typeLower.includes('victory') ? type : 'Victory Royale';
+          statusColor = '#fde68a'; // Gold color
+          statusIcon = '🏆 ';
+        } else if (typeLower.includes('top') || type === 'top') {
+          matchStatusText = typeLower.includes('top') ? type : 'Top Placement';
+          statusColor = '#cbd5e1'; // Subtle Silver
+          statusIcon = '✨ ';
+        } else if (typeLower.includes('defeat') || type === 'loss') {
+          matchStatusText = typeLower.includes('defeat') ? type : 'Defeat';
+          statusColor = '#ef4444'; // Red color
+          statusIcon = '😞 ';
+        }
+
+        const buildStatsHtml = () => {
+          if (!kills && !outlived) return '';
+          return `<div style='margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); display:flex; gap:12px; align-items:center;'>
+            ${kills ? `<span>💀 ${kills} Kills</span>` : ''}
+            ${kills && outlived ? `<span style='opacity: 0.3;'>|</span>` : ''}
+            ${outlived ? `<span>👥 ${outlived} Outlived</span>` : ''}
+          </div>`;
+        };
+
+        const statsSnippet = buildStatsHtml();
+
+        if (isGrouped) {
+          const firstSep = hasElo ? colonIdx : header.length;
+          const countPart = header.slice(0, firstSep);
+          const n = countPart.slice(1);
           const isMulti = parseInt(n) > 1;
-
-          // ELO part: between ':' and the next '|' (or end)
-          let eloPart = null;
-          if (hasElo) {
-            const afterColon = e.slice(colonIdx + 1);
-            const nextPipe = afterColon.indexOf('|');
-            eloPart = nextPipe >= 0 ? afterColon.slice(0, nextPipe) : afterColon;
+          const eloPart = hasElo ? header.slice(colonIdx + 1) : null;
+          
+          let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>${n} Matches Grouped</div>`;
+          if (type && type !== 'grouped') {
+            tooltipHtml += `<div style='color:${statusColor}; font-weight:600; font-size:0.8rem; margin-bottom:4px;'>${statusIcon}${matchStatusText}</div>`;
           }
+          tooltipHtml += `<div style='color:var(--muted)'>${eloPart ? `${eloPart} ELO total` : 'ELO data unknown'}${statsSnippet}</div>`;
 
-          // Stats: find kills|outlived after the last segment separator
-          let statsSnippet = '';
-          const statsStart = hasElo ? e.indexOf('|', colonIdx) : e.indexOf('|');
-        if (statsStart >= 0) {
-          const [killsStr, outlivedStr] = e.slice(statsStart + 1).split('|');
-          if (killsStr !== undefined && outlivedStr !== undefined) {
-            statsSnippet = `<div style='margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1); display:flex; gap:10px; align-items:center;'>
-              <span>💀 ${killsStr} Kills</span>
-              <span style='opacity: 0.3;'>|</span>
-              <span>👥 ${outlivedStr} Outlived</span>
-            </div>`;
+          const numPart = parseInt(eloPart || '0', 10);
+          const glowColor = numPart > 0 ? 'rgba(74, 222, 128, 0.3)' : numPart < 0 ? 'rgba(248, 113, 113, 0.3)' : 'rgba(148, 163, 184, 0.2)';
+          const colorClass = numPart > 0 ? 'chip-pos' : numPart < 0 ? 'chip-neg' : 'chip-neu';
+          
+          return `
+            <span class="chip chip-grouped ${colorClass}" 
+                  style="box-shadow: 0 0 12px ${glowColor}; border-style: dashed !important;" 
+                  data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">
+              <span class="cycler-elo">${escapeHtml(eloPart || '??')}</span>
+              <span class="cycler-count">×${n}</span>
+            </span>`;
+        } else {
+          // Individual match
+          const eloRaw = header;
+          const num = parseInt(eloRaw, 10);
+          const chipCls = (eloRaw && num > 0) ? 'chip-pos' : (eloRaw && num < 0) ? 'chip-neg' : 'chip-neu';
+          const matchIndex = day.totalMatches - (day.entries.length - 1 - day.entries.indexOf(e));
+          
+          let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>Match #${matchIndex}</div>`;
+          if (type) {
+            tooltipHtml += `<div style='color:${statusColor}; font-weight:600; font-size:0.8rem; margin-bottom:4px;'>${statusIcon}${matchStatusText}</div>`;
           }
+          tooltipHtml += `<div style='color:var(--muted)'>${eloRaw ? `${eloRaw} ELO change` : 'ELO not tracked'}${statsSnippet}</div>`;
+
+          return `<span class="chip ${chipCls}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloRaw)}</span>`;
         }
-
-          if (eloPart) {
-            tooltipElo = isMulti
-              ? `<div style='margin-bottom:6px; font-weight:700;'>${n} Matches Grouped</div><div style='color:var(--muted)'>${eloPart} ELO total${statsSnippet}</div>`
-              : `<div style='margin-bottom:4px; font-weight:700;'>1 Individual Match</div><div style='color:var(--muted)'>${eloPart} ELO${statsSnippet}</div>`;
-
-          } else {
-            tooltipElo = isMulti
-              ? `<div style='margin-bottom:6px; font-weight:700;'>${n} Matches Grouped</div><div style='color:var(--muted)'>ELO data unknown${statsSnippet}</div>`
-              : `<div style='margin-bottom:4px; font-weight:700;'>Individual Match</div><div style='color:var(--muted)'>ELO not tracked${statsSnippet}</div>`;
-          }
-
-          if (isMulti) {
-            const numPart = parseInt(eloPart || '0', 10);
-            const glowColor = numPart > 0 ? 'rgba(74, 222, 128, 0.3)' : numPart < 0 ? 'rgba(248, 113, 113, 0.3)' : 'rgba(148, 163, 184, 0.2)';
-            const colorClass = numPart > 0 ? 'chip-pos' : numPart < 0 ? 'chip-neg' : 'chip-neu';
-            
-            return `
-              <span class="chip chip-grouped ${colorClass}" 
-                    style="box-shadow: 0 0 12px ${glowColor}; border-style: dashed !important;" 
-                    data-tooltip="${tooltipElo.replace(/"/g, '&quot;')}">
-                <span class="cycler-elo">${escapeHtml(eloPart || '??')}</span>
-                <span class="cycler-count">×${n}</span>
-              </span>`;
-          }
-
-          if (!isMulti) {
-            const displayElo = eloPart ? escapeHtml(eloPart) : '??';
-            const num = parseInt(eloPart || '0', 10);
-            const chipCls = (eloPart && num > 0) ? 'chip-pos' : (eloPart && num < 0) ? 'chip-neg' : 'chip-neu';
-            return `<span class="chip ${chipCls}" data-tooltip="${tooltipElo.replace(/"/g, '&quot;')}">${displayElo}</span>`;
-          }
-
-          return `<span class="chip chip-grouped" data-tooltip="${tooltipElo.replace(/"/g, '&quot;')}">${escapeHtml(countPart)}</span>`;
-        }
-        // Parse kills/outlived from individual chip: "+279|5|72"
-        const pipeIdx = e.indexOf('|');
-        const eloRaw = pipeIdx >= 0 ? e.slice(0, pipeIdx) : e;
-        const num = parseInt(eloRaw, 10);
-        const chipCls = num > 0 ? 'chip-pos' : num < 0 ? 'chip-neg' : 'chip-neu';
-        if (pipeIdx >= 0) {
-          const [eloRaw, killsStr, outlivedStr] = e.split('|');
-          const tooltipKills = `💀 ${killsStr} Kills`;
-          const tooltipOutlived = `👥 ${outlivedStr} Outlived`;
-          const tooltip = `<div style='display:flex; gap:10px; align-items:center;'>${tooltipKills} <span style='opacity:0.3;'>|</span> ${tooltipOutlived}</div>`;
-          return `<span class="chip ${chipCls}" data-tooltip="${tooltip}">${escapeHtml(eloRaw)}</span>`;
-        }
-        return `<span class="chip ${chipCls}" data-tooltip="Match #${day.totalMatches - (day.entries.length - 1 - day.entries.indexOf(e))} • ELO change not tracked">${escapeHtml(eloRaw)}</span>`;
       }).join('');
 
       const matchCount = day.totalMatches ?? day.entries.length;

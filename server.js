@@ -134,6 +134,9 @@ app.get('/api/elo/:username', async (req, res) => {
       const classes = $el.attr('class') || '';
       const isMatchRow = MATCH_ROW_RE.test(classes);
 
+      const typeMatch = classes.match(MATCH_ROW_RE);
+      const matchType = typeMatch ? typeMatch[1] : null;
+
       if (!isMatchRow) {
         const text = $el.text();
         if (!text.includes('Session Recap')) return;
@@ -176,7 +179,7 @@ app.get('/api/elo/:username', async (req, res) => {
 
       if (eloSpan.length) {
         const eloText = eloSpan.text().trim();
-        const m = eloText.match(/^(\d+)\s+ELO\s+([+-]\d+)$/);
+        const m = eloText.match(/^(\d+)\s+ELO\s+[+-]\d+$/);
         if (m) {
           if (!currentBucket.rank) {
              const parent = eloSpan.parent();
@@ -186,33 +189,62 @@ app.get('/api/elo/:username', async (req, res) => {
              }
           }
           const rowText = $el.text().replace(/\s+/g, ' ').trim();
-          const killsM = rowText.match(/\bKills\s+(\d+)\b/i);
-          const outlivedM = rowText.match(/\bOutlived\s+(\d+)\b/i);
+          const matchKills = rowText.match(/\bKills\s+(\d+)\b/i);
+          const matchOutlived = rowText.match(/\bOutlived\s+(\d+)\b/i);
+
+          const rawStatus = $el.find('div').first().text().trim();
+          let finalStatus = (rawStatus && !rawStatus.toLowerCase().includes('match')) ? rawStatus : matchType;
+          if (finalStatus) {
+            const modeM = $el.text().match(/\b(Solo|Duos|Trios|Squads)\b/i);
+            const mode = modeM ? ` (${modeM[0]})` : '';
+            if (finalStatus.toLowerCase().includes('victory')) finalStatus = `Victory${mode}`;
+            else if (finalStatus.toLowerCase().includes('defeat')) finalStatus = `Defeat${mode}`;
+            else if (finalStatus.toLowerCase().includes('top')) {
+              const topM = finalStatus.match(/Top\s+\d+/i);
+              finalStatus = (topM ? topM[0] : 'Top Placement') + mode;
+            }
+          }
 
           currentBucket.entries.push({
             elo: parseInt(m[1], 10),
-            change: parseInt(m[2], 10),
-            raw: m[2],
-            kills: killsM ? parseInt(killsM[1], 10) : null,
-            outlived: outlivedM ? parseInt(outlivedM[1], 10) : null,
+            change: 0,
+            raw: '0', 
+            kills: matchKills ? parseInt(matchKills[1], 10) : null,
+            outlived: matchOutlived ? parseInt(matchOutlived[1], 10) : null,
+            type: finalStatus
           });
         }
       } else {
         const fullText = $el.text().replace(/\s+/g, ' ').trim();
         const eloChangeMatch = fullText.match(/\b(\d{3,6})\s+ELO\s+([+-]\d+)\b/);
         if (eloChangeMatch) {
-          const killsM2 = fullText.match(/\bKills\s+(\d+)\b/i);
-          const outlivedM2 = fullText.match(/\bOutlived\s+(\d+)\b/i);
+          const matchKills = fullText.match(/\bKills\s+(\d+)\b/i);
+          const matchOutlived = fullText.match(/\bOutlived\s+(\d+)\b/i);
+          const rawStatus = $el.find('div').first().text().trim();
+          let finalStatus = (rawStatus && !rawStatus.toLowerCase().includes('match')) ? rawStatus : matchType;
+          if (finalStatus) {
+            const modeM = $el.text().match(/\b(Solo|Duos|Trios|Squads)\b/i);
+            const mode = modeM ? ` (${modeM[0]})` : '';
+            if (finalStatus.toLowerCase().includes('victory')) finalStatus = `Victory${mode}`;
+            else if (finalStatus.toLowerCase().includes('defeat')) finalStatus = `Defeat${mode}`;
+            else if (finalStatus.toLowerCase().includes('top')) {
+              const topM = finalStatus.match(/Top\s+\d+/i);
+              finalStatus = (topM ? topM[0] : 'Top Placement') + mode;
+            }
+          }
+
           if (!currentBucket.rank) {
             const rankMatch = fullText.match(/#\d+\s+\w+/);
             if (rankMatch) currentBucket.rank = rankMatch[0];
           }
+
           currentBucket.entries.push({
             elo: parseInt(eloChangeMatch[1], 10),
             change: parseInt(eloChangeMatch[2], 10),
             raw: eloChangeMatch[2],
-            kills: killsM2 ? parseInt(killsM2[1], 10) : null,
-            outlived: outlivedM2 ? parseInt(outlivedM2[1], 10) : null,
+            kills: matchKills ? parseInt(matchKills[1], 10) : null,
+            outlived: matchOutlived ? parseInt(matchOutlived[1], 10) : null,
+            type: finalStatus
           });
           return;
         }
@@ -221,12 +253,26 @@ app.get('/api/elo/:username', async (req, res) => {
         if (eloMatch) {
           const countMatch = fullText.match(/^(\d+)\s+Matches?\b/i);
           const groupedCount = countMatch ? parseInt(countMatch[1], 10) : 1;
-          const groupedKillsM = fullText.match(/\bKills\s+(\d+)\b/i);
-          const groupedOutlivedM = fullText.match(/\bOutlived\s+(\d+)\b/i);
+          const matchKills = fullText.match(/\bKills\s+(\d+)\b/i);
+          const matchOutlived = fullText.match(/\bOutlived\s+(\d+)\b/i);
+          const rawStatus = $el.find('div').first().text().trim();
+          let finalStatus = (rawStatus && !rawStatus.toLowerCase().includes('match')) ? rawStatus : matchType;
+          if (finalStatus) {
+            const modeM = $el.text().match(/\b(Solo|Duos|Trios|Squads)\b/i);
+            const mode = modeM ? ` (${modeM[0]})` : '';
+            if (finalStatus.toLowerCase().includes('victory')) finalStatus = `Victory${mode}`;
+            else if (finalStatus.toLowerCase().includes('defeat')) finalStatus = `Defeat${mode}`;
+            else if (finalStatus.toLowerCase().includes('top')) {
+              const topM = finalStatus.match(/Top\s+\d+/i);
+              finalStatus = (topM ? topM[0] : 'Top Placement') + mode;
+            }
+          }
+
           if (!currentBucket.rank) {
             const rankMatch = fullText.match(/#\d+\s+\w+/);
             if (rankMatch) currentBucket.rank = rankMatch[0];
           }
+
           currentBucket.entries.push({
             elo: parseInt(eloMatch[1], 10),
             change: 0,
@@ -234,8 +280,9 @@ app.get('/api/elo/:username', async (req, res) => {
             isGrouped: groupedCount > 1,
             hasManualDelta: true,
             groupedCount: groupedCount,
-            kills: groupedKillsM ? parseInt(groupedKillsM[1], 10) : null,
-            outlived: groupedOutlivedM ? parseInt(groupedOutlivedM[1], 10) : null,
+            kills: matchKills ? parseInt(matchKills[1], 10) : null,
+            outlived: matchOutlived ? parseInt(matchOutlived[1], 10) : null,
+            type: finalStatus
           });
         }
       }
@@ -304,18 +351,16 @@ app.get('/api/elo/:username', async (req, res) => {
       const oldestMatch = allMatches[allMatches.length - 1];
 
       const chips = b.entries.map(e => {
+        const type = e.type || '';
         if (e.hasManualDelta) {
           const isAbsoluteOldest = (e === oldestMatch);
           const known = !isAbsoluteOldest; 
           const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
           const hasStats = e.kills !== null && e.kills !== undefined;
           const base = known ? `${e.raw}:${changeStr}` : e.raw;
-          return hasStats ? `${base}|${e.kills}|${e.outlived ?? 0}` : base;
+          return `${base}|${e.kills ?? ''}|${e.outlived ?? ''}|${type}`;
         }
-        if (e.kills !== null && e.kills !== undefined) {
-          return `${e.raw}|${e.kills}|${e.outlived ?? 0}`;
-        }
-        return e.raw;
+        return `${e.raw}|${e.kills ?? ''}|${e.outlived ?? ''}|${type}`;
       }).filter(Boolean);
 
       const computedTotal = chips.reduce((count, chip) => {
