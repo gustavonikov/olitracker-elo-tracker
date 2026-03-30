@@ -91,8 +91,7 @@
 
         <div id="compare-actions-row" style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
           <button id="add-player-btn" onclick="addComparePlayer()">+ Add Player</button>
-          <button id="compare-btn" onclick="comparePlayers()"
-            style="flex: 2; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 14px 22px; transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35); height: 50px;">Compare</button>
+          <button id="compare-btn" onclick="comparePlayers()">Compare</button>
         </div>
       </div>
     </div>
@@ -318,6 +317,7 @@
       } catch (err) {
         setError('Could not complete comparison.');
       } finally {
+        const compareBtn = document.getElementById('compare-btn');
         if (compareBtn) {
           compareBtn.disabled = false;
           compareBtn.innerText = 'Compare';

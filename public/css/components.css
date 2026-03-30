@@ -209,7 +209,8 @@
       color: #fff;
     }
 
-    #search-btn {
+    #search-btn,
+    #compare-btn {
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       border: none;
       border-radius: var(--radius-ui);
@@ -225,17 +226,25 @@
       white-space: nowrap;
     }
 
+    #compare-btn:hover,
     #search-btn:hover {
       opacity: 0.9;
       transform: translateY(-1px);
       box-shadow: 0 6px 24px rgba(124, 58, 237, 0.45);
     }
 
-    #search-btn:active {
+    #compare-btn {
+      flex: 2;
+      height: 50px;
+    }
+
+    #search-btn:active,
+    #compare-btn:active {
       transform: translateY(0);
     }
 
-    #search-btn:disabled {
+    #search-btn:disabled,
+    #compare-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
       transform: none;
