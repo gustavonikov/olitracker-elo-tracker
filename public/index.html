@@ -401,6 +401,7 @@
         document.getElementById('status-container').style.display = 'block';
         if (area) area.innerHTML = '';
         if (chartSection) chartSection.style.display = 'none';
+        if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
       }
       window.history.replaceState({}, '', newUrl);
 
