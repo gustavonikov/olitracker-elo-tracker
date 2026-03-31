@@ -11,9 +11,29 @@ const scraper = require('../scraper');
 
 // Persistent storage settings
 const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
-// Support both Vercel KV and Redis REST naming
-const KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
-const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
+
+// 1. Core logic to detect and parse Redis credentials
+let KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
+let KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
+
+// 2. Auto-parse REDIS_URL if REST variables are missing
+if (!KV_URL && process.env.REDIS_URL) {
+  try {
+    const redisUrl = process.env.REDIS_URL;
+    // Format: redis://default:TOKEN@HOSTNAME:PORT
+    const match = redisUrl.match(/redis:\/\/([^:]+):([^@]+)@([^:]+):(\d+)/);
+    if (match) {
+      const [_, user, token, host, port] = match;
+      KV_URL = `https://${host}`;
+      KV_TOKEN = token;
+      console.log('[LeaderboardService] Auto-configured REST from REDIS_URL.');
+    }
+  } catch (err) {
+    console.warn('[LeaderboardService] Failed to auto-parse REDIS_URL:', err.message);
+  }
+}
+
+console.log(`[LeaderboardService] Storage Configuration Detected: URL=${KV_URL ? 'YES' : 'NO'}, TOKEN=${KV_TOKEN ? 'YES' : 'NO'}`);
 
 let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
@@ -31,7 +51,7 @@ async function saveCacheToFile() {
     timestamp: lastFetchTime
   };
 
-  // 1. Try Vercel KV (Production)
+  // 1. Production Mode (Vercel KV / Redis)
   if (KV_URL && KV_TOKEN) {
     try {
       const response = await fetch(KV_URL, {
@@ -41,13 +61,14 @@ async function saveCacheToFile() {
       });
       const resData = await response.json();
       console.log('[LeaderboardService] Vercel KV SAVE response:', resData.result);
-      return;
+      return; // Stop here! Do not touch the disk in cloud mode.
     } catch (err) {
-      console.warn('[LeaderboardService] Failed to save to Vercel KV:', err.message);
+      console.error('[LeaderboardService] Failed to save to Vercel KV:', err.message);
+      return; // Still stop! Even if KV fails, don't try the disk in production.
     }
   }
 
-  // 2. Fallback to Local File (Development)
+  // 2. Development Mode (Local Disk)
   try {
     fs.writeFileSync(CACHE_FILE, JSON.stringify(payload, null, 2));
     console.log('[LeaderboardService] Cache persisted to local disk.');
