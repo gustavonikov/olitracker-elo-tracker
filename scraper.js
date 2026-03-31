@@ -1,4 +1,16 @@
-const { gotScraping } = require('got-scraping');
+// const { gotScraping } = require('got-scraping'); // Removed CJS require for v4 compatibility
+let gotScrapingInstance;
+
+/**
+ * Lazy-loads the got-scraping v4 module (ESM) into our CommonJS project.
+ */
+async function getGotScraping() {
+  if (!gotScrapingInstance) {
+    const { gotScraping } = await import('got-scraping');
+    gotScrapingInstance = gotScraping;
+  }
+  return gotScrapingInstance;
+}
 const cheerio = require('cheerio');
 const CONFIG = require('./config/config');
 const Utils = require('./utils/utils');
@@ -15,6 +27,10 @@ function getDynamicHeaders() {
     const randomUA = CONFIG.SCRAPER.USER_AGENTS[Math.floor(Math.random() * CONFIG.SCRAPER.USER_AGENTS.length)];
     baseHeaders['User-Agent'] = randomUA;
   }
+  
+  // LOG: Show current cookie for debugging (Useful to check if it's the one from .env)
+  const cookie = baseHeaders['Cookie'] || 'None';
+  console.log(`[Scraper] 🍪 Using Cookie: ${cookie.substring(0, 50)}${cookie.length > 50 ? '...' : ''}`);
   
   return baseHeaders;
 }
@@ -35,6 +51,7 @@ function getJitteredDelay() {
  */
 async function scrapeTopPlayers() {
   try {
+    const gotScraping = await getGotScraping();
     const response = await gotScraping({
       url: CONFIG.URLS.LEADERBOARD,
       timeout: { request: CONFIG.SCRAPER.TIMEOUT },
@@ -92,6 +109,7 @@ async function scrapeTopPlayers() {
 async function scrapePlayerElo(username) {
   const url = `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(username)}${CONFIG.URLS.PLAYER_QUERY}`;
 
+  const gotScraping = await getGotScraping();
   let response;
   for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
     try {
