@@ -1,7 +1,7 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-
-const FETCH_RETRIES = 3;
+const CONFIG = require('./config/config');
+const Utils = require('./utils/utils');
 
 /**
  * Scrapes the leaderboard for top players names.
@@ -9,24 +9,17 @@ const FETCH_RETRIES = 3;
  */
 async function scrapeTopPlayers() {
   try {
-    const { data: html } = await axios.get('https://olitracker.com/ranked/battle-royale', {
-      timeout: 10000,
-      headers: { 
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Cache-Control': 'no-cache',
-        'Pragma': 'no-cache'
-      }
+    const { data: html } = await axios.get(CONFIG.URLS.LEADERBOARD, {
+      timeout: CONFIG.SCRAPER.TIMEOUT,
+      headers: CONFIG.SCRAPER.HEADERS
     });
     const $ = cheerio.load(html);
     const players = [];
     
     const rows = $('tr.leaderboard-player-row');
     if (rows.length === 0) {
-      console.warn('[LeaderboardService] WARNING: No rows found with selector tr.leaderboard-player-row');
-      // Log a bit of the HTML to see what we got
-      console.debug('[LeaderboardService] HTML Snippet:', html.substring(0, 500));
+      console.warn('[Scraper] WARNING: No rows found with selector tr.leaderboard-player-row');
+      console.debug('[Scraper] HTML Snippet:', html.substring(0, 500));
     }
 
     rows.each((i, el) => {
@@ -67,28 +60,22 @@ async function scrapeTopPlayers() {
  * @returns {Promise<Object>}
  */
 async function scrapePlayerElo(username) {
-  const url = `https://olitracker.com/stats/${encodeURIComponent(username)}?timestamp=daily&group=ranked`;
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const url = `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(username)}${CONFIG.URLS.PLAYER_QUERY}`;
 
   let response;
-  for (let attempt = 1; attempt <= FETCH_RETRIES; attempt++) {
+  for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
     try {
       response = await axios.get(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.5',
-          'Referer': 'https://olitracker.com/',
-        },
-        timeout: 15000,
+        headers: CONFIG.SCRAPER.HEADERS,
+        timeout: CONFIG.SCRAPER.TIMEOUT,
       });
       break; 
     } catch (err) {
-      if (attempt === FETCH_RETRIES) {
-        console.error(`[${username}] All attempts failed for ${username}.`);
+      if (attempt === CONFIG.SCRAPER.RETRIES) {
+        console.error(`[Scraper] All ${CONFIG.SCRAPER.RETRIES} attempts failed for ${username}.`);
         throw err;
       }
-      await sleep(2000);
+      await Utils.sleep(CONFIG.SCRAPER.RETRY_DELAY);
     }
   }
 

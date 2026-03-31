@@ -1,13 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const scraper = require('../scraper');
-
-/**
- * LeaderboardService - Final Architecture
- * - Uses file persistence to survive restarts (0ms boot).
- * - Automatic background refresh every 20 minutes (always fresh).
- * - Zero impact on user response time.
- */
+const CONFIG = require('../config/config');
 
 // Persistent storage settings
 const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
@@ -161,17 +155,21 @@ async function initialize() {
   // 1. Try to load old data first (Vercel KV or File)
   await loadCacheFromFile();
   
-  // 2. PASSIVE REFRESH: Every 30 mins
+  // 2. PASSIVE REFRESH: Controlled via Config
   setInterval(() => {
     const now = Date.now();
-    if (now - lastFetchTime >= PASSIVE_REFRESH_THRESHOLD) {
-      console.log('[LeaderboardService] Passive update (30m Inactivity Trigger)');
-      refreshCache();
+    if (now - lastFetchTime >= CONFIG.CACHE.PASSIVE_REFRESH_THRESHOLD) {
+      console.log('[LeaderboardService] Passive update trigger.');
+      refreshCache().catch(() => {});
     }
   }, 60 * 1000);
 
-  // 3. Initial immediate check/refresh - Start in background
-  refreshCache().catch(err => console.error('[LeaderboardService] Initial refresh failed:', err.message));
+  // 3. Initial check: If cache is too old or empty, trigger refresh
+  const now = Date.now();
+  if (leaderboardCache.length === 0 || (now - lastFetchTime) > CONFIG.CACHE.FORCE_REFRERH_THRESHOLD) {
+    console.log('[LeaderboardService] Initial background refresh started.');
+    refreshCache().catch(err => console.error('[LeaderboardService] Initial refresh failed:', err.message));
+  }
 }
 
 /**
