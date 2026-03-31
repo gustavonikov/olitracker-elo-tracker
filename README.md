@@ -5,7 +5,7 @@
 ✨ *Totally vibe-coded with [Antigravity](https://github.com/google-deepmind/antigravity).*
 
 [![Vercel Deployment](https://img.shields.io/badge/Deploy-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com)
-[![Node.js](https://img.shields.io/badge/Node.js-18+-6ea762?style=for-the-badge&logo=node.js)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-22+-6ea762?style=for-the-badge&logo=node.js)](https://nodejs.org)
 [![Fortnite](https://img.shields.io/badge/Fortnite-Ranked-7c3aed?style=for-the-badge&logo=fortnite)](https://olitracker.com)
 
 ---
@@ -23,16 +23,15 @@
 *   **🎭 Glassmorphism UI**: A stunning, modern dark-mode interface built with Vanilla CSS for maximum performance.
 *   **🏆 Comparison Dashboard**: Look up and compare multiple players simultaneously to track relative progress.
 *   **🔄 Auto-Refresh**: Keeps your stats updated during live sessions without manual reloads.
+*   **🕵️ Stealth Engine v4**: Built-in TLS Impersonation (JA3) and fingerprint rotation to bypass advanced bot detection.
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Backend** | Node.js, Express, Axios, Cheerio (Scraping) |
+| **Backend** | Node.js, Express, **Got-Scraping v4**, Cheerio |
 | **Frontend** | Vanilla JS, CSS3, HTML5, Chart.js 4.x |
-| **Styling** | Custom Design System (Outfit Font, Glassmorphism) |
+| **Stealth** | TLS Impersonation, Headers Fingerprinting |
 | **Deployment** | Vercel (Serverless Functions) |
 
 ---
@@ -41,7 +40,7 @@
 
 ### Prerequisites
 
-*   **Node.js** (v18 or higher recommended)
+*   **Node.js** (v22 or higher recommended)
 *   **npm** or **yarn**
 
 ### Installation
@@ -57,11 +56,30 @@
     npm install
     ```
 
-3.  **Run Locally**
+3.  **Configure Environment**
+    ```bash
+    cp .env.example .env
+    # Edit .env and add your SCRAPER_COOKIE if needed
+    ```
+
+4.  **Run Locally**
     ```bash
     npm run dev
     ```
     Visit `http://localhost:3000` to start tracking.
+
+---
+
+## 🔑 Environment Variables
+
+To run the tracker safely across different environments (Localhost vs. Vercel), the following variables are supported (via `.env`):
+
+| Variable | Description |
+| :--- | :--- |
+| `SCRAPER_COOKIE` | (Recommended) A fresh `cf_clearance` cookie from your browser to bypass initial Cloudflare challenges. |
+| `KV_REST_API_URL` | Upstash/Vercel KV REST URL (Production Leaderboard Storage). |
+| `KV_REST_API_TOKEN` | Upstash/Vercel KV REST Token. |
+| `PORT` | Listening port (Default: 3000). |
 
 ---
 
