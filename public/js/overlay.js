@@ -74,7 +74,7 @@ function updateOverlay(data) {
     nextRankHtml = `<div class="o-next-rank"><strong>${nextRankInfo.eloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
   }
 
-  const content = `
+  const contentInd = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rank}</div>
       ${nextRankHtml}
@@ -88,9 +88,21 @@ function updateOverlay(data) {
     </div>
   `;
 
+  const contentFloat = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${rank}</div>
+      ${nextRankHtml}
+    </div>
+    
+    <div class="overlay-section right">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+  `;
+
   // Update BOTH containers
-  if (containerInd) containerInd.innerHTML = content;
-  if (containerFloat) containerFloat.innerHTML = content;
+  if (containerInd) containerInd.innerHTML = contentInd;
+  if (containerFloat) containerFloat.innerHTML = contentFloat;
 
   // Reveal smoothly
   if (containerInd) containerInd.classList.remove('hidden');
@@ -131,7 +143,11 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// Start the loop
+// Start the loop and detect environment
 window.addEventListener('DOMContentLoaded', () => {
+  // If we are NOT in OBS, add the 'is-web' class for the dark background/grid
+  if (!window.obsstudio) {
+    document.body.classList.add('is-web');
+  }
   runRefreshLoop();
 });

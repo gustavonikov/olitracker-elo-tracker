@@ -1,18 +1,54 @@
 /* OBS OBS OVERLAY SPECIFIC STYLES */
 
+/* Default: 100% Transparent for OBS */
 html, body#overlay-body {
+  background: transparent !important;
+  background-color: transparent !important;
   overflow: hidden !important;
-  scrollbar-width: none; /* Firefox */
 }
 
-body#overlay-body::-webkit-scrollbar {
-  display: none; /* Chrome/Safari */
+/* Restores Dark theme & Grid patterns ONLY when viewing via normal Browser (Web) */
+body#overlay-body.is-web {
+  background: #0b0c10 !important; /* Premium Obsidian Dark */
+}
+
+body#overlay-body.is-web::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(124, 58, 237, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: -1;
+  display: block !important;
+}
+
+body#overlay-body.is-web::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 700px;
+  height: 400px;
+  background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.18) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+  display: block !important;
+}
+
+/* Kill elements by default in OBS */
+body#overlay-body::before,
+body#overlay-body::after {
+  content: none !important;
+  display: none !important;
 }
 
 body#overlay-body {
-  background-color: transparent !important;
   margin: 0;
-  padding: 25px 40px; /* High top padding for initial space */
+  padding: 80px 40px !important; 
   font-family: 'Outfit', sans-serif;
   display: flex;
   flex-direction: column;
@@ -31,14 +67,14 @@ body#overlay-body {
 .overlay-container {
   display: flex;
   align-items: stretch;
-  gap: 20px;
+  gap: 0; /* Spacing handled by section padding for symmetry */
   background: rgba(10, 12, 20, 0.95);
   backdrop-filter: blur(8px);
   /* Robust Square Profile */
   border: 1px solid rgba(124, 58, 237, 0.4);
   border-left: 3px solid var(--accent); /* Accent thick edge */
   border-radius: 0;
-  padding: 14px 22px;
+  padding: 14px 0;
   box-shadow: 
     0 20px 50px rgba(0, 0, 0, 0.9), 
     inset 0 1px 1px rgba(255, 255, 255, 0.05),
@@ -66,6 +102,14 @@ body#overlay-body {
   justify-content: center;
   align-items: center;
   min-width: 145px;
+  padding: 0 22px; /* Equal horizontal padding — symmetric distance from divider */
+}
+
+.o-divider {
+  width: 1px;
+  align-self: stretch;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.25), transparent);
+  flex-shrink: 0;
 }
 
 .o-rank-badge {
@@ -161,23 +205,15 @@ body#overlay-body {
 .rank-diamond { color: #7dd3fc; text-shadow: 0 0 20px rgba(56, 189, 248, 0.8); }
 .rank-platinum { color: #7dd3fc; text-shadow: 0 0 20px rgba(14, 165, 233, 0.8); }
 
-/* ── Floating HUD Style ── */
+/* ── Floating HUD Style (Pure Transparent - Text over Game) ── */
 .overlay-container.floating {
-  background: transparent;
-  backdrop-filter: none;
-  border: none;
-  box-shadow: none;
-  animation: floating-glow 4s infinite ease-in-out;
-  padding: 10px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  animation: none !important; /* Kills glow-pulse which was overriding box-shadow */
+  padding: 12px 24px;
 }
 
-@keyframes floating-glow {
-  0%, 100% { filter: drop-shadow(0 0 5px rgba(124, 58, 237, 0.2)); }
-  50% { filter: drop-shadow(0 0 15px rgba(124, 58, 237, 0.45)); }
-}
-
-.overlay-container.floating .o-divider {
-  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.25), transparent);
-  height: 50px;
-}
 
