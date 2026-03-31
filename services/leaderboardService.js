@@ -34,12 +34,13 @@ async function saveCacheToFile() {
   // 1. Try Vercel KV (Production)
   if (KV_URL && KV_TOKEN) {
     try {
-      await fetch(`${KV_URL}/set/leaderboard`, {
+      const response = await fetch(KV_URL, {
         method: 'POST',
         headers: { Authorization: `Bearer ${KV_TOKEN}` },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(['SET', 'leaderboard', JSON.stringify(payload)])
       });
-      console.log('[LeaderboardService] Cache persisted to Vercel KV.');
+      const resData = await response.json();
+      console.log('[LeaderboardService] Vercel KV SAVE response:', resData.result);
       return;
     } catch (err) {
       console.warn('[LeaderboardService] Failed to save to Vercel KV:', err.message);
@@ -62,21 +63,28 @@ async function loadCacheFromFile() {
   // 1. Try Vercel KV (Production)
   if (KV_URL && KV_TOKEN) {
     try {
-      const response = await fetch(`${KV_URL}/get/leaderboard`, {
-        headers: { Authorization: `Bearer ${KV_TOKEN}` }
+      console.log('[LeaderboardService] Attempting to fetch from Vercel KV...');
+      const response = await fetch(KV_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${KV_TOKEN}` },
+        body: JSON.stringify(['GET', 'leaderboard'])
       });
-      const result = await response.json();
-      // Vercel KV returns { result: "stringifiedjson" } or { result: null }
-      const parsed = result.result ? (typeof result.result === 'string' ? JSON.parse(result.result) : result.result) : null;
       
-      if (parsed && parsed.data && parsed.data.length > 0) {
-        leaderboardCache = parsed.data;
-        lastFetchTime = parsed.timestamp || 0;
-        console.log(`[LeaderboardService] Cache loaded from Vercel KV (${leaderboardCache.length} players).`);
-        return true;
+      const result = await response.json();
+      const rawData = result.result;
+
+      if (rawData) {
+        const parsed = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+        if (parsed && parsed.data && parsed.data.length > 0) {
+          leaderboardCache = parsed.data;
+          lastFetchTime = parsed.timestamp || 0;
+          console.log(`[LeaderboardService] SUCCESS: Loaded ${leaderboardCache.length} players from Vercel KV.`);
+          return true;
+        }
       }
+      console.warn('[LeaderboardService] Vercel KV is currently empty or invalid.');
     } catch (err) {
-      console.warn('[LeaderboardService] Error fetching from Vercel KV:', err.message);
+      console.error('[LeaderboardService] Error fetching from Vercel KV:', err.message);
     }
   }
 
