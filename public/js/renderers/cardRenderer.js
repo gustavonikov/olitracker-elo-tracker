@@ -7,7 +7,7 @@ class CardRenderer {
    * Generates the HTML for a single day result card.
    * Logic preserved 100% from the original monolithic implementation.
    */
-  static buildDayCard(day, username, url, showName, nextRankInfo) {
+  static buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo) {
     const net = String(day.netChange);
     const netNum = parseInt(net, 10);
     const isPositive = netNum > 0;
@@ -143,9 +143,18 @@ class CardRenderer {
           <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
             🔗 View full stats on Oli Tracker
           </a>
-          ${nextRankInfo ? `
-            <div class="next-rank-chip" data-tooltip="Target: ${nextRankInfo.targetElo} ELO (Rank ${nextRankInfo.targetRank})">
-              Next: <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span class="next-rank-value">(+${nextRankInfo.eloNeeded})</span>
+          ${(nextRankInfo || leadRankInfo) ? `
+            <div class="rank-badges-container">
+              ${nextRankInfo ? `
+                <div class="rank-chip next-rank-chip" data-tooltip="Target: ${nextRankInfo.targetElo} ELO (Rank ${nextRankInfo.targetRank})">
+                  Next: <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span class="rank-chip-value">(+${nextRankInfo.eloNeeded})</span>
+                </div>
+              ` : ''}
+              ${leadRankInfo ? `
+                <div class="rank-chip lead-rank-chip" data-tooltip="Defense: ${leadRankInfo.targetElo} ELO (Rank ${leadRankInfo.targetRank})">
+                  Lead: <strong>${escapeHtml(leadRankInfo.targetRank)}</strong> <span class="rank-chip-value">(${leadRankInfo.leadElo >= 0 ? '+' : ''}${leadRankInfo.leadElo})</span>
+                </div>
+              ` : ''}
             </div>
           ` : ''}
         </div>
@@ -186,5 +195,5 @@ class CardRenderer {
 }
 
 // RESTORATION BRIDGE
-window.buildDayCard = (day, username, url, showName, nextRankInfo) => CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo);
+window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo) => CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo);
 window.CardRenderer = CardRenderer;

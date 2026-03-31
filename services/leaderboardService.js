@@ -211,6 +211,37 @@ async function getNextRankInfo(currentRankStr, playerElo) {
 }
 
 /**
+ * Returns rank info of the player immediately behind (The person you are leading).
+ */
+async function getLeadRankInfo(currentRankStr, playerElo) {
+  const now = Date.now();
+  if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
+    await refreshCache(); 
+  }
+
+  if (leaderboardCache.length === 0) return null;
+
+  const rankMatch = currentRankStr ? currentRankStr.match(/#(\d+)/) : null;
+  const currentRankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
+
+  if (!currentRankNum || currentRankNum >= 100) return null;
+
+  const targetRankNum = currentRankNum + 1;
+  const targetPlayer = leaderboardCache.find(p => p.rank === targetRankNum);
+
+  if (targetPlayer) {
+    const diff = playerElo - targetPlayer.elo;
+    return {
+      targetRank: `#${targetRankNum}`,
+      targetElo: targetPlayer.elo,
+      leadElo: diff
+    };
+  }
+
+  return null;
+}
+
+/**
  * Returns a list of player names for search suggestions.
  */
 async function getLeaderboardSuggestions() {
@@ -224,5 +255,6 @@ module.exports = {
   initialize,
   refreshCache,
   getNextRankInfo,
+  getLeadRankInfo,
   getLeaderboardSuggestions
 };

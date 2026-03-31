@@ -147,7 +147,7 @@ window.setError = (msg) => UIController.setError(msg);
 window.updateClearBtn = updateClearBtn;
 window.clearInput = clearInput;
 window.showRefreshedAt = showRefreshedAt;
-window.buildDayCard = (day, user, url, name, next) => CardRenderer.buildDayCard(day, user, url, name, next);
+window.buildDayCard = (day, user, url, name, next, lead) => CardRenderer.buildDayCard(day, user, url, name, next, lead);
 window.setResult = (data, tab) => UIController.setResult(data, tab);
 window.renderSearchDropdown = (inp, tops) => SearchComponent.renderDropdown(inp, tops);
 window.renderCompareInput = renderCompareInput;

@@ -55,12 +55,22 @@
       box-shadow: 0 0 10px rgba(124, 58, 237, 0.4);
     }
 
-    .next-rank-chip {
+    .rank-badges-container {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rank-chip {
       font-size: 12px;
       font-weight: 500;
       color: var(--muted);
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.025); /* Fundo quase invisível */
+      border: 1px solid rgba(255, 255, 255, 0.07); /* Borda fantasma - Apenas para definir o limite */
       padding: 4px 12px;
       border-radius: 99px;
       display: flex;
@@ -68,37 +78,44 @@
       justify-content: center;
       gap: 6px;
       width: fit-content;
-      margin: 8px auto 0 auto;
       white-space: nowrap;
       cursor: help;
-      transition: all 0.2s ease;
-      position: relative; /* Para suporte ao tooltip caso necessário */
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      
+      /* Mantém o flutuar sutil */
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25), 
+                  inset 0 1px 0 rgba(255, 255, 255, 0.02);
     }
 
-    .next-rank-chip:hover {
-      background: rgba(255, 255, 255, 0.07);
-      border-color: rgba(255, 255, 255, 0.3);
+    .rank-chip:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1.5px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      color: #fff;
     }
 
-    .next-rank-chip strong {
+    .rank-chip strong {
       color: #e5e7eb;
       font-weight: 700;
-      font-size: 0.95em; /* Levemente menor que o ELO */
+      font-size: 0.95em;
     }
 
-    .next-rank-value {
+    .rank-chip-value {
       color: #fff;
       font-weight: 800;
-      font-size: 13px; /* O herói da badge */
+      font-size: 13px;
       letter-spacing: 0.015em;
-      text-shadow: 0 0 8px rgba(255, 255, 255, 0.2); /* Brilho de "destaque" sutil */
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
     }
 
-    .next-rank-value::before {
-      /* Tornando o "+" mais visível fisicamente */
+    .rank-chip-value::before {
       font-weight: 900;
       margin-right: -1px;
     }
+
+
 
 
     .search-tip {

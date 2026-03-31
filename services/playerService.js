@@ -38,10 +38,11 @@ const PlayerService = {
 
     // 3. Enrich with Next Rank information
     const latestDay = result.days && result.days[0];
-    const nextRank = await leaderboardService.getNextRankInfo(
-      latestDay?.rank,
-      latestDay?.currentElo || 0
-    );
+    const currentRank = latestDay?.rank;
+    const currentElo = latestDay?.currentElo || 0;
+
+    const nextRank = await leaderboardService.getNextRankInfo(currentRank, currentElo);
+    const leadRank = await leaderboardService.getLeadRankInfo(currentRank, currentElo);
 
     // 4. Transform to final UI-ready structure
     const processedData = {
@@ -49,7 +50,8 @@ const PlayerService = {
       days: result.days,
       progression: result.progression,
       url: result.url,
-      nextRank: nextRank
+      nextRank,
+      leadRank
     };
 
     // 5. Update cache before returning

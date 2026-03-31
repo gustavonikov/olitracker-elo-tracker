@@ -84,7 +84,7 @@ class UIController {
     }
 
     const cards = displayDays.map((day, i) =>
-      window.buildDayCard(day, data.username, data.url, i === 0, i === 0 ? data.nextRank : null)
+      window.buildDayCard(day, data.username, data.url, i === 0, i === 0 ? data.nextRank : null, i === 0 ? data.leadRank : null)
     ).join('');
 
     if (area) {
