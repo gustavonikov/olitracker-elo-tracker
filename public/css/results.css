@@ -72,6 +72,12 @@
       white-space: nowrap;
       cursor: help;
       transition: all 0.2s ease;
+      position: relative; /* Para suporte ao tooltip caso necessário */
+    }
+
+    .next-rank-chip:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.3);
     }
 
     .next-rank-chip strong {
@@ -80,7 +86,7 @@
       font-size: 0.95em; /* Levemente menor que o ELO */
     }
 
-    .next-rank-chip span {
+    .next-rank-value {
       color: #fff;
       font-weight: 800;
       font-size: 13px; /* O herói da badge */
@@ -88,7 +94,7 @@
       text-shadow: 0 0 8px rgba(255, 255, 255, 0.2); /* Brilho de "destaque" sutil */
     }
 
-    .next-rank-chip span::before {
+    .next-rank-value::before {
       /* Tornando o "+" mais visível fisicamente */
       font-weight: 900;
       margin-right: -1px;
