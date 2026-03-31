@@ -11,8 +11,9 @@ const scraper = require('../scraper');
 
 // Persistent storage settings
 const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
-const KV_URL = process.env.KV_REST_API_URL;
-const KV_TOKEN = process.env.KV_REST_API_TOKEN;
+// Support both Vercel KV and Redis REST naming
+const KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
+const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
 
 let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
@@ -127,6 +128,8 @@ async function refreshCache() {
  * Initial startup: Load from file and start the first background refresh.
  */
 async function initialize() {
+  console.log(`[LeaderboardService] Initializing. Storage Mode: ${KV_URL ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
+  
   // 1. Try to load old data first (Vercel KV or File)
   await loadCacheFromFile();
   
