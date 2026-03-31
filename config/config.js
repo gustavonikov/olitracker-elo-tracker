@@ -18,12 +18,22 @@ const CONFIG = {
     RETRY_DELAY: 2000,
     HEADERS: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
       'Accept-Language': 'en-US,en;q=0.9',
+      'Accept-Encoding': 'gzip, deflate, br',
       'Cache-Control': 'no-cache',
       'Pragma': 'no-cache',
       'Referer': 'https://olitracker.com/',
-      'Cookie': 'cf_clearance=hR1FjDAmfC3UZpZocMkE9jqkqxp_uWQm64OiiIMEkGo-1773983405-1.2.1.1-psUfdc2EfuX0F1.ILFk21mcip_QG8dlBMdoC4d5voH5jTGCFrmlVzjYmpeUI_Cy9prDVS2QtvZ7tHckFoh.0fazhB.ZrwfHE_nwuKBDprhSDkUe8QExTa4gfIsHs8dmrfN_rpZ6815Q7Ay.8N2shNusJIy9aSrEYDHjLt.hmHxPkBU0FvtFneaUbaOgLKknDI1QAkhqqc5i8KfykxiX5eiXDvX8zVKxfuoio3S8vYy0'
+      'Connection': 'keep-alive',
+      'Upgrade-Insecure-Requests': '1',
+      'sec-ch-ua': '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
+      'sec-ch-ua-mobile': '?0',
+      'sec-ch-ua-platform': '"Windows"',
+      'sec-fetch-dest': 'document',
+      'sec-fetch-mode': 'navigate',
+      'sec-fetch-site': 'same-origin',
+      'sec-fetch-user': '?1',
+      'Cookie': 'cf_clearance=yrzt0QSTBlIKwoBtp5HfKwX92EtwuoixzwYjlRrTHAU-1774967459-1.2.1.1-W__.zeKb7ImPX3Am2jmd.PWa.MzCtshw1s57UFlKtvdbzlL4xuY_ciYI0iRUYYjv1mjMZyKA29ciW4QlCJYroN1hmCOiMF3M2Ib1VUj8du22VjH7AzKUt3vJ7R9BhC_NcR6P7tLuRMFOjiInVeMmEn0zkdC2v5b1r.7zXp25e3K2guXRgvTsbxDpMM8vR5t.sYWK3S_0NP94n0ixodLI40_.DVwxCRrDsxE1BQfIwxo'
     }
   },
 

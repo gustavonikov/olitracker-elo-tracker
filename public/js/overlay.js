@@ -4,9 +4,9 @@
  * stream overlays while mimicking human request patterns.
  */
 
-// Randomized Polling Intervals: 28s to 35s to look more human/less bot
-const MIN_POLL = 28000;
-const MAX_POLL = 35000;
+// Randomized Polling Intervals: 35s to 42s to look more human/less bot
+const MIN_POLL = 35000;
+const MAX_POLL = 42000;
 
 function getRandomInterval() {
   return Math.floor(Math.random() * (MAX_POLL - MIN_POLL + 1)) + MIN_POLL;
