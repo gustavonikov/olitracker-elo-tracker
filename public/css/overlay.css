@@ -12,7 +12,7 @@ body#overlay-body::-webkit-scrollbar {
 body#overlay-body {
   background-color: transparent !important;
   margin: 0;
-  padding: 80px 40px; /* High top padding for initial space */
+  padding: 25px 40px; /* High top padding for initial space */
   font-family: 'Outfit', sans-serif;
   display: flex;
   flex-direction: column;
