@@ -4,9 +4,9 @@
  * stream overlays while mimicking human request patterns.
  */
 
-// Randomized Polling Intervals: 35s to 42s to look more human/less bot
-const MIN_POLL = 35000;
-const MAX_POLL = 42000;
+// Randomized Polling Intervals: 53s to 60s (Safe mode for long streams)
+const MIN_POLL = 53000;
+const MAX_POLL = 60000;
 
 function getRandomInterval() {
   return Math.floor(Math.random() * (MAX_POLL - MIN_POLL + 1)) + MIN_POLL;
@@ -15,7 +15,7 @@ function getRandomInterval() {
 async function fetchOverlayData() {
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
-  
+
   if (!username) {
     console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
     const errHtml = `<div style="color:white; font-family:var(--font-primary)">Please add ?name=USERNAME to the URL</div>`;
@@ -30,7 +30,7 @@ async function fetchOverlayData() {
   try {
     const response = await fetch(`/api/elo/${encodeURIComponent(username)}?source=overlay`);
     if (!response.ok) throw new Error('Failed to fetch player data');
-    
+
     const data = await response.json();
     updateOverlay(data);
   } catch (error) {
@@ -41,11 +41,11 @@ async function fetchOverlayData() {
 function updateOverlay(data) {
   const containerInd = document.getElementById('overlay-industrial');
   const containerFloat = document.getElementById('overlay-floating');
-  
+
   if (!data || !data.days || data.days.length === 0) return;
 
   const today = data.days[0];
-  const rank = today.rank || 'Unreal'; 
+  const rank = today.rank || 'Unreal';
   const currentElo = today.currentElo || 0;
   const nextRankInfo = data.nextRank;
 
@@ -115,19 +115,19 @@ let refreshTimeoutId = null;
 
 async function runRefreshLoop() {
   if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
-  
+
   const urlParams = new URLSearchParams(window.location.search);
-  
+
   await fetchOverlayData();
   lastFetchTime = Date.now();
-  
+
   if (urlParams.get('preview') === 'true') {
     console.log('[OBS Overlay] Static Preview Mode: one-time fetch complete.');
-    return; 
+    return;
   }
-  
+
   const nextInterval = getRandomInterval();
-  console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval/1000)}s...`);
+  console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval / 1000)}s...`);
   refreshTimeoutId = setTimeout(runRefreshLoop, nextInterval);
 }
 
