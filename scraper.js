@@ -21,17 +21,13 @@ const Utils = require('./utils/utils');
  */
 function getDynamicHeaders() {
   const baseHeaders = { ...CONFIG.SCRAPER.HEADERS };
-  
+
   // Rotating User-Agents if provided
   if (CONFIG.SCRAPER.USER_AGENTS && CONFIG.SCRAPER.USER_AGENTS.length > 0) {
     const randomUA = CONFIG.SCRAPER.USER_AGENTS[Math.floor(Math.random() * CONFIG.SCRAPER.USER_AGENTS.length)];
     baseHeaders['User-Agent'] = randomUA;
   }
-  
-  // LOG: Show current cookie for debugging (Useful to check if it's the one from .env)
-  const cookie = baseHeaders['Cookie'] || 'None';
-  console.log(`[Scraper] 🍪 Using Cookie: ${cookie.substring(0, 50)}${cookie.length > 50 ? '...' : ''}`);
-  
+
   return baseHeaders;
 }
 
@@ -58,11 +54,11 @@ async function scrapeTopPlayers() {
       headers: getDynamicHeaders(),
       // got-scraping will handle browser-like TLS handshake automatically
     });
-    
+
     const html = response.body;
     const $ = cheerio.load(html);
     const players = [];
-    
+
     const rows = $('tr.leaderboard-player-row');
     if (rows.length === 0) {
       console.warn('[Scraper] WARNING: No rows found with selector tr.leaderboard-player-row');
@@ -71,20 +67,20 @@ async function scrapeTopPlayers() {
 
     rows.each((i, el) => {
       const $row = $(el);
-      
+
       const rankText = $row.find('.leaderboard-rank-cell').text().trim();
       const rankMatch = rankText.match(/#(\d+)/);
       const rank = rankMatch ? parseInt(rankMatch[1], 10) : null;
-      
+
       const link = $row.find('a[href^="/stats/"]');
       const name = link.text().trim();
-      
+
       const eloText = $row.find('td:last-child').text().trim().replace(/,/g, '');
       const elo = parseInt(eloText, 10);
 
       if (name && rank && !isNaN(elo)) {
         if (!players.find(p => p.rank === rank)) {
-            players.push({ rank, name, elo });
+          players.push({ rank, name, elo });
         }
       }
     });
@@ -119,7 +115,7 @@ async function scrapePlayerElo(username) {
         timeout: { request: CONFIG.SCRAPER.TIMEOUT },
         retry: { limit: 0 } // Handling retries manually with jittered delay
       });
-      break; 
+      break;
     } catch (err) {
       if (attempt === CONFIG.SCRAPER.RETRIES) {
         console.error(`[Scraper] All ${CONFIG.SCRAPER.RETRIES} attempts failed for ${username}.`);
@@ -135,10 +131,10 @@ async function scrapePlayerElo(username) {
 
   // --- Canonical Username Extraction ---
   const pageTitle = $('title').text() || '';
-  const canonicalUsername = pageTitle.includes("'s") 
-    ? pageTitle.split("'s")[0].trim() 
+  const canonicalUsername = pageTitle.includes("'s")
+    ? pageTitle.split("'s")[0].trim()
     : (pageTitle.split('•')[0].trim() || username);
-  
+
   const finalUsername = (canonicalUsername && canonicalUsername.length > 1 && !canonicalUsername.toLowerCase().includes('oli tracker'))
     ? canonicalUsername
     : username;
@@ -152,9 +148,9 @@ async function scrapePlayerElo(username) {
 
   $('div.bg-base-600').each((_, el) => {
     const $el = $(el);
-    if (!$el.text().trim()) return; 
+    if (!$el.text().trim()) return;
     const classes = $el.attr('class') || '';
-    if ($el.text().includes('Reload')) return; 
+    if ($el.text().includes('Reload')) return;
 
     const isMatchRow = MATCH_ROW_RE.test(classes);
 
@@ -168,26 +164,26 @@ async function scrapePlayerElo(username) {
       const cleanText = text.replace(/\s+/g, ' ');
       const dateMatch = cleanText.match(MONTH_RE);
       const dayLabel = dateMatch ? dateMatch[0].trim() : `Session ${dayBuckets.length}`;
-      
+
       const wrMatch = cleanText.match(/Win Rate\s*[:|]?\s*([\d.]+%)/i) || cleanText.match(/\b([\d.]+%)\s+Win Rate\b/i);
       const winsMatch = cleanText.match(/\bWins\s*[:|]?\s*(\d+)\b/i) || cleanText.match(/\b(\d+)\s+Wins?\b/i);
       const matchesRecapMatch = cleanText.match(/\bMatches\s*[:|]?\s*(\d+)\b/i) || cleanText.match(/\b(\d+)\s+Matches?\b/i);
 
       if (currentBucket.entries.length > 0) {
-          currentBucket = { 
-              label: dayLabel, 
-              entries: [], 
-              rank: null, 
-              wins: winsMatch ? parseInt(winsMatch[1], 10) : null,
-              winRate: wrMatch ? wrMatch[1] : null,
-              totalMatches: matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : null
-          };
-          dayBuckets.push(currentBucket);
+        currentBucket = {
+          label: dayLabel,
+          entries: [],
+          rank: null,
+          wins: winsMatch ? parseInt(winsMatch[1], 10) : null,
+          winRate: wrMatch ? wrMatch[1] : null,
+          totalMatches: matchesRecapMatch ? parseInt(matchesRecapMatch[1], 10) : null
+        };
+        dayBuckets.push(currentBucket);
       } else {
-          currentBucket.label = dayLabel;
-          if (wrMatch) currentBucket.winRate = wrMatch[1];
-          if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
-          if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
+        currentBucket.label = dayLabel;
+        if (wrMatch) currentBucket.winRate = wrMatch[1];
+        if (winsMatch) currentBucket.wins = parseInt(winsMatch[1], 10);
+        if (matchesRecapMatch) currentBucket.totalMatches = parseInt(matchesRecapMatch[1], 10);
       }
       return;
     }
@@ -202,11 +198,11 @@ async function scrapePlayerElo(username) {
       const m = eloText.match(/^(\d+)\s+ELO\s+[+-]\d+$/);
       if (m) {
         if (!currentBucket.rank) {
-           const parent = eloSpan.parent();
-           const firstSpan = parent.find('span').first();
-           if (firstSpan.length && firstSpan.text().trim() !== eloText) {
-             currentBucket.rank = firstSpan.text().trim();
-           }
+          const parent = eloSpan.parent();
+          const firstSpan = parent.find('span').first();
+          if (firstSpan.length && firstSpan.text().trim() !== eloText) {
+            currentBucket.rank = firstSpan.text().trim();
+          }
         }
         const rowText = $el.text().replace(/\s+/g, ' ').trim();
         const matchKills = rowText.match(/\bKills\s+(\d+)\b/i);
@@ -228,7 +224,7 @@ async function scrapePlayerElo(username) {
         currentBucket.entries.push({
           elo: parseInt(m[1], 10),
           change: 0,
-          raw: '0', 
+          raw: '0',
           kills: matchKills ? parseInt(matchKills[1], 10) : null,
           outlived: matchOutlived ? parseInt(matchOutlived[1], 10) : null,
           type: finalStatus
@@ -347,7 +343,7 @@ async function scrapePlayerElo(username) {
       const type = e.type || '';
       if (e.hasManualDelta) {
         const isAbsoluteOldest = (e === oldestMatch);
-        const known = !isAbsoluteOldest; 
+        const known = !isAbsoluteOldest;
         const changeStr = known ? (e.change >= 0 ? `+${e.change}` : `${e.change}`) : '';
         const base = known ? `${e.raw}:${changeStr}` : e.raw;
         return `${base}|${e.kills ?? ''}|${e.outlived ?? ''}|${type}`;
