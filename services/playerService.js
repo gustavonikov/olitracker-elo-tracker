@@ -61,6 +61,13 @@ const PlayerService = {
     });
 
     return processedData;
+  },
+
+  /**
+   * Clears the in-memory cache. Used for testing.
+   */
+  __clearCache() {
+    searchCache.clear();
   }
 };
 

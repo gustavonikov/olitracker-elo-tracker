@@ -11,6 +11,14 @@ async function getGotScraping() {
   }
   return gotScrapingInstance;
 }
+
+/**
+ * INTERNAL USE ONLY (Testing): Overrides the got-scraping instance.
+ */
+function __injectMockInstance(instance) {
+  gotScrapingInstance = instance;
+}
+
 const cheerio = require('cheerio');
 const CONFIG = require('./config/config');
 const Utils = require('./utils/utils');
@@ -404,5 +412,6 @@ async function scrapePlayerElo(username) {
 
 module.exports = {
   scrapeTopPlayers,
-  scrapePlayerElo
+  scrapePlayerElo,
+  __injectMockInstance
 };

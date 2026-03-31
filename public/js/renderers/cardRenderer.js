@@ -31,15 +31,15 @@ class CardRenderer {
       let statusIcon = '';
 
       const typeLower = type.toLowerCase();
-      if (typeLower.includes('victory') || type === 'win') {
+      if (typeLower.includes('victory') || typeLower === 'win') {
         matchStatusText = typeLower.includes('victory') ? type : 'Victory Royale';
         statusColor = '#fde68a';
         statusIcon = '🏆 ';
-      } else if (typeLower.includes('top') || type === 'top') {
+      } else if (typeLower.includes('top') || typeLower === 'top') {
         matchStatusText = typeLower.includes('top') ? type : 'Top Placement';
         statusColor = '#cbd5e1';
         statusIcon = '✨ ';
-      } else if (typeLower.includes('defeat') || type === 'loss') {
+      } else if (typeLower.includes('defeat') || typeLower === 'loss') {
         matchStatusText = typeLower.includes('defeat') ? type : 'Defeat';
         statusColor = '#ef4444';
         statusIcon = '😞 ';
@@ -195,5 +195,11 @@ class CardRenderer {
 }
 
 // RESTORATION BRIDGE
-window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo) => CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo);
-window.CardRenderer = CardRenderer;
+if (typeof window !== 'undefined') {
+  window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo) => CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo);
+  window.CardRenderer = CardRenderer;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = CardRenderer;
+}

@@ -194,8 +194,14 @@ class UIController {
 }
 
 // RESTORATION BRIDGE
-window.setLoading = () => UIController.setLoading();
-window.setError = (msg) => UIController.setError(msg);
-window.setResult = (data, currentTab) => UIController.setResult(data, currentTab);
-window.setCompareResult = (playersData, errors) => UIController.setCompareResult(playersData, errors);
-window.UIController = UIController;
+if (typeof window !== 'undefined') {
+  window.setLoading = () => UIController.setLoading();
+  window.setError = (msg) => UIController.setError(msg);
+  window.setResult = (data, currentTab) => UIController.setResult(data, currentTab);
+  window.setCompareResult = (playersData, errors) => UIController.setCompareResult(playersData, errors);
+  window.UIController = UIController;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = UIController;
+}
