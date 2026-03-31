@@ -93,10 +93,15 @@ app.get('/api/elo/:username', async (req, res) => {
   }
 });
 
-// Start & Export
+// Start server and initialize leaderboard cache in background
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`\n🎮 Oli Tracker ELO server running at http://localhost:${PORT}\n`);
+    
+    // Warm up the cache in the background (Non-blocking)
+    leaderboardService.initialize().catch(err => {
+      console.error('[LeaderboardService] Critical error on boot initialization:', err.message);
+    });
   });
 }
 

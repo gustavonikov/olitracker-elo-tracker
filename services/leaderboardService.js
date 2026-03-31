@@ -1,70 +1,133 @@
+const fs = require('fs');
+const path = require('path');
 const scraper = require('../scraper');
 
 /**
- * LeaderboardService - Encapsulates leaderboard data caching and rank calculations.
- * Following SOLID (Single Responsibility) and Clean Code principles.
+ * LeaderboardService - Final Architecture
+ * - Uses file persistence to survive restarts (0ms boot).
+ * - Automatic background refresh every 20 minutes (always fresh).
+ * - Zero impact on user response time.
  */
 
-// Private state of the service
+// Private state
+const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
 let leaderboardCache = [];
-let lastLeaderboardFetch = 0;
-const LEADERBOARD_TTL = 20 * 60 * 1000; // 20 minutes cache
+let lastFetchTime = 0; // Timestamp of the last successful scrape
+let isRefreshing = false;
+
+const ACTIVE_REFRESH_THRESHOLD = 15 * 60 * 1000; // 15 mins if active users
+const PASSIVE_REFRESH_THRESHOLD = 30 * 60 * 1000; // 30 mins if no activity (Keep-alive)
 
 /**
- * Ensures the leaderboard cache is up-to-date.
- * Fetches new data if the cache has expired or is empty.
+ * Persists cache to local file for survival on restarts.
  */
-async function ensureCache() {
-  const now = Date.now();
-  if (now - lastLeaderboardFetch > LEADERBOARD_TTL || leaderboardCache.length === 0) {
-    console.log('[LeaderboardService] Refreshing Top 100 cache...');
-    try {
-      const topPlayers = await scraper.scrapeTopPlayers();
-      if (topPlayers && topPlayers.length > 0) {
-        leaderboardCache = topPlayers;
-        lastLeaderboardFetch = now;
-        console.log(`[LeaderboardService] Cache updated with ${leaderboardCache.length} players.`);
-      }
-    } catch (err) {
-      console.error('[LeaderboardService] Failed to update leaderboard cache:', err.message);
-    }
+function saveCacheToFile() {
+  try {
+    fs.writeFileSync(CACHE_FILE, JSON.stringify({
+      data: leaderboardCache,
+      timestamp: lastFetchTime
+    }, null, 2));
+    console.log('[LeaderboardService] Cache persisted to disk.');
+  } catch (err) {
+    console.error('[LeaderboardService] Error saving cache to file:', err.message);
   }
 }
 
 /**
- * Calculates the ELO gap and the next leaderboard rank for a given ELO.
- * @param {string} currentRankStr - The current rank string (e.g. "#12 Global").
- * @param {number} playerElo - The current ELO of the player.
- * @returns {Object|null} - Information about the next rank.
+ * Loads cache from disk on startup.
+ */
+function loadCacheFromFile() {
+  try {
+    if (fs.existsSync(CACHE_FILE)) {
+      const fileContent = fs.readFileSync(CACHE_FILE, 'utf-8');
+      const parsed = JSON.parse(fileContent);
+      leaderboardCache = parsed.data || [];
+      lastFetchTime = parsed.timestamp || 0;
+      console.log('[LeaderboardService] Cache loaded from disk.');
+      return true;
+    }
+  } catch (err) {
+    console.error('[LeaderboardService] Error loading cache:', err.message);
+  }
+  return false;
+}
+
+/**
+ * The core refresh logic (Scraping).
+ */
+async function refreshCache() {
+  if (isRefreshing) return;
+  
+  isRefreshing = true;
+  console.log('[LeaderboardService] Scraper triggered: refreshing data...');
+  
+  try {
+    const topPlayers = await scraper.scrapeTopPlayers();
+    if (topPlayers && topPlayers.length > 0) {
+      leaderboardCache = topPlayers;
+      lastFetchTime = Date.now();
+      saveCacheToFile();
+      console.log(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
+    }
+  } catch (err) {
+    console.error('[LeaderboardService] Scrape failed:', err.message);
+  } finally {
+    isRefreshing = false;
+  }
+}
+
+/**
+ * Initial startup: Load from file and start the first background refresh.
+ */
+async function initialize() {
+  loadCacheFromFile();
+  
+  // PASSIVE REFRESH: Every 30 mins, check if we need an update (if nobody is using the site)
+  setInterval(() => {
+    const now = Date.now();
+    if (now - lastFetchTime >= PASSIVE_REFRESH_THRESHOLD) {
+      console.log('[LeaderboardService] Passive update (30m Inactivity Trigger)');
+      refreshCache();
+    }
+  }, 60 * 1000); // Check every minute
+
+  // Initial immediate check
+  refreshCache();
+}
+
+/**
+ * Returns the desired next rank info from the in-memory cache.
  */
 async function getNextRankInfo(currentRankStr, playerElo) {
-  await ensureCache();
-  if (!playerElo || leaderboardCache.length === 0) return null;
+  // ACTIVE REFRESH: If someone is using the site and data is > 20 mins old
+  const now = Date.now();
+  if (now - lastFetchTime >= ACTIVE_REFRESH_THRESHOLD) {
+    refreshCache(); // Fire and forget (background)
+  }
 
-  // Extract rank number (e.g. "#12" -> 12)
+  if (leaderboardCache.length === 0) return null;
+
   const rankMatch = currentRankStr ? currentRankStr.match(/#(\d+)/) : null;
   const currentRankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
 
   let targetRankNum = null;
   let targetElo = null;
 
+  // Decide target rank
   if (currentRankNum && currentRankNum > 1) {
-    // Case 1: Player is on the leaderboard (Rank 2-100+)
     targetRankNum = currentRankNum - 1;
-    // We only track up to 100 in cache, so if they are #105, target #100
     if (targetRankNum > 100) targetRankNum = 100;
   } else if (!currentRankNum) {
-    // Case 2: Player is not on the top 100 leaderboard (Unranked or high rank)
     targetRankNum = 100;
   }
 
-  // Find the target player in our cache
+  // Find target in cache
   if (targetRankNum) {
     const targetPlayer = leaderboardCache.find(p => p.rank === targetRankNum);
     if (targetPlayer) targetElo = targetPlayer.elo;
   }
 
-  // Calculate gap
+  // Return data if the target has more ELO
   if (targetElo && targetElo > playerElo) {
     return {
       targetRank: `#${targetRankNum}`,
@@ -80,7 +143,6 @@ async function getNextRankInfo(currentRankStr, playerElo) {
  * Returns a list of player names for search suggestions.
  */
 async function getLeaderboardSuggestions() {
-  await ensureCache();
   return leaderboardCache.map(p => ({
     name: p.name,
     rank: p.rank
@@ -88,6 +150,7 @@ async function getLeaderboardSuggestions() {
 }
 
 module.exports = {
+  initialize,
   getNextRankInfo,
   getLeaderboardSuggestions
 };
