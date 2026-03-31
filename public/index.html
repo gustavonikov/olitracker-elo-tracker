@@ -61,6 +61,7 @@
       <div class="tabs">
         <button class="tab active" id="tab-lookup" onclick="switchTab('lookup')">Lookup</button>
         <button class="tab" id="tab-compare" onclick="switchTab('compare')">Compare</button>
+        <button class="tab" id="tab-overlay" onclick="switchTab('overlay')" style="display: none;">Overlay</button>
       </div>
 
       <!-- Search / Lookup -->
@@ -92,6 +93,36 @@
         <div id="compare-actions-row" style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
           <button id="add-player-btn" onclick="addComparePlayer()">+ Add Player</button>
           <button id="compare-btn" onclick="comparePlayers()">Compare</button>
+        </div>
+      </div>
+
+      <!-- Overlay Generator -->
+      <div id="overlay-view" class="search-card" style="display: none;">
+        <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
+          Generate a beautiful live browser source for your OBS.
+        </p>
+        
+        <div class="overlay-gen-container">
+          <div class="overlay-url-group">
+            <span class="url-label">OBS Source URL</span>
+            <div class="url-input-wrapper">
+              <input id="overlay-url-display" type="text" readonly value="Sync a player first..." />
+              <button class="copy-url-btn" id="copy-overlay-btn" onclick="copyOverlayUrl()" data-tooltip="Copy URL to Clipboard">
+                <svg viewBox="0 0 24 24"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="overlay-preview-wrapper" style="margin-top: 24px;">
+             <div class="preview-header">Overlay Preview</div>
+             <div class="preview-frame-container">
+                <iframe id="overlay-preview-iframe" src="about:blank"></iframe>
+             </div>
+          </div>
+
+          <div id="overlay-status-tip" class="search-tip" style="margin-top: 20px; text-align: center;">
+            <strong class="tip-label">Instructions:</strong> In OBS, add a <strong>Browser Source</strong> with this URL. Recommended width: 500px, height: 150px.
+          </div>
         </div>
       </div>
     </div>
@@ -210,6 +241,15 @@
         const officialName = data.username || username;
         input.value = officialName;
         updateClearBtn();
+
+        // Unlock 'Overlay' tab only for nazctrl during beta testing
+        const overlayTab = document.getElementById('tab-overlay');
+        if (officialName.toLowerCase() === 'nazctrl') {
+          overlayTab.style.display = 'block';
+        } else {
+          overlayTab.style.display = 'none';
+          if (currentTab === 'overlay') switchTab('lookup');
+        }
         
         const newUrl = new URL(window.location);
         newUrl.searchParams.set('name', officialName);
@@ -221,6 +261,8 @@
         lastLookupTime = Date.now();
         // Schedule next auto-refresh
         autoRefreshTimer = setTimeout(() => lookup(true), AUTO_REFRESH_MS);
+
+        if (currentTab === 'overlay') updateOverlayView();
 
       } catch (err) {
         setError(err.message || 'Could not reach server');
@@ -410,11 +452,14 @@
     function switchTab(tabId) {
       currentTab = tabId;
       document.querySelectorAll('.tab').forEach(b => {
-        const isTarget = (tabId === 'lookup' && b.id === 'tab-lookup') || (tabId === 'compare' && b.id === 'tab-compare');
+        const isTarget = (tabId === 'lookup' && b.id === 'tab-lookup') || 
+                         (tabId === 'compare' && b.id === 'tab-compare') ||
+                         (tabId === 'overlay' && b.id === 'tab-overlay');
         b.classList.toggle('active', isTarget);
       });
       document.getElementById('lookup-view').style.display = (tabId === 'lookup') ? 'block' : 'none';
       document.getElementById('compare-view').style.display = (tabId === 'compare') ? 'block' : 'none';
+      document.getElementById('overlay-view').style.display = (tabId === 'overlay') ? 'block' : 'none';
       
       const newUrl = new URL(window.location);
       if (tabId === 'compare') {
@@ -422,12 +467,27 @@
         if (area) area.innerHTML = '';
         if (chartSection) chartSection.style.display = 'none';
         document.getElementById('status-container').style.display = 'none';
+        
+        // Stop the overlay preview loop when not viewing the tab
+        const iframe = document.getElementById('overlay-preview-iframe');
+        if (iframe) iframe.src = "about:blank";
+
+      } else if (tabId === 'overlay') {
+        newUrl.searchParams.set('tab', 'overlay');
+        if (area) area.innerHTML = '';
+        if (chartSection) chartSection.style.display = 'none';
+        document.getElementById('status-container').style.display = 'none';
+        updateOverlayView();
       } else {
         newUrl.searchParams.delete('tab');
         document.getElementById('status-container').style.display = 'block';
         if (area) area.innerHTML = '';
         if (chartSection) chartSection.style.display = 'none';
         if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+
+        // Stop the overlay preview loop when not viewing the tab
+        const iframe = document.getElementById('overlay-preview-iframe');
+        if (iframe) iframe.src = "about:blank";
       }
       window.history.replaceState({}, '', newUrl);
 
@@ -438,6 +498,41 @@
           addComparePlayer(false);
         }
       }
+    }
+
+    function updateOverlayView() {
+      const username = input.value.trim();
+      const display = document.getElementById('overlay-url-display');
+      const iframe = document.getElementById('overlay-preview-iframe');
+      
+      if (!username) {
+        display.value = "Track a player first...";
+        iframe.src = "about:blank";
+        return;
+      }
+
+      const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
+      
+      // The text to COPY for the user is the real, live URL
+      display.value = baseUrl;
+
+      // The PREVIEW inside the dashboard uses static mode to save server resources
+      iframe.src = `${baseUrl}&preview=true`;
+    }
+
+    function copyOverlayUrl() {
+      const display = document.getElementById('overlay-url-display');
+      const btn = document.getElementById('copy-overlay-btn');
+      
+      if (display.value.includes('...')) return;
+
+      display.select();
+      display.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(display.value);
+      
+      const originalSvg = btn.innerHTML;
+      btn.innerHTML = `<svg viewBox="0 0 24 24" style="fill: #4ade80"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`;
+      setTimeout(() => { btn.innerHTML = originalSvg; }, 2000);
     }
 
     function addComparePlayer(autoFocus = true) {
@@ -498,6 +593,8 @@
 
     if (urlTab === 'compare') {
       switchTab('compare');
+    } else if (urlTab === 'overlay') {
+      switchTab('overlay');
     } else {
       switchTab('lookup');
     }
@@ -517,6 +614,8 @@
     window.addComparePlayer = addComparePlayer;
     window.removeComparePlayer = removeComparePlayer;
     window.clearCompareInput = clearCompareInput;
+    window.copyOverlayUrl = copyOverlayUrl;
+    window.updateOverlayView = updateOverlayView;
     window.toggleFavorite = toggleFavorite;
     window.applySuggestion = applySuggestion;
     window.removeFromFavorites = removeFromFavorites;

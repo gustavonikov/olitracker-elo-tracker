@@ -11,6 +11,32 @@
       padding: 0;
     }
 
+    /* ── Global Custom Scrollbar ── */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(124, 58, 237, 0.22);
+      border-radius: 20px;
+      border: 1px solid transparent;
+      background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(168, 85, 247, 0.45);
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+
     :root {
       --bg: #0b0c10;
       --surface: rgba(19, 21, 28, 0.82);

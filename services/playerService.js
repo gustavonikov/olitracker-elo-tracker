@@ -2,40 +2,63 @@ const scraper = require('../scraper');
 const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
 
+// In-memory cache for player search results
+const searchCache = new Map();
+
 /**
  * Service to handle specific player data operations.
  */
 const PlayerService = {
-  
+
   /**
    * Fetches and processes player data including ELO history and next rank info.
+   * Uses an in-memory cache to prevent Puppeteer scraping overload.
    * @param {string} username 
    * @returns {Promise<Object>}
    */
   async getPlayerData(username) {
-    // 1. Scrape raw data
+    const cacheKey = username.toLowerCase();
+    const cachedEntry = searchCache.get(cacheKey);
+    const now = Date.now();
+
+    // 1. Check if we have a fresh cached result (respecting the configured TTL)
+    if (cachedEntry && (now - cachedEntry.timestamp < CONFIG.CACHE.SEARCH_RESULT_TTL)) {
+      console.log(`[PlayerService] 📦 CACHE HIT: Returning stored data for ${username} (${Math.round((now - cachedEntry.timestamp)/1000)}s old).`);
+      return cachedEntry.data;
+    }
+
+    // 2. No fresh cache: SCRAPE!
+    console.log(`[PlayerService] 🛡️ SCRAPING: Fetching fresh data for ${username}...`);
     const result = await scraper.scrapePlayerElo(username);
-    
-    // 2. Logging logic (for dashboard visibility) - decoupled from route
+
+    // Logging logic (for dashboard visibility)
     if (result.rawBuckets) {
-      console.log(`[PlayerService] Processed ${result.username}: ${result.rawBuckets.length} day(s) found.`);
+      console.log(`[PlayerService] ✅ Processed ${result.username}: ${result.rawBuckets.length} day(s) found.`);
     }
 
     // 3. Enrich with Next Rank information
     const latestDay = result.days && result.days[0];
     const nextRank = await leaderboardService.getNextRankInfo(
-        latestDay?.rank, 
-        latestDay?.currentElo || 0
+      latestDay?.rank,
+      latestDay?.currentElo || 0
     );
 
-    // 4. Transform to final UI-ready structure (omit heavy rawBuckets)
-    return { 
-      username: result.username, 
-      days: result.days, 
-      progression: result.progression, 
+    // 4. Transform to final UI-ready structure
+    const processedData = {
+      username: result.username,
+      days: result.days,
+      progression: result.progression,
       url: result.url,
       nextRank: nextRank
     };
+
+    // 5. Update cache before returning
+    searchCache.set(cacheKey, {
+      timestamp: now,
+      data: processedData
+    });
+
+    return processedData;
   }
 };
 

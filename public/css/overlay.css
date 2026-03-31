@@ -1,0 +1,137 @@
+/* OBS OBS OVERLAY SPECIFIC STYLES */
+
+html, body#overlay-body {
+  overflow: hidden !important;
+  scrollbar-width: none; /* Firefox */
+}
+
+body#overlay-body::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+body#overlay-body {
+  background-color: transparent !important;
+  margin: 0;
+  padding: 8px;
+  font-family: 'Outfit', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.overlay-container {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  background: #0f121a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px 24px;
+  width: max-content;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.overlay-container.hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+}
+
+.overlay-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 135px;
+}
+
+.o-rank-badge {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 26px; /* Symmetrical Font Size */
+  text-transform: uppercase;
+  color: #fff;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+  line-height: 1.1;
+}
+
+.o-divider {
+  width: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  margin: 4px 0;
+}
+
+.o-elo-main {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 26px; /* Symmetrical Font Size */
+  color: #fff;
+  line-height: 1.1;
+  letter-spacing: -0.2px;
+  margin-bottom: 4px;
+}
+
+.o-elo-daily {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  color: #4ade80;
+  display: flex;
+  align-items: center;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+}
+
+.o-elo-daily span {
+  font-size: 13px;
+  margin-left: 4px;
+  opacity: 0.8;
+}
+
+.o-elo-daily.negative {
+  color: #f87171;
+  text-shadow: 0 0 10px rgba(248, 113, 113, 0.3);
+}
+
+.o-next-rank {
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.o-next-rank strong {
+  color: #fff;
+  font-weight: 800;
+}
+
+.o-elo-small {
+  font-size: 12px;
+  color: #fff;
+  font-weight: 700;
+  margin-left: 1px;
+}
+
+.o-label-to {
+  font-size: 10px;
+  margin: 0 2px;
+  opacity: 0.5;
+}
+
+.o-next-rank-target {
+  color: #fff;
+  opacity: 0.85;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* Rank Glow Colors */
+.rank-unreal { color: #d8b4fe; text-shadow: 0 0 24px rgba(168, 85, 247, 0.7); }
+.rank-champion { color: #fef08a; text-shadow: 0 0 20px rgba(250, 204, 21, 0.7); }
+.rank-elite { color: #e2e8f0; text-shadow: 0 0 20px rgba(203, 213, 225, 0.7); }
+.rank-diamond { color: #7dd3fc; text-shadow: 0 0 20px rgba(56, 189, 248, 0.7); }
+.rank-platinum { color: #7dd3fc; text-shadow: 0 0 20px rgba(14, 165, 233, 0.7); }
