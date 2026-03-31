@@ -19,11 +19,5 @@
       "src": "/((?!_vercel/).*)",
       "dest": "/server.js"
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/admin/refresh-leaderboard",
-      "schedule": "*/10 * * * *"
-    }
   ]
 }
