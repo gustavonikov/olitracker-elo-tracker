@@ -20,14 +20,13 @@ let KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN
 if (!KV_URL && process.env.REDIS_URL) {
   try {
     const redisUrl = process.env.REDIS_URL;
-    // Format: redis://default:TOKEN@HOSTNAME:PORT
-    const match = redisUrl.match(/redis:\/\/([^:]+):([^@]+)@([^:]+):(\d+)/);
-    if (match) {
-      const [_, user, token, host, port] = match;
-      KV_URL = `https://${host}`;
-      KV_TOKEN = token;
-      console.log('[LeaderboardService] Auto-configured REST from REDIS_URL.');
-    }
+    const parsed = new URL(redisUrl);
+    
+    // Upstash REST is https://HOSTNAME and password is the token
+    KV_URL = `https://${parsed.hostname}`;
+    KV_TOKEN = parsed.password;
+    
+    console.log(`[LeaderboardService] Auto-configured REST via URL parser. Host: ${parsed.hostname}`);
   } catch (err) {
     console.warn('[LeaderboardService] Failed to auto-parse REDIS_URL:', err.message);
   }
