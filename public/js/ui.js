@@ -222,8 +222,8 @@ function buildDayCard(day, username, url, showName, nextRankInfo) {
           🔗 View full stats on Oli Tracker
         </a>
         ${nextRankInfo ? `
-          <div class="next-rank-chip" title="Next target: Rank ${nextRankInfo.targetRank} (${nextRankInfo.targetElo.toLocaleString()} ELO)">
-             Next: <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span>(+${nextRankInfo.eloNeeded.toLocaleString()})</span>
+          <div class="next-rank-chip" title="Next target: Rank ${nextRankInfo.targetRank} (${nextRankInfo.targetElo} ELO)">
+             Next: <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span>(+${nextRankInfo.eloNeeded})</span>
           </div>
         ` : ''}
       </div>
