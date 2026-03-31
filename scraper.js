@@ -1,4 +1,4 @@
-const axios = require('axios');
+const { gotScraping } = require('got-scraping');
 const cheerio = require('cheerio');
 const CONFIG = require('./config/config');
 const Utils = require('./utils/utils');
@@ -9,10 +9,13 @@ const Utils = require('./utils/utils');
  */
 function getDynamicHeaders() {
   const baseHeaders = { ...CONFIG.SCRAPER.HEADERS };
+  
+  // Rotating User-Agents if provided
   if (CONFIG.SCRAPER.USER_AGENTS && CONFIG.SCRAPER.USER_AGENTS.length > 0) {
     const randomUA = CONFIG.SCRAPER.USER_AGENTS[Math.floor(Math.random() * CONFIG.SCRAPER.USER_AGENTS.length)];
     baseHeaders['User-Agent'] = randomUA;
   }
+  
   return baseHeaders;
 }
 
@@ -32,10 +35,14 @@ function getJitteredDelay() {
  */
 async function scrapeTopPlayers() {
   try {
-    const { data: html } = await axios.get(CONFIG.URLS.LEADERBOARD, {
-      timeout: CONFIG.SCRAPER.TIMEOUT,
-      headers: getDynamicHeaders()
+    const response = await gotScraping({
+      url: CONFIG.URLS.LEADERBOARD,
+      timeout: { request: CONFIG.SCRAPER.TIMEOUT },
+      headers: getDynamicHeaders(),
+      // got-scraping will handle browser-like TLS handshake automatically
     });
+    
+    const html = response.body;
     const $ = cheerio.load(html);
     const players = [];
     
@@ -68,8 +75,8 @@ async function scrapeTopPlayers() {
     return players.sort((a, b) => a.rank - b.rank).slice(0, 100);
   } catch (err) {
     if (err.response) {
-      console.error(`[!] Leaderboard scrape failed with status ${err.response.status}`);
-      if (err.response.status === 403) console.error('[!] Possible IP Block (403 Forbidden).');
+      console.error(`[!] Leaderboard scrape failed with status ${err.response.statusCode}`);
+      if (err.response.statusCode === 403) console.error('[!] Possible IP Block (403 Forbidden).');
     } else {
       console.error('[!] Leaderboard scrape failed:', err.message);
     }
@@ -88,9 +95,11 @@ async function scrapePlayerElo(username) {
   let response;
   for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
     try {
-      response = await axios.get(url, {
+      response = await gotScraping({
+        url: url,
         headers: getDynamicHeaders(),
-        timeout: CONFIG.SCRAPER.TIMEOUT,
+        timeout: { request: CONFIG.SCRAPER.TIMEOUT },
+        retry: { limit: 0 } // Handling retries manually with jittered delay
       });
       break; 
     } catch (err) {
@@ -104,7 +113,7 @@ async function scrapePlayerElo(username) {
     }
   }
 
-  const $ = cheerio.load(response.data);
+  const $ = cheerio.load(response.body);
 
   // --- Canonical Username Extraction ---
   const pageTitle = $('title').text() || '';
