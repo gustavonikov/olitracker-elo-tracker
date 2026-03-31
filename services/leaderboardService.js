@@ -9,8 +9,11 @@ const scraper = require('../scraper');
  * - Zero impact on user response time.
  */
 
-// Private state
+// Persistent storage settings
 const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
+const KV_URL = process.env.KV_REST_API_URL;
+const KV_TOKEN = process.env.KV_REST_API_TOKEN;
+
 let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
 let isRefreshing = false;
@@ -19,35 +22,77 @@ const ACTIVE_REFRESH_THRESHOLD = 15 * 60 * 1000; // 15 mins if active users
 const PASSIVE_REFRESH_THRESHOLD = 30 * 60 * 1000; // 30 mins if no activity (Keep-alive)
 
 /**
- * Persists cache to local file for survival on restarts.
+ * Persists cache to Vercel KV (Redis) or Local File.
  */
-function saveCacheToFile() {
+async function saveCacheToFile() {
+  const payload = {
+    data: leaderboardCache,
+    timestamp: lastFetchTime
+  };
+
+  // 1. Try Vercel KV (Production)
+  if (KV_URL && KV_TOKEN) {
+    try {
+      await fetch(`${KV_URL}/set/leaderboard`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${KV_TOKEN}` },
+        body: JSON.stringify(payload)
+      });
+      console.log('[LeaderboardService] Cache persisted to Vercel KV.');
+      return;
+    } catch (err) {
+      console.warn('[LeaderboardService] Failed to save to Vercel KV:', err.message);
+    }
+  }
+
+  // 2. Fallback to Local File (Development)
   try {
-    fs.writeFileSync(CACHE_FILE, JSON.stringify({
-      data: leaderboardCache,
-      timestamp: lastFetchTime
-    }, null, 2));
-    console.log('[LeaderboardService] Cache persisted to disk.');
+    fs.writeFileSync(CACHE_FILE, JSON.stringify(payload, null, 2));
+    console.log('[LeaderboardService] Cache persisted to local disk.');
   } catch (err) {
-    console.error('[LeaderboardService] Error saving cache to file:', err.message);
+    console.warn('[LeaderboardService] Could not save cache to disk:', err.message);
   }
 }
 
 /**
- * Loads cache from disk on startup.
+ * Loads cache from Vercel KV or local disk on startup.
  */
-function loadCacheFromFile() {
+async function loadCacheFromFile() {
+  // 1. Try Vercel KV (Production)
+  if (KV_URL && KV_TOKEN) {
+    try {
+      const response = await fetch(`${KV_URL}/get/leaderboard`, {
+        headers: { Authorization: `Bearer ${KV_TOKEN}` }
+      });
+      const result = await response.json();
+      // Vercel KV returns { result: "stringifiedjson" } or { result: null }
+      const parsed = result.result ? (typeof result.result === 'string' ? JSON.parse(result.result) : result.result) : null;
+      
+      if (parsed && parsed.data && parsed.data.length > 0) {
+        leaderboardCache = parsed.data;
+        lastFetchTime = parsed.timestamp || 0;
+        console.log(`[LeaderboardService] Cache loaded from Vercel KV (${leaderboardCache.length} players).`);
+        return true;
+      }
+    } catch (err) {
+      console.warn('[LeaderboardService] Error fetching from Vercel KV:', err.message);
+    }
+  }
+
+  // 2. Fallback to Local Disk
   try {
     if (fs.existsSync(CACHE_FILE)) {
       const fileContent = fs.readFileSync(CACHE_FILE, 'utf-8');
       const parsed = JSON.parse(fileContent);
-      leaderboardCache = parsed.data || [];
-      lastFetchTime = parsed.timestamp || 0;
-      console.log('[LeaderboardService] Cache loaded from disk.');
-      return true;
+      if (parsed.data && Array.isArray(parsed.data) && parsed.data.length > 0) {
+        leaderboardCache = parsed.data;
+        lastFetchTime = parsed.timestamp || 0;
+        console.log(`[LeaderboardService] Cache loaded from local disk (${leaderboardCache.length} players).`);
+        return true;
+      }
     }
   } catch (err) {
-    console.error('[LeaderboardService] Error loading cache:', err.message);
+    console.error('[LeaderboardService] Error loading local cache:', err.message);
   }
   return false;
 }
@@ -68,9 +113,11 @@ async function refreshCache() {
       lastFetchTime = Date.now();
       saveCacheToFile();
       console.log(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
+    } else {
+      console.warn('[LeaderboardService] Scraper returned no results. Keeping existing cache.');
     }
   } catch (err) {
-    console.error('[LeaderboardService] Scrape failed:', err.message);
+    console.error('[LeaderboardService] Scrape failed. Keeping existing cache:', err.message);
   } finally {
     isRefreshing = false;
   }
@@ -80,18 +127,19 @@ async function refreshCache() {
  * Initial startup: Load from file and start the first background refresh.
  */
 async function initialize() {
-  loadCacheFromFile();
+  // 1. Try to load old data first (Vercel KV or File)
+  await loadCacheFromFile();
   
-  // PASSIVE REFRESH: Every 30 mins, check if we need an update (if nobody is using the site)
+  // 2. PASSIVE REFRESH: Every 30 mins
   setInterval(() => {
     const now = Date.now();
     if (now - lastFetchTime >= PASSIVE_REFRESH_THRESHOLD) {
       console.log('[LeaderboardService] Passive update (30m Inactivity Trigger)');
       refreshCache();
     }
-  }, 60 * 1000); // Check every minute
+  }, 60 * 1000);
 
-  // Initial immediate check
+  // 3. Initial immediate check/refresh
   refreshCache();
 }
 
