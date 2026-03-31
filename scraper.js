@@ -4,6 +4,29 @@ const CONFIG = require('./config/config');
 const Utils = require('./utils/utils');
 
 /**
+ * Generates randomized headers to mimic a real visitor.
+ * Picks a random UA from the pool and ensures it's fresh.
+ */
+function getDynamicHeaders() {
+  const baseHeaders = { ...CONFIG.SCRAPER.HEADERS };
+  if (CONFIG.SCRAPER.USER_AGENTS && CONFIG.SCRAPER.USER_AGENTS.length > 0) {
+    const randomUA = CONFIG.SCRAPER.USER_AGENTS[Math.floor(Math.random() * CONFIG.SCRAPER.USER_AGENTS.length)];
+    baseHeaders['User-Agent'] = randomUA;
+  }
+  return baseHeaders;
+}
+
+/**
+ * Returns a jittered delay to prevent robotic patterns.
+ * (e.g. 2000ms base becomes something like 1850ms - 2600ms)
+ */
+function getJitteredDelay() {
+  const base = CONFIG.SCRAPER.RETRY_DELAY;
+  const variance = Math.floor(Math.random() * 800) - 200;
+  return Math.max(1000, base + variance);
+}
+
+/**
  * Scrapes the leaderboard for top players names.
  * @returns {Promise<string[]>}
  */
@@ -11,7 +34,7 @@ async function scrapeTopPlayers() {
   try {
     const { data: html } = await axios.get(CONFIG.URLS.LEADERBOARD, {
       timeout: CONFIG.SCRAPER.TIMEOUT,
-      headers: CONFIG.SCRAPER.HEADERS
+      headers: getDynamicHeaders()
     });
     const $ = cheerio.load(html);
     const players = [];
@@ -66,7 +89,7 @@ async function scrapePlayerElo(username) {
   for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
     try {
       response = await axios.get(url, {
-        headers: CONFIG.SCRAPER.HEADERS,
+        headers: getDynamicHeaders(),
         timeout: CONFIG.SCRAPER.TIMEOUT,
       });
       break; 
@@ -75,7 +98,9 @@ async function scrapePlayerElo(username) {
         console.error(`[Scraper] All ${CONFIG.SCRAPER.RETRIES} attempts failed for ${username}.`);
         throw err;
       }
-      await Utils.sleep(CONFIG.SCRAPER.RETRY_DELAY);
+      const delay = getJitteredDelay();
+      console.log(`[Scraper] Attempt ${attempt} failed. Retrying in ${Math.round(delay)}ms...`);
+      await Utils.sleep(delay);
     }
   }
 
