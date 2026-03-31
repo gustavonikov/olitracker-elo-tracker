@@ -22,6 +22,30 @@ const searchCache = new Map();
 // -- ROUTES --
 
 /**
+ * CRON ENDPOINT: Triggered by Vercel Cron
+ * Updates the global top 100 leaderboard cache in Vercel KV.
+ */
+app.get('/api/admin/refresh-leaderboard', async (req, res) => {
+  // Optional: Security check if you define a CRON_SECRET in .env
+  if (process.env.CRON_SECRET) {
+    const authHeader = req.headers['authorization'];
+    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+      console.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
+
+  try {
+    console.log('[Cron] Manual leaderboard refresh triggered...');
+    await leaderboardService.refreshCache();
+    res.json({ status: 'Refresh success', timestamp: Date.now() });
+  } catch (err) {
+    console.error('[Cron] Refresh failed:', err.message);
+    res.status(500).json({ error: 'Refresh failed' });
+  }
+});
+
+/**
  * Endpoint for top 100 leaderboard suggestions
  */
 app.get('/api/top-players', async (req, res) => {

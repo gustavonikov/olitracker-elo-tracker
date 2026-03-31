@@ -32,8 +32,7 @@ let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
 let isRefreshing = false;
 
-const ACTIVE_REFRESH_THRESHOLD = 15 * 60 * 1000; // 15 mins if active users
-const PASSIVE_REFRESH_THRESHOLD = 30 * 60 * 1000; // 30 mins if no activity (Keep-alive)
+// (Thresholds are now centrally managed in CONFIG.CACHE)
 
 /**
  * Persists cache to Vercel KV (Redis) or Local File.
@@ -155,18 +154,12 @@ async function initialize() {
   // 1. Try to load old data first (Vercel KV or File)
   await loadCacheFromFile();
   
-  // 2. PASSIVE REFRESH: Controlled via Config
-  setInterval(() => {
-    const now = Date.now();
-    if (now - lastFetchTime >= CONFIG.CACHE.PASSIVE_REFRESH_THRESHOLD) {
-      console.log('[LeaderboardService] Passive update trigger.');
-      refreshCache().catch(() => {});
-    }
-  }, 60 * 1000);
+  // 2. PASSIVE REFRESH: Controlled via Cron Jobs (Vercel)
+  // The logic is now handled by the /api/admin/refresh-leaderboard route.
 
-  // 3. Initial check: If cache is too old or empty, trigger refresh
+  // 3. Initial check: If cache is very old or empty, trigger refresh
   const now = Date.now();
-  if (leaderboardCache.length === 0 || (now - lastFetchTime) > CONFIG.CACHE.FORCE_REFRERH_THRESHOLD) {
+  if (leaderboardCache.length === 0 || (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD) {
     console.log('[LeaderboardService] Initial background refresh started.');
     refreshCache().catch(err => console.error('[LeaderboardService] Initial refresh failed:', err.message));
   }
@@ -176,10 +169,10 @@ async function initialize() {
  * Returns the desired next rank info from the in-memory cache.
  */
 async function getNextRankInfo(currentRankStr, playerElo) {
-  // ACTIVE REFRESH: If someone is using the site and data is > 15 mins old
+  // ACTIVE REFRESH: Only if data is > 1h old (Fallback since Cron handles 15m refreshes)
   const now = Date.now();
-  if (now - lastFetchTime >= ACTIVE_REFRESH_THRESHOLD) {
-    console.log('[LeaderboardService] Active request triggered refresh...');
+  if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
+    console.log('[LeaderboardService] Active request triggered fallback refresh...');
     await refreshCache(); 
   }
 
@@ -229,6 +222,7 @@ async function getLeaderboardSuggestions() {
 
 module.exports = {
   initialize,
+  refreshCache,
   getNextRankInfo,
   getLeaderboardSuggestions
 };
