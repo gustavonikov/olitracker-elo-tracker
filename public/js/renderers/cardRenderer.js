@@ -152,7 +152,7 @@ class CardRenderer {
               ` : ''}
               ${leadRankInfo ? `
                 <div class="rank-chip lead-rank-chip" data-tooltip="Defense: ${leadRankInfo.targetElo} ELO (Rank ${leadRankInfo.targetRank})">
-                  Lead: <strong>${escapeHtml(leadRankInfo.targetRank)}</strong> <span class="rank-chip-value">(${leadRankInfo.leadElo >= 0 ? '+' : ''}${leadRankInfo.leadElo})</span>
+                  Lead: <strong>${escapeHtml(leadRankInfo.targetRank)}</strong> <span class="rank-chip-value">(${leadRankInfo.leadElo >= 0 ? '-' : '+'}${Math.abs(leadRankInfo.leadElo)})</span>
                 </div>
               ` : ''}
             </div>
