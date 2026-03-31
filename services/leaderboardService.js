@@ -176,10 +176,11 @@ async function initialize() {
  * Returns the desired next rank info from the in-memory cache.
  */
 async function getNextRankInfo(currentRankStr, playerElo) {
-  // ACTIVE REFRESH: If someone is using the site and data is > 20 mins old
+  // ACTIVE REFRESH: If someone is using the site and data is > 15 mins old
   const now = Date.now();
   if (now - lastFetchTime >= ACTIVE_REFRESH_THRESHOLD) {
-    refreshCache(); // Fire and forget (background)
+    console.log('[LeaderboardService] Active request triggered refresh...');
+    await refreshCache(); 
   }
 
   if (leaderboardCache.length === 0) return null;
