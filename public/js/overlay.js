@@ -18,8 +18,12 @@ async function fetchOverlayData() {
   
   if (!username) {
     console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
-    document.getElementById('overlay-container').innerHTML = `<div style="color:white; font-family:var(--font-primary)">Please add ?name=USERNAME to the URL</div>`;
-    document.getElementById('overlay-container').classList.remove('hidden');
+    const errHtml = `<div style="color:white; font-family:var(--font-primary)">Please add ?name=USERNAME to the URL</div>`;
+    const ind = document.getElementById('overlay-industrial');
+    if (ind) {
+      ind.innerHTML = errHtml;
+      ind.classList.remove('hidden');
+    }
     return;
   }
 
@@ -35,7 +39,9 @@ async function fetchOverlayData() {
 }
 
 function updateOverlay(data) {
-  const container = document.getElementById('overlay-container');
+  const containerInd = document.getElementById('overlay-industrial');
+  const containerFloat = document.getElementById('overlay-floating');
+  
   if (!data || !data.days || data.days.length === 0) return;
 
   const today = data.days[0];
@@ -43,13 +49,10 @@ function updateOverlay(data) {
   const currentElo = today.currentElo || 0;
   const nextRankInfo = data.nextRank;
 
-  // Use the authoritative Net Change from the server (Dashboard matches)
   const dailyGainStr = today.netChange || '+0';
   const isNegative = dailyGainStr.includes('-');
   const isPositive = dailyGainStr.includes('+');
-  const isNeutral = !isNegative && !isPositive;
 
-  // Format CSS Core Rank Colors
   let rankClass = 'rank-unreal';
   const rankLower = rank.toLowerCase();
   if (rankLower.includes('champion')) rankClass = 'rank-champion';
@@ -57,7 +60,6 @@ function updateOverlay(data) {
   else if (rankLower.includes('diamond')) rankClass = 'rank-diamond';
   else if (rankLower.includes('platinum')) rankClass = 'rank-platinum';
 
-  // Format Gain Badge (Simplified)
   let gainHtml = '';
   if (isPositive) {
     gainHtml = `<div class="o-elo-daily">${dailyGainStr} <span>TODAY</span></div>`;
@@ -67,14 +69,12 @@ function updateOverlay(data) {
     gainHtml = `<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">+0 <span>TODAY</span></div>`;
   }
 
-  // Format Next Rank Label
   let nextRankHtml = '';
   if (nextRankInfo && nextRankInfo.eloNeeded > 0) {
     nextRankHtml = `<div class="o-next-rank"><strong>${nextRankInfo.eloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
   }
 
-  // Inject (New Column-based Layout)
-  container.innerHTML = `
+  const content = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rank}</div>
       ${nextRankHtml}
@@ -88,8 +88,13 @@ function updateOverlay(data) {
     </div>
   `;
 
+  // Update BOTH containers
+  if (containerInd) containerInd.innerHTML = content;
+  if (containerFloat) containerFloat.innerHTML = content;
+
   // Reveal smoothly
-  container.classList.remove('hidden');
+  if (containerInd) containerInd.classList.remove('hidden');
+  if (containerFloat) containerFloat.classList.remove('hidden');
 }
 
 // -- Robust Refresh Logic --
@@ -99,17 +104,16 @@ let refreshTimeoutId = null;
 async function runRefreshLoop() {
   if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
   
+  const urlParams = new URLSearchParams(window.location.search);
+  
   await fetchOverlayData();
   lastFetchTime = Date.now();
   
-  // PREVIEW PROTECTION: If in preview mode, don't start the auto-refresh loop
-  const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('preview') === 'true') {
     console.log('[OBS Overlay] Static Preview Mode: one-time fetch complete.');
     return; 
   }
   
-  // Schedule next run with a RANDOM jittered interval
   const nextInterval = getRandomInterval();
   console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval/1000)}s...`);
   refreshTimeoutId = setTimeout(runRefreshLoop, nextInterval);

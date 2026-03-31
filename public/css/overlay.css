@@ -12,12 +12,20 @@ body#overlay-body::-webkit-scrollbar {
 body#overlay-body {
   background-color: transparent !important;
   margin: 0;
-  padding: 8px;
+  padding: 80px 40px; /* High top padding for initial space */
   font-family: 'Outfit', sans-serif;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 100vh;
+}
+
+.overlay-version-wrapper {
+  margin-bottom: 100px; /* High gap between versions for easier cropping */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .overlay-container {
@@ -63,7 +71,7 @@ body#overlay-body {
 .o-rank-badge {
   font-family: 'Outfit', sans-serif;
   font-weight: 900;
-  font-size: 27px;
+  font-size: 24px;
   text-transform: uppercase;
   color: #fff;
   letter-spacing: 0.8px;
@@ -81,7 +89,7 @@ body#overlay-body {
 .o-elo-main {
   font-family: 'Outfit', sans-serif;
   font-weight: 800;
-  font-size: 27px;
+  font-size: 24px;
   color: #fff;
   line-height: 1;
   letter-spacing: -0.2px;
@@ -152,4 +160,24 @@ body#overlay-body {
 .rank-elite { color: #e2e8f0; text-shadow: 0 0 20px rgba(203, 213, 225, 0.8); }
 .rank-diamond { color: #7dd3fc; text-shadow: 0 0 20px rgba(56, 189, 248, 0.8); }
 .rank-platinum { color: #7dd3fc; text-shadow: 0 0 20px rgba(14, 165, 233, 0.8); }
+
+/* ── Floating HUD Style ── */
+.overlay-container.floating {
+  background: transparent;
+  backdrop-filter: none;
+  border: none;
+  box-shadow: none;
+  animation: floating-glow 4s infinite ease-in-out;
+  padding: 10px;
+}
+
+@keyframes floating-glow {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(124, 58, 237, 0.2)); }
+  50% { filter: drop-shadow(0 0 15px rgba(124, 58, 237, 0.45)); }
+}
+
+.overlay-container.floating .o-divider {
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.25), transparent);
+  height: 50px;
+}
 
