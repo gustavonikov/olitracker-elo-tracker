@@ -170,8 +170,8 @@ async function initialize() {
     }
   }, 60 * 1000);
 
-  // 3. Initial immediate check/refresh
-  refreshCache();
+  // 3. Initial immediate check/refresh - Start in background
+  refreshCache().catch(err => console.error('[LeaderboardService] Initial refresh failed:', err.message));
 }
 
 /**
