@@ -4,9 +4,9 @@
  * stream overlays while mimicking human request patterns.
  */
 
-// Randomized Polling Intervals: 53s to 60s (Safe mode for long streams)
-const MIN_POLL = 53000;
-const MAX_POLL = 60000;
+// Randomized Polling Intervals: 35s to 75s (Smooth & Stealthy for live streams)
+const MIN_POLL = 35000;
+const MAX_POLL = 75000;
 
 function getRandomInterval() {
   return Math.floor(Math.random() * (MAX_POLL - MIN_POLL + 1)) + MIN_POLL;
