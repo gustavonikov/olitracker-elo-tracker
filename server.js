@@ -25,12 +25,70 @@ app.get('/api/top-players', async (req, res) => {
   try {
     const players = await scrapeTopPlayers();
     topPlayersCache = players;
-    topPlayersExpiry = now + (60 * 60 * 1000); // 1 hour
+    topPlayersExpiry = now + (20 * 60 * 1000); // 20 minutes
     res.json(topPlayersCache);
   } catch (err) {
+    console.error('API Error /top-players:', err.message);
     res.status(500).json([]);
   }
 });
+
+/**
+ * Calculates ELO needed for next rank based on cache
+ */
+async function getNextRankInfo(currentRankStr, currentElo) {
+  // Ensure top players cache is populated
+  const now = Date.now();
+  if (!topPlayersCache || now >= topPlayersExpiry) {
+    try {
+      topPlayersCache = await scrapeTopPlayers();
+      topPlayersExpiry = now + (20 * 60 * 1000);
+    } catch (err) {
+      console.error('Failed to populate top players cache on-demand:', err.message);
+      return null;
+    }
+  }
+
+  if (!topPlayersCache || topPlayersCache.length === 0) return null;
+
+  // Extrar number from "#12 Global"
+  const rankMatch = currentRankStr ? currentRankStr.match(/#(\d+)/) : null;
+  const currentRank = rankMatch ? parseInt(rankMatch[1], 10) : null;
+
+  let targetRank = null;
+  let targetElo = null;
+
+  if (currentRank && currentRank > 1) {
+    // If they are on the leaderboard, target next one up
+    targetRank = currentRank - 1;
+    const nextPlayer = topPlayersCache.find(p => p.rank === targetRank);
+    if (nextPlayer) {
+      targetElo = nextPlayer.elo;
+    } else {
+      // If we don't have the specific rank (e.g. they are #101), target #100
+      if (currentRank > 100) {
+        targetRank = 100;
+        const rank100 = topPlayersCache.find(p => p.rank === 100);
+        if (rank100) targetElo = rank100.elo;
+      }
+    }
+  } else if (!currentRank) {
+    // If not on leaderboard at all, target #100 as entry point
+    targetRank = 100;
+    const rank100 = topPlayersCache.find(p => p.rank === 100);
+    if (rank100) targetElo = rank100.elo;
+  }
+
+  if (targetElo && targetElo > currentElo) {
+    return {
+      targetRank: `#${targetRank}`,
+      eloNeeded: targetElo - currentElo,
+      targetElo: targetElo
+    };
+  }
+
+  return null;
+}
 
 app.get('/api/elo/:username', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -70,12 +128,17 @@ app.get('/api/elo/:username', async (req, res) => {
       });
     }
 
+    // Include next rank info
+    const latestDay = result.days && result.days[0];
+    const nextRank = await getNextRankInfo(latestDay?.rank, latestDay?.currentElo || 0);
+
     // Prepare result without rawBuckets
     const resultData = { 
       username: result.username, 
       days: result.days, 
       progression: result.progression, 
-      url: result.url 
+      url: result.url,
+      nextRank: nextRank
     };
 
     const cacheEntry = { timestamp: Date.now(), data: resultData };

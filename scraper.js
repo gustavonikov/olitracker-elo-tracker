@@ -11,19 +11,35 @@ async function scrapeTopPlayers() {
   try {
     const { data: html } = await axios.get('https://olitracker.com/ranked/battle-royale', {
       timeout: 10000,
-      headers: { 'User-Agent': 'Mozilla/5.0' }
+      headers: { 
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+      }
     });
     const $ = cheerio.load(html);
     const players = [];
     
-    $('a[href^="/stats/"]').each((i, el) => {
-      const name = $(el).text().trim();
-      if (name && !players.includes(name)) {
-        players.push(name);
+    // In static HTML/Axios, the leaderboard is a <table> with tr.leaderboard-player-row
+    $('tr.leaderboard-player-row').each((i, el) => {
+      const $row = $(el);
+      
+      const rankText = $row.find('.leaderboard-rank-cell').text().trim();
+      const rankMatch = rankText.match(/#(\d+)/);
+      const rank = rankMatch ? parseInt(rankMatch[1], 10) : null;
+      
+      const link = $row.find('a[href^="/stats/"]');
+      const name = link.text().trim();
+      
+      const eloText = $row.find('td:last-child').text().trim().replace(/,/g, '');
+      const elo = parseInt(eloText, 10);
+
+      if (name && rank && !isNaN(elo)) {
+        if (!players.find(p => p.rank === rank)) {
+            players.push({ rank, name, elo });
+        }
       }
     });
 
-    return players.slice(0, 100);
+    return players.sort((a, b) => a.rank - b.rank).slice(0, 100);
   } catch (err) {
     console.error('[!] Leaderboard scrape failed:', err.message);
     throw err;

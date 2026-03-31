@@ -85,7 +85,7 @@ function showRefreshedAt(currentTab) {
 /**
  * Generates the HTML for a single day result card.
  */
-function buildDayCard(day, username, url, showName) {
+function buildDayCard(day, username, url, showName, nextRankInfo) {
   const net = String(day.netChange);
   const netNum = parseInt(net, 10);
   const isPositive = netNum > 0;
@@ -221,6 +221,11 @@ function buildDayCard(day, username, url, showName) {
         <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
           🔗 View full stats on Oli Tracker
         </a>
+        ${nextRankInfo ? `
+          <div class="next-rank-chip" title="Next target: Rank ${nextRankInfo.targetRank} (${nextRankInfo.targetElo.toLocaleString()} ELO)">
+             Next: <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span>(+${nextRankInfo.eloNeeded.toLocaleString()})</span>
+          </div>
+        ` : ''}
       </div>
       <div class="divider"></div>` : ''}
       <div class="elo-section">
@@ -445,7 +450,7 @@ function setResult(data, currentTab) {
   }
 
   const cards = displayDays.map((day, i) =>
-    buildDayCard(day, data.username, data.url, i === 0)
+    buildDayCard(day, data.username, data.url, i === 0, i === 0 ? data.nextRank : null)
   ).join('');
 
   if (area) {
@@ -466,7 +471,8 @@ function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
   const val = filter.toLowerCase();
 
   const getBadgeUI = (name) => {
-    const idx = topUnrealPlayers.indexOf(name);
+    const playerObj = topUnrealPlayers.find(p => p.name === name);
+    const idx = playerObj ? playerObj.rank - 1 : -1;
     if (idx === -1) return { html: '' };
     const badgeStyles = {
       0: { color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.1)', border: 'rgba(251, 191, 36, 0.3)', text: 'RANK 1' },
@@ -487,8 +493,8 @@ function updateDropdownInternal(targetInput, topUnrealPlayers = []) {
   const favs = getFavorites().filter(f => f.toLowerCase().includes(val));
   const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h));
   const top100 = topUnrealPlayers.filter(p =>
-    p.toLowerCase().includes(val) && !favs.includes(p) && !history.includes(p)
-  ).slice(0, 8);
+    p.name.toLowerCase().includes(val) && !favs.includes(p.name) && !history.includes(p.name)
+  ).slice(0, 8).map(p => p.name);
 
   if (favs.length === 0 && history.length === 0 && top100.length === 0) {
     dropdown.style.display = 'none';
