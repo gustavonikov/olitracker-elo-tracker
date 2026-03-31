@@ -1,0 +1,201 @@
+/**
+ * UIController - Orchestrates the main UI state, tabs, and result rendering.
+ * Acts as the glue between API data and Renderers.
+ */
+class UIController {
+  /**
+   * Sets the result area to loading state.
+   */
+  static setLoading() {
+    const area = document.getElementById('result-area');
+    const chartSection = document.getElementById('chart-section');
+    const updatedAtBadge = document.getElementById('refresh-badge');
+
+    if (chartSection) chartSection.style.display = 'none';
+    if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+    if (area) {
+      area.innerHTML = `
+        <div class="loading-wrap">
+          <div class="spinner"></div>
+          <p class="loading-text">Syncing session logs…</p>
+        </div>`;
+    }
+  }
+
+  /**
+   * Sets the result area to error state.
+   */
+  static setError(msg) {
+    const area = document.getElementById('result-area');
+    const chartSection = document.getElementById('chart-section');
+    const updatedAtBadge = document.getElementById('refresh-badge');
+
+    if (chartSection) chartSection.style.display = 'none';
+    if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+    if (area) {
+      area.innerHTML = `
+        <div class="error-card">
+          <div class="error-icon">⚠️</div>
+          <div class="error-title">Sync Interrupted</div>
+          <div class="error-msg">${msg}</div>
+        </div>`;
+    }
+  }
+
+  /**
+   * Renders the lookup results in the UI.
+   */
+  static setResult(data, currentTab) {
+    if (currentTab !== 'lookup') return;
+    const area = document.getElementById('result-area');
+    const chartSection = document.getElementById('chart-section');
+    const updatedAtBadge = document.getElementById('refresh-badge');
+
+    if (!data.days || data.days.length === 0) {
+      if (chartSection) chartSection.style.display = 'none';
+      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+      if (area) {
+        area.innerHTML = `
+          <div class="no-data-card">
+            <div class="no-data-icon">📭</div>
+            <div class="no-data-title">${escapeHtml(data.username)}</div>
+            <div class="no-data-msg">${data.message || 'No ELO change data available.'}</div>
+          </div>`;
+      }
+      return;
+    }
+
+    const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+    let displayDays = [...data.days];
+
+    if (displayDays.length > 0 && displayDays[0].label !== targetDay) {
+      displayDays.unshift({
+        label: targetDay,
+        netChange: "0",
+        entries: [],
+        totalMatches: 0,
+        currentElo: data.days[0].currentElo,
+        rank: data.days[0].rank,
+        winRate: "0%",
+        wins: 0,
+        totalKills: 0,
+        avgKills: "0.00"
+      });
+    }
+
+    const cards = displayDays.map((day, i) =>
+      window.buildDayCard(day, data.username, data.url, i === 0, i === 0 ? data.nextRank : null)
+    ).join('');
+
+    if (area) {
+      area.innerHTML = `<div class="days-wrapper">${cards}</div>`;
+      if (window.showRefreshedAt) window.showRefreshedAt(currentTab);
+      if (window.renderChart) window.renderChart(data.progression);
+    }
+  }
+
+  /**
+   * Renders comparison results.
+   */
+  static setCompareResult(playersData, errors = []) {
+    const area = document.getElementById('result-area');
+    if (!area) return;
+
+    const errorHtml = errors.length > 0
+      ? `<div class="error-notice-mini" style="margin-top:16px; padding:12px; background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.15); border-radius:12px; font-size:0.75rem; color:#fca5a5; max-width: 500px; margin-left: auto; margin-right: auto;">
+          <div style="font-weight:700; margin-bottom:4px; opacity:0.8; text-transform:uppercase; letter-spacing:0.04em;">⚠️ Some players could not be synced:</div>
+          ${errors.join('<br/>')}
+         </div>`
+      : '';
+
+    let maxNet = -999999;
+    let maxAvgKills = -1;
+    let maxWR = -1;
+    let maxMatches = -1;
+
+    playersData.forEach(p => {
+      if (p.netInt > maxNet) maxNet = p.netInt;
+      const akVal = parseFloat(p.avgKills) || 0;
+      if (akVal > maxAvgKills) maxAvgKills = akVal;
+      const wrVal = parseFloat(p.winRate) || 0;
+      if (wrVal > maxWR) maxWR = wrVal;
+      if (p.matchCount > maxMatches) maxMatches = p.matchCount;
+    });
+
+    playersData.sort((a, b) => b.netInt - a.netInt);
+
+    const cards = playersData.map((p, index) => {
+      const isPositive = p.netInt > 0;
+      const isNegative = p.netInt < 0;
+      const cls = isPositive ? 'positive' : isNegative ? 'negative' : 'neutral';
+
+      const akVal = parseFloat(p.avgKills) || 0;
+      const wrVal = parseFloat(p.winRate) || 0;
+
+      const isEloLeader = p.netInt === maxNet && maxNet !== 0;
+      const isKillLeader = akVal === maxAvgKills && maxAvgKills !== 0;
+      const isWRLeader = wrVal === maxWR && maxWR !== 0;
+      const isGrinder = p.matchCount === maxMatches && maxMatches !== 0;
+
+      let rankColorStyle = 'color: #64748b;';
+      let barColor = '#64748b';
+      let rankGlow = '';
+      if (index === 0) {
+        barColor = '#d4af37';
+        rankColorStyle = `background: linear-gradient(180deg, #fde68a 0%, #d4af37 45%, #b45309 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 2px rgba(212,175,55,0.3));`;
+        rankGlow = 'rgba(212, 175, 55, 0.1)';
+      } else if (index === 1) {
+        barColor = '#cbd5e1';
+        rankColorStyle = `background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
+        rankGlow = 'rgba(203, 213, 225, 0.08)';
+      } else if (index === 2) {
+        barColor = '#a8763e';
+        rankColorStyle = `background: linear-gradient(180deg, #fed7aa 0%, #a8763e 45%, #7c2d12 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
+        rankGlow = 'rgba(168, 118, 62, 0.04)';
+      }
+
+      return `
+        <a href="?name=${encodeURIComponent(p.username)}" target="_blank" class="result-card clickable-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden; ${rankGlow ? `background: linear-gradient(90deg, ${rankGlow} 0%, transparent 100%);` : ''}">
+          ${index < 3 ? `<div style="position:absolute; top:0; left:0; width:3px; height:100%; background:${barColor}; box-shadow: 0 0 10px ${barColor};"></div>` : ''}
+          <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
+            <div style="font-size: 1.5rem; font-weight: 900; width: 34px; text-align: center; ${rankColorStyle}">#${index + 1}</div>
+            <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 8px;">
+              <div style="display:flex; align-items:center; flex-wrap: wrap; gap:6px;">
+                  <span class="clickable-player" title="Open player history in new tab" style="font-size: 1.1rem; font-weight: 700; color: #fff; text-decoration: none;">${escapeHtml(p.username)}</span>
+                  ${isEloLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">🔥</span><span>Leader</span></span>` : ''}
+                  ${isKillLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(16,185,129,0.15); color:#10b981; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(16,185,129,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">💀</span><span>Kills Lead</span></span>` : ''}
+                  ${isWRLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(59,130,246,0.15); color:#3b82f6; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(59,130,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">👑</span><span>Elite WR</span></span>` : ''}
+                  ${isGrinder ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(245,158,11,0.15); color:#f59e0b; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(245,158,11,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">⚡</span><span>Grinder</span></span>` : ''}
+              </div>
+              <div style="font-size: 0.78rem; color: var(--muted); display:flex; align-items:center; gap:8px;">
+                  <span style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.15); padding:1px 6px; border-radius:4px; font-size: 0.65rem; color:var(--accent2); font-weight:700; text-transform:uppercase;">${escapeHtml(p.rank)}</span>
+                  • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''} • ${p.totalKills || 0} Kills (avg ${p.avgKills || '0.00'})
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;">
+              <div class="elo-change ${cls}" style="font-size: 2.1rem;">
+                  ${escapeHtml(p.netRaw)}
+              </div>
+              <div style="font-size: 0.65rem; color: var(--muted);">${escapeHtml(p.dayLabel)}</div>
+          </div>
+        </a>
+      `;
+    }).join('');
+
+    area.innerHTML = `
+      <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;">
+        DAILY ELO RANKING
+      </div>
+      <div class="days-wrapper" style="gap: 0;">${cards}</div>
+      ${errorHtml}`;
+    if (window.renderCompareChart) window.renderCompareChart(playersData);
+  }
+}
+
+// RESTORATION BRIDGE
+window.setLoading = () => UIController.setLoading();
+window.setError = (msg) => UIController.setError(msg);
+window.setResult = (data, currentTab) => UIController.setResult(data, currentTab);
+window.setCompareResult = (playersData, errors) => UIController.setCompareResult(playersData, errors);
+window.UIController = UIController;

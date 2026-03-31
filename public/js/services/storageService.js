@@ -1,0 +1,107 @@
+/**
+ * StorageService - Manages localStorage for Favorites and Search History.
+ * Extracted from the original monolithic codebase to ensure Single Responsibility.
+ */
+class StorageService {
+  static SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+  /**
+   * Gets favorite players from localStorage.
+   */
+  static getFavorites() {
+    return JSON.parse(localStorage.getItem('fav_players') || '[]');
+  }
+
+  /**
+   * Gets search history from localStorage, pruning expired items.
+   */
+  static getHistory() {
+    const raw = JSON.parse(localStorage.getItem('search_history') || '[]');
+    const now = Date.now();
+    
+    // Filter out expired items
+    const filtered = raw.filter(item => {
+      if (typeof item === 'string') return true; 
+      return item.expiry > now;
+    });
+    
+    // Update storage if items were pruned
+    if (filtered.length !== raw.length) {
+      localStorage.setItem('search_history', JSON.stringify(filtered));
+    }
+    
+    return filtered.map(item => (typeof item === 'string' ? item : item.name));
+  }
+
+  /**
+   * Saves a name to search history with a 7-day expiry.
+   */
+  static saveToHistory(name) {
+    if (!name) return;
+    let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
+    const now = Date.now();
+
+    // Filter out copies and expired items
+    raw = raw.filter(item => {
+      const itemName = typeof item === 'string' ? item : item.name;
+      const itemExpiry = typeof item === 'string' ? now + this.SEVEN_DAYS_MS : item.expiry;
+      return itemName.toLowerCase() !== name.toLowerCase() && itemExpiry > now;
+    });
+
+    // Insert fresh entry at the top
+    raw.unshift({ name, expiry: now + this.SEVEN_DAYS_MS });
+
+    // Limit to 10 for dropdown visibility
+    raw = raw.slice(0, 10);
+    localStorage.setItem('search_history', JSON.stringify(raw));
+  }
+
+  /**
+   * Clears all search history.
+   */
+  static clearHistory() {
+    localStorage.removeItem('search_history');
+  }
+
+  /**
+   * Removes a specific name from history.
+   */
+  static removeFromHistory(name) {
+    let raw = JSON.parse(localStorage.getItem('search_history') || '[]');
+    const filtered = raw.filter(item => {
+      const itemName = typeof item === 'string' ? item : item.name;
+      return itemName.toLowerCase() !== name.toLowerCase();
+    });
+    localStorage.setItem('search_history', JSON.stringify(filtered));
+  }
+
+  /**
+   * Toggles a favorite player in storage.
+   */
+  static toggleFavorite(name) {
+    let favs = this.getFavorites();
+    const idx = favs.indexOf(name);
+    let isFav = false;
+    
+    if (idx >= 0) {
+      favs.splice(idx, 1);
+      isFav = false;
+    } else {
+      favs.push(name);
+      isFav = true;
+    }
+    
+    localStorage.setItem('fav_players', JSON.stringify(favs));
+    return isFav;
+  }
+}
+
+// RESTORATION BRIDGE: Ensures 100% parity with legacy function calls in index.html
+window.getFavorites = () => StorageService.getFavorites();
+window.getHistory = () => StorageService.getHistory();
+window.saveToHistory = (name) => StorageService.saveToHistory(name);
+window.clearHistory = () => StorageService.clearHistory();
+window.removeFromHistory = (name) => StorageService.removeFromHistory(name);
+window.toggleFavoriteStorage = (name) => StorageService.toggleFavorite(name);
+
+window.StorageService = StorageService;
