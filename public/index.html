@@ -191,9 +191,13 @@
     })();
 
     // --- Core Logic ---
+    let lastLookupTime = 0;
+
     async function lookup(force = false) {
       const username = input.value.trim();
       if (!username) return;
+
+      if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
 
       if (btn) {
         btn.disabled = true;
@@ -213,6 +217,11 @@
 
         setResult(data, currentTab);
         saveToHistory(officialName);
+
+        lastLookupTime = Date.now();
+        // Schedule next auto-refresh
+        autoRefreshTimer = setTimeout(() => lookup(true), AUTO_REFRESH_MS);
+
       } catch (err) {
         setError(err.message || 'Could not reach server');
       } finally {
@@ -222,6 +231,17 @@
         }
       }
     }
+
+    // Visibility catch-up for dashboard
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && currentTab === 'lookup' && input.value.trim() && lastLookupTime > 0) {
+        const timeSinceLast = Date.now() - lastLookupTime;
+        if (timeSinceLast > AUTO_REFRESH_MS) {
+           console.log('[Dashboard] Tab resumed: refreshing stale data...');
+           lookup(true);
+        }
+      }
+    });
 
     async function comparePlayers() {
       const inputs = Array.from(document.querySelectorAll('.compare-input'))
