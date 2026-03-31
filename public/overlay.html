@@ -12,19 +12,21 @@
   <link rel="stylesheet" href="css/overlay.css">
 </head>
 
-<div id="overlay-main-wrapper" style="padding-top: 80px;">
-  <!-- Version 1: Industrial (Boxed) -->
-  <div class="overlay-version-wrapper">
-    <div id="overlay-industrial" class="overlay-container hidden"></div>
+<body id="overlay-body">
+
+  <div id="overlay-main-wrapper" style="padding-top: 25px;">
+    <!-- Version 1: Industrial (Boxed) -->
+    <div class="overlay-version-wrapper">
+      <div id="overlay-industrial" class="overlay-container hidden"></div>
+    </div>
+
+    <!-- Version 2: Floating (Transparent HUD) -->
+    <div class="overlay-version-wrapper">
+      <div id="overlay-floating" class="overlay-container floating hidden"></div>
+    </div>
   </div>
 
-  <!-- Version 2: Floating (Transparent HUD) -->
-  <div class="overlay-version-wrapper">
-    <div id="overlay-floating" class="overlay-container floating hidden"></div>
-  </div>
-</div>
-
-<script src="js/overlay.js"></script>
+  <script src="js/overlay.js"></script>
 </body>
 
 </html>
