@@ -18,13 +18,13 @@ async function getOverlayConfig() {
   try {
     const res = await statsService.fetchKV(['HGETALL', 'config:overlay']);
     const raw = (res && res.json) ? (await res.json()).result : [];
-    
+
     // Convert Redis HGETALL array to object
     const kvSettings = {};
     if (Array.isArray(raw)) {
       for (let i = 0; i < raw.length; i += 2) {
         const key = raw[i];
-        const val = raw[i+1];
+        const val = raw[i + 1];
         // Parse as number if it looks like one, otherwise keep as string
         kvSettings[key] = /^\d+$/.test(val) ? parseInt(val) : val;
       }
@@ -38,8 +38,8 @@ async function getOverlayConfig() {
     lastCacheUpdate = now;
     return localSettingsCache;
   } catch (err) {
-    return { 
-      min: CONFIG.OVERLAY.MIN_REFRESH, 
+    return {
+      min: CONFIG.OVERLAY.MIN_REFRESH,
       max: CONFIG.OVERLAY.MAX_REFRESH,
       allowedPlayers: ['nazctrl']
     };
@@ -51,7 +51,7 @@ async function getOverlayConfig() {
  */
 async function updateOverlayConfig(min, max, allowedPlayers) {
   if (typeof min === 'undefined' || typeof max === 'undefined') return false;
-  
+
   // Normalize allowed players (clean spaces and lowercase)
   const list = allowedPlayers ? allowedPlayers.split(',').map(p => p.trim().toLowerCase()).filter(p => p).join(',') : 'nazctrl';
 
@@ -199,7 +199,7 @@ function renderDashboard(stats, secret, key, currentConfig) {
               <table>
                 <thead>
                   <tr>
-                    <th style="width:160px">Time (Local)</th>
+                    <th style="width:140px">Time (Local)</th>
                     <th>Lookup</th>
                     <th>Overlay</th>
                     <th>Compare</th>
@@ -208,6 +208,7 @@ function renderDashboard(stats, secret, key, currentConfig) {
                     <th>Boot</th>
                     <th>Auto-Sync</th>
                     <th>Other</th>
+                    <th style="width:100px; color:var(--text); border-left: 1px solid var(--border);">Total</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -320,6 +321,7 @@ function renderHourlyRows(stats) {
 
   return sortedKeys.map(timeKey => {
     const sources = hourly[timeKey] || {};
+    const total = Object.values(sources).reduce((a, b) => a + Number(b), 0);
     const getVal = (key) => {
       const val = sources[key] || 0;
       return val > 0 ? `<span class="method-val">${val}</span>` : '<span style="color:#333">-</span>';
@@ -336,6 +338,7 @@ function renderHourlyRows(stats) {
         <td style="color: #60a5fa">${getVal('Boot')}</td>
         <td style="color: #34d399">${getVal('Auto-Sync')}</td>
         <td>${getVal('Other')}</td>
+        <td style="font-weight: 800; color:var(--p); border-left: 1px solid var(--border); background: rgba(139, 92, 246, 0.03);">${total}</td>
       </tr>
     `;
   }).join('');
@@ -343,7 +346,7 @@ function renderHourlyRows(stats) {
 
 function renderSecurityRadar(stats) {
   const errors = stats.recentErrors || [];
-  
+
   if (errors.length === 0) {
     return `
       <div class="radar-card safe">
