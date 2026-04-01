@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const scraper = require('../scraper');
 const CONFIG = require('../config/config');
+const statsService = require('./statsService');
 
 // Persistent storage settings
 const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
@@ -127,7 +128,10 @@ async function refreshCache(source = 'cron') {
   if (isRefreshing) return;
   
   isRefreshing = true;
-  console.log(`[LeaderboardService] Scraper triggered via ${source.toUpperCase()}: refreshing data...`);
+  console.log(`[LeaderboardService] Scraped triggered via ${source.toUpperCase()}: refreshing data...`);
+  
+  // 🛰️ Telemetry: Record Scraper Usage
+  statsService.recordScrape(source, 'leaderboard').catch(() => {});
   
   try {
     const topPlayers = await scraper.scrapeTopPlayers(source);
