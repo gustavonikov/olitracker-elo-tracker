@@ -24,7 +24,7 @@ const expirationCache = new Set();
  * @param {string} source - 'web', 'lookup', 'overlay', 'cron', etc.
  * @param {string} method - 'player' (scrapePlayerElo) or 'leaderboard' (scrapeTopPlayers)
  */
-async function recordScrape(source = 'unknown', method = 'player') {
+async function recordScrape(source = 'unknown', method = 'player', identifier = null) {
   if (!KV_URL || !KV_TOKEN) return;
 
   const now = new Date();
@@ -60,7 +60,7 @@ async function recordScrape(source = 'unknown', method = 'player') {
 
     // 3. Record active player today (Set with Auto-expiration)
     if (method === 'player' && identifier) {
-      const activeKey = `stats:active_players:${getDailyKey()}`;
+      const activeKey = `stats:active_players:${dateStr}`;
       // Step A: Add to daily set (Redis Set handles de-duplication)
       await fetch(KV_URL, {
         method: 'POST',
