@@ -129,6 +129,7 @@ app.post('/api/admin/update-config', async (req, res) => {
 
   try {
     await adminService.updateOverlayConfig(min * 1000, max * 1000);
+    console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s`);
     res.redirect(`/admin?key=${encodeURIComponent(key)}`);
   } catch (err) {
     res.status(500).send(`Error: ${err.message}`);
