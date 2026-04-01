@@ -37,17 +37,14 @@ async function recordScrape(source = 'unknown', method = 'player') {
   ];
 
   try {
+    // Execute commands independently
     for (const key of keys) {
-      console.log(`[StatsService] Incrementing ${key}...`);
-      
       // 1. Increment
       const incrRes = await fetch(KV_URL, {
         method: 'POST',
         headers: { Authorization: `Bearer ${KV_TOKEN}` },
         body: JSON.stringify(['INCR', key])
       });
-      const incrData = await incrRes.json();
-      console.log(`[StatsService] INCR result for ${key}:`, incrData.result);
       
       // 2. Expire (Only if not already cached in this instance)
       if (!expirationCache.has(key)) {
@@ -83,14 +80,14 @@ async function getAllStats() {
 
     if (keys.length === 0) return { message: 'No stats records found yet.' };
 
-    // 2. Get values for all keys in one batch (MGET is not available in REST pipeline directly easily, but we can do multiple GETs)
-    const pipeline = keys.map(k => ['GET', k]);
+    // 2. Fetch values for all keys in a single MGET call
     const valuesRes = await fetch(KV_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${KV_TOKEN}` },
-      body: JSON.stringify(pipeline)
+      body: JSON.stringify(['MGET', ...keys])
     });
     const valuesResult = await valuesRes.json();
+    const values = valuesResult.result || [];
 
     // 3. Structure the data
     const stats = {
@@ -99,12 +96,12 @@ async function getAllStats() {
     };
 
     keys.forEach((key, i) => {
-      const parts = key.split(':'); // stats, scrapes, interval, time, source, method
+      const parts = key.split(':');
       const interval = parts[2];
       const time = parts[3];
       const source = parts[4];
       const method = parts[5];
-      const count = parseInt(valuesResult[i].result || '0', 10);
+      const count = parseInt(values[i] || '0', 10);
 
       if (!stats[interval][time]) stats[interval][time] = {};
       if (!stats[interval][time][source]) stats[interval][time][source] = {};
