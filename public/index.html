@@ -441,14 +441,14 @@
     // 🚀 Robust Lazy Load for Suggestions
     async function initTopSuggestions(sourceId) {
       if (topUnrealPlayers.length > 0 || isFetchingTopPlayers) return;
-      
+
       try {
         isFetchingTopPlayers = true;
         const data = await window.getTopPlayers();
         if (data && data.length > 0) {
           topUnrealPlayers = data;
           console.log(`[Interaction] Suggestions loaded via ${sourceId}`);
-          
+
           // Force update the current dropdown if it's open
           if (activeInputForDropdown) {
             showDropdown(activeInputForDropdown);
@@ -576,7 +576,7 @@
           addComparePlayer(false);
         }
       }
-      
+
       // Re-evaluate auto-refresh (pauses if switching away from lookup)
       if (typeof handleAutoRefresh === 'function') handleAutoRefresh();
     }

@@ -16,11 +16,11 @@ if (!KV_URL && process.env.REDIS_URL) {
   try {
     const redisUrl = process.env.REDIS_URL;
     const parsed = new URL(redisUrl);
-    
+
     // Upstash REST is https://HOSTNAME and password is the token
     KV_URL = `https://${parsed.hostname}`;
     KV_TOKEN = parsed.password;
-    
+
     console.log(`[LeaderboardService] Auto-configured REST via URL parser. Host: ${parsed.hostname}`);
   } catch (err) {
     console.warn('[LeaderboardService] Failed to auto-parse REDIS_URL:', err.message);
@@ -83,7 +83,7 @@ async function loadCacheFromFile() {
         headers: { Authorization: `Bearer ${KV_TOKEN}` },
         body: JSON.stringify(['GET', 'leaderboard'])
       });
-      
+
       const result = await response.json();
       const rawData = result.result;
 
@@ -126,22 +126,22 @@ async function loadCacheFromFile() {
  */
 async function refreshCache(source = 'cron') {
   if (isRefreshing) return;
-  
+
   isRefreshing = true;
   console.log(`[LeaderboardService] Scraped triggered via ${source.toUpperCase()}: refreshing data...`);
-  
+
   // 🛰️ Telemetry: Record Scraper Usage
-  statsService.recordScrape(source, 'leaderboard').catch(() => {});
-  
+  statsService.recordScrape(source, 'leaderboard').catch(() => { });
+
   try {
     console.log(`[LeaderboardService] 🔄 Refreshing leaderboard cache... [SOURCE: ${source.toUpperCase()}]`);
-    
+
     let leaderboard;
     try {
       leaderboard = await scraper.scrapeTopPlayers(source);
     } catch (err) {
       // 🛰️ Telemetry: Record Leaderboard Scrape Failure (Blocks, etc)
-      statsService.recordError(source, 'leaderboard', err.status || 500, err.message).catch(() => {});
+      statsService.recordError(source, 'leaderboard', err.status || 500, err.message).catch(() => { });
       throw err;
     }
 
@@ -165,13 +165,13 @@ async function refreshCache(source = 'cron') {
  */
 async function initialize() {
   console.log(`[LeaderboardService] Initializing. Storage Mode: ${KV_URL ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
-  
+
   // 1. Try to load old data first (Vercel KV or File)
   await loadCacheFromFile();
-  
+
   // 2. PASSIVE REFRESH: Controlled via Cron Jobs (Vercel)
   // The logic is now handled by the /api/admin/refresh-leaderboard route.
- 
+
   // 3. Initial check: If cache is very old or empty, trigger refresh
   const now = Date.now();
   if (leaderboardCache.length === 0 || (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD) {
@@ -188,7 +188,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
     console.log(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
-    await refreshCache('fallback_' + source); 
+    await refreshCache('fallback_' + source);
   }
 
   if (leaderboardCache.length === 0) return null;
@@ -221,7 +221,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
       eloNeeded: targetElo - playerElo
     };
   }
-  
+
   return null;
 }
 
@@ -231,7 +231,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
 async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
-    await refreshCache('fallback_' + source); 
+    await refreshCache('fallback_' + source);
   }
 
   if (leaderboardCache.length === 0) return null;
