@@ -8,7 +8,7 @@
  */
 async function getTopPlayers() {
   try {
-    const r = await fetch('/api/top-players');
+    const r = await fetch('/api/top-players?source=web');
     if (r.ok) return await r.json();
   } catch (e) {
     console.error('API Error: getTopPlayers failed', e);
@@ -20,10 +20,11 @@ async function getTopPlayers() {
  * Fetches ELO data for a specific username.
  * @param {string} username - The epic username to fetch.
  * @param {boolean} [force=false] - Whether to skip cache.
+ * @param {string} [source='lookup'] - The origin (web, overlay, compare).
  * @returns {Promise<Object>} A promise that resolves to the player data object.
  */
-async function fetchPlayerData(username, force = false) {
-  const url = `/api/elo/${encodeURIComponent(username)}?source=lookup${force ? '&skipCache=1' : ''}`;
+async function fetchPlayerData(username, force = false, source = 'lookup') {
+  const url = `/api/elo/${encodeURIComponent(username)}?source=${source}${force ? '&skipCache=1' : ''}`;
   const res = await fetch(url);
   const data = await res.json();
   

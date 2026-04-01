@@ -121,15 +121,16 @@ async function loadCacheFromFile() {
 
 /**
  * The core refresh logic (Scraping).
+ * @param {string} [source='cron'] - The origin (cron, manual).
  */
-async function refreshCache() {
+async function refreshCache(source = 'cron') {
   if (isRefreshing) return;
   
   isRefreshing = true;
-  console.log('[LeaderboardService] Scraper triggered: refreshing data...');
+  console.log(`[LeaderboardService] Scraper triggered via ${source.toUpperCase()}: refreshing data...`);
   
   try {
-    const topPlayers = await scraper.scrapeTopPlayers();
+    const topPlayers = await scraper.scrapeTopPlayers(source);
     if (topPlayers && topPlayers.length > 0) {
       leaderboardCache = topPlayers;
       lastFetchTime = Date.now();
@@ -139,7 +140,7 @@ async function refreshCache() {
       console.warn('[LeaderboardService] Scraper returned no results. Keeping existing cache.');
     }
   } catch (err) {
-    console.error('[LeaderboardService] Scrape failed. Keeping existing cache:', err.message);
+    console.error(`[LeaderboardService] Scrape via ${source} failed. Keeping existing cache:`, err.message);
   } finally {
     isRefreshing = false;
   }
@@ -156,24 +157,24 @@ async function initialize() {
   
   // 2. PASSIVE REFRESH: Controlled via Cron Jobs (Vercel)
   // The logic is now handled by the /api/admin/refresh-leaderboard route.
-
+ 
   // 3. Initial check: If cache is very old or empty, trigger refresh
   const now = Date.now();
   if (leaderboardCache.length === 0 || (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD) {
     console.log('[LeaderboardService] Initial background refresh started.');
-    refreshCache().catch(err => console.error('[LeaderboardService] Initial refresh failed:', err.message));
+    refreshCache('boot').catch(err => console.error('[LeaderboardService] Initial refresh failed:', err.message));
   }
 }
 
 /**
  * Returns the desired next rank info from the in-memory cache.
  */
-async function getNextRankInfo(currentRankStr, playerElo) {
+async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
   // ACTIVE REFRESH: Only if data is > 1h old (Fallback since Cron handles 15m refreshes)
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
-    console.log('[LeaderboardService] Active request triggered fallback refresh...');
-    await refreshCache(); 
+    console.log(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
+    await refreshCache('fallback_' + source); 
   }
 
   if (leaderboardCache.length === 0) return null;
@@ -213,10 +214,10 @@ async function getNextRankInfo(currentRankStr, playerElo) {
 /**
  * Returns rank info of the player immediately behind (The person you are leading).
  */
-async function getLeadRankInfo(currentRankStr, playerElo) {
+async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
-    await refreshCache(); 
+    await refreshCache('fallback_' + source); 
   }
 
   if (leaderboardCache.length === 0) return null;

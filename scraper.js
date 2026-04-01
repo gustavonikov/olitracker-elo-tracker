@@ -51,9 +51,10 @@ function getJitteredDelay() {
 
 /**
  * Scrapes the leaderboard for top players names.
+ * @param {string} [source='cron'] - The origin of the request.
  * @returns {Promise<string[]>}
  */
-async function scrapeTopPlayers() {
+async function scrapeTopPlayers(source = 'cron') {
   try {
     const gotScraping = await getGotScraping();
     const response = await gotScraping({
@@ -64,6 +65,10 @@ async function scrapeTopPlayers() {
     });
 
     const html = response.body;
+    
+    // Telemetry: Record successful scrape
+    statsService.recordScrape(source, 'leaderboard');
+
     const $ = cheerio.load(html);
     const players = [];
 
@@ -108,9 +113,10 @@ async function scrapeTopPlayers() {
 /**
  * Scrapes a specific player's ELO data and match history.
  * @param {string} username 
+ * @param {string} [source='web'] - The origin of the request (e.g. 'overlay', 'lookup').
  * @returns {Promise<Object>}
  */
-async function scrapePlayerElo(username) {
+async function scrapePlayerElo(username, source = 'web') {
   const url = `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(username)}${CONFIG.URLS.PLAYER_QUERY}`;
 
   const gotScraping = await getGotScraping();
@@ -134,6 +140,9 @@ async function scrapePlayerElo(username) {
       await Utils.sleep(delay);
     }
   }
+
+  // Telemetry: Record successful scrape
+  statsService.recordScrape(source, 'player');
 
   const $ = cheerio.load(response.body);
 

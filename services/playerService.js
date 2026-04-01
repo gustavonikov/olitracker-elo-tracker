@@ -16,7 +16,7 @@ const PlayerService = {
    * @param {string} username 
    * @returns {Promise<Object>}
    */
-  async getPlayerData(username) {
+  async getPlayerData(username, source = 'web') {
     const cacheKey = username.toLowerCase();
     const cachedEntry = searchCache.get(cacheKey);
     const now = Date.now();
@@ -28,8 +28,8 @@ const PlayerService = {
     }
 
     // 2. No fresh cache: SCRAPE!
-    console.log(`[PlayerService] 🛡️ SCRAPING: Fetching fresh data for ${username}...`);
-    const result = await scraper.scrapePlayerElo(username);
+    console.log(`[PlayerService] 🛡️ SCRAPING: Fetching fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+    const result = await scraper.scrapePlayerElo(username, source);
 
     // Logging logic (for dashboard visibility)
     if (result.rawBuckets) {
@@ -41,8 +41,8 @@ const PlayerService = {
     const currentRank = latestDay?.rank;
     const currentElo = latestDay?.currentElo || 0;
 
-    const nextRank = await leaderboardService.getNextRankInfo(currentRank, currentElo);
-    const leadRank = await leaderboardService.getLeadRankInfo(currentRank, currentElo);
+    const nextRank = await leaderboardService.getNextRankInfo(currentRank, currentElo, source);
+    const leadRank = await leaderboardService.getLeadRankInfo(currentRank, currentElo, source);
 
     // 4. Transform to final UI-ready structure
     const processedData = {
