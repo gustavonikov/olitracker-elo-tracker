@@ -129,22 +129,35 @@ async function getAllStats() {
     };
 
     const processHash = (rawData, dateStr) => {
-      if (!rawData) return;
+      if (!rawData || !Array.isArray(rawData)) return;
+      
       const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-      const [y, m, d] = dateStr.split('-');
-      const humanDate = `${d} ${months[parseInt(m)-1]}`;
+      const dateParts = dateStr.split('-');
+      if (dateParts.length < 3) return;
+      const humanDate = `${dateParts[2]} ${months[parseInt(dateParts[1])-1]}`;
 
       for (let i = 0; i < rawData.length; i += 2) {
         const field = rawData[i];
+        if (!field) continue;
         const count = parseInt(rawData[i+1] || '0', 10);
         
         if (field.startsWith('H:')) {
-          const [, hour, src, method] = field.split(':');
+          const parts = field.split(':');
+          if (parts.length < 4) continue;
+          const [, hour, src, method] = parts;
           const timeKey = `${humanDate}, ${hour}:00h`;
           
           if (!stats.hourly[timeKey]) stats.hourly[timeKey] = {};
-          if (!stats.hourly[timeKey][src]) stats.hourly[timeKey][src] = {};
-          stats.hourly[timeKey][src][method] = count;
+          
+          // Map to UI column names
+          let col = 'Fallback';
+          if (src === 'cron') col = 'Cron (Auto)';
+          else if (src === 'web' && method === 'manual_btn') col = 'Manual (Btn)';
+          else if (src === 'lookup') col = 'Lookup';
+          else if (src === 'overlay') col = 'Overlay';
+          else if (src === 'compare') col = 'Compare';
+
+          stats.hourly[timeKey][col] = (stats.hourly[timeKey][col] || 0) + count;
 
           if (dateStr === today) stats.summary.today_total += count;
         } else if (field.startsWith('E:')) {
