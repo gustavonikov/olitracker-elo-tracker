@@ -32,8 +32,7 @@ console.log(`[LeaderboardService] Storage Configuration Detected: URL=${KV_URL ?
 let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
 let isRefreshing = false;
-
-// (Thresholds are now centrally managed in CONFIG.CACHE)
+let refreshPromise = null;
 
 /**
  * Persists cache to Vercel KV (Redis) or Local File.
@@ -125,39 +124,49 @@ async function loadCacheFromFile() {
  * @param {string} [source='cron'] - The origin (cron, manual).
  */
 async function refreshCache(source = 'cron') {
-  if (isRefreshing) return;
+  // If a refresh is already in progress, return the existing promise so others can wait for it.
+  if (refreshPromise) {
+    console.log(`[LeaderboardService] 🔄 Joining existing refresh process (Source: ${source})...`);
+    return refreshPromise;
+  }
 
   isRefreshing = true;
-  console.log(`[LeaderboardService] Scraped triggered via ${source.toUpperCase()}: refreshing data...`);
+  console.log(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
 
   // 🛰️ Telemetry: Record Scraper Usage
   statsService.recordScrape(source, 'leaderboard').catch(() => { });
 
-  try {
-    console.log(`[LeaderboardService] 🔄 Refreshing leaderboard cache... [SOURCE: ${source.toUpperCase()}]`);
-
-    let leaderboard;
+  // Create the shared promise
+  refreshPromise = (async () => {
     try {
-      leaderboard = await scraper.scrapeTopPlayers(source);
-    } catch (err) {
-      // 🛰️ Telemetry: Record Leaderboard Scrape Failure (Blocks, etc)
-      statsService.recordError(source, 'leaderboard', err.status || 500, err.message).catch(() => { });
-      throw err;
-    }
+      console.log(`[LeaderboardService] 🔄 Refreshing leaderboard cache... [SOURCE: ${source.toUpperCase()}]`);
 
-    if (leaderboard && leaderboard.length > 0) {
-      leaderboardCache = leaderboard;
-      lastFetchTime = Date.now();
-      saveCacheToFile();
-      console.log(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
-    } else {
-      console.warn('[LeaderboardService] Scraper returned no results. Keeping existing cache.');
+      let leaderboard;
+      try {
+        leaderboard = await scraper.scrapeTopPlayers(source);
+      } catch (err) {
+        // 🛰️ Telemetry: Record Leaderboard Scrape Failure (Blocks, etc)
+        statsService.recordError(source, 'leaderboard', err.status || 500, err.message).catch(() => { });
+        throw err;
+      }
+
+      if (leaderboard && leaderboard.length > 0) {
+        leaderboardCache = leaderboard;
+        lastFetchTime = Date.now();
+        await saveCacheToFile(); // Ensure save is awaited in the refresh process
+        console.log(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
+      } else {
+        console.warn('[LeaderboardService] Scraper returned no results. Keeping existing cache.');
+      }
+    } catch (err) {
+      console.error(`[LeaderboardService] Scrape via ${source} failed. Keeping existing cache:`, err.message);
+    } finally {
+      isRefreshing = false;
+      refreshPromise = null; // Important: Clear the promise so it can run again later
     }
-  } catch (err) {
-    console.error(`[LeaderboardService] Scrape via ${source} failed. Keeping existing cache:`, err.message);
-  } finally {
-    isRefreshing = false;
-  }
+  })();
+
+  return refreshPromise;
 }
 
 /**
