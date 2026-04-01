@@ -87,12 +87,12 @@ app.get('/api/elo/:username', async (req, res) => {
   // --- Fetch Data ---
   try {
     const result = await playerService.getPlayerData(username, source);
-    
+
     // Store in cache (indexed by both input and canonical name)
     const cacheEntry = { timestamp: Date.now(), data: result };
     searchCache.set(username.toLowerCase(), cacheEntry);
     searchCache.set(result.username.toLowerCase(), cacheEntry);
-    
+
     return res.json(result);
 
   } catch (err) {
@@ -136,7 +136,7 @@ app.get('/admin', async (req, res) => {
 
   const stats = await require('./services/statsService').getAllStats();
   const summary = stats.summary || {};
-  
+
   res.send(`
     <!DOCTYPE html>
     <html lang="en">
