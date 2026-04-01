@@ -21,8 +21,8 @@ function getRandomInterval() {
     return 600000;
   }
 
-  const min = CURRENT_MIN_POLL || INTERNAL_SAFETY_FALLBACK;
-  const max = CURRENT_MAX_POLL || (min + 10000); // add 10s jitter if no max
+  const min = CURRENT_MIN_POLL ?? INTERNAL_SAFETY_FALLBACK;
+  const max = CURRENT_MAX_POLL ?? (min + 10000); // add 10s jitter if no max
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
