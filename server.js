@@ -166,20 +166,26 @@ app.get('/api/elo/:username', async (req, res) => {
   }
 });
 
+const isAdminCheckFullled = (key) => {
+  if (!MASTER_KEY) return true;
+  return key === MASTER_KEY;
+};
+
 /**
  * ADMIN ENDPOINT: Update Overlay Config
  */
 app.post('/api/admin/update-config', async (req, res) => {
   const { min, max, allowed, key } = req.body;
+  const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
 
-  if (MASTER_KEY && key !== MASTER_KEY) {
+  if (!isLocal && !isAdminCheckFullled(key)) {
     return res.status(401).send('<h1>Access Denied</h1>');
   }
 
   try {
     await adminService.updateOverlayConfig(min * 1000, max * 1000, allowed);
     console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Allowed: ${allowed}`);
-    res.redirect(`/admin?key=${encodeURIComponent(key)}&updated=1`);
+    res.redirect(`/admin?key=${encodeURIComponent(key || '')}&updated=1`);
   } catch (err) {
     res.status(500).send(`Error: ${err.message}`);
   }
@@ -190,8 +196,9 @@ app.post('/api/admin/update-config', async (req, res) => {
  */
 app.get('/api/admin/stats', async (req, res) => {
   const key = req.query.key || req.headers['authorization']?.replace('Bearer ', '');
+  const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
 
-  if (MASTER_KEY && key !== MASTER_KEY) {
+  if (!isLocal && !isAdminCheckFullled(key)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -208,8 +215,9 @@ app.get('/api/admin/stats', async (req, res) => {
  */
 app.get('/admin', async (req, res) => {
   const key = req.query.key;
+  const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
 
-  if (MASTER_KEY && key !== MASTER_KEY) {
+  if (!isLocal && !isAdminCheckFullled(key)) {
     return res.status(401).send('<h1>Access Denied</h1><p>Master Key Required.</p>');
   }
 
