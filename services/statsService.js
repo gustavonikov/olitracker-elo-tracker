@@ -155,8 +155,8 @@ async function getAllStats() {
           
           if (!hour || !src || hour === 'undefined') continue;
           
-          const timeKey = `${humanDate}, ${hour}:00h`;
-          if (!stats.hourly[timeKey]) stats.hourly[timeKey] = {};
+          const isoKey = `${dateStr}T${hour}:00:00Z`;
+          if (!stats.hourly[isoKey]) stats.hourly[isoKey] = {};
           
           // Map to UI column names (More Specific V2.1)
           let col = 'Other';
@@ -168,7 +168,7 @@ async function getAllStats() {
           else if (src === 'overlay') col = 'Overlay';
           else if (src === 'compare') col = 'Compare';
 
-          stats.hourly[timeKey][col] = (stats.hourly[timeKey][col] || 0) + count;
+          stats.hourly[isoKey][col] = (stats.hourly[isoKey][col] || 0) + count;
           if (dateStr === today) stats.summary.today_total += count;
         } else if (field.startsWith('E:')) {
           if (dateStr === today) stats.summary.today_errors += count;

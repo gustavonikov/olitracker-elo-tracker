@@ -90,7 +90,7 @@ function renderDashboard(stats, secret, key) {
           <table>
             <thead>
               <tr>
-                <th style="width:160px">Time (UTC)</th>
+                <th style="width:160px">Time (Local)</th>
                 <th>Lookup</th>
                 <th>Overlay</th>
                 <th>Compare</th>
@@ -158,6 +158,15 @@ function renderDashboard(stats, secret, key) {
             >Toggle Raw JSON Data</button>
             <pre id="raw-json" style="display:none; text-align:left; margin-top:20px;">${JSON.stringify(stats, null, 2)}</pre>
           </div>
+          <script>
+            document.querySelectorAll('.time-cell').forEach(el => {
+              const date = new Date(el.dataset.utc);
+              if (!isNaN(date)) {
+                el.textContent = date.toLocaleDateString("en-US", {day:"2-digit", month:"short"}) + 
+                                 ", " + date.getHours().toString().padStart(2, "0") + ":00h";
+              }
+            });
+          </script>
         </div>
       </body>
     </html>
@@ -172,12 +181,10 @@ function renderHourlyRows(stats) {
   const entries = Object.entries(hourly).reverse();
 
   if (entries.length === 0) {
-    return '<tr><td colspan="7" style="text-align:center; padding: 40px; color:var(--sub);">No hourly data recorded yet.</td></tr>';
+    return '<tr><td colspan="9" style="text-align:center; padding: 40px; color:var(--sub);">No hourly data recorded yet.</td></tr>';
   }
 
-  return entries.map(([time, sources]) => {
-    const humanTime = time; // Date is already formatted by statsService V2
-
+  return entries.map(([timeKey, sources]) => {
     const getSrcData = (key) => {
       const val = sources[key] || 0;
       return val > 0 ? `<span class="method-val"><b>${val}</b></span>` : '-';
@@ -185,7 +192,7 @@ function renderHourlyRows(stats) {
 
     return `
       <tr>
-        <td><strong>${humanTime}</strong></td>
+        <td class="time-cell" data-utc="${timeKey}"></td>
         <td>${getSrcData('Lookup')}</td>
         <td>${getSrcData('Overlay')}</td>
         <td>${getSrcData('Compare')}</td>
