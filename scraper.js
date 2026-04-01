@@ -67,8 +67,8 @@ async function scrapeTopPlayers(source = 'cron') {
 
     const html = response.body;
     
-    // Telemetry: Record successful scrape
-    statsService.recordScrape(source, 'leaderboard');
+    // Telemetry: Record successful scrape (Wait for it in serverless)
+    await statsService.recordScrape(source, 'leaderboard');
 
     const $ = cheerio.load(html);
     const players = [];
@@ -142,8 +142,8 @@ async function scrapePlayerElo(username, source = 'web') {
     }
   }
 
-  // Telemetry: Record successful scrape
-  statsService.recordScrape(source, 'player');
+  // Telemetry: Record successful scrape (Wait for it in serverless)
+  await statsService.recordScrape(source, 'player');
 
   const $ = cheerio.load(response.body);
 
