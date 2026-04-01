@@ -104,6 +104,17 @@ function renderDashboard(stats, secret, key) {
             </tbody>
           </table>
 
+          ${stats.activeToday && stats.activeToday.length > 0 ? `
+            <h2>Active Players Today (${stats.activeToday.length})</h2>
+            <div style="background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 12px; margin-bottom: 40px; display: flex; flex-wrap: wrap; gap: 10px;">
+              ${stats.activeToday.map(nick => `
+                <div style="background: #1a1a1a; padding: 8px 18px; border-radius: 50px; border: 1px solid #333; font-weight: 500; color: var(--p); font-size:0.9rem;">
+                  ${nick}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
           <div class="actions">
             <div>
               <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>

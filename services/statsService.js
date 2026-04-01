@@ -57,6 +57,23 @@ async function recordScrape(source = 'unknown', method = 'player') {
         expirationCache.add(key);
       }
     }
+
+    // 3. Record active player today (Set with Auto-expiration)
+    if (method === 'player' && identifier) {
+      const activeKey = `stats:active_players:${getDailyKey()}`;
+      // Step A: Add to daily set (Redis Set handles de-duplication)
+      await fetch(KV_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${KV_TOKEN}` },
+        body: JSON.stringify(['SADD', activeKey, identifier])
+      });
+      // Step B: Set expiration to 24h (86400) - Only needed once but safe to repeat
+      await fetch(KV_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${KV_TOKEN}` },
+        body: JSON.stringify(['EXPIRE', activeKey, 86400])
+      });
+    }
   } catch (err) {
     console.warn(`[StatsService] Telemetry failed [${source}/${method}]:`, err.message);
   }
@@ -78,7 +95,14 @@ async function getAllStats() {
     const keysResult = await scanRes.json();
     const keys = keysResult.result || [];
 
-    if (keys.length === 0) return { message: 'No stats records found yet.' };
+    // Also fetch today's active players
+    const activeKey = `stats:active_players:${getDailyKey()}`;
+    const activeRes = await fetch(KV_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${KV_TOKEN}` },
+      body: JSON.stringify(['SMEMBERS', activeKey])
+    });
+    const activeList = await activeRes.json();
 
     // 2. Fetch values for all keys in a single MGET call
     const valuesRes = await fetch(KV_URL, {
@@ -98,7 +122,8 @@ async function getAllStats() {
         daily_avg: 0,
         today_hourly_avg: 0,
         today_total: 0
-      }
+      },
+      activeToday: activeList.result || []
     };
 
     const todayDateStr = new Date().toISOString().split('T')[0];

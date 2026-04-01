@@ -87,6 +87,8 @@ app.get('/api/elo/:username', async (req, res) => {
 
   // --- Fetch Data ---
   try {
+    // 🔎 Telemetry: Site Lookup
+    statsService.recordScrape('lookup', 'player', username).catch(() => {});
     const result = await playerService.getPlayerData(username, source);
 
     // Store in cache (indexed by both input and canonical name)
