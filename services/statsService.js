@@ -156,12 +156,21 @@ async function getAllStats() {
     processHash(resToday, today);
     processHash(resYest, yesterday);
 
-    // Calculate long-term average from the totals hash
+    // Calculate long-term average and populate daily history
     let totalHistoricalSum = 0;
     let daysWithData = 0;
     if (resTotals) {
-      for (let i = 1; i < resTotals.length; i += 2) {
-        totalHistoricalSum += parseInt(resTotals[i] || '0', 10);
+      const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      for (let i = 0; i < resTotals.length; i += 2) {
+        const dateStr = resTotals[i];
+        const count = parseInt(resTotals[i+1] || '0', 10);
+        
+        // Populate daily table for UI compatibility
+        const [y, m, d] = dateStr.split('-');
+        const humanDate = `${d} ${months[parseInt(m)-1]}`;
+        stats.daily[humanDate] = { total: count };
+
+        totalHistoricalSum += count;
         daysWithData++;
       }
     }

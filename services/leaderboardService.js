@@ -134,9 +134,19 @@ async function refreshCache(source = 'cron') {
   statsService.recordScrape(source, 'leaderboard').catch(() => {});
   
   try {
-    const topPlayers = await scraper.scrapeTopPlayers(source);
-    if (topPlayers && topPlayers.length > 0) {
-      leaderboardCache = topPlayers;
+    console.log(`[LeaderboardService] 🔄 Refreshing leaderboard cache... [SOURCE: ${source.toUpperCase()}]`);
+    
+    let leaderboard;
+    try {
+      leaderboard = await scraper.scrapeTopPlayers(source);
+    } catch (err) {
+      // 🛰️ Telemetry: Record Leaderboard Scrape Failure (Blocks, etc)
+      statsService.recordError(source, 'leaderboard', err.status || 500, err.message).catch(() => {});
+      throw err;
+    }
+
+    if (leaderboard && leaderboard.length > 0) {
+      leaderboardCache = leaderboard;
       lastFetchTime = Date.now();
       saveCacheToFile();
       console.log(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
