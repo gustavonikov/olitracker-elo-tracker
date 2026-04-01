@@ -89,11 +89,20 @@ async function getAllStats() {
     const valuesResult = await valuesRes.json();
     const values = valuesResult.result || [];
 
-    // 3. Structure the data
+    // 3. Structure the data and build summaries
     const stats = {
       daily: {},
-      hourly: {}
+      hourly: {},
+      summary: {
+        total_scrapes: 0,
+        daily_avg: 0,
+        today_hourly_avg: 0,
+        today_total: 0
+      }
     };
+
+    const todayDateStr = new Date().toISOString().split('T')[0];
+    const currentHour = new Date().getUTCHours() + 1; // 1-24 grouping
 
     keys.forEach((key, i) => {
       const parts = key.split(':');
@@ -107,7 +116,24 @@ async function getAllStats() {
       if (!stats[interval][time][source]) stats[interval][time][source] = {};
       
       stats[interval][time][source][method] = count;
+
+      // Accumulate for summary
+      if (interval === 'daily') {
+        stats.summary.total_scrapes += count;
+        if (time === todayDateStr) {
+          stats.summary.today_total += count;
+        }
+      }
     });
+
+    // 4. Calculate final averages
+    const daysFound = Object.keys(stats.daily).length;
+    if (daysFound > 0) {
+      stats.summary.daily_avg = parseFloat((stats.summary.total_scrapes / daysFound).toFixed(2));
+    }
+    
+    // Hourly avg for TODAY only
+    stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / currentHour).toFixed(2));
 
     return stats;
   } catch (err) {
