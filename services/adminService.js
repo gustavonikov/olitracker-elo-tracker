@@ -128,7 +128,7 @@ function renderDashboard(stats, secret, key) {
           </section>
 
           <section>
-            <h2>Active Players Today <span style="color: var(--p);">(${stats.activeToday?.length || 0})</span></h2>
+            <h2>Searched Players Today <span style="color: var(--p);">(${stats.activeToday?.length || 0})</span></h2>
             <div class="user-grid">
               ${(stats.activeToday || []).sort().map(nick => `
                 <div class="user-badge">${nick}</div>
