@@ -239,12 +239,46 @@
 
     // --- Core Logic ---
     let lastLookupTime = 0;
+    let isSyncing = false;
+
+    /**
+     * Smart Polling Helper - Handles visibility and tab-aware refresh logic.
+     * Prevents wasted requests while tab is hidden or user is in other tabs.
+     */
+    function handleAutoRefresh() {
+      if (autoRefreshTimer) {
+        clearTimeout(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+
+      // No need to poll if not looking at history or no user is tracked yet
+      if (currentTab !== 'lookup' || !input.value.trim() || lastLookupTime === 0) return;
+
+      // Optimization: Pause requests if user is playing Fortnite (tab hidden)
+      if (document.visibilityState === 'hidden') {
+        console.log('[Dashboard] Tab hidden: auto-refresh paused to save resources.');
+        return;
+      }
+
+      const timeSinceLast = Date.now() - lastLookupTime;
+
+      if (timeSinceLast >= AUTO_REFRESH_MS) {
+        console.log('[Dashboard] Data stale: triggering scheduled sync...');
+        lookup(true);
+      } else {
+        const nextIn = AUTO_REFRESH_MS - timeSinceLast;
+        autoRefreshTimer = setTimeout(() => lookup(true), nextIn);
+      }
+    }
 
     async function lookup(force = false) {
+      if (isSyncing) return; // Concurrency guard
+
       const username = input.value.trim();
       if (!username) return;
 
       if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
+      isSyncing = true;
 
       if (btn) {
         btn.disabled = true;
@@ -275,14 +309,15 @@
         saveToHistory(officialName);
 
         lastLookupTime = Date.now();
-        // Schedule next auto-refresh
-        autoRefreshTimer = setTimeout(() => lookup(true), AUTO_REFRESH_MS);
+        // Schedule next sync using smart visibility logic
+        handleAutoRefresh();
 
         if (currentTab === 'overlay') updateOverlayView();
 
       } catch (err) {
         setError(err.message || 'Could not reach server');
       } finally {
+        isSyncing = false;
         if (btn) {
           btn.disabled = false;
           btn.innerText = 'Track';
@@ -290,16 +325,8 @@
       }
     }
 
-    // Visibility catch-up for dashboard
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && currentTab === 'lookup' && input.value.trim() && lastLookupTime > 0) {
-        const timeSinceLast = Date.now() - lastLookupTime;
-        if (timeSinceLast > AUTO_REFRESH_MS) {
-          console.log('[Dashboard] Tab resumed: refreshing stale data...');
-          lookup(true);
-        }
-      }
-    });
+    // Smart Visibility Listener (Triggers immediate refresh if stale when user returns)
+    document.addEventListener('visibilitychange', handleAutoRefresh);
 
     async function comparePlayers() {
       const inputs = Array.from(document.querySelectorAll('.compare-input'))
@@ -549,6 +576,9 @@
           addComparePlayer(false);
         }
       }
+      
+      // Re-evaluate auto-refresh (pauses if switching away from lookup)
+      if (typeof handleAutoRefresh === 'function') handleAutoRefresh();
     }
 
     function updateOverlayView() {
