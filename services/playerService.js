@@ -30,6 +30,7 @@ const PlayerService = {
 
     // 2. No fresh cache: SCRAPE!
     console.log(`[PlayerService] 🛡️ SCRAPING: Fetching fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+    statsService.recordUsage(source, username).catch(() => {});
     
     let result;
     try {
