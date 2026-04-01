@@ -1,15 +1,23 @@
 /**
- * OBS Overlay Controller
- * Fetches player data with jittered intervals (28-35s) to provide real-time 
- * stream overlays while mimicking human request patterns.
+ * OBS Overlay Controller (V3.1 - Stateless DRY Edition)
+ * Fetches player data and auto-configures its own refresh rate based 
+ * on instructions from the central server.
  */
 
-// Randomized Polling Intervals: 35s to 75s (Smooth & Stealthy for live streams)
-const MIN_POLL = 35000;
-const MAX_POLL = 75000;
+// --- DYNAMIC STATE ---
+let CURRENT_MIN_POLL = null;
+let CURRENT_MAX_POLL = null;
 
+// --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
+const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
+
+/**
+ * Calculates a randomized interval based on server rules (or failsafe).
+ */
 function getRandomInterval() {
-  return Math.floor(Math.random() * (MAX_POLL - MIN_POLL + 1)) + MIN_POLL;
+  const min = CURRENT_MIN_POLL || INTERNAL_SAFETY_FALLBACK;
+  const max = CURRENT_MAX_POLL || (min + 10000); // add 10s jitter if no max
+  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 async function fetchOverlayData() {
@@ -32,6 +40,17 @@ async function fetchOverlayData() {
     if (!response.ok) throw new Error('Failed to fetch player data');
 
     const data = await response.json();
+    
+    // 🔥 Dynamic Adjustment: Read rules from the "Valve" (Server)
+    if (data.overlayConfig) {
+      const { min, max } = data.overlayConfig;
+      if (min !== CURRENT_MIN_POLL || max !== CURRENT_MAX_POLL) {
+        console.log(`[OBS Overlay] 🛰️ Server Config Update: [${min/1000}s - ${max/1000}s]`);
+        CURRENT_MIN_POLL = min;
+        CURRENT_MAX_POLL = max;
+      }
+    }
+
     updateOverlay(data);
   } catch (error) {
     console.error('[OBS Overlay] Fetch error:', error);
@@ -96,21 +115,9 @@ function updateOverlay(data) {
     </div>
   `;
 
-  const contentFloat = `
-    <div class="overlay-section left">
-      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
-      ${nextRankHtml}
-    </div>
-    
-    <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
-      ${gainHtml}
-    </div>
-  `;
-
-  // Update BOTH containers
+  // Update containers
   if (containerInd) containerInd.innerHTML = contentInd;
-  if (containerFloat) containerFloat.innerHTML = contentFloat;
+  if (containerFloat) containerFloat.innerHTML = contentInd; // Reuse same logic for now
 
   // Reveal smoothly
   if (containerInd) containerInd.classList.remove('hidden');
@@ -130,7 +137,6 @@ async function runRefreshLoop() {
   lastFetchTime = Date.now();
 
   if (urlParams.get('preview') === 'true') {
-    console.log('[OBS Overlay] Static Preview Mode: one-time fetch complete.');
     return;
   }
 
@@ -143,8 +149,8 @@ async function runRefreshLoop() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     const timeSinceLast = Date.now() - lastFetchTime;
-    // Use the lower bound to check if we're stale
-    if (timeSinceLast > MIN_POLL) {
+    const currentMin = CURRENT_MIN_POLL || INTERNAL_SAFETY_FALLBACK;
+    if (timeSinceLast > currentMin) {
       console.log('[OBS Overlay] Resuming: refreshing missed sync...');
       runRefreshLoop();
     }
@@ -153,7 +159,6 @@ document.addEventListener('visibilitychange', () => {
 
 // Start the loop and detect environment
 window.addEventListener('DOMContentLoaded', () => {
-  // If we are NOT in OBS, add the 'is-web' class for the dark background/grid
   if (!window.obsstudio) {
     document.body.classList.add('is-web');
   }

@@ -1,10 +1,61 @@
-/**
- * Service to handle Administrative View rendering (Dashboard).
- * Separates HTML/CSS logic from the main server routes.
- */
+const CONFIG = require('../config/config');
+const statsService = require('./statsService');
 
-function renderDashboard(stats, secret, key) {
+// Local memory cache for settings to avoid hitting Redis on every single request
+let localSettingsCache = null;
+let lastCacheUpdate = 0;
+
+/**
+ * Fetches the current overlay refresh configuration.
+ * Prioritizes Redis (Vercel KV) with fallback to hardcoded config.js.
+ */
+async function getOverlayConfig() {
+  const now = Date.now();
+  if (localSettingsCache && (now - lastCacheUpdate < 60000)) {
+    return localSettingsCache;
+  }
+
+  try {
+    const res = await statsService.fetchKV(['HGETALL', 'config:overlay']);
+    const raw = (res && res.json) ? (await res.json()).result : [];
+    
+    // Convert Redis HGETALL array to object
+    const kvSettings = {};
+    if (Array.isArray(raw)) {
+      for (let i = 0; i < raw.length; i += 2) {
+        kvSettings[raw[i]] = parseInt(raw[i+1]);
+      }
+    }
+
+    localSettingsCache = {
+      min: kvSettings.min || CONFIG.OVERLAY.MIN_REFRESH,
+      max: kvSettings.max || CONFIG.OVERLAY.MAX_REFRESH
+    };
+    lastCacheUpdate = now;
+    return localSettingsCache;
+  } catch (err) {
+    return { min: CONFIG.OVERLAY.MIN_REFRESH, max: CONFIG.OVERLAY.MAX_REFRESH };
+  }
+}
+
+/**
+ * Updates the overlay configuration in Redis.
+ */
+async function updateOverlayConfig(min, max) {
+  if (!min || !max) return false;
+  try {
+    await statsService.fetchKV(['HSET', 'config:overlay', 'min', min, 'max', max]);
+    localSettingsCache = { min: parseInt(min), max: parseInt(max) };
+    lastCacheUpdate = Date.now();
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function renderDashboard(stats, secret, key, currentConfig) {
   const summary = stats.summary || {};
+  const config = currentConfig || { min: 35000, max: 75000 };
 
   return `
     <!DOCTYPE html>
@@ -23,6 +74,7 @@ function renderDashboard(stats, secret, key) {
             --sub: #a3a3a3; 
             --success: #10b981;
             --danger: #f87171;
+            --input: #1f1f1f;
           }
           
           body { 
@@ -69,14 +121,31 @@ function renderDashboard(stats, secret, key) {
           .dot-success { background: var(--success); box-shadow: 0 0 10px var(--success); }
           .dot-danger { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
           
+          /* Hide Number Spinners */
+          input::-webkit-outer-spin-button,
+          input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+          input[type=number] { -moz-appearance: textfield; text-align: center; }
+          
           /* User Badges */
           .user-grid { display: flex; flex-wrap: wrap; gap: 10px; }
           .user-badge { background: #1a1523; border: 1px solid #4c1d95; color: #e9d5ff; padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-transform: capitalize; }
           
-          /* Action Footer */
-          .actions-bar { background: #1a1523; border: 1px solid #4c1d95; padding: 24px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
-          .btn { background: var(--p); color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; transition: all 0.2s; border: none; cursor: pointer; }
+          /* Action Box */
+          .box { background: var(--card); border: 1px solid var(--border); padding: 24px; border-radius: 12px; margin-bottom: 20px; }
+          .box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+          .box-title { font-weight: 700; font-size: 1.1rem; }
+          .box-desc { color: var(--sub); font-size: 0.85rem; }
+          
+          .config-row { display: flex; gap: 20px; margin-bottom: 15px; }
+          .input-group { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+          .input-group label { font-size: 0.75rem; color: var(--sub); font-weight: 600; }
+          input { background: var(--input); border: 1px solid var(--border); color: white; padding: 10px 14px; border-radius: 6px; font-size: 0.9rem; outline: none; }
+          input:focus { border-color: var(--p); }
+
+          .btn { background: var(--p); color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; transition: all 0.2s; border: none; cursor: pointer; display: inline-block; }
           .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4); }
+          .btn.secondary { background: transparent; border: 1px solid var(--border); }
+          .btn.secondary:hover { background: #1c1c1c; }
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
@@ -84,8 +153,16 @@ function renderDashboard(stats, secret, key) {
       <body>
         <div class="container">
           <header>
-            <h1>Admin Analytics</h1>
-            <p class="subtitle">Scraper usage telemetry for Oli Tracker. Data persistent via Vercel KV.</p>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+              <div>
+                <h1>Admin Analytics</h1>
+                <p class="subtitle">Scraper usage telemetry for Oli Tracker. Data persistent via Vercel KV.</p>
+              </div>
+              <div style="text-align: right">
+                <span class="status-dot dot-success"></span>
+                <span style="font-size: 0.8rem; color: var(--sub); font-weight: 600;">SERVER LIVE</span>
+              </div>
+            </div>
           </header>
           
           <div class="grid">
@@ -128,6 +205,32 @@ function renderDashboard(stats, secret, key) {
           </section>
 
           <section>
+            <h2>Overlay Control Valve (Global)</h2>
+            <div class="box">
+              <form action="/api/admin/update-config" method="POST">
+                <input type="hidden" name="key" value="${secret || key}">
+                <div class="box-header">
+                  <div>
+                    <div class="box-title">Dynamic Refresh Interval</div>
+                    <div class="box-desc">All active OBS overlays will auto-adjust to this randomized range.</div>
+                  </div>
+                  <button type="submit" class="btn">Apply Rules</button>
+                </div>
+                <div class="config-row">
+                  <div class="input-group">
+                    <label>Minimal Interval (seconds)</label>
+                    <input type="number" name="min" value="${Math.round(config.min / 1000)}" min="5" max="300">
+                  </div>
+                  <div class="input-group">
+                    <label>Maximal Interval (seconds)</label>
+                    <input type="number" name="max" value="${Math.round(config.max / 1000)}" min="10" max="600">
+                  </div>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section>
             <h2>Searched Players Today <span style="color: var(--p);">(${stats.activeToday?.length || 0})</span></h2>
             <div class="user-grid">
               ${(stats.activeToday || []).sort().map(nick => `
@@ -140,12 +243,14 @@ function renderDashboard(stats, secret, key) {
             ${renderSecurityRadar(stats)}
           </section>
 
-          <div class="actions-bar">
-            <div>
-              <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>
-              <div style="color:var(--sub); font-size:0.85rem">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
+          <div class="box" style="background: #1a1523; border-color: #4c1d95;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>
+                <div style="color:var(--sub); font-size:0.85rem">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
+              </div>
+              <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn">Push Master Refresh</a>
             </div>
-            <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn">Push Master Refresh</a>
           </div>
 
           <div style="margin-top: 60px; text-align: center; padding-bottom: 40px;">
@@ -251,5 +356,7 @@ function renderSecurityRadar(stats) {
 }
 
 module.exports = {
-  renderDashboard
+  renderDashboard,
+  getOverlayConfig,
+  updateOverlayConfig
 };

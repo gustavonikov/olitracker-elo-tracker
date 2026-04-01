@@ -12,6 +12,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
@@ -80,27 +81,30 @@ app.get('/api/elo/:username', async (req, res) => {
   const location = Utils.formatLocation(req.headers);
   console.log(`[🔍 ${source.toUpperCase()}] Player: ${username} | ${location}`);
 
+  // Fetch current overlay config to "piggyback" on response
+  const overlayConfig = await adminService.getOverlayConfig();
+
   // --- Cache Check ---
   const cacheKey = username.toLowerCase();
   if (!skipCache && searchCache.has(cacheKey)) {
     const cached = searchCache.get(cacheKey);
     if (Date.now() - cached.timestamp < CONFIG.CACHE.SEARCH_RESULT_TTL) {
-      return res.json(cached.data);
+      return res.json({ ...cached.data, overlayConfig });
     }
   }
 
   // --- Fetch Data ---
   try {
-    // 🔎 Telemetry: Site Lookup
-    statsService.recordScrape('lookup', 'player', username).catch(() => {});
     const result = await playerService.getPlayerData(username, source);
+
+    const responseData = { ...result, overlayConfig };
 
     // Store in cache (indexed by both input and canonical name)
     const cacheEntry = { timestamp: Date.now(), data: result };
     searchCache.set(username.toLowerCase(), cacheEntry);
     searchCache.set(result.username.toLowerCase(), cacheEntry);
 
-    return res.json(result);
+    return res.json(responseData);
 
   } catch (err) {
     if (err.response?.status === 404) {
@@ -108,6 +112,26 @@ app.get('/api/elo/:username', async (req, res) => {
     }
     console.error(`[API] Scrape failed for ${username}:`, err.message);
     return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Update Overlay Config
+ */
+app.post('/api/admin/update-config', async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  const key = req.body.key;
+  const { min, max } = req.body;
+
+  if (secret && key !== secret) {
+    return res.status(401).send('<h1>Access Denied</h1>');
+  }
+
+  try {
+    await adminService.updateOverlayConfig(min * 1000, max * 1000);
+    res.redirect(`/admin?key=${encodeURIComponent(key)}`);
+  } catch (err) {
+    res.status(500).send(`Error: ${err.message}`);
   }
 });
 
@@ -123,7 +147,7 @@ app.get('/api/admin/stats', async (req, res) => {
   }
 
   try {
-    const stats = await require('./services/statsService').getAllStats();
+    const stats = await statsService.getAllStats();
     res.json(stats);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -142,8 +166,11 @@ app.get('/admin', async (req, res) => {
   }
 
   try {
-    const stats = await require('./services/statsService').getAllStats();
-    res.send(adminService.renderDashboard(stats, secret, key));
+    const [stats, config] = await Promise.all([
+      statsService.getAllStats(),
+      adminService.getOverlayConfig()
+    ]);
+    res.send(adminService.renderDashboard(stats, secret, key, config));
   } catch (err) {
     res.status(500).send(`<h1>Error</h1><p>${err.message}</p>`);
   }

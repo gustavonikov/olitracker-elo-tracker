@@ -40,6 +40,12 @@ const CONFIG = {
     USER_TRIGGER_THRESHOLD: 60 * 60 * 1000, // 1 hour (Fallback: only triggers refresh if Cron fails)
     SEARCH_RESULT_TTL: 15 * 1000,          // 15 seconds (Global cache for Dashboard/Overlay)
     INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2h (Initial refresh on cold start if very old)
+  },
+
+  // --- OVERLAY DYNAMIC VALVE ---
+  OVERLAY: {
+    MIN_REFRESH: 35 * 1000, 
+    MAX_REFRESH: 75 * 1000
   }
 };
 
