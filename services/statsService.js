@@ -198,8 +198,8 @@ async function getAllStats() {
       }
     }
 
-    const currentHourNum = new Date().getUTCHours() + 1;
-    stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / currentHourNum).toFixed(2));
+    const activeHoursCount = Object.keys(stats.hourly).length;
+    stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / Math.max(1, activeHoursCount)).toFixed(1));
     stats.summary.daily_avg = daysWithData > 0 ? parseFloat((totalHistoricalSum / daysWithData).toFixed(2)) : stats.summary.today_total;
 
     return stats;
