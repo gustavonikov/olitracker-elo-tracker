@@ -135,30 +135,100 @@ app.get('/admin', async (req, res) => {
   }
 
   const stats = await require('./services/statsService').getAllStats();
+  const summary = stats.summary || {};
   
   res.send(`
-    <html>
+    <!DOCTYPE html>
+    <html lang="en">
       <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Oli Tracker - Scraper Admin</title>
         <style>
-          body { font-family: -apple-system, system-ui, sans-serif; background: #0a0a0a; color: #eee; padding: 40px; }
-          h1 { color: #8b5cf6; }
-          .card { background: #1a1a1a; padding: 20px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px; }
-          pre { background: #000; padding: 15px; border-radius: 8px; overflow-x: auto; color: #4ade80; }
-          .refresh-hint { color: #64748b; font-size: 0.85rem; }
+          :root { --p: #8b5cf6; --bg: #0a0a0a; --card: #141414; --border: #262626; --text: #f5f5f5; --sub: #a3a3a3; }
+          body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 40px; line-height: 1.5; margin: 0; }
+          .container { max-width: 1000px; margin: 0 auto; }
+          h1 { color: var(--p); font-size: 2rem; margin-bottom: 8px; }
+          .subtitle { color: var(--sub); margin-bottom: 40px; font-size: 0.95rem; }
+          
+          .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
+          .card { background: var(--card); padding: 24px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+          .card-label { font-size: 0.8rem; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 8px; }
+          .card-value { font-size: 2.2rem; font-weight: 700; color: var(--p); }
+          
+          h2 { font-size: 1.25rem; margin-bottom: 16px; border-left: 4px solid var(--p); padding-left: 12px; }
+          table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 40px; }
+          th { background: #1c1c1c; text-align: left; padding: 14px 20px; font-size: 0.85rem; color: var(--sub); border-bottom: 1px solid var(--border); }
+          td { padding: 14px 20px; border-bottom: 1px dotted var(--border); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+          tr:hover td { background: #1a1a1a; }
+          
+          .source-tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: #333; color: #fff; margin-right: 5px; font-weight: 500; }
+          .st-lookup { background: #1e3a8a; } .st-overlay { background: #3b0764; } .st-compare { background: #14532d; }
+          
+          .actions { background: #1a1523; border: 1px solid #4c1d95; padding: 24px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+          .btn { background: var(--p); color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; transition: transform 0.2s; }
+          .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+          pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; }
         </style>
       </head>
       <body>
-        <h1>Scraper Telemetry Dashboard</h1>
-        <p class="refresh-hint">Metrics tracked via Vercel KV (Redis). Automatic command pruning enabled.</p>
-        
-        <div class="card">
-          <h2>Summary (Raw JSON)</h2>
-          <pre>${JSON.stringify(stats, null, 2)}</pre>
-        </div>
+        <div class="container">
+          <h1>Scraper Telemetry Dashboard</h1>
+          <p class="subtitle">Metrics tracked via Vercel KV (Redis). Automatic command pruning enabled.</p>
+          
+          <div class="grid">
+            <div class="card">
+              <div class="card-label">Total Today</div>
+              <div class="card-value">${summary.today_total || 0}</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Avg Scrapes/Day</div>
+              <div class="card-value">${summary.daily_avg || 0}</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Avg Scrapes/Hour (Today)</div>
+              <div class="card-value">${summary.today_hourly_avg || 0}</div>
+            </div>
+          </div>
 
-        <div style="margin-top: 40px;">
-          <a href="/api/admin/refresh-leaderboard?key=${secret}" style="color:#fbbf24; text-decoration:none; border: 1px solid #fbbf24; padding: 8px 16px; border-radius: 6px;">Trigger Manual Leaderboard Refresh</a>
+          <h2>Hourly Activity (Last 48 Hours)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Time Bucket (UTC)</th>
+                <th>Sources & Methods</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${Object.entries(stats.hourly || {}).reverse().map(([time, sources]) => `
+                <tr>
+                  <td><strong>${time}</strong></td>
+                  <td>
+                    ${Object.entries(sources).map(([src, methods]) => `
+                      <span class="source-tag st-${src}">${src.toUpperCase()}</span>
+                      ${Object.entries(methods).map(([method, count]) => `
+                        <span style="color:var(--sub)">${method}:</span> <strong>${count}</strong>
+                      `).join('')}
+                    `).join(' | ')}
+                  </td>
+                </tr>
+              `).join('')}
+              ${Object.keys(stats.hourly || {}).length === 0 ? '<tr><td colspan="2" style="text-align:center; padding: 40px; color:var(--sub);">No hourly data recorded yet.</td></tr>' : ''}
+            </tbody>
+          </table>
+
+          <div class="actions">
+            <div>
+              <div style="font-weight:700; font-size:1.1rem">Manual Controls</div>
+              <div style="color:var(--sub); font-size:0.85rem">Force a leaderboard update outside the cron schedule.</div>
+            </div>
+            <a href="/api/admin/refresh-leaderboard?key=${secret || key}" class="btn">Trigger Rank Refresh</a>
+          </div>
+
+          <div style="margin-top: 60px; text-align: center;">
+            <button onclick="document.getElementById('raw-json').style.display = 'block'" style="background:transparent; border:none; color:var(--sub); cursor:pointer; font-size:0.8rem; text-decoration:underline;">View Raw JSON Data</button>
+            <pre id="raw-json">${JSON.stringify(stats, null, 2)}</pre>
+          </div>
         </div>
       </body>
     </html>
