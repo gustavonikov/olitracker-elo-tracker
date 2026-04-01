@@ -413,7 +413,7 @@
     const searchInput = document.getElementById('playerSearch');
     if (searchInput) {
       const triggerLoad = () => {
-        if (!topUnrealPlayers) {
+        if (topUnrealPlayers.length === 0) {
           console.log('[App] Initializing suggestions on interaction...');
           initTopPlayers();
         }
