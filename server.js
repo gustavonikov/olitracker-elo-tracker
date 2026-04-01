@@ -117,7 +117,11 @@ app.get('/api/elo/:username', async (req, res) => {
       return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
     }
     
-    if (!providedKey || providedKey !== validKey) {
+    // 2.2 SIGNATURE CHECK
+    // TEMPORARY: Legacy support for nazctrl until they update the OBS URL
+    const isLegacyExemption = username.toLowerCase() === 'nazctrl';
+    
+    if (!isLegacyExemption && (!providedKey || providedKey !== validKey)) {
       console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
       return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
     }
