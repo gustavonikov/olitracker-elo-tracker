@@ -409,34 +409,45 @@
 
     // --- UI Helpers ---
     let topUnrealPlayers = [];
-    // 🚀 Lazy Load Top Players: Only fetch when user interacts with search
-    const searchInput = document.getElementById('playerSearch');
-    if (searchInput) {
-      const triggerLoad = () => {
-        if (topUnrealPlayers.length === 0) {
-          console.log('[App] Initializing suggestions on interaction...');
-          initTopPlayers();
-        }
-      };
-      
-      // Load on focus, hover, mobile touch, or click
-      ['focus', 'mouseover', 'touchstart', 'mousedown', 'click'].forEach(evt => {
-        searchInput.addEventListener(evt, triggerLoad, { once: true });
-      });
-    }
+    let isFetchingTopPlayers = false;
 
-    async function initTopPlayers() {
+    // 🚀 Robust Lazy Load for Suggestions
+    async function initTopSuggestions(sourceId) {
+      if (topUnrealPlayers.length > 0 || isFetchingTopPlayers) return;
+      
       try {
-        console.log('[API] Initializing Top Players...');
-        const data = await getTopPlayers();
+        isFetchingTopPlayers = true;
+        const data = await window.getTopPlayers();
         if (data && data.length > 0) {
           topUnrealPlayers = data;
-          console.log(`[API] Success! Loaded ${data.length} players for dropdown.`);
+          console.log(`[Interaction] Suggestions loaded via ${sourceId}`);
+          
+          // Force update the current dropdown if it's open
+          if (activeInputForDropdown) {
+            showDropdown(activeInputForDropdown);
+          }
         }
-      } catch (e) {
-        console.error('[API] Failed to init top players', e);
+      } catch (err) {
+        console.error('[Interaction] Suggestion error:', err);
+      } finally {
+        isFetchingTopPlayers = false;
       }
     }
+
+    // Attach listeners to the main input and handle dynamic compare inputs via delegation
+    document.addEventListener('mouseover', e => {
+      const el = e.target;
+      if (el.id === 'username-input' || el.classList.contains('compare-input')) {
+        initTopSuggestions(el.id || 'compare-field');
+      }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('focusin', e => {
+      const el = e.target;
+      if (el.id === 'username-input' || el.classList.contains('compare-input')) {
+        initTopSuggestions(el.id || 'compare-field');
+      }
+    }, { capture: true, passive: true });
 
     function showDropdown(inp) {
       if (dropdownTimeout) { clearTimeout(dropdownTimeout); dropdownTimeout = null; }

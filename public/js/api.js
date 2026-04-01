@@ -55,17 +55,15 @@ async function getTopPlayers() {
   // 4. Singleton Fetch (Lock and Load)
   _topPlayersPromise = (async () => {
     try {
-      // Set the lock so other tabs wait for US
       localStorage.setItem(LOCK_KEY, Date.now().toString());
 
       // Jitter delay (extra safety against thundering herd)
       const jitter = Math.floor(Math.random() * 400) + 100;
       await new Promise(r => setTimeout(r, jitter));
       
-      // Secondary check just in case someone beat us to it in those few milliseconds
       if (isCacheValid()) return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
 
-      console.log(`[API] 🌐 Fetching fresh Top 100 list... (Wait: ${jitter}ms)`);
+      console.log(`%c[API] 🌐 Fetching fresh Top 100 list... (Wait: ${jitter}ms)`, 'color: #8b5cf6; font-weight: bold;');
       const r = await fetch('/api/top-players?source=web');
       if (r.ok) {
         const data = await r.json();
@@ -78,7 +76,6 @@ async function getTopPlayers() {
     } catch (e) {
       console.error('[API] Error: getTopPlayers failed', e);
     } finally {
-      // Release the lock
       localStorage.removeItem(LOCK_KEY);
       _topPlayersPromise = null;
     }
