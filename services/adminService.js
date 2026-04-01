@@ -50,8 +50,8 @@ function renderDashboard(stats, secret, key) {
           td { padding: 14px 20px; border-bottom: 1px dotted var(--border); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
           tr:hover td { background: #1a1a1a; }
           
-          .method-val { display: inline-block; background: #222; padding: 2px 6px; border-radius: 4px; margin-right: 4px; font-size: 0.75rem; }
-          .method-val b { color: var(--p); }
+          .method-val { display: inline-block; padding: 2px 0; margin-right: 8px; font-size: 1rem; }
+          .method-val b { color: var(--p); font-weight: 700; }
           
           .source-tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 4px; background: #333; color: #fff; margin-right: 5px; font-weight: 600; font-family: monospace; }
           .st-lookup { background: #1e3a8a; } 
@@ -109,7 +109,7 @@ function renderDashboard(stats, secret, key) {
               <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>
               <div style="color:var(--sub); font-size:0.85rem">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
             </div>
-            <a href="/api/admin/refresh-leaderboard?key=${secret || key}" class="btn">Push Master Refresh</a>
+            <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn">Push Master Refresh</a>
           </div>
 
           <div style="margin-top: 60px; text-align: center;">

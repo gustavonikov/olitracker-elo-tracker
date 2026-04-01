@@ -37,7 +37,7 @@ app.get('/api/admin/refresh-leaderboard', async (req, res) => {
   }
 
   try {
-    const source = req.query.source || 'admin';
+    const source = req.query.source || 'cron';
     console.log(`[Cron] Manual leaderboard refresh triggered by ${source}...`);
     await leaderboardService.refreshCache(source);
     res.json({ status: 'Refresh success', timestamp: Date.now() });
