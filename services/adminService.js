@@ -112,9 +112,12 @@ function renderDashboard(stats, secret, key) {
             <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn">Push Master Refresh</a>
           </div>
 
-          <div style="margin-top: 60px; text-align: center;">
-            <button onclick="document.getElementById('raw-json').style.display = 'block'" style="background:transparent; border:none; color:var(--sub); cursor:pointer; font-size:0.8rem; text-decoration:underline;">View Raw JSON Data</button>
-            <pre id="raw-json">${JSON.stringify(stats, null, 2)}</pre>
+          <div style="margin-top: 60px; text-align: center; padding-bottom: 40px;">
+            <button 
+              onclick="const p=document.getElementById('raw-json'); p.style.display = p.style.display === 'block' ? 'none' : 'block';" 
+              style="background:transparent; border:none; color:var(--sub); cursor:pointer; font-size:0.8rem; text-decoration:underline;"
+            >Toggle Raw JSON Data</button>
+            <pre id="raw-json" style="display:none; text-align:left; margin-top:20px;">${JSON.stringify(stats, null, 2)}</pre>
           </div>
         </div>
       </body>
