@@ -22,6 +22,7 @@ function __injectMockInstance(instance) {
 const cheerio = require('cheerio');
 const CONFIG = require('./config/config');
 const Utils = require('./utils/utils');
+const statsService = require('./services/statsService');
 
 /**
  * Generates randomized headers to mimic a real visitor.
