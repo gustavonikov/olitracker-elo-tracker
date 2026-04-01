@@ -11,31 +11,40 @@ async function getTopPlayers() {
   // 1. Check in-memory promise (for this session/tab)
   if (_topPlayersPromise) return _topPlayersPromise;
 
-  // 2. Check localStorage (Shared across tabs)
-  try {
-    const cachedTime = localStorage.getItem(TOP_PLAYERS_TIME_KEY);
-    const cachedData = localStorage.getItem(TOP_PLAYERS_CACHE_KEY);
-    const now = Date.now();
+  // 2. Initial Cache Check (Shared across tabs)
+  const isCacheValid = () => {
+    try {
+      const cachedTime = localStorage.getItem(TOP_PLAYERS_TIME_KEY);
+      const cachedData = localStorage.getItem(TOP_PLAYERS_CACHE_KEY);
+      if (!cachedTime || !cachedData) return false;
+      const ageMs = Date.now() - parseInt(cachedTime);
+      return ageMs < CACHE_TTL_MS;
+    } catch (e) { return false; }
+  };
 
-    if (cachedTime && cachedData && (now - parseInt(cachedTime)) < CACHE_TTL_MS) {
-      const parsed = JSON.parse(cachedData);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        console.log(`[API] Using cached Top 100 list (${Math.round((now - cachedTime)/1000)}s old)`);
-        return parsed;
-      }
-    }
-  } catch (e) {
-    console.warn('[API] LocalStorage cache corrupted or disabled.');
+  if (isCacheValid()) {
+    console.log('[API] ⚡ Using cached Top 100 list (Shared)');
+    return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
   }
 
-  // 3. Singleton Fetch (Lock parallel requests in this session)
+  // 3. Prevent 'Thundering Herd' (Stagger parallel tab loads)
+  // One tab wins the race, others find it in cache after sleep
+  const jitter = Math.floor(Math.random() * 300) + 50; 
+  await new Promise(r => setTimeout(r, jitter));
+  
+  if (isCacheValid()) {
+    console.log(`[API] 🚥 Thundering Herd Prevented (${jitter}ms jitter). Using shared cache.`);
+    return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
+  }
+
+  // 4. Singleton Fetch (Lock parallel requests in this session)
   _topPlayersPromise = (async () => {
     try {
-      console.log('[API] 🌐 Fetching fresh Top 100 list from server...');
+      console.log(`[API] 🌐 Fetching fresh Top 100 list... (Wait: ${jitter}ms)`);
       const r = await fetch('/api/top-players?source=web');
       if (r.ok) {
         const data = await r.json();
-        if (Array.isArray(data)) {
+        if (Array.isArray(data) && data.length > 0) {
           localStorage.setItem(TOP_PLAYERS_CACHE_KEY, JSON.stringify(data));
           localStorage.setItem(TOP_PLAYERS_TIME_KEY, Date.now().toString());
           return data;
@@ -44,7 +53,7 @@ async function getTopPlayers() {
     } catch (e) {
       console.error('[API] Error: getTopPlayers failed', e);
     } finally {
-      _topPlayersPromise = null; // Unlock for next attempt if needed
+      _topPlayersPromise = null;
     }
     return [];
   })();
