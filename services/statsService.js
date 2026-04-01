@@ -37,24 +37,29 @@ async function recordScrape(source = 'unknown', method = 'player') {
   ];
 
   try {
-    const commands = [];
     for (const key of keys) {
-      commands.push(['INCR', key]);
+      console.log(`[StatsService] Incrementing ${key}...`);
       
-      // Only set EXPIRE if we haven't done it in this execution for this key
+      // 1. Increment
+      const incrRes = await fetch(KV_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${KV_TOKEN}` },
+        body: JSON.stringify(['INCR', key])
+      });
+      const incrData = await incrRes.json();
+      console.log(`[StatsService] INCR result for ${key}:`, incrData.result);
+      
+      // 2. Expire (Only if not already cached in this instance)
       if (!expirationCache.has(key)) {
         const ttl = key.includes('daily') ? 2592000 : 172800;
-        commands.push(['EXPIRE', key, ttl]);
+        await fetch(KV_URL, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${KV_TOKEN}` },
+          body: JSON.stringify(['EXPIRE', key, ttl])
+        });
         expirationCache.add(key);
       }
     }
-
-    // Execute via Upstash Pipeline (Multi-command batch)
-    await fetch(KV_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${KV_TOKEN}` },
-      body: JSON.stringify(commands)
-    });
   } catch (err) {
     console.warn(`[StatsService] Telemetry failed [${source}/${method}]:`, err.message);
   }
