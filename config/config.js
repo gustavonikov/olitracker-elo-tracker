@@ -38,7 +38,7 @@ const CONFIG = {
   CACHE: {
     CRON_INTERVAL: 10 * 60 * 1000,         // Target frequency (Sync with vercel.json)
     USER_TRIGGER_THRESHOLD: 60 * 60 * 1000, // 1 hour (Fallback: only triggers refresh if Cron fails)
-    SEARCH_RESULT_TTL: 15 * 1000,          // 15 seconds (Global cache for Dashboard/Overlay)
+    SEARCH_RESULT_TTL: 30 * 1000,          // 30 seconds (Absorbs coincidences)
     INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2h (Initial refresh on cold start if very old)
   },
 
