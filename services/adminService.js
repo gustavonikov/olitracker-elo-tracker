@@ -42,7 +42,7 @@ async function getOverlayConfig() {
  * Updates the overlay configuration in Redis.
  */
 async function updateOverlayConfig(min, max) {
-  if (!min || !max) return false;
+  if (typeof min === 'undefined' || typeof max === 'undefined') return false;
   try {
     await statsService.fetchKV(['HSET', 'config:overlay', 'min', min, 'max', max]);
     localSettingsCache = { min: parseInt(min), max: parseInt(max) };
@@ -218,8 +218,8 @@ function renderDashboard(stats, secret, key, currentConfig) {
                 </div>
                 <div class="config-row">
                   <div class="input-group">
-                    <label>Minimal Interval (seconds)</label>
-                    <input type="number" name="min" value="${Math.round(config.min / 1000)}" min="5" max="300">
+                    <label>Minimal Interval (seconds) - <b>0 triggers hibernation</b></label>
+                    <input type="number" name="min" value="${Math.round(config.min / 1000)}" min="0" max="300">
                   </div>
                   <div class="input-group">
                     <label>Maximal Interval (seconds)</label>

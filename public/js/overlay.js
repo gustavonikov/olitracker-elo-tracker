@@ -15,6 +15,12 @@ const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
  * Calculates a randomized interval based on server rules (or failsafe).
  */
 function getRandomInterval() {
+  // 0 means maintenance mode: poll very slowly (every 10 minutes)
+  if (CURRENT_MIN_POLL === 0) {
+    console.warn('[OBS Overlay] 💤 Maintenance Mode: Hibernating for 10 minutes...');
+    return 600000; 
+  }
+  
   const min = CURRENT_MIN_POLL || INTERNAL_SAFETY_FALLBACK;
   const max = CURRENT_MAX_POLL || (min + 10000); // add 10s jitter if no max
   return Math.floor(Math.random() * (max - min + 1)) + min;
