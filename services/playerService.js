@@ -6,6 +6,12 @@ const statsService = require('./statsService');
 // In-memory cache for player search results
 const searchCache = new Map();
 
+// --- Global Scrape Guard ---
+// Ensures serialized scraping and a minimum delay between hits to the target tracker site.
+let isScraping = false;
+let lastScrapeTimestamp = 0;
+const MIN_SCRAPE_SPACING = 10000; // 10 seconds forced gap between any two scrapes (Paranoid Mode)
+
 /**
  * Service to handle specific player data operations.
  */
@@ -13,7 +19,7 @@ const PlayerService = {
 
   /**
    * Fetches and processes player data including ELO history and next rank info.
-   * Uses an in-memory cache to prevent Puppeteer scraping overload.
+   * Uses an in-memory cache and a global cooldown to prevent scraping overload.
    * @param {string} username 
    * @returns {Promise<Object>}
    */
@@ -28,16 +34,35 @@ const PlayerService = {
       return cachedEntry.data;
     }
 
-    // 2. No fresh cache: SCRAPE!
-    console.log(`[PlayerService] 🛡️ SCRAPING: Fetching fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+    // 2. Global Cooldown & Serialization Guard
+    // If another scrape is in progress, or we just finished one, we WAIT.
+    while (isScraping || (Date.now() - lastScrapeTimestamp < MIN_SCRAPE_SPACING)) {
+      const waitTime = Math.max(100, MIN_SCRAPE_SPACING - (Date.now() - lastScrapeTimestamp));
+      if (isScraping) {
+        // Wait for current pipe to clear
+        await new Promise(r => setTimeout(r, 1000));
+      } else {
+        console.log(`[PlayerService] 🛡️ Cooldown active. Waiting ${Math.ceil(waitTime / 1000)}s to avoid IP spike...`);
+        await new Promise(r => setTimeout(r, waitTime));
+      }
+    }
+
+    // LOCK: Start of critical section
+    isScraping = true;
+    console.log(`[PlayerService] 🧪 SCRAPING: Starting fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
     
     let result;
     try {
       result = await scraper.scrapePlayerElo(username, source);
+      lastScrapeTimestamp = Date.now(); // Record success time
     } catch (err) {
-      // 🛰️ Telemetry: Record Scraper Failure (Blocks, Timeouts, etc)
+      // Record failure time too to maintain the gap
+      lastScrapeTimestamp = Date.now();
       statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => {});
       throw err;
+    } finally {
+      // UNLOCK: Release the pipe
+      isScraping = false;
     }
 
     // Logging logic (for dashboard visibility)
