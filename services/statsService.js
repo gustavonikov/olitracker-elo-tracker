@@ -129,24 +129,33 @@ async function getAllStats() {
     };
 
     const processHash = (rawData, dateStr) => {
-      if (!rawData || !Array.isArray(rawData)) return;
+      if (!rawData || !Array.isArray(rawData) || !dateStr) return;
       
       const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
       const dateParts = dateStr.split('-');
       if (dateParts.length < 3) return;
-      const humanDate = `${dateParts[2]} ${months[parseInt(dateParts[1])-1]}`;
+      
+      const day = dateParts[2];
+      const monthIdx = parseInt(dateParts[1], 10) - 1;
+      if (isNaN(monthIdx) || !months[monthIdx]) return;
+      const humanDate = `${day} ${months[monthIdx]}`;
 
       for (let i = 0; i < rawData.length; i += 2) {
         const field = rawData[i];
-        if (!field) continue;
+        if (!field || typeof field !== 'string') continue;
         const count = parseInt(rawData[i+1] || '0', 10);
         
         if (field.startsWith('H:')) {
           const parts = field.split(':');
           if (parts.length < 4) continue;
-          const [, hour, src, method] = parts;
-          const timeKey = `${humanDate}, ${hour}:00h`;
           
+          const hour = parts[1];
+          const src = parts[2];
+          const method = parts[3];
+          
+          if (!hour || !src || hour === 'undefined') continue;
+          
+          const timeKey = `${humanDate}, ${hour}:00h`;
           if (!stats.hourly[timeKey]) stats.hourly[timeKey] = {};
           
           // Map to UI column names
@@ -158,7 +167,6 @@ async function getAllStats() {
           else if (src === 'compare') col = 'Compare';
 
           stats.hourly[timeKey][col] = (stats.hourly[timeKey][col] || 0) + count;
-
           if (dateStr === today) stats.summary.today_total += count;
         } else if (field.startsWith('E:')) {
           if (dateStr === today) stats.summary.today_errors += count;
