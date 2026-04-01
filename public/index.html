@@ -34,6 +34,7 @@
     rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/toast.css">
 </head>
 
 <body>
@@ -180,6 +181,7 @@
   <script src="/js/api.js?v=1.2.0"></script>
   <script src="/js/charts.js?v=1.2.0"></script>
   <script src="/js/components/search.js?v=1.2.0"></script>
+  <script src="/js/components/toast.js?v=1.2.0"></script>
   <script src="/js/renderers/cardRenderer.js?v=1.2.0"></script>
   <script src="/js/ui.js?v=1.2.0"></script>
 
@@ -292,9 +294,12 @@
         input.value = officialName;
         updateClearBtn();
 
-        // Unlock 'Overlay' tab only for nazctrl during beta testing
+        // Dynamically unlock 'Overlay' tab if the player is in the allowlist
         const overlayTab = document.getElementById('tab-overlay');
-        if (officialName.toLowerCase() === 'nazctrl') {
+        const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
+        const isAllowed = allowedPlayers.includes(officialName.toLowerCase());
+        
+        if (isAllowed) {
           overlayTab.style.display = 'block';
         } else {
           overlayTab.style.display = 'none';

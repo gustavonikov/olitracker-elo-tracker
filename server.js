@@ -42,6 +42,10 @@ app.get('/api/admin/refresh-leaderboard', async (req, res) => {
     const source = req.query.source || 'cron';
     console.log(`[Cron] Manual leaderboard refresh triggered by ${source}...`);
     await leaderboardService.refreshCache(source);
+    if (source === 'admin') {
+      const key = req.query.key;
+      return res.redirect(`/admin?key=${encodeURIComponent(key)}&refreshed=1`);
+    }
     res.json({ status: 'Refresh success', timestamp: Date.now() });
   } catch (err) {
     console.error('[Cron] Refresh failed:', err.message);
@@ -97,7 +101,18 @@ app.get('/api/elo/:username', async (req, res) => {
   try {
     const result = await playerService.getPlayerData(username, source);
 
-    const responseData = { ...result, overlayConfig };
+    // Filter overlay config based on allowlist (for overlay source only)
+    let dynamicConfig = { ...overlayConfig };
+    if (source === 'overlay' && overlayConfig.allowedPlayers) {
+      const isAllowed = overlayConfig.allowedPlayers.includes(username.toLowerCase());
+      if (!isAllowed) {
+        console.warn(`[Blocked] 🛡️ Overlay request for ${username} is not allowed.`);
+        dynamicConfig.min = 0; // Trigger hibernation
+        dynamicConfig.max = 0;
+      }
+    }
+
+    const responseData = { ...result, overlayConfig: dynamicConfig };
 
     // Store in cache (indexed by both input and canonical name)
     const cacheEntry = { timestamp: Date.now(), data: result };
@@ -120,17 +135,16 @@ app.get('/api/elo/:username', async (req, res) => {
  */
 app.post('/api/admin/update-config', async (req, res) => {
   const secret = process.env.CRON_SECRET;
-  const key = req.body.key;
-  const { min, max } = req.body;
+  const { min, max, allowed, key } = req.body;
 
   if (secret && key !== secret) {
     return res.status(401).send('<h1>Access Denied</h1>');
   }
 
   try {
-    await adminService.updateOverlayConfig(min * 1000, max * 1000);
-    console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s`);
-    res.redirect(`/admin?key=${encodeURIComponent(key)}`);
+    await adminService.updateOverlayConfig(min * 1000, max * 1000, allowed);
+    console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Allowed: ${allowed}`);
+    res.redirect(`/admin?key=${encodeURIComponent(key)}&updated=1`);
   } catch (err) {
     res.status(500).send(`Error: ${err.message}`);
   }

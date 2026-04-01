@@ -23,29 +23,41 @@ async function getOverlayConfig() {
     const kvSettings = {};
     if (Array.isArray(raw)) {
       for (let i = 0; i < raw.length; i += 2) {
-        kvSettings[raw[i]] = parseInt(raw[i+1]);
+        const key = raw[i];
+        const val = raw[i+1];
+        // Parse as number if it looks like one, otherwise keep as string
+        kvSettings[key] = /^\d+$/.test(val) ? parseInt(val) : val;
       }
     }
 
     localSettingsCache = {
       min: kvSettings.min ?? CONFIG.OVERLAY.MIN_REFRESH,
-      max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH
+      max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH,
+      allowedPlayers: kvSettings.allowedPlayers ? kvSettings.allowedPlayers.split(',') : ['nazctrl']
     };
     lastCacheUpdate = now;
     return localSettingsCache;
   } catch (err) {
-    return { min: CONFIG.OVERLAY.MIN_REFRESH, max: CONFIG.OVERLAY.MAX_REFRESH };
+    return { 
+      min: CONFIG.OVERLAY.MIN_REFRESH, 
+      max: CONFIG.OVERLAY.MAX_REFRESH,
+      allowedPlayers: ['nazctrl']
+    };
   }
 }
 
 /**
- * Updates the overlay configuration in Redis.
+ * Updates the overlay configuration in Redis, including the allowlist.
  */
-async function updateOverlayConfig(min, max) {
+async function updateOverlayConfig(min, max, allowedPlayers) {
   if (typeof min === 'undefined' || typeof max === 'undefined') return false;
+  
+  // Normalize allowed players (clean spaces and lowercase)
+  const list = allowedPlayers ? allowedPlayers.split(',').map(p => p.trim().toLowerCase()).filter(p => p).join(',') : 'nazctrl';
+
   try {
-    await statsService.fetchKV(['HSET', 'config:overlay', 'min', min, 'max', max]);
-    localSettingsCache = { min: parseInt(min), max: parseInt(max) };
+    await statsService.fetchKV(['HSET', 'config:overlay', 'min', min, 'max', max, 'allowedPlayers', list]);
+    localSettingsCache = { min: parseInt(min), max: parseInt(max), allowedPlayers: list.split(',') };
     lastCacheUpdate = Date.now();
     return true;
   } catch (err) {
@@ -149,6 +161,7 @@ function renderDashboard(stats, secret, key, currentConfig) {
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
+        <link rel="stylesheet" href="/css/toast.css">
       </head>
       <body>
         <div class="container">
@@ -226,6 +239,11 @@ function renderDashboard(stats, secret, key, currentConfig) {
                     <input type="number" name="max" value="${Math.round(config.max / 1000)}" min="10" max="600">
                   </div>
                 </div>
+                <div class="input-group" style="margin-top: 10px;">
+                  <label>Allowed Players (Overlay Access) - comma separated</label>
+                  <input type="text" name="allowed" value="${(config.allowedPlayers || []).join(', ')}" placeholder="e.g. player1, player2">
+                  <div class="box-desc" style="margin-top: 5px;">Names NOT in this list will be forced to hibernate (0 requests).</div>
+                </div>
               </form>
             </div>
           </section>
@@ -261,6 +279,7 @@ function renderDashboard(stats, secret, key, currentConfig) {
             <pre id="raw-json">${JSON.stringify(stats, null, 2)}</pre>
           </div>
           
+          <script src="/js/components/toast.js"></script>
           <script>
             // Convert ISO timestamps to local readable time in the table
             document.querySelectorAll('.time-cell').forEach(el => {
@@ -270,6 +289,20 @@ function renderDashboard(stats, secret, key, currentConfig) {
                                  ", " + date.getHours().toString().padStart(2, "0") + ":00h";
               }
             });
+
+            // Trigger success toast if updated
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('updated') === '1') {
+              if (window.Toast) Toast.success("Overlay configuration updated successfully!", 4000);
+            } else if (params.get('refreshed') === '1') {
+              if (window.Toast) Toast.success("Global leaderboard refreshed successfully!", 4000);
+            }
+
+            if (params.get('updated') || params.get('refreshed')) {
+              // Clean up URL without reload
+              const cleanUrl = window.location.origin + window.location.pathname + "?key=" + encodeURIComponent(params.get('key'));
+              window.history.replaceState({}, '', cleanUrl);
+            }
           </script>
         </div>
       </body>
