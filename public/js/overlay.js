@@ -48,6 +48,7 @@ function updateOverlay(data) {
   const rank = today.rank || 'Unreal';
   const currentElo = today.currentElo || 0;
   const nextRankInfo = data.nextRank;
+  const leadRankInfo = data.leadRank;
 
   const dailyGainStr = today.netChange || '+0';
   const isNegative = dailyGainStr.includes('-');
@@ -59,6 +60,10 @@ function updateOverlay(data) {
   else if (rankLower.includes('elite')) rankClass = 'rank-elite';
   else if (rankLower.includes('diamond')) rankClass = 'rank-diamond';
   else if (rankLower.includes('platinum')) rankClass = 'rank-platinum';
+
+  // Special styling for Number 1
+  const isNumberOne = rank.includes('#1 ') || rank.endsWith('#1');
+  const rankDisplay = isNumberOne ? `👑 ${rank}` : rank;
 
   let gainHtml = '';
   if (isPositive) {
@@ -72,11 +77,14 @@ function updateOverlay(data) {
   let nextRankHtml = '';
   if (nextRankInfo && nextRankInfo.eloNeeded > 0) {
     nextRankHtml = `<div class="o-next-rank"><strong>${nextRankInfo.eloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
+  } else if (leadRankInfo && isNumberOne) {
+    // If No. 1, show lead over No. 2
+    nextRankHtml = `<div class="o-next-rank"><strong>${leadRankInfo.leadElo}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">lead over</span> <span class="o-next-rank-target">${leadRankInfo.targetRank}</span></div>`;
   }
 
   const contentInd = `
     <div class="overlay-section left">
-      <div class="o-rank-badge ${rankClass}">${rank}</div>
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
       ${nextRankHtml}
     </div>
     
@@ -90,7 +98,7 @@ function updateOverlay(data) {
 
   const contentFloat = `
     <div class="overlay-section left">
-      <div class="o-rank-badge ${rankClass}">${rank}</div>
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
       ${nextRankHtml}
     </div>
     
