@@ -11,7 +11,7 @@ let lastCacheUpdate = 0;
  */
 async function getOverlayConfig() {
   const now = Date.now();
-  if (localSettingsCache && (now - lastCacheUpdate < 60000)) {
+  if (localSettingsCache && (now - lastCacheUpdate < 5000)) { // 5 seconds cache
     return localSettingsCache;
   }
 
