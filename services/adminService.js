@@ -28,8 +28,8 @@ async function getOverlayConfig() {
     }
 
     localSettingsCache = {
-      min: kvSettings.min || CONFIG.OVERLAY.MIN_REFRESH,
-      max: kvSettings.max || CONFIG.OVERLAY.MAX_REFRESH
+      min: kvSettings.min ?? CONFIG.OVERLAY.MIN_REFRESH,
+      max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH
     };
     lastCacheUpdate = now;
     return localSettingsCache;

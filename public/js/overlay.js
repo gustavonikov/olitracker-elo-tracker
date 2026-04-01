@@ -18,9 +18,9 @@ function getRandomInterval() {
   // 0 means maintenance mode: poll very slowly (every 10 minutes)
   if (CURRENT_MIN_POLL === 0) {
     console.warn('[OBS Overlay] 💤 Maintenance Mode: Hibernating for 10 minutes...');
-    return 600000; 
+    return 600000;
   }
-  
+
   const min = CURRENT_MIN_POLL || INTERNAL_SAFETY_FALLBACK;
   const max = CURRENT_MAX_POLL || (min + 10000); // add 10s jitter if no max
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -154,8 +154,11 @@ async function runRefreshLoop() {
 // Handle browser resuming from sleep/minimized state
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
+    // DO NOT wake up if in maintenance mode
+    if (CURRENT_MIN_POLL === 0) return;
+
     const timeSinceLast = Date.now() - lastFetchTime;
-    const currentMin = CURRENT_MIN_POLL || INTERNAL_SAFETY_FALLBACK;
+    const currentMin = CURRENT_MIN_POLL ?? INTERNAL_SAFETY_FALLBACK;
     if (timeSinceLast > currentMin) {
       console.log('[OBS Overlay] Resuming: refreshing missed sync...');
       runRefreshLoop();
