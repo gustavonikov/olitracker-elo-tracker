@@ -40,12 +40,12 @@ async function fetchOverlayData() {
     if (!response.ok) throw new Error('Failed to fetch player data');
 
     const data = await response.json();
-    
+
     // 🔥 Dynamic Adjustment: Read rules from the "Valve" (Server)
     if (data.overlayConfig) {
       const { min, max } = data.overlayConfig;
       if (min !== CURRENT_MIN_POLL || max !== CURRENT_MAX_POLL) {
-        console.log(`[OBS Overlay] 🛰️ Server Config Update: [${min/1000}s - ${max/1000}s]`);
+        console.log(`[OBS Overlay] 🛰️ Server Config Update: [${min / 1000}s - ${max / 1000}s]`);
         CURRENT_MIN_POLL = min;
         CURRENT_MAX_POLL = max;
       }
@@ -159,7 +159,12 @@ document.addEventListener('visibilitychange', () => {
 
 // Start the loop and detect environment
 window.addEventListener('DOMContentLoaded', () => {
-  if (!window.obsstudio) {
+  // Enhanced detection for any streaming software (OBS Studio, Streamlabs, etc.)
+  const isStreamingEnv = !!window.obsstudio ||
+    navigator.userAgent.includes('OBS') ||
+    navigator.userAgent.includes('Streamlabs');
+
+  if (!isStreamingEnv) {
     document.body.classList.add('is-web');
   }
   runRefreshLoop();
