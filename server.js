@@ -52,7 +52,9 @@ app.get('/api/admin/refresh-leaderboard', async (req, res) => {
  * Endpoint for top 100 leaderboard suggestions
  */
 app.get('/api/top-players', async (req, res) => {
+  console.log('[API] /top-players hit');
   try {
+    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=60');
     const players = await leaderboardService.getLeaderboardSuggestions();
     res.json(players);
   } catch (err) {
