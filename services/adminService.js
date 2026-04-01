@@ -208,7 +208,7 @@ function renderDashboard(stats, secret, key, currentConfig) {
                     <th>Boot</th>
                     <th>Auto-Sync</th>
                     <th>Other</th>
-                    <th style="width:100px; color:var(--text); border-left: 1px solid var(--border);">Total</th>
+                    <th style="width:100px; color:var(--text); border-left: 1px solid var(--border); background: rgba(139, 92, 246, 0.03);">Total</th>
                   </tr>
                 </thead>
                 <tbody>
