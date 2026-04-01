@@ -134,6 +134,12 @@ function renderHourlyRows(stats) {
   }
 
   return entries.map(([time, sources]) => {
+    // Human-friendly format: 2026-04-01_03 -> 01 Apr, 03:00h
+    const [datePart, hourPart] = time.split('_');
+    const [y, m, d] = datePart.split('-');
+    const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const humanTime = `${d} ${months[parseInt(m) - 1]}, ${hourPart}:00h`;
+
     const getSrcData = (key) => {
       const data = sources[key] || {};
       const methods = Object.entries(data);
@@ -161,7 +167,7 @@ function renderHourlyRows(stats) {
 
     return `
       <tr>
-        <td><strong>${time}</strong></td>
+        <td><strong>${humanTime}</strong></td>
         <td>${getSrcData('lookup')}</td>
         <td>${getSrcData('overlay')}</td>
         <td>${getSrcData('compare')}</td>
