@@ -6,6 +6,7 @@ const Utils = require('./utils/utils');
 const leaderboardService = require('./services/leaderboardService');
 const playerService = require('./services/playerService');
 const adminService = require('./services/adminService');
+const statsService = require('./services/statsService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
