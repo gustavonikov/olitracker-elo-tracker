@@ -409,10 +409,21 @@
 
     // --- UI Helpers ---
     let topUnrealPlayers = [];
-    async function initTopPlayers() {
-      topUnrealPlayers = await getTopPlayers();
+    // 🚀 Lazy Load Top Players: Only fetch when user interacts with search
+    const searchInput = document.getElementById('playerSearch');
+    if (searchInput) {
+      const triggerLoad = () => {
+        if (!topUnrealPlayers) {
+          console.log('[App] Initializing suggestions on interaction...');
+          initTopPlayers();
+        }
+      };
+      
+      // Load on focus, hover, or mobile touch
+      ['focus', 'mouseover', 'touchstart'].forEach(evt => {
+        searchInput.addEventListener(evt, triggerLoad, { once: true });
+      });
     }
-    initTopPlayers();
 
     function showDropdown(inp) {
       if (dropdownTimeout) { clearTimeout(dropdownTimeout); dropdownTimeout = null; }

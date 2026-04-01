@@ -54,7 +54,8 @@ app.get('/api/admin/refresh-leaderboard', async (req, res) => {
 app.get('/api/top-players', async (req, res) => {
   console.log('[API] /top-players hit');
   try {
-    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=60');
+    // Cache at the Edge (CDN) for 30 minutes
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=300');
     const players = await leaderboardService.getLeaderboardSuggestions();
     res.json(players);
   } catch (err) {
