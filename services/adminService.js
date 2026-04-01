@@ -105,10 +105,10 @@ function renderDashboard(stats, secret, key) {
           </table>
 
           ${stats.activeToday && stats.activeToday.length > 0 ? `
-            <h2>Active Players Today (${stats.activeToday.length})</h2>
-            <div style="background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 12px; margin-bottom: 40px; display: flex; flex-wrap: wrap; gap: 10px;">
-              ${stats.activeToday.map(nick => `
-                <div style="background: #1a1a1a; padding: 8px 18px; border-radius: 50px; border: 1px solid #333; font-weight: 500; color: var(--p); font-size:0.9rem;">
+            <h2>Active Players Today <span style="color: var(--p); font-weight: 800; opacity: 0.9;">(${stats.activeToday.length})</span></h2>
+            <div style="background: #0f0f0f; border: 1px solid var(--border); padding: 24px; border-radius: 12px; margin-bottom: 40px; display: flex; flex-wrap: wrap; gap: 12px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);">
+              ${stats.activeToday.sort().map(nick => `
+                <div style="background: #1e1b26; padding: 10px 24px; border-radius: 50px; border: 1px solid #4a1d96; font-weight: 600; color: #e9d5ff; font-size:0.9rem; box-shadow: 0 4px 12px rgba(0,0,0,0.4); text-transform: capitalize;">
                   ${nick}
                 </div>
               `).join('')}
