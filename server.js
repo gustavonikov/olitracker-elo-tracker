@@ -104,7 +104,7 @@ app.get('/api/elo/:username', async (req, res) => {
 
   // 1. Fetch current settings (Always needed for the response)
   const overlayConfig = await adminService.getOverlayConfig();
-  
+
   // Robust check: normalize both names in the allowlist
   const allowedClean = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
   const isAllowed = allowedClean.includes(username.toLowerCase());
@@ -116,12 +116,10 @@ app.get('/api/elo/:username', async (req, res) => {
       console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
       return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
     }
-    
+
     // 2.2 SIGNATURE CHECK
-    // TEMPORARY: Legacy support for nazctrl until they update the OBS URL
-    const isLegacyExemption = username.toLowerCase() === 'nazctrl';
-    
-    if (!isLegacyExemption && (!providedKey || providedKey !== validKey)) {
+
+    if (!providedKey || providedKey !== validKey) {
       console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
       return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
     }
