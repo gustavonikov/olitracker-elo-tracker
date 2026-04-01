@@ -115,6 +115,32 @@ function renderDashboard(stats, secret, key) {
             </div>
           ` : ''}
 
+          ${stats.recentErrors && stats.recentErrors.length > 0 ? `
+            <h2 style="color: #f87171;">Security Radar (Recent Scraper Blocks)</h2>
+            <div style="background: rgba(127, 29, 29, 0.1); border: 1px solid rgba(248, 113, 113, 0.3); padding: 10px; border-radius: 12px; margin-bottom: 40px;">
+              <table style="margin: 0; border: none;">
+                <thead>
+                  <tr style="background: transparent;">
+                    <th style="color: #f87171; border:none; width: 150px;">Time (UTC)</th>
+                    <th style="color: #f87171; border:none; width: 80px;">Code</th>
+                    <th style="color: #f87171; border:none; width: 120px;">Target</th>
+                    <th style="color: #f87171; border:none;">Message</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${stats.recentErrors.map(err => `
+                    <tr>
+                      <td style="color: #fca5a5; font-size: 0.85rem; border-color: rgba(248, 113, 113, 0.1);">${new Date(err.time).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}h</td>
+                      <td style="color: #f87171; font-weight: 800; border-color: rgba(248, 113, 113, 0.1);">${err.code}</td>
+                      <td style="color: #fca5a5; border-color: rgba(248, 113, 113, 0.1);">${err.player}</td>
+                      <td style="color: #fca5a5; font-size: 0.85rem; font-style: italic; border-color: rgba(248, 113, 113, 0.1);">${err.msg}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
           <div class="actions">
             <div>
               <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>

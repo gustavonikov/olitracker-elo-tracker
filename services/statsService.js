@@ -1,172 +1,184 @@
 /**
- * statsService.js - Telemetry for monitoring outbound scraping frequency.
- * Uses Vercel KV (Redis) to store counters by source, interval, and method.
+ * statsService.js (V2 - High Performance Edition)
+ * Optimized for Vercel KV (Upstash) Free Tier limits.
+ * Reduces Redis command consumption by ~60% using daily hashes.
  */
 
-// Credentials logic (Parity with leaderboardService)
-let KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
-let KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
+const KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
+const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
 
-// Auto-parse REDIS_URL if REST variables are missing
-if (!KV_URL && process.env.REDIS_URL) {
-  try {
-    const parsed = new URL(process.env.REDIS_URL);
-    KV_URL = `https://${parsed.hostname}`;
-    KV_TOKEN = parsed.password;
-  } catch (err) { /* Silent ignore */ }
-}
+// Local cache to avoid redundant EXPIRE/SADD calls in the same execution
+const localExpCache = new Set();
+const localActiveCache = new Set();
 
-// In-memory cache to avoid redundant EXPIRE commands in the same lambda execution
-const expirationCache = new Set();
+const fetchKV = (cmd) => fetch(KV_URL, {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${KV_TOKEN}` },
+  body: JSON.stringify(cmd)
+}).catch(() => null);
+
+const getTodayStr = () => new Date().toISOString().split('T')[0];
 
 /**
- * Increments scrape counters for a specific source and method.
- * @param {string} source - 'web', 'lookup', 'overlay', 'cron', etc.
- * @param {string} method - 'player' (scrapePlayerElo) or 'leaderboard' (scrapeTopPlayers)
+ * Records a scrape attempt using a single HINCRBY command.
  */
 async function recordScrape(source = 'unknown', method = 'player', identifier = null) {
   if (!KV_URL || !KV_TOKEN) return;
 
-  const now = new Date();
-  const dateStr = now.toISOString().split('T')[0]; // YYYY-MM-DD
-  const hourStr = now.toISOString().split(':')[0].replace('T', '_'); // YYYY-MM-DD_HH
-
-  const keys = [
-    `stats:scrapes:daily:${dateStr}:${source}:${method}`,
-    `stats:scrapes:hourly:${hourStr}:${source}:${method}`
-  ];
+  const today = getTodayStr();
+  const hour = new Date().getUTCHours().toString().padStart(2, '0');
+  
+  // Key: stats:v2:data:YYYY-MM-DD
+  // Field: H:HH:SOURCE:METHOD (e.g. H:03:lookup:player)
+  const key = `stats:v2:data:${today}`;
+  const field = `H:${hour}:${source}:${method}`;
 
   try {
-    // Execute commands independently
-    for (const key of keys) {
-      // 1. Increment
-      const incrRes = await fetch(KV_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${KV_TOKEN}` },
-        body: JSON.stringify(['INCR', key])
-      });
-      
-      // 2. Expire (Only if not already cached in this instance)
-      if (!expirationCache.has(key)) {
-        const ttl = key.includes('daily') ? 2592000 : 172800;
-        await fetch(KV_URL, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${KV_TOKEN}` },
-          body: JSON.stringify(['EXPIRE', key, ttl])
-        });
-        expirationCache.add(key);
-      }
+    // 1. Unified Increment (Both daily and hourly in one field increment)
+    await fetchKV(['HINCRBY', key, field, 1]);
+
+    // 1b. Persistent Daily Total (For the "Avg/Day" long-term card)
+    await fetchKV(['HINCRBY', 'stats:v2:totals', today, 1]);
+
+    // 2. Manage expiration (Once per day instance)
+    if (!localExpCache.has(key)) {
+      await fetchKV(['EXPIRE', key, 172800]); // 48h
+      localExpCache.add(key);
     }
 
-    // 3. Record active player today (Set with Auto-expiration)
+    // 3. Record active player today (Set) - Deduplicated via local cache to save Redis commands
     if (method === 'player' && identifier) {
-      const activeKey = `stats:active_players:${dateStr}`;
-      // Step A: Add to daily set (Redis Set handles de-duplication)
-      await fetch(KV_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${KV_TOKEN}` },
-        body: JSON.stringify(['SADD', activeKey, identifier])
-      });
-      // Step B: Set expiration to 24h (86400) - Only needed once but safe to repeat
-      await fetch(KV_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${KV_TOKEN}` },
-        body: JSON.stringify(['EXPIRE', activeKey, 86400])
-      });
+      const activeKey = `stats:v2:active:${today}`;
+      const cacheKey = `${today}:${identifier}`;
+      
+      if (!localActiveCache.has(cacheKey)) {
+        await fetchKV(['SADD', activeKey, identifier]);
+        if (!localExpCache.has(activeKey)) {
+          await fetchKV(['EXPIRE', activeKey, 172800]);
+          localExpCache.add(activeKey);
+        }
+        localActiveCache.add(cacheKey); // Skip for this lambda execution
+      }
     }
-  } catch (err) {
-    console.warn(`[StatsService] Telemetry failed [${source}/${method}]:`, err.message);
-  }
+  } catch (err) { /* Silent fail */ }
 }
 
 /**
- * Fetches all telemetry keys from Redis to build a consolidated report.
+ * Records critical errors (403/429) only to save Redis tax.
  */
-async function getAllStats() {
-  if (!KV_URL || !KV_TOKEN) return { error: 'KV Store not configured' };
+async function recordError(source, method, code, message, identifier = null) {
+  if (!KV_URL || !KV_TOKEN) return;
+  
+  // --- ONLY RECORD CRITICAL ERRORS ---
+  if (code !== 403 && code !== 429) return;
+
+  const today = getTodayStr();
+  const hour = new Date().getUTCHours().toString().padStart(2, '0');
+  const key = `stats:v2:data:${today}`;
+  const field = `E:${hour}:${code}`;
 
   try {
-    // 1. Get all stats keys
-    const scanRes = await fetch(KV_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${KV_TOKEN}` },
-      body: JSON.stringify(['KEYS', 'stats:scrapes:*'])
-    });
-    const keysResult = await scanRes.json();
-    const keys = keysResult.result || [];
+    // Increment Error count
+    await fetchKV(['HINCRBY', key, field, 1]);
 
-    // Also fetch today's active players
-    const todayDateStr = new Date().toISOString().split('T')[0];
-    const activeKey = `stats:active_players:${todayDateStr}`;
-    const activeRes = await fetch(KV_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${KV_TOKEN}` },
-      body: JSON.stringify(['SMEMBERS', activeKey])
+    // Log detail to list (Only for criticals)
+    const errLog = JSON.stringify({
+      time: new Date().toISOString(),
+      source, code, player: identifier || '-',
+      msg: message ? message.substring(0, 40) : 'Blocked'
     });
-    const activeList = await activeRes.json();
+
+    await fetchKV(['LPUSH', 'stats:v2:recent_errors', errLog]);
+    await fetchKV(['LTRIM', 'stats:v2:recent_errors', 0, 4]);
+
+  } catch (err) { /* Silent fail */ }
+}
+
+/**
+ * High-performance data consolidation.
+ */
+async function getAllStats() {
+  if (!KV_URL || !KV_TOKEN) return { error: 'KV not configured' };
+
+  try {
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    const yesterday = new Date(now.getTime() - 86400000).toISOString().split('T')[0];
+    
+    // Commands to fetch today, yesterday, persistent totals and recent errors
+    const [dataTodayRes, dataYestRes, totalsRes, activeRes, errorsRes] = await Promise.all([
+      fetchKV(['HGETALL', `stats:v2:data:${today}`]),
+      fetchKV(['HGETALL', `stats:v2:data:${yesterday}`]),
+      fetchKV(['HGETALL', 'stats:v2:totals']),
+      fetchKV(['SMEMBERS', `stats:v2:active:${today}`]),
+      fetchKV(['LRANGE', 'stats:v2:recent_errors', 0, 4])
+    ]);
+
+    const resToday = (dataTodayRes && dataTodayRes.json) ? (await dataTodayRes.json()).result : [];
+    const resYest = (dataYestRes && dataYestRes.json) ? (await dataYestRes.json()).result : [];
+    const resTotals = (totalsRes && totalsRes.json) ? (await totalsRes.json()).result : [];
+    const activeList = (activeRes && activeRes.json) ? (await activeRes.json()).result : [];
+    const errorsList = (errorsRes && errorsRes.json) ? (await errorsRes.json()).result : [];
 
     const stats = {
-      summary: {
-        daily_avg: 0,
-        today_hourly_avg: 0,
-        today_total: 0
-      },
+      summary: { today_total: 0, today_errors: 0, daily_avg: 0, today_hourly_avg: 0 },
       hourly: {},
-      daily: {},
-      activeToday: activeList.result || []
+      daily: {}, 
+      activeToday: activeList || [],
+      recentErrors: (errorsList || []).map(e => JSON.parse(e))
     };
 
-    if (keys.length === 0) return stats;
+    const processHash = (rawData, dateStr) => {
+      if (!rawData) return;
+      const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const [y, m, d] = dateStr.split('-');
+      const humanDate = `${d} ${months[parseInt(m)-1]}`;
 
-    const valuesRes = await fetch(KV_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${KV_TOKEN}` },
-      body: JSON.stringify(['MGET', ...keys])
-    });
-    const valuesResult = await valuesRes.json();
-    const counts = valuesResult.result || [];
+      for (let i = 0; i < rawData.length; i += 2) {
+        const field = rawData[i];
+        const count = parseInt(rawData[i+1] || '0', 10);
+        
+        if (field.startsWith('H:')) {
+          const [, hour, src, method] = field.split(':');
+          const timeKey = `${humanDate}, ${hour}:00h`;
+          
+          if (!stats.hourly[timeKey]) stats.hourly[timeKey] = {};
+          if (!stats.hourly[timeKey][src]) stats.hourly[timeKey][src] = {};
+          stats.hourly[timeKey][src][method] = count;
 
-    const currentHour = new Date().getUTCHours() + 1; // 1-24 grouping
-
-    keys.forEach((key, i) => {
-      const parts = key.split(':');
-      const interval = parts[2];
-      const time = parts[3];
-      const source = parts[4];
-      const method = parts[5];
-      const count = parseInt(counts[i] || '0', 10);
-
-      if (!stats[interval][time]) stats[interval][time] = {};
-      if (!stats[interval][time][source]) stats[interval][time][source] = {};
-      
-      stats[interval][time][source][method] = count;
-
-      // Accumulate for summary
-      if (interval === 'daily') {
-        stats.summary.total_scrapes += count;
-        if (time === todayDateStr) {
-          stats.summary.today_total += count;
+          if (dateStr === today) stats.summary.today_total += count;
+        } else if (field.startsWith('E:')) {
+          if (dateStr === today) stats.summary.today_errors += count;
         }
       }
-    });
+    };
 
-    // 4. Calculate final averages
-    const daysFound = Object.keys(stats.daily).length;
-    if (daysFound > 0) {
-      stats.summary.daily_avg = parseFloat((stats.summary.total_scrapes / daysFound).toFixed(2));
+    processHash(resToday, today);
+    processHash(resYest, yesterday);
+
+    // Calculate long-term average from the totals hash
+    let totalHistoricalSum = 0;
+    let daysWithData = 0;
+    if (resTotals) {
+      for (let i = 1; i < resTotals.length; i += 2) {
+        totalHistoricalSum += parseInt(resTotals[i] || '0', 10);
+        daysWithData++;
+      }
     }
-    
-    // Hourly avg for TODAY only
-    stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / currentHour).toFixed(2));
+
+    const currentHourNum = new Date().getUTCHours() + 1;
+    stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / currentHourNum).toFixed(2));
+    stats.summary.daily_avg = daysWithData > 0 ? parseFloat((totalHistoricalSum / daysWithData).toFixed(2)) : stats.summary.today_total;
 
     return stats;
   } catch (err) {
-    console.error('[StatsService] Failed to fetch stats:', err.message);
-    return { error: 'Failed to consolidate telemetry' };
+    console.error('[StatsServiceV2] Consolidation failed:', err.message);
+    return { error: 'Telemetry v2 failure' };
   }
 }
 
 module.exports = {
   recordScrape,
+  recordError,
   getAllStats
 };

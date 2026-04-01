@@ -1,6 +1,7 @@
 const scraper = require('../scraper');
 const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
+const statsService = require('./statsService');
 
 // In-memory cache for player search results
 const searchCache = new Map();
@@ -29,7 +30,15 @@ const PlayerService = {
 
     // 2. No fresh cache: SCRAPE!
     console.log(`[PlayerService] 🛡️ SCRAPING: Fetching fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
-    const result = await scraper.scrapePlayerElo(username, source);
+    
+    let result;
+    try {
+      result = await scraper.scrapePlayerElo(username, source);
+    } catch (err) {
+      // 🛰️ Telemetry: Record Scraper Failure (Blocks, Timeouts, etc)
+      statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => {});
+      throw err;
+    }
 
     // Logging logic (for dashboard visibility)
     if (result.rawBuckets) {
