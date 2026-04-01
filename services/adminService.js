@@ -136,7 +136,15 @@ function renderHourlyRows(stats) {
   return entries.map(([time, sources]) => {
     const getSrcData = (key) => {
       const data = sources[key] || {};
-      return Object.entries(data).map(([m, c]) => `<span class="method-val">${m}:<b>${c}</b></span>`).join(' ') || '-';
+      const methods = Object.entries(data);
+      if (methods.length === 0) return '-';
+      
+      // If only one method (usually 'player'), just show the number for a cleaner look
+      if (methods.length === 1) {
+        return `<span class="method-val"><b>${methods[0][1]}</b></span>`;
+      }
+
+      return methods.map(([m, c]) => `<span class="method-val">${m}: <b>${c}</b></span>`).join(' ');
     };
 
     // Special logic for separation
@@ -146,8 +154,9 @@ function renderHourlyRows(stats) {
     const fallbackData = Object.entries(sources)
       .filter(([k]) => k.startsWith('fallback_') || k === 'boot')
       .map(([k, methods]) => {
-        const mStr = Object.entries(methods).map(([m, c]) => `${m}:${c}`).join(' ');
-        return `<div style="font-size:0.7rem">${k.replace('fallback_', '').toUpperCase()}: ${mStr}</div>`;
+        const mStr = Object.entries(methods).map(([m, c]) => `<span style="opacity:0.8">${m}: </span><b>${c}</b>`).join(' ');
+        const label = k.replace('fallback_', '').toUpperCase();
+        return `<div style="margin-bottom:6px; white-space:nowrap;"><span class="source-tag" style="background:#555">${label}</span> ${mStr}</div>`;
       }).join('') || '-';
 
     return `
@@ -157,8 +166,8 @@ function renderHourlyRows(stats) {
         <td>${getSrcData('overlay')}</td>
         <td>${getSrcData('compare')}</td>
         <td style="color: #fbbf24">${cronData}</td>
-        <td style="color: #8b5cf6">${manualData}</td>
-        <td style="color: #64748b">${fallbackData}</td>
+        <td style="color: #c084fc">${manualData}</td>
+        <td>${fallbackData}</td>
       </tr>
     `;
   }).join('');
