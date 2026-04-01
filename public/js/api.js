@@ -35,16 +35,20 @@ async function getTopPlayers() {
   // 3. Coordinate with other tabs (Locking mechanism)
   const hasLock = () => {
     const lock = localStorage.getItem(LOCK_KEY);
-    return lock && (Date.now() - parseInt(lock) < LOCK_TTL);
+    if (!lock) return false;
+    const isStale = (Date.now() - parseInt(lock)) > LOCK_TTL;
+    if (isStale) {
+      localStorage.removeItem(LOCK_KEY);
+      return false;
+    }
+    return true;
   };
 
   let attempts = 0;
   while (hasLock() && attempts < 10) {
     console.log('[API] 🔒 Fetch is locked by another tab. Waiting...');
-    await new Promise(r => setTimeout(r, 1000)); // Wait and check again
-    if (isCacheValid()) {
-      return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
-    }
+    await new Promise(r => setTimeout(r, 1000));
+    if (isCacheValid()) return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
     attempts++;
   }
 

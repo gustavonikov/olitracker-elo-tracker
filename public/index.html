@@ -419,10 +419,23 @@
         }
       };
       
-      // Load on focus, hover, or mobile touch
-      ['focus', 'mouseover', 'touchstart'].forEach(evt => {
+      // Load on focus, hover, mobile touch, or click
+      ['focus', 'mouseover', 'touchstart', 'mousedown', 'click'].forEach(evt => {
         searchInput.addEventListener(evt, triggerLoad, { once: true });
       });
+    }
+
+    async function initTopPlayers() {
+      try {
+        console.log('[API] Initializing Top Players...');
+        const data = await getTopPlayers();
+        if (data && data.length > 0) {
+          topUnrealPlayers = data;
+          console.log(`[API] Success! Loaded ${data.length} players for dropdown.`);
+        }
+      } catch (e) {
+        console.error('[API] Failed to init top players', e);
+      }
     }
 
     function showDropdown(inp) {
