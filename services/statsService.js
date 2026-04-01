@@ -96,7 +96,8 @@ async function getAllStats() {
     const keys = keysResult.result || [];
 
     // Also fetch today's active players
-    const activeKey = `stats:active_players:${getDailyKey()}`;
+    const todayDateStr = new Date().toISOString().split('T')[0];
+    const activeKey = `stats:active_players:${todayDateStr}`;
     const activeRes = await fetch(KV_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${KV_TOKEN}` },
@@ -104,29 +105,27 @@ async function getAllStats() {
     });
     const activeList = await activeRes.json();
 
-    // 2. Fetch values for all keys in a single MGET call
+    const stats = {
+      summary: {
+        daily_avg: 0,
+        today_hourly_avg: 0,
+        today_total: 0
+      },
+      hourly: {},
+      daily: {},
+      activeToday: activeList.result || []
+    };
+
+    if (keys.length === 0) return stats;
+
     const valuesRes = await fetch(KV_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${KV_TOKEN}` },
       body: JSON.stringify(['MGET', ...keys])
     });
     const valuesResult = await valuesRes.json();
-    const values = valuesResult.result || [];
+    const counts = valuesResult.result || [];
 
-    // 3. Structure the data and build summaries
-    const stats = {
-      daily: {},
-      hourly: {},
-      summary: {
-        total_scrapes: 0,
-        daily_avg: 0,
-        today_hourly_avg: 0,
-        today_total: 0
-      },
-      activeToday: activeList.result || []
-    };
-
-    const todayDateStr = new Date().toISOString().split('T')[0];
     const currentHour = new Date().getUTCHours() + 1; // 1-24 grouping
 
     keys.forEach((key, i) => {
@@ -135,7 +134,7 @@ async function getAllStats() {
       const time = parts[3];
       const source = parts[4];
       const method = parts[5];
-      const count = parseInt(values[i] || '0', 10);
+      const count = parseInt(counts[i] || '0', 10);
 
       if (!stats[interval][time]) stats[interval][time] = {};
       if (!stats[interval][time][source]) stats[interval][time][source] = {};
