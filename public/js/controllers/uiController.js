@@ -68,7 +68,13 @@ class UIController {
     const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
     let displayDays = [...data.days];
 
-    if (displayDays.length > 0 && displayDays[0].label !== targetDay) {
+    const isToday = (label) => {
+      const l = label.toLowerCase();
+      const t = targetDay.toLowerCase();
+      return l === 'today' || l === t || l === t.replace(/ (\d)$/, ' 0$1');
+    };
+
+    if (displayDays.length > 0 && !isToday(displayDays[0].label)) {
       displayDays.unshift({
         label: targetDay,
         netChange: "0",

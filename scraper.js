@@ -171,7 +171,9 @@ async function scrapePlayerElo(username) {
 
       const cleanText = text.replace(/\s+/g, ' ');
       const dateMatch = cleanText.match(MONTH_RE);
-      const dayLabel = dateMatch ? dateMatch[0].trim() : `Session ${dayBuckets.length}`;
+      let dayLabel = dateMatch ? dateMatch[0].trim() : `Session ${dayBuckets.length}`;
+      // Normalize: Remove leading zero (e.g., "April 01" -> "April 1")
+      dayLabel = dayLabel.replace(/ 0(\d)/, ' $1');
 
       const wrMatch = cleanText.match(/Win Rate\s*[:|]?\s*([\d.]+%)/i) || cleanText.match(/\b([\d.]+%)\s+Win Rate\b/i);
       const winsMatch = cleanText.match(/\bWins\s*[:|]?\s*(\d+)\b/i) || cleanText.match(/\b(\d+)\s+Wins?\b/i);
