@@ -1,19 +1,55 @@
-/**
- * API interaction logic for fetching player data from the backend.
- */
+let _topPlayersPromise = null;
+const TOP_PLAYERS_CACHE_KEY = 'nikov_top_players';
+const TOP_PLAYERS_TIME_KEY = 'nikov_top_players_time';
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 /**
- * Fetches the top 100 players from the backend.
- * @returns {Promise<string[]>} A promise that resolves to an array of player names.
+ * Fetches the top 100 players with smart client-side caching.
+ * Prevents redundant hits from multiple tabs or rapid refreshes.
  */
 async function getTopPlayers() {
+  // 1. Check in-memory promise (for this session/tab)
+  if (_topPlayersPromise) return _topPlayersPromise;
+
+  // 2. Check localStorage (Shared across tabs)
   try {
-    const r = await fetch('/api/top-players?source=web');
-    if (r.ok) return await r.json();
+    const cachedTime = localStorage.getItem(TOP_PLAYERS_TIME_KEY);
+    const cachedData = localStorage.getItem(TOP_PLAYERS_CACHE_KEY);
+    const now = Date.now();
+
+    if (cachedTime && cachedData && (now - parseInt(cachedTime)) < CACHE_TTL_MS) {
+      const parsed = JSON.parse(cachedData);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        console.log(`[API] Using cached Top 100 list (${Math.round((now - cachedTime)/1000)}s old)`);
+        return parsed;
+      }
+    }
   } catch (e) {
-    console.error('API Error: getTopPlayers failed', e);
+    console.warn('[API] LocalStorage cache corrupted or disabled.');
   }
-  return [];
+
+  // 3. Singleton Fetch (Lock parallel requests in this session)
+  _topPlayersPromise = (async () => {
+    try {
+      console.log('[API] 🌐 Fetching fresh Top 100 list from server...');
+      const r = await fetch('/api/top-players?source=web');
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data)) {
+          localStorage.setItem(TOP_PLAYERS_CACHE_KEY, JSON.stringify(data));
+          localStorage.setItem(TOP_PLAYERS_TIME_KEY, Date.now().toString());
+          return data;
+        }
+      }
+    } catch (e) {
+      console.error('[API] Error: getTopPlayers failed', e);
+    } finally {
+      _topPlayersPromise = null; // Unlock for next attempt if needed
+    }
+    return [];
+  })();
+
+  return _topPlayersPromise;
 }
 
 /**
