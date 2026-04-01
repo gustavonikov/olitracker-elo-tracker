@@ -164,7 +164,7 @@ async function getAllStats() {
           else if (src === 'boot') col = 'Boot';
           else if (src.startsWith('fallback_')) col = 'Auto-Sync';
           else if (src === 'web' && method === 'manual_btn') col = 'Manual (Btn)';
-          else if (src === 'lookup') col = 'Lookup';
+          else if (src === 'lookup' || src === 'web') col = 'Lookup';
           else if (src === 'overlay') col = 'Overlay';
           else if (src === 'compare') col = 'Compare';
 
@@ -210,6 +210,7 @@ async function getAllStats() {
 }
 
 module.exports = {
+  fetchKV,
   recordScrape,
   recordError,
   getAllStats

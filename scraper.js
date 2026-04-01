@@ -143,7 +143,7 @@ async function scrapePlayerElo(username, source = 'web') {
   }
 
   // Telemetry: Record successful scrape (Wait for it in serverless)
-  await statsService.recordScrape(source, 'player');
+  await statsService.recordScrape(source, 'player', username);
 
   const $ = cheerio.load(response.body);
 
