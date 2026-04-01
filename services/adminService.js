@@ -5,14 +5,14 @@
 
 function renderDashboard(stats, secret, key) {
   const summary = stats.summary || {};
-  
+
   return `
     <!DOCTYPE html>
     <html lang="en">
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Oli Tracker - Admin Analytics</title>
+        <title>Nikov's Tracker - Admin Analytics</title>
         <style>
           :root { 
             --p: #8b5cf6; 
@@ -131,7 +131,7 @@ function renderDashboard(stats, secret, key) {
 function renderHourlyRows(stats) {
   const hourly = stats.hourly || {};
   const entries = Object.entries(hourly).reverse();
-  
+
   if (entries.length === 0) {
     return '<tr><td colspan="7" style="text-align:center; padding: 40px; color:var(--sub);">No hourly data recorded yet.</td></tr>';
   }
@@ -147,7 +147,7 @@ function renderHourlyRows(stats) {
       const data = sources[key] || {};
       const methods = Object.entries(data);
       if (methods.length === 0) return '-';
-      
+
       // If only one method (usually 'player'), just show the number for a cleaner look
       if (methods.length === 1) {
         return `<span class="method-val"><b>${methods[0][1]}</b></span>`;
@@ -159,7 +159,7 @@ function renderHourlyRows(stats) {
     // Special logic for separation
     const cronData = getSrcData('cron');
     const manualData = getSrcData('admin');
-    
+
     const fallbackData = Object.entries(sources)
       .filter(([k]) => k.startsWith('fallback_') || k === 'boot')
       .map(([k, methods]) => {
