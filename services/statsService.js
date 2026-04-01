@@ -158,9 +158,11 @@ async function getAllStats() {
           const timeKey = `${humanDate}, ${hour}:00h`;
           if (!stats.hourly[timeKey]) stats.hourly[timeKey] = {};
           
-          // Map to UI column names
-          let col = 'Fallback';
+          // Map to UI column names (More Specific V2.1)
+          let col = 'Other';
           if (src === 'cron') col = 'Cron (Auto)';
+          else if (src === 'boot') col = 'Boot';
+          else if (src.startsWith('fallback_')) col = 'Auto-Sync';
           else if (src === 'web' && method === 'manual_btn') col = 'Manual (Btn)';
           else if (src === 'lookup') col = 'Lookup';
           else if (src === 'overlay') col = 'Overlay';

@@ -96,7 +96,9 @@ function renderDashboard(stats, secret, key) {
                 <th>Compare</th>
                 <th>Cron (Auto)</th>
                 <th>Manual (Btn)</th>
-                <th>Fallback</th>
+                <th>Boot</th>
+                <th>Auto-Sync</th>
+                <th>Other</th>
               </tr>
             </thead>
             <tbody>
@@ -174,46 +176,24 @@ function renderHourlyRows(stats) {
   }
 
   return entries.map(([time, sources]) => {
-    // Human-friendly format: 2026-04-01_03 -> 01 Apr, 03:00h
-    const [datePart, hourPart] = time.split('_');
-    const [y, m, d] = datePart.split('-');
-    const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    const humanTime = `${d} ${months[parseInt(m) - 1]}, ${hourPart}:00h`;
+    const humanTime = time; // Date is already formatted by statsService V2
 
     const getSrcData = (key) => {
-      const data = sources[key] || {};
-      const methods = Object.entries(data);
-      if (methods.length === 0) return '-';
-
-      // If only one method (usually 'player'), just show the number for a cleaner look
-      if (methods.length === 1) {
-        return `<span class="method-val"><b>${methods[0][1]}</b></span>`;
-      }
-
-      return methods.map(([m, c]) => `<span class="method-val">${m}: <b>${c}</b></span>`).join(' ');
+      const val = sources[key] || 0;
+      return val > 0 ? `<span class="method-val"><b>${val}</b></span>` : '-';
     };
-
-    // Special logic for separation
-    const cronData = getSrcData('cron');
-    const manualData = getSrcData('admin');
-
-    const fallbackData = Object.entries(sources)
-      .filter(([k]) => k.startsWith('fallback_') || k === 'boot')
-      .map(([k, methods]) => {
-        const mStr = Object.entries(methods).map(([m, c]) => `<span style="opacity:0.8">${m}: </span><b>${c}</b>`).join(' ');
-        const label = k.replace('fallback_', '').toUpperCase();
-        return `<div style="margin-bottom:6px; white-space:nowrap;"><span class="source-tag" style="background:#555">${label}</span> ${mStr}</div>`;
-      }).join('') || '-';
 
     return `
       <tr>
         <td><strong>${humanTime}</strong></td>
-        <td>${getSrcData('lookup')}</td>
-        <td>${getSrcData('overlay')}</td>
-        <td>${getSrcData('compare')}</td>
-        <td style="color: #fbbf24">${cronData}</td>
-        <td style="color: #c084fc">${manualData}</td>
-        <td>${fallbackData}</td>
+        <td>${getSrcData('Lookup')}</td>
+        <td>${getSrcData('Overlay')}</td>
+        <td>${getSrcData('Compare')}</td>
+        <td style="color: #fbbf24">${getSrcData('Cron (Auto)')}</td>
+        <td style="color: #c084fc">${getSrcData('Manual (Btn)')}</td>
+        <td style="color: #60a5fa">${getSrcData('Boot')}</td>
+        <td style="color: #34d399">${getSrcData('Auto-Sync')}</td>
+        <td>${getSrcData('Other')}</td>
       </tr>
     `;
   }).join('');
