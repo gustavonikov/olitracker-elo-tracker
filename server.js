@@ -10,6 +10,22 @@ const statsService = require('./services/statsService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const crypto = require('crypto');
+
+// Centralized Security Key: Favor ADMIN_SECRET, fallback to CRON_SECRET for compatibility
+const MASTER_KEY = (process.env.ADMIN_SECRET || process.env.CRON_SECRET || '').trim();
+
+/**
+ * Utility to generate a unique HMAC signature for a player name.
+ * Prevents unauthorized use by mapping a name to a unique verifiable key.
+ */
+function generateOverlaySignature(username) {
+  if (!MASTER_KEY) return 'no-admin-key-set';
+  return crypto.createHmac('sha256', MASTER_KEY)
+    .update(username.toLowerCase())
+    .digest('hex')
+    .substring(0, 16);
+}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -29,10 +45,10 @@ const searchCache = new Map();
  * Updates the global top 100 leaderboard cache in Vercel KV.
  */
 app.get('/api/admin/refresh-leaderboard', async (req, res) => {
-  // Optional: Security check if you define a CRON_SECRET in .env
-  if (process.env.CRON_SECRET) {
+  // Security check: Use the centralized MASTER_KEY if defined
+  if (MASTER_KEY) {
     const authHeader = req.headers['authorization'] || (req.query.key ? `Bearer ${req.query.key}` : null);
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (authHeader !== `Bearer ${MASTER_KEY}`) {
       console.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
       return res.status(401).json({ error: 'Unauthorized' });
     }
@@ -74,47 +90,63 @@ app.get('/api/top-players', async (req, res) => {
  */
 app.get('/api/elo/:username', async (req, res) => {
   const { username } = req.params;
-  const skipCache = req.query.skipCache === '1';
+  const source = req.query.source || 'web';
+  const force = req.query.force === 'true';
+  const providedKey = (req.query.key || '').trim();
 
   if (!username?.trim()) {
     return res.status(400).json({ error: 'Username is required' });
   }
 
   // --- External Logging & Context ---
-  const source = req.query.source || 'web';
   const location = Utils.formatLocation(req.headers);
   console.log(`[🔍 ${source.toUpperCase()}] Player: ${username} | ${location}`);
 
-  // Fetch current overlay config to "piggyback" on response
+  // 1. Fetch current settings (Always needed for the response)
   const overlayConfig = await adminService.getOverlayConfig();
+  
+  // Robust check: normalize both names in the allowlist
+  const allowedClean = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
+  const isAllowed = allowedClean.includes(username.toLowerCase());
+  const validKey = generateOverlaySignature(username);
 
-  // --- Cache Check ---
-  const cacheKey = username.toLowerCase();
-  if (!skipCache && searchCache.has(cacheKey)) {
-    const cached = searchCache.get(cacheKey);
-    if (Date.now() - cached.timestamp < CONFIG.CACHE.SEARCH_RESULT_TTL) {
-      return res.json({ ...cached.data, overlayConfig });
+  // 2. SECURITY GUARD (Critical: Checked before Cache)
+  if (source === 'overlay') {
+    if (!isAllowed) {
+      console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
+      return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
+    }
+    
+    if (!providedKey || providedKey !== validKey) {
+      console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
+      return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
     }
   }
 
-  // --- Fetch Data ---
+  // 3. CACHE CHECK
+  const cacheKey = username.toLowerCase();
+  const skipCache = force || source === 'admin';
+  if (!skipCache && searchCache.has(cacheKey)) {
+    const cached = searchCache.get(cacheKey);
+    if (Date.now() - cached.timestamp < CONFIG.CACHE.SEARCH_RESULT_TTL) {
+      // Clean up overlayConfig for the response
+      const dynamicConfig = { ...overlayConfig };
+      if (isAllowed) dynamicConfig.signature = validKey;
+      return res.json({ ...cached.data, overlayConfig: dynamicConfig });
+    }
+  }
+
+  // 4. SCRAPE NEW DATA
   try {
     const result = await playerService.getPlayerData(username, source);
 
-    // Filter overlay config based on allowlist (for overlay source only)
+    // Prepare response config
     let dynamicConfig = { ...overlayConfig };
-    if (source === 'overlay' && overlayConfig.allowedPlayers) {
-      const isAllowed = overlayConfig.allowedPlayers.includes(username.toLowerCase());
-      if (!isAllowed) {
-        console.warn(`[Blocked] 🛡️ Overlay request for ${username} is not allowed.`);
-        dynamicConfig.min = 0; // Trigger hibernation
-        dynamicConfig.max = 0;
-      }
-    }
+    if (isAllowed) dynamicConfig.signature = validKey;
 
     const responseData = { ...result, overlayConfig: dynamicConfig };
 
-    // Store in cache (indexed by both input and canonical name)
+    // Update Cache
     const cacheEntry = { timestamp: Date.now(), data: result };
     searchCache.set(username.toLowerCase(), cacheEntry);
     searchCache.set(result.username.toLowerCase(), cacheEntry);
@@ -134,10 +166,9 @@ app.get('/api/elo/:username', async (req, res) => {
  * ADMIN ENDPOINT: Update Overlay Config
  */
 app.post('/api/admin/update-config', async (req, res) => {
-  const secret = process.env.CRON_SECRET;
   const { min, max, allowed, key } = req.body;
 
-  if (secret && key !== secret) {
+  if (MASTER_KEY && key !== MASTER_KEY) {
     return res.status(401).send('<h1>Access Denied</h1>');
   }
 
@@ -154,10 +185,9 @@ app.post('/api/admin/update-config', async (req, res) => {
  * ADMIN ENDPOINT: Get Scrape Telemetry
  */
 app.get('/api/admin/stats', async (req, res) => {
-  const secret = process.env.CRON_SECRET;
   const key = req.query.key || req.headers['authorization']?.replace('Bearer ', '');
 
-  if (secret && key !== secret) {
+  if (MASTER_KEY && key !== MASTER_KEY) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -173,10 +203,9 @@ app.get('/api/admin/stats', async (req, res) => {
  * ADMIN VIEW: Visual Dashboard
  */
 app.get('/admin', async (req, res) => {
-  const secret = process.env.CRON_SECRET;
   const key = req.query.key;
 
-  if (secret && key !== secret) {
+  if (MASTER_KEY && key !== MASTER_KEY) {
     return res.status(401).send('<h1>Access Denied</h1><p>Master Key Required.</p>');
   }
 
@@ -185,7 +214,7 @@ app.get('/admin', async (req, res) => {
       statsService.getAllStats(),
       adminService.getOverlayConfig()
     ]);
-    res.send(adminService.renderDashboard(stats, secret, key, config));
+    res.send(adminService.renderDashboard(stats, MASTER_KEY, key, config));
   } catch (err) {
     res.status(500).send(`<h1>Error</h1><p>${err.message}</p>`);
   }

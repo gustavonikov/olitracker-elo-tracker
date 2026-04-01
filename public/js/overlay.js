@@ -29,6 +29,7 @@ function getRandomInterval() {
 async function fetchOverlayData() {
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
+  const key = urlParams.get('key'); // Read the security key from URL
 
   if (!username) {
     console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
@@ -42,8 +43,13 @@ async function fetchOverlayData() {
   }
 
   try {
-    const response = await fetch(`/api/elo/${encodeURIComponent(username)}?source=overlay`);
-    if (!response.ok) throw new Error('Failed to fetch player data');
+    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}`;
+    const response = await fetch(fetchUrl);
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'Failed to fetch player data');
+    }
 
     const data = await response.json();
 

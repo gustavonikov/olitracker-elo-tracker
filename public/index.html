@@ -290,6 +290,7 @@
 
       try {
         const data = await fetchPlayerData(username, force);
+        window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
         input.value = officialName;
         updateClearBtn();
@@ -534,6 +535,14 @@
 
     function switchTab(tabId) {
       currentTab = tabId;
+      const overlayTabBtn = document.getElementById('tab-overlay');
+      
+      // Security Middle-guard: If someone tries to force access to overlay tab while unauthorized
+      if (tabId === 'overlay' && overlayTabBtn.style.display === 'none') {
+        tabId = 'lookup'; // Redirect to home
+        currentTab = 'lookup';
+      }
+
       document.querySelectorAll('.tab').forEach(b => {
         const isTarget = (tabId === 'lookup' && b.id === 'tab-lookup') ||
           (tabId === 'compare' && b.id === 'tab-compare') ||
@@ -598,12 +607,16 @@
       }
 
       const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
+      
+      // If the server provided a signature (key), we append it for the OBS source
+      const signature = window.LAST_PLAYER_DATA?.overlayConfig?.signature;
+      const obsLink = signature ? `${baseUrl}&key=${signature}` : baseUrl;
 
       // The text to COPY for the user is the real, live URL
-      display.value = baseUrl;
+      display.value = obsLink;
 
       // The PREVIEW inside the dashboard uses static mode to save server resources
-      iframe.src = `${baseUrl}&preview=true`;
+      iframe.src = `${obsLink}&preview=true`;
     }
 
     function copyOverlayUrl() {
