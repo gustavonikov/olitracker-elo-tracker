@@ -33,13 +33,15 @@ const SecurityService = {
       
       if (recentErrors.length >= 2) {
         const newest = new Date(recentErrors[0].time).getTime();
-        const oldest = new Date(recentErrors[recentErrors.length - 1].time).getTime();
+        const secondNewest = new Date(recentErrors[1].time).getTime();
         
-        // If 2+ critical errors happened in less than 15 minutes, trigger panic
-        const timeDiff = newest - oldest;
-        const isRecent = (now - newest) < 15 * 60 * 1000;
+        // Real blocking: errors come every 12-22s (stealth gap).
+        // 2 errors within 2 minutes = reliable burst signal.
+        // 15 minutes was too loose and could false-trigger from old Redis entries.
+        const isRecentBurst = (now - newest) < 2 * 60 * 1000 &&
+                              (newest - secondNewest) < 2 * 60 * 1000;
 
-        if (isRecent && (recentErrors.length >= 2)) {
+        if (isRecentBurst) {
           console.error('[Security] 🚨 BURST OF CRITICAL ERRORS DETECTED. Entering Lockdown.');
           lockdownUntil = now + 1800000; // 30 minutes of cooldown
           return true;
