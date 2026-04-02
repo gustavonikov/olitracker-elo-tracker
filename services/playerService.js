@@ -1,8 +1,9 @@
-const scraper = require('../scraper');
+const scraper         = require('../scraper');
 const leaderboardService = require('./leaderboardService');
-const CONFIG = require('../config/config');
-const statsService = require('./statsService');
+const CONFIG          = require('../config/config');
+const statsService    = require('./statsService');
 const securityService = require('./securityService');
+const AppError        = require('../utils/AppError');
 
 // In-memory cache for player search results
 const searchCache = new Map();
@@ -46,11 +47,10 @@ const PlayerService = {
     if (isLockdown) {
       const remainingMS = securityService.getLockdownRemaining();
       console.warn(`[Security] 🚫 Lockdown active. Aborting fetch for ${username}.`);
-      const err = new Error('Server in Emergency Lockdown. Automated traffic paused.');
-      err.status = 503;
-      err.isLockdown = true;
-      err.retryAfter = remainingMS;
-      throw err;
+      throw new AppError(503, 'Server in Emergency Lockdown. Automated traffic paused.', {
+        isLockdown: true,
+        retryAfter: remainingMS
+      });
     }
 
     // 4. Concurrency Lock: Atomic promise sharing

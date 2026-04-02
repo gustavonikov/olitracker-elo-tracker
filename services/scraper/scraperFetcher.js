@@ -1,8 +1,9 @@
 // Lazy-loaded instance of got-scraping (ESM module in a CJS project)
 let gotScrapingInstance;
 
-const CONFIG = require('../../config/config');
-const Utils  = require('../../utils/utils');
+const CONFIG   = require('../../config/config');
+const Utils    = require('../../utils/utils');
+const AppError = require('../../utils/AppError');
 
 /**
  * Lazy-loads the got-scraping v4 ESM module into our CommonJS project.
@@ -92,9 +93,7 @@ async function fetchPlayerPage(username) {
   const isRedirected = !finalUrl.toLowerCase().includes('/stats/');
   if (isRedirected) {
     console.warn(`[ScraperFetcher] 🛡️ Redirect detected for ${username}. Final URL: ${finalUrl}`);
-    const err = new Error(`Account "${username}" not found or request blocked.`);
-    err.status = 404;
-    throw err;
+    throw new AppError(404, `Account "${username}" not found or request blocked.`);
   }
 
   const html = response.body;
@@ -107,9 +106,7 @@ async function fetchPlayerPage(username) {
 
   if (isCloudflare || isAccessDenied) {
     console.warn(`[ScraperFetcher] 🛡️ Anti-bot challenge detected for ${username}. Status: ${response.statusCode}`);
-    const err = new Error('Anti-bot challenge detected. Retrying...');
-    err.status = 403;
-    throw err;
+    throw new AppError(403, 'Anti-bot challenge detected. Retrying...');
   }
 
   return { html, finalUrl };
