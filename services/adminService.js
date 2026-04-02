@@ -65,7 +65,7 @@ async function updateOverlayConfig(min, max, allowedPlayers) {
   }
 }
 
-function renderDashboard(stats, secret, key, currentConfig) {
+function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 0) {
   const summary = stats.summary || {};
   const config = currentConfig || { min: 35000, max: 75000 };
 
@@ -158,6 +158,8 @@ function renderDashboard(stats, secret, key, currentConfig) {
           .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4); }
           .btn.secondary { background: transparent; border: 1px solid var(--border); }
           .btn.secondary:hover { background: #1c1c1c; }
+          .btn-danger { background: var(--danger); color: white; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+          .btn-danger:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(248, 113, 113, 0.4); }
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
@@ -259,6 +261,16 @@ function renderDashboard(stats, secret, key, currentConfig) {
           </section>
 
           <section>
+            ${lockdownRemaining > 0 ? `
+            <div class="box" style="background: rgba(248,113,113,0.06); border-color: rgba(248,113,113,0.35); margin-bottom: 20px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-weight:700; font-size:1.1rem; color:var(--danger);">⚠️ Lockdown Active</div>
+                  <div style="color:var(--sub); font-size:0.85rem; margin-top: 4px;">Circuit breaker triggered. Scraping paused for ~${Math.ceil(lockdownRemaining / 60000)} more minute(s).</div>
+                </div>
+                <button onclick="resetLockdown()" class="btn-danger">Reset Lockdown</button>
+              </div>
+            </div>` : ''}
             ${renderSecurityRadar(stats)}
           </section>
 
@@ -292,6 +304,21 @@ function renderDashboard(stats, secret, key, currentConfig) {
                 el.textContent = month + " " + day + ", " + hours + ":00h";
               }
             });
+
+            async function resetLockdown() {
+              const params = new URLSearchParams(window.location.search);
+              const key = params.get('key') || '';
+              const res = await fetch('/api/admin/reset-lockdown', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + key }
+              });
+              if (res.ok) {
+                if (window.Toast) Toast.success('Lockdown cleared! Scraping resumed.', 4000);
+                setTimeout(() => location.reload(), 1500);
+              } else {
+                if (window.Toast) Toast.error('Failed to reset lockdown.', 4000);
+              }
+            }
 
             // Trigger success toast if updated
             const params = new URLSearchParams(window.location.search);

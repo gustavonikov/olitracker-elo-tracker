@@ -5,6 +5,7 @@ const leaderboardService = require('./services/leaderboardService');
 const playerController = require('./controllers/playerController');
 const adminService = require('./services/adminService');
 const statsService = require('./services/statsService');
+const securityService = require('./services/securityService');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
 
@@ -109,6 +110,21 @@ app.get('/api/admin/stats', async (req, res) => {
 });
 
 /**
+ * ADMIN ENDPOINT: Reset Circuit Breaker Lockdown
+ */
+app.post('/api/admin/reset-lockdown', (req, res) => {
+  const key = req.query.key || req.headers['authorization']?.replace('Bearer ', '');
+  const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
+
+  if (!isLocal && !isAdminCheckFullled(key)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  securityService.resetLockdown();
+  res.json({ status: 'Lockdown cleared', timestamp: Date.now() });
+});
+
+/**
  * ADMIN VIEW: Visual Dashboard
  */
 app.get('/admin', async (req, res) => {
@@ -124,7 +140,8 @@ app.get('/admin', async (req, res) => {
       statsService.getAllStats(),
       adminService.getOverlayConfig()
     ]);
-    res.send(adminService.renderDashboard(stats, MASTER_KEY, key, config));
+    const lockdownRemaining = securityService.getLockdownRemaining();
+    res.send(adminService.renderDashboard(stats, MASTER_KEY, key, config, lockdownRemaining));
   } catch (err) {
     res.status(500).send(`<h1>Error</h1><p>${err.message}</p>`);
   }
