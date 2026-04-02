@@ -236,7 +236,7 @@ class ChartService {
                 return ` ${name}  •  ${val > 0 ? '+' : ''}${val} ELO`;
               }
             }
-          },
+          }
         },
         scales: {
           y: {

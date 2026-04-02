@@ -44,7 +44,7 @@ class CardRenderer {
     if (!kills && !outlived) return '';
     return `<div style='margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); display:flex; gap:12px; align-items:center;'>
       ${kills ? `<span>💀 ${kills} Kills</span>` : ''}
-      ${kills && outlived ? `<span style='opacity: 0.3;'>|</span>` : ''}
+      ${kills && outlived ? '<span style=\'opacity: 0.3;\'>|</span>' : ''}
       ${outlived ? `<span>👥 ${outlived} Outlived</span>` : ''}
     </div>`;
   }
@@ -57,7 +57,7 @@ class CardRenderer {
    */
   static _buildGroupedChipHtml(p) {
     const { n, countNum, isMulti, eloPart, matchIndexStart, matchIndexEnd,
-            statusColor, statusIcon, matchStatusText, type, statsSnippet } = p;
+      statusColor, statusIcon, matchStatusText, type, statsSnippet } = p;
 
     const indexLabel = isMulti
       ? `${countNum} Matches Grouped (#${matchIndexStart}-${matchIndexEnd})`
@@ -291,7 +291,7 @@ class CardRenderer {
     const chipsHtml    = CardRenderer._buildChipsHtml(day.entries, matchCount);
 
     const estimatedNote = day.netIsEstimated
-      ? `<span class="estimated-note" data-tooltip="Session started with grouped matches — variation for the initial block is estimated based on the first recorded match.">*</span>`
+      ? '<span class="estimated-note" data-tooltip="Session started with grouped matches — variation for the initial block is estimated based on the first recorded match.">*</span>'
       : '';
 
     const isFav = getFavorites().includes(username);
@@ -308,7 +308,7 @@ class CardRenderer {
         <div class="breakdown">
           <div class="breakdown-label">${day.entries.length} match records</div>
           <div class="chips">
-            ${chipsHtml || `<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>`}
+            ${chipsHtml || '<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>'}
           </div>
         </div>
         ${CardRenderer._buildSessionNotice(showName)}

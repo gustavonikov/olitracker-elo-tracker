@@ -33,7 +33,7 @@ async function fetchOverlayData() {
 
   if (!username) {
     console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
-    const errHtml = `<div style="color:white; font-family:var(--font-primary)">Please add ?name=USERNAME to the URL</div>`;
+    const errHtml = '<div style="color:white; font-family:var(--font-primary)">Please add ?name=USERNAME to the URL</div>';
     const ind = document.getElementById('overlay-industrial');
     if (ind) {
       ind.innerHTML = errHtml;
@@ -122,7 +122,7 @@ function updateOverlay(data) {
   } else if (isNegative) {
     gainHtml = `<div class="o-elo-daily negative">${dailyGainStr} <span>TODAY</span></div>`;
   } else {
-    gainHtml = `<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">+0 <span>TODAY</span></div>`;
+    gainHtml = '<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">+0 <span>TODAY</span></div>';
   }
 
   let nextRankHtml = '';

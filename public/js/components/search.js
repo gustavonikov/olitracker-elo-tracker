@@ -28,9 +28,9 @@ class SearchComponent {
         const s = badgeStyles[idx];
         return { html: `<div style="font-size: 0.6rem; color: ${s.color}; background: ${s.bg}; border: 1px solid ${s.border}; padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 800; opacity: 1; letter-spacing: 0.05em;">${s.text}</div>` };
       }
-      if (idx < 5) return { html: `<div style="font-size: 0.6rem; color: #fb7185; background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 700;">TOP 5</div>` };
-      if (idx < 10) return { html: `<div style="font-size: 0.6rem; color: #e2e8f0; background: rgba(226, 232, 240, 0.1); border: 1px solid rgba(226, 232, 240, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 700;">TOP 10</div>` };
-      if (idx < 25) return { html: `<div style="font-size: 0.6rem; color: var(--muted); background: rgba(100, 116, 139, 0.1); border: 1px solid rgba(100, 116, 139, 0.2); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 600;">TOP 25</div>` };
+      if (idx < 5) return { html: '<div style="font-size: 0.6rem; color: #fb7185; background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 700;">TOP 5</div>' };
+      if (idx < 10) return { html: '<div style="font-size: 0.6rem; color: #e2e8f0; background: rgba(226, 232, 240, 0.1); border: 1px solid rgba(226, 232, 240, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 700;">TOP 10</div>' };
+      if (idx < 25) return { html: '<div style="font-size: 0.6rem; color: var(--muted); background: rgba(100, 116, 139, 0.1); border: 1px solid rgba(100, 116, 139, 0.2); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 600;">TOP 25</div>' };
       return { html: '' };
     };
 
@@ -51,7 +51,7 @@ class SearchComponent {
 
     let html = '';
     if (favs.length > 0) {
-      html += `<div class="dropdown-section-title"><span><span class="dropdown-section-icon" style="color:#fbbf24">★</span> FAVORITES</span></div>`;
+      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon" style="color:#fbbf24">★</span> FAVORITES</span></div>';
       favs.forEach(f => {
         const badge = getBadgeUI(f);
         html += `<div class="dropdown-item" onmousedown="window.applySuggestion('${escapeHtml(f)}')">
@@ -80,7 +80,7 @@ class SearchComponent {
     }
 
     if (top100.length > 0) {
-      html += `<div class="dropdown-section-title"><span><span class="dropdown-section-icon">🏆</span> TOP 100 UNREAL</span></div>`;
+      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon">🏆</span> TOP 100 UNREAL</span></div>';
       top100.forEach(p => {
         const badge = getBadgeUI(p);
         html += `<div class="dropdown-item" onmousedown="window.applySuggestion('${escapeHtml(p)}')">

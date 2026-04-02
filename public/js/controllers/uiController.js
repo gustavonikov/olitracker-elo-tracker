@@ -110,15 +110,15 @@ class UIController {
     if (displayDays.length > 0 && !isToday(displayDays[0].label)) {
       displayDays.unshift({
         label: targetDay,
-        netChange: "0",
+        netChange: '0',
         entries: [],
         totalMatches: 0,
         currentElo: data.days[0].currentElo,
         rank: data.days[0].rank,
-        winRate: "0%",
+        winRate: '0%',
         wins: 0,
         totalKills: 0,
-        avgKills: "0.00"
+        avgKills: '0.00'
       });
     }
 
@@ -181,15 +181,15 @@ class UIController {
       let rankGlow = '';
       if (index === 0) {
         barColor = '#d4af37';
-        rankColorStyle = `background: linear-gradient(180deg, #fde68a 0%, #d4af37 45%, #b45309 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 2px rgba(212,175,55,0.3));`;
+        rankColorStyle = 'background: linear-gradient(180deg, #fde68a 0%, #d4af37 45%, #b45309 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 2px rgba(212,175,55,0.3));';
         rankGlow = 'rgba(212, 175, 55, 0.1)';
       } else if (index === 1) {
         barColor = '#cbd5e1';
-        rankColorStyle = `background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
+        rankColorStyle = 'background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;';
         rankGlow = 'rgba(203, 213, 225, 0.08)';
       } else if (index === 2) {
         barColor = '#a8763e';
-        rankColorStyle = `background: linear-gradient(180deg, #fed7aa 0%, #a8763e 45%, #7c2d12 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;`;
+        rankColorStyle = 'background: linear-gradient(180deg, #fed7aa 0%, #a8763e 45%, #7c2d12 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;';
         rankGlow = 'rgba(168, 118, 62, 0.04)';
       }
 
@@ -201,10 +201,10 @@ class UIController {
             <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 8px;">
               <div style="display:flex; align-items:center; flex-wrap: wrap; gap:6px;">
                   <span class="clickable-player" title="Open player history in new tab" style="font-size: 1.1rem; font-weight: 700; color: #fff; text-decoration: none;">${escapeHtml(p.username)}</span>
-                  ${isEloLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">🔥</span><span>Leader</span></span>` : ''}
-                  ${isKillLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(16,185,129,0.15); color:#10b981; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(16,185,129,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">💀</span><span>Kills Lead</span></span>` : ''}
-                  ${isWRLeader ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(59,130,246,0.15); color:#3b82f6; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(59,130,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">👑</span><span>Elite WR</span></span>` : ''}
-                  ${isGrinder ? `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(245,158,11,0.15); color:#f59e0b; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(245,158,11,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">⚡</span><span>Grinder</span></span>` : ''}
+                  ${isEloLeader ? '<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">🔥</span><span>Leader</span></span>' : ''}
+                  ${isKillLeader ? '<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(16,185,129,0.15); color:#10b981; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(16,185,129,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">💀</span><span>Kills Lead</span></span>' : ''}
+                  ${isWRLeader ? '<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(59,130,246,0.15); color:#3b82f6; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(59,130,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">👑</span><span>Elite WR</span></span>' : ''}
+                  ${isGrinder ? '<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(245,158,11,0.15); color:#f59e0b; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(245,158,11,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">⚡</span><span>Grinder</span></span>' : ''}
               </div>
               <div style="font-size: 0.78rem; color: var(--muted); display:flex; align-items:center; gap:8px;">
                   <span style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.15); padding:1px 6px; border-radius:4px; font-size: 0.65rem; color:var(--accent2); font-weight:700; text-transform:uppercase;">${escapeHtml(p.rank)}</span>

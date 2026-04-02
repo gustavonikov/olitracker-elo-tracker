@@ -3,7 +3,7 @@
  */
 
 // Mock de utilitários e favoritos que o renderer espera no escopo global do browser
-global.escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m]));
+global.escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 global.getFavorites = () => [];
 
 const CardRenderer = require('../public/js/renderers/cardRenderer');

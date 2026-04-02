@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "jest"
+    "test": "jest",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "cheerio": "^1.0.0",
@@ -15,6 +17,7 @@
     "got-scraping": "^4.2.1"
   },
   "devDependencies": {
+    "eslint": "^10.1.0",
     "jest": "^30.3.0",
     "jest-environment-jsdom": "^30.3.0",
     "nock": "^14.0.11"

@@ -68,7 +68,7 @@ function renderCompareInput(id, value = '') {
     autocomplete: 'off',
     spellcheck: 'false',
     value: value,
-    placeholder: `Player...`,
+    placeholder: 'Player...',
     style: 'position: relative; z-index: 1;'
   });
   input.oninput = () => {
