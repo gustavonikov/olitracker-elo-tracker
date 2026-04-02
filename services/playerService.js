@@ -2,6 +2,7 @@ const scraper = require('../scraper');
 const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
+const securityService = require('./securityService');
 
 // In-memory cache for player search results
 const searchCache = new Map();
@@ -28,7 +29,7 @@ const PlayerService = {
 
     // 1. Differentiated TTL: Admin (0s), Overlay (30s), Default/Lookup (7s)
     let ttl = CONFIG.CACHE.SEARCH_RESULT_TTL;
-    if (source === 'admin') ttl = 0;
+    if (source === 'admin' || source === 'lookup') ttl = 0;
     else if (source === 'overlay') ttl = CONFIG.CACHE.OVERLAY_CACHE_TTL;
 
     // 2. Return fresh cached data immediately
@@ -40,7 +41,19 @@ const PlayerService = {
       };
     }
 
-    // 3. Concurrency Lock: Atomic promise sharing
+    // 3. Emergency Switch: Check for active Lockdown (Safety First)
+    const isLockdown = await securityService.isLockdownActive();
+    if (isLockdown) {
+      const remainingMS = securityService.getLockdownRemaining();
+      console.warn(`[Security] 🚫 Lockdown active. Aborting fetch for ${username}.`);
+      const err = new Error('Server in Emergency Lockdown. Automated traffic paused.');
+      err.status = 503;
+      err.isLockdown = true;
+      err.retryAfter = remainingMS;
+      throw err;
+    }
+
+    // 4. Concurrency Lock: Atomic promise sharing
     if (activeScrapePromises.has(cacheKey)) {
       console.log(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
       return activeScrapePromises.get(cacheKey);
