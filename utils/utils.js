@@ -1,8 +1,26 @@
+const crypto = require('crypto');
+
 /**
  * General purpose utility functions for the application.
  */
 
 const Utils = {
+  /**
+   * Generates a unique, server-side signature for a player's overlay.
+   * Matches the original server.js logic for 100% compatibility.
+   */
+  generateOverlaySignature: (username) => {
+    if (!username) return '';
+    const masterKey = (process.env.ADMIN_SECRET || process.env.CRON_SECRET || '').trim();
+    if (!masterKey) return 'no-admin-key-set';
+
+    return crypto
+      .createHmac('sha256', masterKey)
+      .update(username.toLowerCase())
+      .digest('hex')
+      .substring(0, 16); // Must match original length
+  },
+
   /**
    * Asynchronous wait/sleep.
    * @param {number} ms - Milliseconds to wait.

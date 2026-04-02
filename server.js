@@ -1,31 +1,11 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
-const CONFIG = require('./config/config');
-const Utils = require('./utils/utils');
 const leaderboardService = require('./services/leaderboardService');
-const playerService = require('./services/playerService');
-const adminService = require('./services/adminService');
-const statsService = require('./services/statsService');
+const playerController = require('./controllers/playerController');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const crypto = require('crypto');
-
-// Centralized Security Key: Favor ADMIN_SECRET, fallback to CRON_SECRET for compatibility
-const MASTER_KEY = (process.env.ADMIN_SECRET || process.env.CRON_SECRET || '').trim();
-
-/**
- * Utility to generate a unique HMAC signature for a player name.
- * Prevents unauthorized use by mapping a name to a unique verifiable key.
- */
-function generateOverlaySignature(username) {
-  if (!MASTER_KEY) return 'no-admin-key-set';
-  return crypto.createHmac('sha256', MASTER_KEY)
-    .update(username.toLowerCase())
-    .digest('hex')
-    .substring(0, 16);
-}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -35,8 +15,8 @@ app.use((req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public')));
 
-// -- CACHE (Keeping localized for simplicity, but cleaner) --
-const searchCache = new Map();
+// -- (Moved to Services) --
+// Centralized cache management now resides in services/playerService.js
 
 // -- ROUTES --
 
@@ -72,86 +52,13 @@ app.get('/api/admin/refresh-leaderboard', async (req, res) => {
 /**
  * Endpoint for top 100 leaderboard suggestions
  */
-app.get('/api/top-players', async (req, res) => {
-  console.log('[API] /top-players hit');
-  try {
-    // Cache at the Edge (CDN) for 30 minutes
-    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=300');
-    const players = await leaderboardService.getLeaderboardSuggestions();
-    res.json(players);
-  } catch (err) {
-    console.error('[API] /top-players error:', err.message);
-    res.status(500).json([]);
-  }
-});
+app.get('/api/top-players', (req, res) => playerController.getTopPlayers(req, res));
 
 /**
  * Main endpoint for player ELO and next rank info
  */
-app.get('/api/elo/:username', async (req, res) => {
-  const { username } = req.params;
-  const source = req.query.source || 'web';
-  const force = req.query.force === 'true';
-  const providedKey = (req.query.key || '').trim();
+app.get('/api/elo/:username', (req, res) => playerController.getPlayerElo(req, res));
 
-  if (!username?.trim()) {
-    return res.status(400).json({ error: 'Username is required' });
-  }
-
-  // --- External Logging & Context ---
-  const location = Utils.formatLocation(req.headers);
-  console.log(`[🔍 ${source.toUpperCase()}] Player: ${username} | ${location}`);
-
-  // 1. Fetch current settings (Always needed for the response)
-  const overlayConfig = await adminService.getOverlayConfig();
-
-  // Robust check: normalize both names in the allowlist
-  const allowedClean = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
-  const isAllowed = allowedClean.includes(username.toLowerCase());
-  const validKey = generateOverlaySignature(username);
-
-  // 2. SECURITY GUARD (Critical: Checked before Cache)
-  if (source === 'overlay') {
-    if (!isAllowed) {
-      console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
-      return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
-    }
-
-    // 2.2 SIGNATURE CHECK
-
-    if (!providedKey || providedKey !== validKey) {
-      console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
-      return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
-    }
-  }
-
-  // 3. FETCH OR SCRAPE DATA
-  try {
-    const username = req.params.username;
-    const source = req.query.source || 'web';
-    
-    const result = await playerService.getPlayerData(username, source);
-
-    // Set X-Cache Header for debugging
-    res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
-    delete result._cached; // Cleanup before sending to client
-
-    // Prepare response config
-    let dynamicConfig = { ...overlayConfig };
-    if (isAllowed) dynamicConfig.signature = validKey;
-
-    const responseData = { ...result, overlayConfig: dynamicConfig };
-
-    return res.json(responseData);
-
-  } catch (err) {
-    if (err.response?.status === 404) {
-      return res.status(404).json({ error: `Hmm, we couldn't find "${username}".` });
-    }
-    console.error(`[API] Scrape failed for ${username}:`, err.message);
-    return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
-  }
-});
 
 const isAdminCheckFullled = (key) => {
   if (!MASTER_KEY) return true;

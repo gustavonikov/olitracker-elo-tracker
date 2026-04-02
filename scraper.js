@@ -142,23 +142,42 @@ async function scrapePlayerElo(username, source = 'web') {
     }
   }
 
+  // Detect if redirected to home or login (e.g., block or not found)
+  const finalUrl = response.url || url;
+  const isRedirected = !finalUrl.toLowerCase().includes('/stats/');
+
+  if (isRedirected) {
+    console.warn(`[Scraper] 🛡️ Redirect detected for ${username}. Final URL: ${finalUrl}`);
+    const err = new Error(`Account "${username}" not found or request blocked.`);
+    err.status = 404;
+    throw err;
+  }
+
   // Telemetry: Record successful scrape (Wait for it in serverless)
   await statsService.recordScrape(source, 'player', username);
 
   const $ = cheerio.load(response.body);
 
-  // --- Canonical Username Extraction ---
+  // --- Canonical Username Extraction (Robust: Title + H2) ---
   const pageTitle = $('title').text() || '';
-  const canonicalUsername = pageTitle.includes("'s")
-    ? pageTitle.split("'s")[0].trim()
-    : (pageTitle.split('•')[0].trim() || username);
+  const h2Name = $('h2.text-3xl.font-bold').first().text().trim();
+  let canonicalUsername = h2Name || username;
+  
+  if (!h2Name) {
+    if (pageTitle.includes("'s")) {
+      canonicalUsername = pageTitle.split("'s")[0].trim();
+    } else if (pageTitle.includes('•')) {
+      canonicalUsername = pageTitle.split('•')[0].trim();
+    }
+  }
 
-  const finalUsername = (canonicalUsername && canonicalUsername.length > 1 && !canonicalUsername.toLowerCase().includes('oli tracker'))
-    ? canonicalUsername
-    : username;
+  // Brand Filter: Reject generic site brands
+  const brandRegex = /oli\s?tracker/i;
+  const isBrand = brandRegex.test(canonicalUsername) || canonicalUsername.length < 2;
+  const finalUsername = !isBrand ? canonicalUsername : username;
 
   // --- Day-aware scraping ---
-  const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlinee\b/;
+  const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlin(e|ee)\b/;
   const MONTH_RE = /(Today|Yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\s*(\d{1,2})?/i;
 
   const dayBuckets = [{ label: 'Live Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null }];
@@ -166,11 +185,14 @@ async function scrapePlayerElo(username, source = 'web') {
 
   $('div.bg-base-600').each((_, el) => {
     const $el = $(el);
-    if (!$el.text().trim()) return;
-    const classes = $el.attr('class') || '';
-    if ($el.text().includes('Reload')) return;
+    const text = $el.text().trim();
+    if (!text || text.includes('Reload')) return;
 
-    const isMatchRow = MATCH_ROW_RE.test(classes);
+    const classes = $el.attr('class') || '';
+    
+    // FACT: Match rows contain " ELO" text. Headers contain "Session Recap".
+    const isMatchRow = MATCH_ROW_RE.test(classes) || text.includes(' ELO');
+    const isHeader = text.includes('Session Recap');
 
     const typeMatch = classes.match(MATCH_ROW_RE);
     const matchType = typeMatch ? typeMatch[1] : null;

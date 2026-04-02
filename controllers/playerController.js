@@ -1,0 +1,99 @@
+const playerService = require('../services/playerService');
+const adminService = require('../services/adminService');
+const leaderboardService = require('../services/leaderboardService');
+const CONFIG = require('../config/config');
+const Utils = require('../utils/utils');
+
+/**
+ * Controller for Player-related ELO and ranking operations.
+ */
+class PlayerController {
+
+  /**
+   * Main API handler for fetching ELO data.
+   * Handles caching, security signatures, and dynamic hibernation.
+   */
+  async getPlayerElo(req, res) {
+    const username = req.params.username;
+    const source = req.query.source || 'web';
+    const providedKey = (req.query.key || '').trim();
+
+    if (!username?.trim()) {
+      return res.status(400).json({ error: 'Username is required' });
+    }
+
+    // --- External Logging & Context ---
+    const location = Utils.formatLocation(req.headers);
+    console.log(`[🔍 ${source.toUpperCase()}] Player: ${username} | ${location}`);
+
+    try {
+      // 1. Fetch current settings (Dynamic Valve)
+      const overlayConfig = await adminService.getOverlayConfig();
+
+      // 2. Global Security Guard (Overlay Signature)
+      const allowedClean = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
+      const isAllowed = allowedClean.includes(username.toLowerCase());
+      const validKey = Utils.generateOverlaySignature(username);
+
+      if (source === 'overlay') {
+        if (!isAllowed) {
+          console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
+          return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
+        }
+
+        if (!providedKey || providedKey !== validKey) {
+          console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
+          return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
+        }
+      }
+
+      // 3. FETCH OR SCRAPE DATA (Delegated to Service)
+      const result = await playerService.getPlayerData(username, source);
+
+      // 4. DYNAMIC HIBERNATION INTELLIGENCE
+      // If player is stagnant for >45m, instruct the overlay to poll every 10 mins.
+      let dynamicConfig = { ...overlayConfig };
+      if (source === 'overlay' && result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
+        console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime/60000)} mins. Entering Hibernation.`);
+        dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+        dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+      }
+
+      // 5. CLEANUP & RESPONSE HEADERS
+      res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
+      delete result._cached;
+      delete result.idleTime;
+
+      if (isAllowed) dynamicConfig.signature = validKey;
+
+      const responseData = { ...result, overlayConfig: dynamicConfig };
+      return res.json(responseData);
+
+    } catch (err) {
+      if (err.response?.status === 404) {
+        return res.status(404).json({ error: `Hmm, we couldn't find "${username}".` });
+      }
+      console.error(`[API] Scrape failed for ${username}:`, err.message);
+      return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
+    }
+  }
+
+  /**
+   * Fetch top players leaderboard suggestions.
+   * This is a light wrapper for the leaderboardService.
+   */
+  async getTopPlayers(req, res) {
+    console.log('[API] /top-players hit');
+    try {
+      // Cache at the Edge (CDN) for 30 minutes
+      res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=300');
+      const players = await leaderboardService.getLeaderboardSuggestions();
+      res.json(players);
+    } catch (err) {
+      console.error('[API] /top-players error:', err.message);
+      res.status(500).json([]);
+    }
+  }
+}
+
+module.exports = new PlayerController();

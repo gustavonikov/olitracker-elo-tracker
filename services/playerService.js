@@ -6,9 +6,8 @@ const statsService = require('./statsService');
 // In-memory cache for player search results
 const searchCache = new Map();
 
-// --- Global Scrape Guard (The "Stealth Sequencer") ---
-// Ensures serialized scraping and an randomized gap between hits to the target tracker site.
-let isScraping = false;
+// Map to track ongoing scrapes to avoid redundant concurrent requests for the same player
+const activeScrapePromises = new Map();
 let lastScrapeTimestamp = 0;
 
 /**
@@ -18,8 +17,8 @@ const PlayerService = {
 
   /**
    * Fetches and processes player data including ELO history and next rank info.
-   * Uses an in-memory cache and a global cooldown to prevent scraping overload.
    * @param {string} username 
+   * @param {string} source
    * @returns {Promise<Object>}
    */
   async getPlayerData(username, source = 'web') {
@@ -27,62 +26,69 @@ const PlayerService = {
     const cachedEntry = searchCache.get(cacheKey);
     const now = Date.now();
 
-    // 1. Differentiated TTL: Admin (0s), Overlay (30s), Everything else (7s)
+    // 1. Differentiated TTL: Admin (0s), Overlay (30s), Default/Lookup (7s)
     let ttl = CONFIG.CACHE.SEARCH_RESULT_TTL;
     if (source === 'admin') ttl = 0;
     else if (source === 'overlay') ttl = CONFIG.CACHE.OVERLAY_CACHE_TTL;
 
-    // 2. Check if we have a fresh cached result
+    // 2. Return fresh cached data immediately
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
-      console.log(`[PlayerService] 📦 CACHE HIT: Returning stored data for ${username} (${Math.round((now - cachedEntry.timestamp)/1000)}s old).`);
-      return { ...cachedEntry.data, _cached: true };
+      return { 
+        ...cachedEntry.data, 
+        _cached: true, 
+        idleTime: now - (cachedEntry.lastEloSyncTime || now) 
+      };
     }
 
-    // 2. Global Cooldown & Serialization Guard (State-Aware)
-    // Ensures randomized global spacing for automated overlay traffic, 
-    // but skips the gap entirely for manual lookups to prioritize UX.
+    // 3. Concurrency Lock: Atomic promise sharing
+    if (activeScrapePromises.has(cacheKey)) {
+      console.log(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
+      return activeScrapePromises.get(cacheKey);
+    }
+
+    const previousElo = cachedEntry?.data?.days[0]?.currentElo || 0;
+    let lastEloSyncTime = cachedEntry?.lastEloSyncTime || now;
+
+    // 4. Global Stealth Sequencer: Gap between ANY automated scrapes (Overlay)
     const isOverlay = source === 'overlay';
-    const currentSpacing = isOverlay 
-      ? Math.floor(Math.random() * (22000 - 12000 + 1)) + 12000 
-      : 0;
+    const minGap = isOverlay ? Math.floor(Math.random() * (22000 - 12000 + 1)) + 12000 : 0;
 
-    // Serialization Guard: Wait for active scrapes OR automated spacing gap
-    while (isScraping || (Date.now() - lastScrapeTimestamp < currentSpacing)) {
-      const remainingGap = currentSpacing - (Date.now() - lastScrapeTimestamp);
-      const waitTime = isScraping ? 500 : Math.max(10, remainingGap);
-      if (isScraping) {
-        // Wait for current pipe to clear
-        await new Promise(r => setTimeout(r, 1000));
-      } else {
-        console.log(`[PlayerService] 🛡️ Cooldown active. Waiting ${Math.ceil(waitTime / 1000)}s to avoid IP spike...`);
-        await new Promise(r => setTimeout(r, waitTime));
-      }
+    const timeSinceLast = now - lastScrapeTimestamp;
+    if (timeSinceLast < minGap) {
+      const waitTime = Math.ceil(minGap - timeSinceLast);
+      console.log(`[PlayerService] 🛡️ Stealth Gap: Waiting ${Math.ceil(waitTime / 1000)}s before starting ${username}...`);
+      await new Promise(r => setTimeout(r, waitTime));
     }
 
-    // LOCK: Start of critical section
-    isScraping = true;
-    console.log(`[PlayerService] 🧪 SCRAPING: Starting fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
-    
+    // 5. Create and store the Scrape Promise
+    const scrapePromise = (async () => {
+      console.log(`[PlayerService] 🧪 SCRAPING: Fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+      try {
+        const data = await scraper.scrapePlayerElo(username, source);
+        lastScrapeTimestamp = Date.now();
+        return data;
+      } finally {
+        activeScrapePromises.delete(cacheKey);
+      }
+    })();
+
+    activeScrapePromises.set(cacheKey, scrapePromise);
+
     let result;
     try {
-      result = await scraper.scrapePlayerElo(username, source);
-      lastScrapeTimestamp = Date.now(); // Record success time
+      result = await scrapePromise;
     } catch (err) {
-      // Record failure time too to maintain the gap
-      lastScrapeTimestamp = Date.now();
+      lastScrapeTimestamp = Date.now(); // Record failure as a hit too
       statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => {});
       throw err;
-    } finally {
-      // UNLOCK: Release the pipe
-      isScraping = false;
     }
 
     // Logging logic (for dashboard visibility)
-    if (result.rawBuckets) {
-      console.log(`[PlayerService] ✅ Processed ${result.username}: ${result.rawBuckets.length} day(s) found.`);
+    if (result.days) {
+      console.log(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
-    // 3. Enrich with Next Rank information
+    // 6. Enrich with Next Rank information
     const latestDay = result.days && result.days[0];
     const currentRank = latestDay?.rank;
     const currentElo = latestDay?.currentElo || 0;
@@ -90,7 +96,6 @@ const PlayerService = {
     const nextRank = await leaderboardService.getNextRankInfo(currentRank, currentElo, source);
     const leadRank = await leaderboardService.getLeadRankInfo(currentRank, currentElo, source);
 
-    // 4. Transform to final UI-ready structure
     const processedData = {
       username: result.username,
       days: result.days,
@@ -100,10 +105,16 @@ const PlayerService = {
       leadRank
     };
 
-    // 5. Update cache (Both for input name and canonical name)
+    // 7. Update cache with Hibernation tracking
+    if (previousElo > 0 && currentElo !== previousElo) {
+      console.log(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock.`);
+      lastEloSyncTime = Date.now();
+    }
+
     const cacheEntry = {
       timestamp: Date.now(),
-      data: processedData
+      data: processedData,
+      lastEloSyncTime
     };
     
     searchCache.set(cacheKey, cacheEntry);
@@ -111,12 +122,9 @@ const PlayerService = {
       searchCache.set(processedData.username.toLowerCase(), cacheEntry);
     }
 
-    return processedData;
+    return { ...processedData, idleTime: Date.now() - lastEloSyncTime };
   },
 
-  /**
-   * Clears the in-memory cache. Used for testing.
-   */
   __clearCache() {
     searchCache.clear();
   }

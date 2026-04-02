@@ -46,7 +46,9 @@ const CONFIG = {
   // --- OVERLAY DYNAMIC VALVE ---
   OVERLAY: {
     MIN_REFRESH: 50 * 1000, 
-    MAX_REFRESH: 100 * 1000
+    MAX_REFRESH: 100 * 1000,
+    STAGNATION_LIMIT: 45 * 60 * 1000, // 45 mins limit before hibernation
+    HIBERNATION_INTERVAL: 10 * 60 * 1000 // 10 mins when stagnant
   }
 };
 
