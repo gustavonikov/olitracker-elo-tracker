@@ -1,0 +1,150 @@
+// Lazy-loaded instance of got-scraping (ESM module in a CJS project)
+let gotScrapingInstance;
+
+const CONFIG = require('../../config/config');
+const Utils  = require('../../utils/utils');
+
+/**
+ * Lazy-loads the got-scraping v4 ESM module into our CommonJS project.
+ * Cached after first load to avoid repeated dynamic imports.
+ * @returns {Promise<Function>}
+ */
+async function getGotScraping() {
+  if (!gotScrapingInstance) {
+    const { gotScraping } = await import('got-scraping');
+    gotScrapingInstance = gotScraping;
+  }
+  return gotScrapingInstance;
+}
+
+/**
+ * INTERNAL USE ONLY (Testing): Overrides the got-scraping instance.
+ * Kept here so the test suite (__injectMockInstance) continues to work.
+ * @param {Function} instance
+ */
+function __injectMockInstance(instance) {
+  gotScrapingInstance = instance;
+}
+
+/**
+ * Picks a random browser profile from the pool for got-scraping's native fingerprinting.
+ * Delegates UA + header + TLS generation to got-scraping, ensuring a fully consistent fingerprint.
+ * @returns {{ name: string, minVersion: number, maxVersion?: number }}
+ */
+function getRandomBrowserProfile() {
+  const pool = CONFIG.SCRAPER.BROWSER_POOL || [];
+  return pool[Math.floor(Math.random() * pool.length)] || { name: 'chrome', minVersion: 118 };
+}
+
+/**
+ * Returns a jittered delay to prevent robotic retry patterns.
+ * e.g. 2000ms base → something between ~1800ms and ~2600ms.
+ * @returns {number} Delay in milliseconds.
+ */
+function getJitteredDelay() {
+  const base = CONFIG.SCRAPER.RETRY_DELAY;
+  const variance = Math.floor(Math.random() * 800) - 200;
+  return Math.max(1000, base + variance);
+}
+
+/**
+ * Performs the HTTP request for a specific player's stats page.
+ * Handles retries with jittered delays and detects redirect + anti-bot responses.
+ *
+ * @param {string} username - The player's username.
+ * @returns {Promise<{ html: string, finalUrl: string }>}
+ * @throws Error with `status: 403` on anti-bot challenge.
+ * @throws Error with `status: 404` on redirect (player not found / blocked).
+ */
+async function fetchPlayerPage(username) {
+  const url = `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(username)}${CONFIG.URLS.PLAYER_QUERY}`;
+  const gotScraping = await getGotScraping();
+
+  let response;
+  for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
+    try {
+      const browser = getRandomBrowserProfile();
+      response = await gotScraping({
+        url,
+        headerGeneratorOptions: {
+          browsers: [browser],
+          operatingSystems: ['windows'],
+          locales: ['en-US', 'en']
+        },
+        headers: CONFIG.SCRAPER.BASE_HEADERS,
+        timeout: { request: CONFIG.SCRAPER.TIMEOUT },
+        retry: { limit: 0 } // Retries are handled manually with jittered delay
+      });
+      break;
+    } catch (err) {
+      if (attempt === CONFIG.SCRAPER.RETRIES) {
+        console.error(`[ScraperFetcher] All ${CONFIG.SCRAPER.RETRIES} attempts failed for ${username}.`);
+        throw err;
+      }
+      const delay = getJitteredDelay();
+      console.log(`[ScraperFetcher] Attempt ${attempt} failed. Retrying in ${Math.round(delay)}ms...`);
+      await Utils.sleep(delay);
+    }
+  }
+
+  // Detect redirect to home or login (player not found or IP block)
+  const finalUrl = response.url || url;
+  const isRedirected = !finalUrl.toLowerCase().includes('/stats/');
+  if (isRedirected) {
+    console.warn(`[ScraperFetcher] 🛡️ Redirect detected for ${username}. Final URL: ${finalUrl}`);
+    const err = new Error(`Account "${username}" not found or request blocked.`);
+    err.status = 404;
+    throw err;
+  }
+
+  const html = response.body;
+
+  // Detect Cloudflare / Access Denied challenges
+  const isCloudflare = html.includes('cf-browser-verification')
+    || html.includes('Checking your browser')
+    || html.includes('challenges.cloudflare.com');
+  const isAccessDenied = html.includes('Access Denied') || html.includes('403 Forbidden');
+
+  if (isCloudflare || isAccessDenied) {
+    console.warn(`[ScraperFetcher] 🛡️ Anti-bot challenge detected for ${username}. Status: ${response.statusCode}`);
+    const err = new Error('Anti-bot challenge detected. Retrying...');
+    err.status = 403;
+    throw err;
+  }
+
+  return { html, finalUrl };
+}
+
+/**
+ * Performs the HTTP request for the global top-players leaderboard page.
+ *
+ * @returns {Promise<{ html: string }>}
+ * @throws Error with status if the request fails.
+ */
+async function fetchLeaderboardPage() {
+  const gotScraping = await getGotScraping();
+  const browser = getRandomBrowserProfile();
+
+  const response = await gotScraping({
+    url: CONFIG.URLS.LEADERBOARD,
+    timeout: { request: CONFIG.SCRAPER.TIMEOUT },
+    headerGeneratorOptions: {
+      browsers: [browser],
+      operatingSystems: ['windows'],
+      locales: ['en-US', 'en']
+    },
+    headers: CONFIG.SCRAPER.BASE_HEADERS
+  });
+
+  if (!response.body) {
+    throw new Error('[ScraperFetcher] Empty response from leaderboard page.');
+  }
+
+  return { html: response.body };
+}
+
+module.exports = {
+  fetchPlayerPage,
+  fetchLeaderboardPage,
+  __injectMockInstance
+};
