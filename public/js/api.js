@@ -88,12 +88,11 @@ async function getTopPlayers() {
 /**
  * Fetches ELO data for a specific username.
  * @param {string} username - The epic username to fetch.
- * @param {boolean} [force=false] - Whether to skip cache.
  * @param {string} [source='lookup'] - The origin (web, overlay, compare).
  * @returns {Promise<Object>} A promise that resolves to the player data object.
  */
-async function fetchPlayerData(username, force = false, source = 'lookup') {
-  const url = `/api/elo/${encodeURIComponent(username)}?source=${source}${force ? '&skipCache=1' : ''}`;
+async function fetchPlayerData(username, source = 'lookup') {
+  const url = `/api/elo/${encodeURIComponent(username)}?source=${source}`;
   const res = await fetch(url);
   const data = await res.json();
   

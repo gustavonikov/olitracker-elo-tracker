@@ -76,7 +76,7 @@
             <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()"
               title="Clear input">&times;</button>
           </div>
-          <button id="search-btn" onclick="console.log('Search clicked'); lookup(true)">Track</button>
+          <button id="search-btn" onclick="console.log('Search clicked'); lookup()">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -266,14 +266,14 @@
 
       if (timeSinceLast >= AUTO_REFRESH_MS) {
         console.log('[Dashboard] Data stale: triggering scheduled sync...');
-        lookup(false); // Background sync respects cache (30s)
+        lookup(); // Background sync
       } else {
         const nextIn = AUTO_REFRESH_MS - timeSinceLast;
-        autoRefreshTimer = setTimeout(() => lookup(false), nextIn);
+        autoRefreshTimer = setTimeout(() => lookup(), nextIn);
       }
     }
 
-    async function lookup(force = false) {
+    async function lookup() {
       if (isSyncing) return; // Concurrency guard
 
       const username = input.value.trim();
@@ -289,7 +289,7 @@
       setLoading();
 
       try {
-        const data = await fetchPlayerData(username, force);
+        const data = await fetchPlayerData(username);
         window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
         input.value = officialName;
@@ -354,7 +354,7 @@
       try {
         const results = await Promise.all(inputs.map(async (user) => {
           try {
-            const data = await fetchPlayerData(user, true, 'compare');
+            const data = await fetchPlayerData(user, 'compare');
             return { data, ok: true, user };
           } catch (e) {
             return { error: e.message, ok: false, user };
@@ -677,7 +677,7 @@
     input.addEventListener('click', () => showDropdown(input));
     input.addEventListener('input', () => { showDropdown(input); updateClearBtn(); });
     input.addEventListener('blur', hideSearchDropdown);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(true); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
 
     window.addEventListener('click', e => {
       const dropdown = document.getElementById('search-dropdown');
