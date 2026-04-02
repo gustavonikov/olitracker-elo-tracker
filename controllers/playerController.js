@@ -51,12 +51,20 @@ class PlayerController {
       const result = await playerService.getPlayerData(username, source);
 
       // 4. DYNAMIC HIBERNATION INTELLIGENCE
-      // If player is stagnant for >45m, instruct the overlay to poll every 10 mins.
       let dynamicConfig = { ...overlayConfig };
-      if (source === 'overlay' && result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
-        console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime/60000)} mins. Entering Hibernation.`);
-        dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
-        dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+
+      if (source === 'overlay') {
+        if (result.eloChanged) {
+          // 🚀 Match Finish Cooldown: Elo changed! Give player 5 mins of space
+          console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to 5 min.`);
+          dynamicConfig.min = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
+          dynamicConfig.max = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
+        } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
+          // 💤 Stagnation: No action for >45 mins
+          console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime/60000)} mins. Entering Hibernation.`);
+          dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+          dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+        }
       }
 
       // 5. CLEANUP & RESPONSE HEADERS

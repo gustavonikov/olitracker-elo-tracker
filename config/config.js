@@ -47,7 +47,8 @@ const CONFIG = {
     MIN_REFRESH: 50 * 1000, 
     MAX_REFRESH: 100 * 1000,
     STAGNATION_LIMIT: 45 * 60 * 1000, // 45 mins limit before hibernation
-    HIBERNATION_INTERVAL: 10 * 60 * 1000 // 10 mins when stagnant
+    HIBERNATION_INTERVAL: 10 * 60 * 1000, // 10 mins when stagnant
+    POST_CHANGE_COOLDOWN: 5 * 60 * 1000 // 5 mins stretch after ELO change detected
   }
 };
 

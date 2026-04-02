@@ -119,9 +119,11 @@ const PlayerService = {
     };
 
     // 7. Update cache with Hibernation tracking
+    let eloChanged = false;
     if (previousElo > 0 && currentElo !== previousElo) {
       console.log(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock.`);
       lastEloSyncTime = Date.now();
+      eloChanged = true;
     }
 
     const cacheEntry = {
@@ -135,7 +137,7 @@ const PlayerService = {
       searchCache.set(processedData.username.toLowerCase(), cacheEntry);
     }
 
-    return { ...processedData, idleTime: Date.now() - lastEloSyncTime };
+    return { ...processedData, idleTime: Date.now() - lastEloSyncTime, eloChanged };
   },
 
   __clearCache() {
