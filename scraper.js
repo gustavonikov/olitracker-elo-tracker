@@ -25,19 +25,13 @@ const Utils = require('./utils/utils');
 const statsService = require('./services/statsService');
 
 /**
- * Generates randomized headers to mimic a real visitor.
- * Picks a random UA from the pool and ensures it's fresh.
+ * Picks a random browser from the pool for got-scraping's native fingerprinting.
+ * This delegates UA + header + TLS generation to got-scraping internally,
+ * ensuring a fully consistent fingerprint instead of mixing manual headers.
  */
-function getDynamicHeaders() {
-  const baseHeaders = { ...CONFIG.SCRAPER.HEADERS };
-
-  // Rotating User-Agents if provided
-  if (CONFIG.SCRAPER.USER_AGENTS && CONFIG.SCRAPER.USER_AGENTS.length > 0) {
-    const randomUA = CONFIG.SCRAPER.USER_AGENTS[Math.floor(Math.random() * CONFIG.SCRAPER.USER_AGENTS.length)];
-    baseHeaders['User-Agent'] = randomUA;
-  }
-
-  return baseHeaders;
+function getRandomBrowserProfile() {
+  const pool = CONFIG.SCRAPER.BROWSER_POOL || [];
+  return pool[Math.floor(Math.random() * pool.length)] || { name: 'chrome', minVersion: 118 };
 }
 
 /**
@@ -58,11 +52,16 @@ function getJitteredDelay() {
 async function scrapeTopPlayers(source = 'cron') {
   try {
     const gotScraping = await getGotScraping();
+    const browser = getRandomBrowserProfile();
     const response = await gotScraping({
       url: CONFIG.URLS.LEADERBOARD,
       timeout: { request: CONFIG.SCRAPER.TIMEOUT },
-      headers: getDynamicHeaders(),
-      // got-scraping will handle browser-like TLS handshake automatically
+      headerGeneratorOptions: {
+        browsers: [browser],
+        operatingSystems: ['windows'],
+        locales: ['en-US', 'en']
+      },
+      headers: CONFIG.SCRAPER.BASE_HEADERS // Only site-specific (Referer, Cookie)
     });
 
     const html = response.body;
@@ -124,9 +123,15 @@ async function scrapePlayerElo(username, source = 'web') {
   let response;
   for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
     try {
+      const browser = getRandomBrowserProfile();
       response = await gotScraping({
         url: url,
-        headers: getDynamicHeaders(),
+        headerGeneratorOptions: {
+          browsers: [browser],
+          operatingSystems: ['windows'],
+          locales: ['en-US', 'en']
+        },
+        headers: CONFIG.SCRAPER.BASE_HEADERS, // Only site-specific (Referer, Cookie)
         timeout: { request: CONFIG.SCRAPER.TIMEOUT },
         retry: { limit: 0 } // Handling retries manually with jittered delay
       });

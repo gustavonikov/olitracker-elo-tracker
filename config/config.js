@@ -16,21 +16,20 @@ const CONFIG = {
     TIMEOUT: 15000,
     RETRIES: 3,
     RETRY_DELAY: 2000,
-    HEADERS: {
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-      'Accept-Language': 'en-US,en;q=0.9',
-      'Accept-Encoding': 'gzip, deflate, br',
+
+    // Site-specific headers only. Browser fingerprint (UA, Accept, sec-ch-ua, etc)
+    // is handled natively by got-scraping's headerGeneratorOptions.
+    BASE_HEADERS: {
       'Referer': 'https://olitracker.com/',
-      'Connection': 'keep-alive',
-      'Upgrade-Insecure-Requests': '1',
-      'Cookie': process.env.SCRAPER_COOKIE || '' 
+      'Cookie': process.env.SCRAPER_COOKIE || ''
     },
-    USER_AGENTS: [
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:123.0) Gecko/20100101 Firefox/123.0',
-      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+
+    // Browser pool for got-scraping's headerGeneratorOptions
+    // Each entry maps to a consistent fingerprint (UA + headers + TLS) generated internally.
+    BROWSER_POOL: [
+      { name: 'chrome', minVersion: 115, maxVersion: 122 },
+      { name: 'firefox', minVersion: 115, maxVersion: 123 },
+      { name: 'edge', minVersion: 115, maxVersion: 122 }
     ]
   },
 
