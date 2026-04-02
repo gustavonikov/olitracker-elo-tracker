@@ -50,17 +50,18 @@ class PlayerController {
       // 3. FETCH OR SCRAPE DATA (Delegated to Service)
       const result = await playerService.getPlayerData(username, source);
 
-      // 4. DYNAMIC HIBERNATION INTELLIGENCE
+      // 4. DYNAMIC HIBERNATION INTELLIGENCE (Skip if manual hibernation "min: 0" is active)
       let dynamicConfig = { ...overlayConfig };
+      const isManualHibernation = overlayConfig.min === 0;
 
-      if (source === 'overlay') {
+      if (source === 'overlay' && !isManualHibernation) {
         if (result.eloChanged) {
           // 🚀 Match Finish Cooldown: Elo changed! Give player 5 mins of space
           console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to 5 min.`);
           dynamicConfig.min = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
           dynamicConfig.max = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
         } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
-          // 💤 Stagnation: No action for >45 mins
+          // 💤 Stagnation: No action for >45 mins (Auto-Hibernation)
           console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime/60000)} mins. Entering Hibernation.`);
           dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
           dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
