@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
   <title>Nikov Tracker | Fortnite Daily ELO</title>
@@ -721,6 +720,11 @@
     window.deleteFromHistory = deleteFromHistory;
     window.clearAllHistory = clearAllHistory;
     window.updateDropdown = (inp) => renderSearchDropdown(inp, topUnrealPlayers);
+  </script>
+
+  <script type="module">
+    import { inject } from 'https://esm.sh/@vercel/speed-insights';
+    inject();
   </script>
 </body>
 
