@@ -23,7 +23,7 @@ const PlayerService = {
    * @param {string} source
    * @returns {Promise<Object>}
    */
-  async getPlayerData(username, source = 'web') {
+  async getPlayerData(username, source = 'web', previousEloOverride = null) {
     const cacheKey = username.toLowerCase();
     const cachedEntry = searchCache.get(cacheKey);
     const now = Date.now();
@@ -61,7 +61,10 @@ const PlayerService = {
       return activeScrapePromises.get(cacheKey);
     }
 
-    const previousElo = cachedEntry?.data?.days[0]?.currentElo || 0;
+    // 2. Select the most reliable "Previous ELO" 
+    // Prefer the one provided by the client (stateless) over the volatile server memory.
+    const cachedPreviousElo = cachedEntry?.data?.days[0]?.currentElo || 0;
+    const previousElo = (previousEloOverride && previousEloOverride > 0) ? previousEloOverride : cachedPreviousElo;
     let lastEloSyncTime = cachedEntry?.lastEloSyncTime || now;
 
     // 4. Global Stealth Sequencer: Gap between ANY automated scrapes (Overlay)
@@ -123,11 +126,12 @@ const PlayerService = {
     // 7. Update cache with Hibernation tracking
     let eloChanged = false;
     
-    // Diagnostic Log: See what the server "remembers" vs what it "found"
+    // Diagnostic Log: See what the server "remembers" (or the client told us) vs what it "found"
     if (previousElo === 0) {
-      console.log(`[PlayerService] ❄️ Cold Start/Empty Cache for ${username}. (Can't detect victory this time)`);
+      console.log(`[PlayerService] ❄️ Cold Start/Stateless Gap for ${username}. (Can't detect victory)`);
     } else {
-      console.log(`[PlayerService] ⚖️ ELO Check for ${username}: Old [${previousElo}] vs New [${currentElo}]`);
+      const sourceOfElo = previousEloOverride ? 'CLIENT' : 'SERVER';
+      console.log(`[PlayerService] ⚖️ ELO Check for ${username} (via ${sourceOfElo}): Old [${previousElo}] vs New [${currentElo}]`);
     }
 
     if (previousElo > 0 && currentElo !== previousElo) {

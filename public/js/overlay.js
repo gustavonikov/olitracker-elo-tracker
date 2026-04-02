@@ -7,6 +7,7 @@
 // --- DYNAMIC STATE ---
 let CURRENT_MIN_POLL = null;
 let CURRENT_MAX_POLL = null;
+let lastKnownElo = null; // 🧠 Persistent memory for this OBS session
 
 // --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
@@ -43,7 +44,7 @@ async function fetchOverlayData() {
   }
 
   try {
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}`;
+    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${lastKnownElo ? `&previousElo=${lastKnownElo}` : ''}`;
     const response = await fetch(fetchUrl);
     
     // 🔥 Emergency Lockdown (Circuit Breaker) Detection
@@ -79,6 +80,11 @@ async function fetchOverlayData() {
         CURRENT_MIN_POLL = min;
         CURRENT_MAX_POLL = max;
       }
+    
+    // 🧠 Store current ELO for next time (Stateless History)
+    if (data.days && data.days.length > 0) {
+      lastKnownElo = data.days[0].currentElo;
+    }
     }
 
     updateOverlay(data);

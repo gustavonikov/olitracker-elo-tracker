@@ -48,7 +48,8 @@ class PlayerController {
       }
 
       // 3. FETCH OR SCRAPE DATA (Delegated to Service)
-      const result = await playerService.getPlayerData(username, source);
+      const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
+      const result = await playerService.getPlayerData(username, source, previousElo);
 
       // 4. DYNAMIC HIBERNATION INTELLIGENCE (Skip if manual hibernation "min: 0" is active)
       let dynamicConfig = { ...overlayConfig };
