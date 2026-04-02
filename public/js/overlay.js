@@ -7,7 +7,7 @@
 // --- DYNAMIC STATE ---
 let CURRENT_MIN_POLL = null;
 let CURRENT_MAX_POLL = null;
-let lastKnownElo = null; // 🧠 Persistent memory for this OBS session
+const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1234 }
 
 // --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
@@ -44,23 +44,24 @@ async function fetchOverlayData() {
   }
 
   try {
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${lastKnownElo ? `&previousElo=${lastKnownElo}` : ''}`;
+    const previousElo = eloMemory[username] || null;
+    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}`;
     const response = await fetch(fetchUrl);
-    
+
     // 🔥 Emergency Lockdown (Circuit Breaker) Detection
     if (response.status === 503) {
       const lockData = await response.json().catch(() => ({}));
       console.warn(`[OBS Overlay] 🚨 EMERGENCY LOCKDOWN: ${lockData.error || 'System Throttled'}`);
-      
+
       const cooldown = lockData.cooldown || 1800000; // 30 mins default
       CURRENT_MIN_POLL = 0; // Signal maintenance mode
-      
+
       const ind = document.getElementById('overlay-industrial');
       if (ind) {
-        ind.innerHTML = `<div class="o-maintenance">🛡️ SYSTEM THROTTLED<br><span>Pausing to avoid blocks. Resume in ${Math.ceil(cooldown/60000)}m.</span></div>`;
+        ind.innerHTML = `<div class="o-maintenance">🛡️ SYSTEM THROTTLED<br><span>Pausing to avoid blocks. Resume in ${Math.ceil(cooldown / 60000)}m.</span></div>`;
         ind.classList.remove('hidden');
       }
-      
+
       // Let the main loop handle the next check when lockdown ends
       return cooldown;
     }
@@ -72,7 +73,6 @@ async function fetchOverlayData() {
 
     const data = await response.json();
 
-    // 🔥 Dynamic Adjustment: Read rules from the "Valve" (Server)
     if (data.overlayConfig) {
       const { min, max } = data.overlayConfig;
       if (min !== CURRENT_MIN_POLL || max !== CURRENT_MAX_POLL) {
@@ -80,11 +80,12 @@ async function fetchOverlayData() {
         CURRENT_MIN_POLL = min;
         CURRENT_MAX_POLL = max;
       }
-    
-    // 🧠 Store current ELO for next time (Stateless History)
-    if (data.days && data.days.length > 0) {
-      lastKnownElo = data.days[0].currentElo;
     }
+
+    // 🧠 Store current ELO for next time (Stateless History)
+    if (data.days && data.days.length > 0 && data.days[0].currentElo !== undefined) {
+      eloMemory[username] = data.days[0].currentElo;
+      console.log(`[OBS Overlay] 🧠 Memory Updated for ${username}: ${eloMemory[username]} ELO`);
     }
 
     updateOverlay(data);
@@ -161,7 +162,7 @@ function updateOverlay(data) {
 }
 
 // -- Robust Refresh Logic --
-let lastFetchTime = Date.now(); 
+let lastFetchTime = Date.now();
 let refreshTimeoutId = null;
 let isRefreshing = false;
 
@@ -174,7 +175,7 @@ async function runRefreshLoop() {
 
     const urlParams = new URLSearchParams(window.location.search);
     const cooldownOverride = await fetchOverlayData();
-    
+
     lastFetchTime = Date.now();
 
     if (urlParams.get('preview') === 'true') {
