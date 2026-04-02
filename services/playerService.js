@@ -128,7 +128,9 @@ const PlayerService = {
     
     // Diagnostic Log: See what the server "remembers" (or the client told us) vs what it "found"
     if (previousElo === 0) {
-      console.log(`[PlayerService] ❄️ Cold Start/Stateless Gap for ${username}. (Can't detect victory)`);
+      if (source === 'overlay') {
+        console.log(`[PlayerService] ❄️ Cold Start/Stateless Gap for ${username}. (Can't detect victory)`);
+      }
     } else {
       const sourceOfElo = previousEloOverride ? 'CLIENT' : 'SERVER';
       console.log(`[PlayerService] ⚖️ ELO Check for ${username} (via ${sourceOfElo}): Old [${previousElo}] vs New [${currentElo}]`);
