@@ -132,6 +132,10 @@ app.get('/api/elo/:username', async (req, res) => {
     
     const result = await playerService.getPlayerData(username, source);
 
+    // Set X-Cache Header for debugging
+    res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
+    delete result._cached; // Cleanup before sending to client
+
     // Prepare response config
     let dynamicConfig = { ...overlayConfig };
     if (isAllowed) dynamicConfig.signature = validKey;

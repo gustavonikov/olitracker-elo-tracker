@@ -35,7 +35,7 @@ const PlayerService = {
     // 2. Check if we have a fresh cached result
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
       console.log(`[PlayerService] 📦 CACHE HIT: Returning stored data for ${username} (${Math.round((now - cachedEntry.timestamp)/1000)}s old).`);
-      return cachedEntry.data;
+      return { ...cachedEntry.data, _cached: true };
     }
 
     // 2. Global Cooldown & Serialization Guard (State-Aware)
