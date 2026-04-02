@@ -133,7 +133,7 @@ async function refreshCache(source = 'cron') {
   isRefreshing = true;
   console.log(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
 
-  // 🛰️ Telemetry: Record Scraper Usage
+  // 🛰️ Telemetry: Record attempt to hit Oli Tracker server
   statsService.recordScrape(source, 'leaderboard').catch(() => { });
 
   // Create the shared promise
@@ -146,7 +146,7 @@ async function refreshCache(source = 'cron') {
         leaderboard = await scraper.scrapeTopPlayers(source);
       } catch (err) {
         // 🛰️ Telemetry: Record Leaderboard Scrape Failure (Blocks, etc)
-        statsService.recordError(source, 'leaderboard', err.status || 500, err.message).catch(() => { });
+        statsService.recordError(source, 'leaderboard', err.response?.statusCode || err.status || 500, err.message).catch(() => { });
         throw err;
       }
 

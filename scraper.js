@@ -158,7 +158,7 @@ async function scrapePlayerElo(username, source = 'web') {
 
   const html = response.body;
   // --- CLOUDFLARE / BLOCK DETECTION ---
-  const isCloudflare = html.includes('cf-browser-verification') || html.includes('Checking your browser') || html.includes('Cloudflare') || html.includes('challenges.cloudflare.com');
+  const isCloudflare = html.includes('cf-browser-verification') || html.includes('Checking your browser') || html.includes('challenges.cloudflare.com');
   const isAccessDenied = html.includes('Access Denied') || html.includes('403 Forbidden');
   
   if (isCloudflare || isAccessDenied) {
@@ -225,7 +225,6 @@ async function scrapePlayerElo(username, source = 'web') {
     
     // FACT: Match rows contain " ELO" text. Headers contain "Session Recap".
     const isMatchRow = MATCH_ROW_RE.test(classes) || text.includes(' ELO');
-    const isHeader = text.includes('Session Recap');
 
     const typeMatch = classes.match(MATCH_ROW_RE);
     const matchType = typeMatch ? typeMatch[1] : null;

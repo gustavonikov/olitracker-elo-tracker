@@ -3,6 +3,8 @@ const express = require('express');
 const path = require('path');
 const leaderboardService = require('./services/leaderboardService');
 const playerController = require('./controllers/playerController');
+const adminService = require('./services/adminService');
+const statsService = require('./services/statsService');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
 
