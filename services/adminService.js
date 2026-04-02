@@ -34,7 +34,7 @@ async function getOverlayConfig() {
     localSettingsCache = {
       min: kvSettings.min ?? CONFIG.OVERLAY.MIN_REFRESH,
       max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH,
-      allowedPlayers: kvSettings.allowedPlayers ? kvSettings.allowedPlayers.split(',') : ['nazctrl']
+      allowedPlayers: kvSettings.allowedPlayers ? kvSettings.allowedPlayers.split(',') : []
     };
     lastCacheUpdate = now;
     return localSettingsCache;
@@ -42,7 +42,7 @@ async function getOverlayConfig() {
     return {
       min: CONFIG.OVERLAY.MIN_REFRESH,
       max: CONFIG.OVERLAY.MAX_REFRESH,
-      allowedPlayers: ['nazctrl']
+      allowedPlayers: []
     };
   }
 }
@@ -54,7 +54,7 @@ async function updateOverlayConfig(min, max, allowedPlayers) {
   if (typeof min === 'undefined' || typeof max === 'undefined') return false;
 
   // Normalize allowed players (clean spaces and lowercase)
-  const list = allowedPlayers ? allowedPlayers.split(',').map(p => p.trim().toLowerCase()).filter(p => p).join(',') : 'nazctrl';
+  const list = allowedPlayers ? allowedPlayers.split(',').map(p => p.trim().toLowerCase()).filter(p => p).join(',') : '';
 
   try {
     await statsService.fetchKV(['HSET', 'config:overlay', 'min', min, 'max', max, 'allowedPlayers', list]);
