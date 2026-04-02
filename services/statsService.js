@@ -11,11 +11,32 @@ const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOK
 const localExpCache = new Set();
 const localActiveCache = new Set();
 
-const fetchKV = (cmd) => fetch(KV_URL, {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${KV_TOKEN}` },
-  body: JSON.stringify(cmd)
-}).catch(() => null);
+const fetchKV = async (cmd, retries = 1) => {
+  if (!KV_URL || !KV_TOKEN) return null;
+
+  try {
+    const res = await fetch(KV_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${KV_TOKEN}` },
+      body: JSON.stringify(cmd)
+    });
+
+    if (!res.ok && retries > 0) {
+      console.warn(`[KVStore] ${cmd[0]} failed (${res.status}). Retrying in 300ms...`);
+      await new Promise(r => setTimeout(r, 300));
+      return fetchKV(cmd, retries - 1);
+    }
+    return res;
+  } catch (err) {
+    if (retries > 0) {
+      console.warn(`[KVStore] ${cmd[0]} network error. Retrying in 300ms...`);
+      await new Promise(r => setTimeout(r, 300));
+      return fetchKV(cmd, retries - 1);
+    }
+    console.error(`[KVStore] ${cmd[0]}: fetch response was null (network error or credentials invalid)`);
+    return null;
+  }
+};
 
 const getTodayStr = () => new Date().toISOString().split('T')[0];
 
