@@ -31,15 +31,17 @@ const SecurityService = {
       const stats = await statsService.getAllStats();
       const recentErrors = stats.recentErrors || [];
       
-      if (recentErrors.length >= 2) {
+      if (recentErrors.length >= 3) {
         const newest = new Date(recentErrors[0].time).getTime();
-        const secondNewest = new Date(recentErrors[1].time).getTime();
+        const second = new Date(recentErrors[1].time).getTime();
+        const third  = new Date(recentErrors[2].time).getTime();
         
-        // Real blocking: errors come every 12-22s (stealth gap).
-        // 2 errors within 2 minutes = reliable burst signal.
-        // 15 minutes was too loose and could false-trigger from old Redis entries.
-        const isRecentBurst = (now - newest) < 2 * 60 * 1000 &&
-                              (newest - secondNewest) < 2 * 60 * 1000;
+        // Time between errors = MAX(stealth_gap 12-22s, overlay_poll 50-100s).
+        // With 1 streamer at 100s poll: 3 errors take ~300s → need 5min window.
+        // With 5 streamers: errors come every 12-22s → 5min still catches instantly.
+        const isRecentBurst = (now - newest) < 5 * 60 * 1000 &&
+                              (newest - second) < 5 * 60 * 1000 &&
+                              (second - third)  < 5 * 60 * 1000;
 
         if (isRecentBurst) {
           console.error('[Security] 🚨 BURST OF CRITICAL ERRORS DETECTED. Entering Lockdown.');
