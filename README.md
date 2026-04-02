@@ -40,13 +40,12 @@ Nikov Tracker is an **Intelligent Proxy Engine**. It does not own the original p
 This section documents the immutably coded rules that govern the Nikov Tracker architecture.
 
 ### 🛡️ Layered Caching & TTLs (The Freshness Model)
-*   **Admin Sync (`TTL = 0s`)**: Bypasses all cache for manual state verification.
-*   **Standard Lookup (`TTL = 7s`)**: Human-optimized. Fast response time while preventing redundant scraping.
-*   **Overlay Mode (`TTL = 30s`)**: Bot-optimized (OBS). High TTL ensures stealth and minimal server load.
+*   **Standard Lookup (`TTL = 7s`)**: Human-optimized. **Instantaneous response** with no safety delays, ensuring a snappy search experience.
+*   **Overlay Mode (`TTL = 30s`)**: Bot-optimized. Implements the **Stealth Sequencer** (random 12-22s jittered delay between scrapes) to maintain long-term server reputation.
 
 ### 🔄 Smart Hybrid Polling (Reactive Refresh)
 *   **Visibility Guard**: Auto-refresh (7 minutes) **pauses** if the browser tab is hidden to save IP reputation.
-*   **Stale Catch-up**: Triggers an **instant re-sync** when the tab becomes focused if data is stale, ensuring zero "stale data" frustration for Alt-Tabbing players.
+*   **Stale Catch-up**: Triggers an **instant re-sync** when the tab becomes focused if data is stale, bypassing any stealth gaps for the active user.
 *   **Atomic Promise Sharing**: Multiple simultaneous requests for the same player share a single scraper instance to prevent "Request Storms."
 
 ### 🧠 The "Delta Reconstruction" Algorithm
