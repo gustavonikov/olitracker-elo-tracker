@@ -4,20 +4,62 @@
  */
 class UIController {
   /**
-   * Sets the result area to loading state.
+   * Sets the result area to loading state using Skeleton Screens.
+   * @param {string} mode - 'lookup' or 'compare'
    */
-  static setLoading() {
+  static setLoading(mode = 'lookup') {
     const area = document.getElementById('result-area');
     const chartSection = document.getElementById('chart-section');
     const updatedAtBadge = document.getElementById('refresh-badge');
 
     if (chartSection) chartSection.style.display = 'none';
     if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
-    if (area) {
+    
+    if (!area) return;
+
+    if (mode === 'lookup') {
       area.innerHTML = `
-        <div class="loading-wrap">
-          <div class="spinner"></div>
-          <p class="loading-text">Syncing session logs…</p>
+        <div class="skeleton-card">
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-text"></div>
+          <div class="skeleton skeleton-text short"></div>
+          <div style="display:flex; gap:10px; margin-top:20px;">
+             <div class="skeleton" style="height:40px; flex:1;"></div>
+             <div class="skeleton" style="height:40px; flex:1;"></div>
+          </div>
+        </div>
+        <div class="loading-wrap" style="padding: 20px 0;">
+          <p class="loading-text" style="font-size:0.8rem;">Syncing session logs…</p>
+        </div>`;
+    } else {
+      // Compare Mode Skeletons
+      area.innerHTML = `
+        <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase;">
+          SYNCING COMPARISON...
+        </div>
+        <div class="skeleton-compare-row">
+          <div class="skeleton skeleton-circle"></div>
+          <div class="skeleton-content-row">
+            <div class="skeleton skeleton-bar-long"></div>
+            <div class="skeleton skeleton-bar-short"></div>
+          </div>
+          <div class="skeleton skeleton-right"></div>
+        </div>
+        <div class="skeleton-compare-row">
+          <div class="skeleton skeleton-circle"></div>
+          <div class="skeleton-content-row">
+            <div class="skeleton skeleton-bar-long"></div>
+            <div class="skeleton skeleton-bar-short"></div>
+          </div>
+          <div class="skeleton skeleton-right"></div>
+        </div>
+        <div class="skeleton-compare-row" style="opacity: 0.6;">
+          <div class="skeleton skeleton-circle"></div>
+          <div class="skeleton-content-row">
+            <div class="skeleton skeleton-bar-long"></div>
+            <div class="skeleton skeleton-bar-short"></div>
+          </div>
+          <div class="skeleton skeleton-right"></div>
         </div>`;
     }
   }

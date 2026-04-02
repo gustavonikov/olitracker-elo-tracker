@@ -154,12 +154,47 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           input { background: var(--input); border: 1px solid var(--border); color: white; padding: 10px 14px; border-radius: 6px; font-size: 0.9rem; outline: none; }
           input:focus { border-color: var(--p); }
 
-          .btn { background: var(--p); color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; transition: all 0.2s; border: none; cursor: pointer; display: inline-block; }
-          .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4); }
-          .btn.secondary { background: transparent; border: 1px solid var(--border); }
-          .btn.secondary:hover { background: #1c1c1c; }
-          .btn-danger { background: var(--danger); color: white; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
-          .btn-danger:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(248, 113, 113, 0.4); }
+          .btn { 
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--p), #7c3ded); 
+            color: white; 
+            text-decoration: none; 
+            padding: 0 24px; 
+            border-radius: 12px; 
+            font-weight: 700; 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+            border: none; 
+            cursor: pointer; 
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.25);
+            font-family: inherit;
+            font-size: 0.9rem;
+            height: 46px;
+            box-sizing: border-box;
+          }
+          .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35); filter: brightness(1.1); }
+          .btn:active { transform: scale(0.97); }
+          
+          .btn-danger { 
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f87171, #dc2626); 
+            color: white; 
+            padding: 0 20px; 
+            border: none; 
+            border-radius: 12px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            font-size: 0.85rem; 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+            height: 40px;
+            box-sizing: border-box;
+          }
+          .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(220, 38, 38, 0.3); filter: brightness(1.05); }
+          .btn-danger:active { transform: scale(0.97); }
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>

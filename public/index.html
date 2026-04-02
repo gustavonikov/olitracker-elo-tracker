@@ -75,7 +75,7 @@
             <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()"
               title="Clear input">&times;</button>
           </div>
-          <button id="search-btn" onclick="console.log('Search clicked'); lookup()">Track</button>
+          <button id="search-btn" class="btn-action btn-primary" onclick="console.log('Search clicked'); lookup()">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -96,8 +96,8 @@
 
         <div id="compare-actions-row"
           style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
-          <button id="add-player-btn" onclick="addComparePlayer()">+ Add Player</button>
-          <button id="compare-btn" onclick="comparePlayers()">Compare</button>
+          <button id="add-player-btn" class="btn-action btn-secondary" onclick="addComparePlayer()">+ Add Player</button>
+          <button id="compare-btn" class="btn-action btn-primary" onclick="comparePlayers()">Compare</button>
         </div>
       </div>
 
@@ -285,7 +285,7 @@
         btn.disabled = true;
         btn.innerText = 'Syncing...';
       }
-      setLoading();
+      setLoading('lookup');
 
       try {
         const data = await fetchPlayerData(username);
@@ -348,7 +348,7 @@
         compareBtn.disabled = true;
         compareBtn.innerText = 'Comparing...';
       }
-      setLoading();
+      setLoading('compare');
 
       try {
         const results = await Promise.all(inputs.map(async (user) => {
