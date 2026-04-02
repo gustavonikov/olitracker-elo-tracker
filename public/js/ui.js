@@ -39,6 +39,10 @@ function clearInput() {
 function showRefreshedAt(currentTab) {
   const updatedAtBadge = document.getElementById('refresh-badge');
   if (!updatedAtBadge || currentTab !== 'lookup') return;
+  
+  // Restore display after setLoading forced it to 'none'
+  updatedAtBadge.style.display = 'inline-flex';
+  
   const now = new Date();
   const hhmm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const timeEl = updatedAtBadge.querySelector('.refresh-time');

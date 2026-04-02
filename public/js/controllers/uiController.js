@@ -12,30 +12,27 @@ class UIController {
     const chartSection = document.getElementById('chart-section');
     const updatedAtBadge = document.getElementById('refresh-badge');
 
+    // Kill any lingering UI pieces instantly
     if (chartSection) chartSection.style.display = 'none';
-    if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+    if (updatedAtBadge) {
+      updatedAtBadge.classList.remove('visible');
+      updatedAtBadge.style.display = 'none'; // Force instant removal (bypassing CSS transitions)
+    }
     
     if (!area) return;
 
     if (mode === 'lookup') {
-      // Golden Ratio Height: 410px (Identified as the perfect match for the Unreal card density).
       area.innerHTML = `
         <div class="skeleton-card" style="height: 410px; padding: 0; display: flex; flex-direction: column; overflow: hidden; gap: 0; border: 1px solid rgba(255,255,255,0.06);">
-          <!-- Section 1: Identity -->
           <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
             <div class="skeleton" style="width: 320px; height: 110px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%); background-size: 200% 100%;"></div>
           </div>
-
-          <!-- Divider -->
           <div class="divider" style="opacity: 0.3;"></div>
-
-          <!-- Section 2: Performance -->
           <div style="flex: 1.3; display: flex; align-items: center; justify-content: center;">
             <div class="skeleton" style="width: 440px; height: 160px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%); background-size: 200% 100%;"></div>
           </div>
         </div>`;
     } else {
-      // High-Fidelity Comparison Rows
       const row = `
         <div class="skeleton-compare-row" style="padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 16px; flex: 1;">
@@ -50,7 +47,6 @@ class UIController {
             <div class="skeleton" style="width: 60px; height: 10px; opacity: 0.3; background: rgba(255,255,255,0.06);"></div>
           </div>
         </div>`;
-
       area.innerHTML = `
         <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;">
           SYNCING COMPARISON...
