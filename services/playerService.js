@@ -1,9 +1,9 @@
-const scraper         = require('../scraper');
+const scraper = require('./scraper');
 const leaderboardService = require('./leaderboardService');
-const CONFIG          = require('../config/config');
-const statsService    = require('./statsService');
+const CONFIG = require('../config/config');
+const statsService = require('./statsService');
 const securityService = require('./securityService');
-const AppError        = require('../utils/AppError');
+const AppError = require('../utils/AppError');
 
 // In-memory cache for player search results
 const searchCache = new Map();
@@ -35,10 +35,10 @@ const PlayerService = {
 
     // 2. Return fresh cached data immediately
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
-      return { 
-        ...cachedEntry.data, 
-        _cached: true, 
-        idleTime: now - (cachedEntry.lastEloSyncTime || now) 
+      return {
+        ...cachedEntry.data,
+        _cached: true,
+        idleTime: now - (cachedEntry.lastEloSyncTime || now)
       };
     }
 
@@ -92,7 +92,7 @@ const PlayerService = {
       result = await scrapePromise;
     } catch (err) {
       lastScrapeTimestamp = Date.now(); // Record failure as a hit too
-      statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => {});
+      statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => { });
       throw err;
     }
 
@@ -129,7 +129,7 @@ const PlayerService = {
       data: processedData,
       lastEloSyncTime
     };
-    
+
     searchCache.set(cacheKey, cacheEntry);
     if (processedData.username && processedData.username.toLowerCase() !== cacheKey) {
       searchCache.set(processedData.username.toLowerCase(), cacheEntry);

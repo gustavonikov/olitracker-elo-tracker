@@ -1,33 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const scraper = require('../scraper');
+const scraper = require('./scraper');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
 
-// Persistent storage settings
+const kvStore = require('../utils/kvStore');
+
 const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
-
-// 1. Core logic to detect and parse Redis credentials
-let KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
-let KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
-
-// 2. Auto-parse REDIS_URL if REST variables are missing
-if (!KV_URL && process.env.REDIS_URL) {
-  try {
-    const redisUrl = process.env.REDIS_URL;
-    const parsed = new URL(redisUrl);
-
-    // Upstash REST is https://HOSTNAME and password is the token
-    KV_URL = `https://${parsed.hostname}`;
-    KV_TOKEN = parsed.password;
-
-    console.log(`[LeaderboardService] Auto-configured REST via URL parser. Host: ${parsed.hostname}`);
-  } catch (err) {
-    console.warn('[LeaderboardService] Failed to auto-parse REDIS_URL:', err.message);
-  }
-}
-
-console.log(`[LeaderboardService] Storage Configuration Detected: URL=${KV_URL ? 'YES' : 'NO'}, TOKEN=${KV_TOKEN ? 'YES' : 'NO'}`);
 
 let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
@@ -44,15 +23,10 @@ async function saveCacheToFile() {
   };
 
   // 1. Production Mode (Vercel KV / Redis)
-  if (KV_URL && KV_TOKEN) {
+  if (kvStore.isConfigured()) {
     try {
-      const response = await fetch(KV_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${KV_TOKEN}` },
-        body: JSON.stringify(['SET', 'leaderboard', JSON.stringify(payload)])
-      });
-      const resData = await response.json();
-      console.log('[LeaderboardService] Vercel KV SAVE response:', resData.result);
+      const result = await kvStore.set('leaderboard', payload);
+      console.log('[LeaderboardService] Vercel KV SAVE response:', result);
       return; // Stop here! Do not touch the disk in cloud mode.
     } catch (err) {
       console.error('[LeaderboardService] Failed to save to Vercel KV:', err.message);
@@ -74,17 +48,10 @@ async function saveCacheToFile() {
  */
 async function loadCacheFromFile() {
   // 1. Try Vercel KV (Production)
-  if (KV_URL && KV_TOKEN) {
+  if (kvStore.isConfigured()) {
     try {
       console.log('[LeaderboardService] Attempting to fetch from Vercel KV...');
-      const response = await fetch(KV_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${KV_TOKEN}` },
-        body: JSON.stringify(['GET', 'leaderboard'])
-      });
-
-      const result = await response.json();
-      const rawData = result.result;
+      const rawData = await kvStore.get('leaderboard');
 
       if (rawData) {
         const parsed = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
@@ -170,7 +137,7 @@ async function refreshCache(source = 'cron') {
  * Initial startup: Load from file and start the first background refresh.
  */
 async function initialize() {
-  console.log(`[LeaderboardService] Initializing. Storage Mode: ${KV_URL ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
+  console.log(`[LeaderboardService] Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
 
   // 1. Try to load old data first (Vercel KV or File)
   await loadCacheFromFile();
