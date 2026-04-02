@@ -6,11 +6,10 @@ const statsService = require('./statsService');
 // In-memory cache for player search results
 const searchCache = new Map();
 
-// --- Global Scrape Guard ---
-// Ensures serialized scraping and a minimum delay between hits to the target tracker site.
+// --- Global Scrape Guard (The "Stealth Sequencer") ---
+// Ensures serialized scraping and an randomized gap between hits to the target tracker site.
 let isScraping = false;
 let lastScrapeTimestamp = 0;
-const MIN_SCRAPE_SPACING = 10000; // 10 seconds forced gap between any two scrapes (Paranoid Mode)
 
 /**
  * Service to handle specific player data operations.
@@ -28,16 +27,29 @@ const PlayerService = {
     const cachedEntry = searchCache.get(cacheKey);
     const now = Date.now();
 
-    // 1. Check if we have a fresh cached result (respecting the configured TTL)
-    if (cachedEntry && (now - cachedEntry.timestamp < CONFIG.CACHE.SEARCH_RESULT_TTL)) {
+    // 1. Differentiated TTL: Admin (0s), Overlay (30s), Everything else (7s)
+    let ttl = CONFIG.CACHE.SEARCH_RESULT_TTL;
+    if (source === 'admin') ttl = 0;
+    else if (source === 'overlay') ttl = CONFIG.CACHE.OVERLAY_CACHE_TTL;
+
+    // 2. Check if we have a fresh cached result
+    if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
       console.log(`[PlayerService] 📦 CACHE HIT: Returning stored data for ${username} (${Math.round((now - cachedEntry.timestamp)/1000)}s old).`);
       return cachedEntry.data;
     }
 
-    // 2. Global Cooldown & Serialization Guard
-    // If another scrape is in progress, or we just finished one, we WAIT.
-    while (isScraping || (Date.now() - lastScrapeTimestamp < MIN_SCRAPE_SPACING)) {
-      const waitTime = Math.max(100, MIN_SCRAPE_SPACING - (Date.now() - lastScrapeTimestamp));
+    // 2. Global Cooldown & Serialization Guard (State-Aware)
+    // Ensures randomized global spacing for automated overlay traffic, 
+    // but skips the gap entirely for manual lookups to prioritize UX.
+    const isOverlay = source === 'overlay';
+    const currentSpacing = isOverlay 
+      ? Math.floor(Math.random() * (22000 - 12000 + 1)) + 12000 
+      : 0;
+
+    // Serialization Guard: Wait for active scrapes OR automated spacing gap
+    while (isScraping || (Date.now() - lastScrapeTimestamp < currentSpacing)) {
+      const remainingGap = currentSpacing - (Date.now() - lastScrapeTimestamp);
+      const waitTime = isScraping ? 500 : Math.max(10, remainingGap);
       if (isScraping) {
         // Wait for current pipe to clear
         await new Promise(r => setTimeout(r, 1000));
@@ -88,11 +100,16 @@ const PlayerService = {
       leadRank
     };
 
-    // 5. Update cache before returning
-    searchCache.set(cacheKey, {
-      timestamp: now,
+    // 5. Update cache (Both for input name and canonical name)
+    const cacheEntry = {
+      timestamp: Date.now(),
       data: processedData
-    });
+    };
+    
+    searchCache.set(cacheKey, cacheEntry);
+    if (processedData.username && processedData.username.toLowerCase() !== cacheKey) {
+      searchCache.set(processedData.username.toLowerCase(), cacheEntry);
+    }
 
     return processedData;
   },

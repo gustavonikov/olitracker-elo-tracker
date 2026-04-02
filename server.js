@@ -125,21 +125,11 @@ app.get('/api/elo/:username', async (req, res) => {
     }
   }
 
-  // 3. CACHE CHECK
-  const cacheKey = username.toLowerCase();
-  const skipCache = force || source === 'admin';
-  if (!skipCache && searchCache.has(cacheKey)) {
-    const cached = searchCache.get(cacheKey);
-    if (Date.now() - cached.timestamp < CONFIG.CACHE.SEARCH_RESULT_TTL) {
-      // Clean up overlayConfig for the response
-      const dynamicConfig = { ...overlayConfig };
-      if (isAllowed) dynamicConfig.signature = validKey;
-      return res.json({ ...cached.data, overlayConfig: dynamicConfig });
-    }
-  }
-
-  // 4. SCRAPE NEW DATA
+  // 3. FETCH OR SCRAPE DATA
   try {
+    const username = req.params.username;
+    const source = req.query.source || 'web';
+    
     const result = await playerService.getPlayerData(username, source);
 
     // Prepare response config
@@ -147,11 +137,6 @@ app.get('/api/elo/:username', async (req, res) => {
     if (isAllowed) dynamicConfig.signature = validKey;
 
     const responseData = { ...result, overlayConfig: dynamicConfig };
-
-    // Update Cache
-    const cacheEntry = { timestamp: Date.now(), data: result };
-    searchCache.set(username.toLowerCase(), cacheEntry);
-    searchCache.set(result.username.toLowerCase(), cacheEntry);
 
     return res.json(responseData);
 

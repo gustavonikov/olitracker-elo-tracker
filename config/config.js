@@ -38,14 +38,15 @@ const CONFIG = {
   CACHE: {
     CRON_INTERVAL: 10 * 60 * 1000,         // Target frequency (Sync with vercel.json)
     USER_TRIGGER_THRESHOLD: 60 * 60 * 1000, // 1 hour (Fallback: only triggers refresh if Cron fails)
-    SEARCH_RESULT_TTL: 30 * 1000,          // 30 seconds (Absorbs coincidences)
+    SEARCH_RESULT_TTL: 7 * 1000,           // 7 seconds (Fast Response for Humans)
+    OVERLAY_CACHE_TTL: 30 * 1000,          // 30 seconds (Stealth for Streamers)
     INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2h (Initial refresh on cold start if very old)
   },
 
   // --- OVERLAY DYNAMIC VALVE ---
   OVERLAY: {
-    MIN_REFRESH: 35 * 1000, 
-    MAX_REFRESH: 75 * 1000
+    MIN_REFRESH: 50 * 1000, 
+    MAX_REFRESH: 100 * 1000
   }
 };
 
