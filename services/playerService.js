@@ -35,10 +35,12 @@ const PlayerService = {
 
     // 2. Return fresh cached data immediately
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
+      console.log(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
       return {
         ...cachedEntry.data,
         _cached: true,
-        idleTime: now - (cachedEntry.lastEloSyncTime || now)
+        idleTime: now - (cachedEntry.lastEloSyncTime || now),
+        eloChanged: cachedEntry.eloChanged || false
       };
     }
 
@@ -129,7 +131,8 @@ const PlayerService = {
     const cacheEntry = {
       timestamp: Date.now(),
       data: processedData,
-      lastEloSyncTime
+      lastEloSyncTime,
+      eloChanged
     };
 
     searchCache.set(cacheKey, cacheEntry);
