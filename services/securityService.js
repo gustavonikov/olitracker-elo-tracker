@@ -61,6 +61,15 @@ const SecurityService = {
    */
   getLockdownRemaining() {
     return Math.max(0, lockdownUntil - Date.now());
+  },
+
+  /**
+   * Manually clears the lockdown. Called from the Admin Dashboard.
+   */
+  resetLockdown() {
+    lockdownUntil = 0;
+    lastCheckTime = 0; // Force Redis re-check on next scrape attempt
+    console.log('[Security] 🔓 Lockdown manually reset by admin.');
   }
 };
 
