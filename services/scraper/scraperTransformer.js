@@ -14,7 +14,7 @@
  */
 function computeEloDeltas(allMatches) {
   for (let i = 0; i < allMatches.length - 1; i++) {
-    const current  = allMatches[i];
+    const current = allMatches[i];
     const previous = allMatches[i + 1];
     const diff = current.elo - previous.elo;
     current.change = diff;
@@ -74,8 +74,8 @@ function countTotalMatches(chips) {
 function transformBucket(bucket, allMatches) {
   if (!bucket.entries || bucket.entries.length === 0) return null;
 
-  const oldestMatch  = allMatches[allMatches.length - 1];
-  let netNum         = 0;
+  const oldestMatch = allMatches[allMatches.length - 1];
+  let netNum = 0;
   let netIsEstimated = false;
 
   for (const entry of bucket.entries) {
@@ -92,8 +92,8 @@ function transformBucket(bucket, allMatches) {
     .filter(Boolean);
 
   const computedTotal = countTotalMatches(chips);
-  const totalKills    = bucket.entries.reduce((s, e) => s + (e.kills || 0), 0);
-  const avgKills      = computedTotal > 0
+  const totalKills = bucket.entries.reduce((s, e) => s + (e.kills || 0), 0);
+  const avgKills = computedTotal > 0
     ? (totalKills / computedTotal).toFixed(2)
     : '0.00';
 
@@ -188,8 +188,9 @@ function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuck
     .filter(Boolean);
 
   const progression = buildProgression(dayBuckets);
+  const rawBuckets = filledBuckets; // Preserved for test compatibility (scraper.test.js)
 
-  return { username: canonicalUsername, days, progression, url };
+  return { username: canonicalUsername, days, progression, url, rawBuckets };
 }
 
 module.exports = {
