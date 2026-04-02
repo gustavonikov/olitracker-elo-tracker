@@ -122,8 +122,16 @@ const PlayerService = {
 
     // 7. Update cache with Hibernation tracking
     let eloChanged = false;
+    
+    // Diagnostic Log: See what the server "remembers" vs what it "found"
+    if (previousElo === 0) {
+      console.log(`[PlayerService] ❄️ Cold Start/Empty Cache for ${username}. (Can't detect victory this time)`);
+    } else {
+      console.log(`[PlayerService] ⚖️ ELO Check for ${username}: Old [${previousElo}] vs New [${currentElo}]`);
+    }
+
     if (previousElo > 0 && currentElo !== previousElo) {
-      console.log(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock.`);
+      console.log(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock. [+${currentElo - previousElo}]`);
       lastEloSyncTime = Date.now();
       eloChanged = true;
     }
