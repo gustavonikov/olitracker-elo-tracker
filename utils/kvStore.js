@@ -60,9 +60,24 @@ async function run(cmd) {
  */
 async function get(key) {
   const res = await run(['GET', key]);
-  if (!res) return null;
+  if (!res) {
+    console.warn(`[KVStore] GET '${key}': fetch response was null (network error or credentials invalid)`);
+    return null;
+  }
+
   const json = await res.json();
-  return json.result ?? null;
+  const { result } = json;
+
+  const resultType = typeof result;
+  const preview = result == null
+    ? 'null'
+    : resultType === 'string'
+      ? result.slice(0, 120)
+      : JSON.stringify(result).slice(0, 120);
+
+  console.log(`[KVStore] GET '${key}' → HTTP ${res.status} | type: ${resultType} | preview: ${preview}`);
+
+  return result ?? null;
 }
 
 /**
