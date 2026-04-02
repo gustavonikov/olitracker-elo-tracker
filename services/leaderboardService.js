@@ -12,6 +12,7 @@ let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
 let isRefreshing = false;
 let refreshPromise = null;
+let _loadPromise = null; // Guards against race condition on cold start: requests await KV load before checking timestamps
 
 /**
  * Persists cache to Vercel KV (Redis) or Local File.
@@ -140,7 +141,9 @@ async function initialize() {
   console.log(`[LeaderboardService] Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
 
   // 1. Try to load old data first (Vercel KV or File)
-  await loadCacheFromFile();
+  // Store the promise so concurrent requests on cold start can await it before checking lastFetchTime
+  _loadPromise = loadCacheFromFile();
+  await _loadPromise;
 
   // 2. PASSIVE REFRESH: Controlled via Cron Jobs (Vercel)
   // The logic is now handled by the /api/admin/refresh-leaderboard route.
@@ -157,6 +160,10 @@ async function initialize() {
  * Returns the desired next rank info from the in-memory cache.
  */
 async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
+  // Wait for initial KV load to complete (fast, ~50-200ms) before checking lastFetchTime.
+  // Prevents cold-start race where lastFetchTime=0 triggers a spurious fallback refresh.
+  if (_loadPromise) await _loadPromise;
+
   // ACTIVE REFRESH: Only if data is > 1h old (Fallback since Cron handles 15m refreshes)
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
@@ -202,6 +209,9 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
  * Returns rank info of the player immediately behind (The person you are leading).
  */
 async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
+  // Same cold-start guard as getNextRankInfo
+  if (_loadPromise) await _loadPromise;
+
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
     await refreshCache('fallback_' + source);
