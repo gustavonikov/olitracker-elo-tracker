@@ -199,7 +199,7 @@ function renderDashboard(stats, secret, key, currentConfig) {
               <table>
                 <thead>
                   <tr>
-                    <th style="width:140px">Time (Local)</th>
+                    <th style="width:140px">Time (UTC)</th>
                     <th>Lookup</th>
                     <th>Overlay</th>
                     <th>Compare</th>
@@ -286,8 +286,10 @@ function renderDashboard(stats, secret, key, currentConfig) {
             document.querySelectorAll('.time-cell').forEach(el => {
               const date = new Date(el.dataset.utc);
               if (!isNaN(date)) {
-                el.textContent = date.toLocaleDateString("en-US", {day:"2-digit", month:"short"}) + 
-                                 ", " + date.getHours().toString().padStart(2, "0") + ":00h";
+                const day = date.getUTCDate().toString().padStart(2, "0");
+                const month = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+                const hours = date.getUTCHours().toString().padStart(2, "0");
+                el.textContent = month + " " + day + ", " + hours + ":00h";
               }
             });
 
