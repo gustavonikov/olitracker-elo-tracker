@@ -46,6 +46,26 @@ async function fetchOverlayData() {
     const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}`;
     const response = await fetch(fetchUrl);
     
+    // 🔥 Emergency Lockdown (Circuit Breaker) Detection
+    if (response.status === 503) {
+      const lockData = await response.json().catch(() => ({}));
+      console.warn(`[OBS Overlay] 🚨 EMERGENCY LOCKDOWN: ${lockData.error || 'System Throttled'}`);
+      
+      const cooldown = lockData.cooldown || 1800000; // 30 mins default
+      CURRENT_MIN_POLL = 0; // Signal maintenance mode
+      
+      const ind = document.getElementById('overlay-industrial');
+      if (ind) {
+        ind.innerHTML = `<div class="o-maintenance">🛡️ SYSTEM THROTTLED<br><span>Pausing to avoid blocks. Resume in ${Math.ceil(cooldown/60000)}m.</span></div>`;
+        ind.classList.remove('hidden');
+      }
+      
+      // Schedule the NEXT check exactly when the lockdown is supposed to end
+      if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
+      refreshTimeoutId = setTimeout(runRefreshLoop, cooldown);
+      return;
+    }
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.error || 'Failed to fetch player data');

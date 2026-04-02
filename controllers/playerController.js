@@ -70,9 +70,22 @@ class PlayerController {
       return res.json(responseData);
 
     } catch (err) {
-      if (err.response?.status === 404) {
-        return res.status(404).json({ error: `Hmm, we couldn't find "${username}".` });
+      // 1. Emergency Lockdown (Circuit Breaker) Handling
+      if (err.isLockdown) {
+        return res.status(503).json({ 
+          error: 'Scraping Paused: Anti-Bot Protection Active.', 
+          hibernation: true, 
+          cooldown: err.retryAfter || 1800000,
+          message: 'The system detected a high block rate. Pausing to safeguard the server IP.'
+        });
       }
+
+      // 2. Not Found - Specific Player Doesn't Exist
+      if (err.status === 404 || err.response?.status === 404) {
+        return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.` });
+      }
+
+      // 3. Generic Failures
       console.error(`[API] Scrape failed for ${username}:`, err.message);
       return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
     }
