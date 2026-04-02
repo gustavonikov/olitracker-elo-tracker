@@ -142,7 +142,7 @@ function updateCompareInputsState() {
 // Global Exposure
 window.MAX_COMPARE_PLAYERS = MAX_PLAYERS;
 window.MIN_COMPARE_PLAYERS = MIN_PLAYERS;
-window.setLoading = () => UIController.setLoading();
+window.setLoading = (mode) => UIController.setLoading(mode);
 window.setError = (msg) => UIController.setError(msg);
 window.updateClearBtn = updateClearBtn;
 window.clearInput = clearInput;

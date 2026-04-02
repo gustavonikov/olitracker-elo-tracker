@@ -4,7 +4,7 @@
  */
 class UIController {
   /**
-   * Sets the result area to loading state using Skeleton Screens.
+   * Sets the result area to loading state using High-Fidelity Skeleton Screens.
    * @param {string} mode - 'lookup' or 'compare'
    */
   static setLoading(mode = 'lookup') {
@@ -18,49 +18,44 @@ class UIController {
     if (!area) return;
 
     if (mode === 'lookup') {
+      // Golden Ratio Height: 410px (Identified as the perfect match for the Unreal card density).
       area.innerHTML = `
-        <div class="skeleton-card">
-          <div class="skeleton skeleton-title"></div>
-          <div class="skeleton skeleton-text"></div>
-          <div class="skeleton skeleton-text short"></div>
-          <div style="display:flex; gap:10px; margin-top:20px;">
-             <div class="skeleton" style="height:40px; flex:1;"></div>
-             <div class="skeleton" style="height:40px; flex:1;"></div>
+        <div class="skeleton-card" style="height: 410px; padding: 0; display: flex; flex-direction: column; overflow: hidden; gap: 0; border: 1px solid rgba(255,255,255,0.06);">
+          <!-- Section 1: Identity -->
+          <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
+            <div class="skeleton" style="width: 320px; height: 110px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%); background-size: 200% 100%;"></div>
           </div>
-        </div>
-        <div class="loading-wrap" style="padding: 20px 0;">
-          <p class="loading-text" style="font-size:0.8rem;">Syncing session logs…</p>
+
+          <!-- Divider -->
+          <div class="divider" style="opacity: 0.3;"></div>
+
+          <!-- Section 2: Performance -->
+          <div style="flex: 1.3; display: flex; align-items: center; justify-content: center;">
+            <div class="skeleton" style="width: 440px; height: 160px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%); background-size: 200% 100%;"></div>
+          </div>
         </div>`;
     } else {
-      // Compare Mode Skeletons
+      // High-Fidelity Comparison Rows
+      const row = `
+        <div class="skeleton-compare-row" style="padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 16px; flex: 1;">
+            <div class="skeleton" style="width: 34px; height: 34px; border-radius: 4px; flex-shrink: 0; background: rgba(255,255,255,0.08);"></div>
+            <div style="display: flex; flex-direction: column; gap: 8px; flex: 1;">
+              <div class="skeleton" style="width: 120px; height: 18px; border-radius: 4px; background: rgba(255,255,255,0.08);"></div>
+              <div class="skeleton" style="width: 200px; height: 12px; border-radius: 4px; opacity: 0.4; background: rgba(255,255,255,0.06);"></div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;">
+            <div class="skeleton" style="width: 80px; height: 40px; border-radius: 6px; background: rgba(255,255,255,0.08);"></div>
+            <div class="skeleton" style="width: 60px; height: 10px; opacity: 0.3; background: rgba(255,255,255,0.06);"></div>
+          </div>
+        </div>`;
+
       area.innerHTML = `
-        <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase;">
+        <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;">
           SYNCING COMPARISON...
         </div>
-        <div class="skeleton-compare-row">
-          <div class="skeleton skeleton-circle"></div>
-          <div class="skeleton-content-row">
-            <div class="skeleton skeleton-bar-long"></div>
-            <div class="skeleton skeleton-bar-short"></div>
-          </div>
-          <div class="skeleton skeleton-right"></div>
-        </div>
-        <div class="skeleton-compare-row">
-          <div class="skeleton skeleton-circle"></div>
-          <div class="skeleton-content-row">
-            <div class="skeleton skeleton-bar-long"></div>
-            <div class="skeleton skeleton-bar-short"></div>
-          </div>
-          <div class="skeleton skeleton-right"></div>
-        </div>
-        <div class="skeleton-compare-row" style="opacity: 0.6;">
-          <div class="skeleton skeleton-circle"></div>
-          <div class="skeleton-content-row">
-            <div class="skeleton skeleton-bar-long"></div>
-            <div class="skeleton skeleton-bar-short"></div>
-          </div>
-          <div class="skeleton skeleton-right"></div>
-        </div>`;
+        ${row}${row}${row}`;
     }
   }
 
@@ -243,7 +238,7 @@ class UIController {
 
 // RESTORATION BRIDGE
 if (typeof window !== 'undefined') {
-  window.setLoading = () => UIController.setLoading();
+  window.setLoading = (mode) => UIController.setLoading(mode);
   window.setError = (msg) => UIController.setError(msg);
   window.setResult = (data, currentTab) => UIController.setResult(data, currentTab);
   window.setCompareResult = (playersData, errors) => UIController.setCompareResult(playersData, errors);
