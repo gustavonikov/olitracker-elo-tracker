@@ -133,9 +133,6 @@ async function refreshCache(source = 'cron') {
   isRefreshing = true;
   console.log(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
 
-  // 🛰️ Telemetry: Record attempt to hit Oli Tracker server
-  statsService.recordScrape(source, 'leaderboard').catch(() => { });
-
   // Create the shared promise
   refreshPromise = (async () => {
     try {
