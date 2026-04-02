@@ -1,0 +1,94 @@
+const express = require('express');
+const router = express.Router();
+
+const leaderboardService = require('../services/leaderboardService');
+const adminService       = require('../services/adminService');
+const statsService       = require('../services/statsService');
+const securityService    = require('../services/securityService');
+const { requireAdminKey, isValidAdminKey } = require('../middlewares/auth');
+
+const MASTER_KEY = process.env.ADMIN_SECRET;
+
+/**
+ * CRON ENDPOINT: Triggered by Vercel Cron
+ * Updates the global top 100 leaderboard cache in Vercel KV.
+ * Has its own auth logic because it uses Bearer token from cron (not standard admin key).
+ */
+router.get('/refresh-leaderboard', async (req, res) => {
+  // Cron uses Bearer token; admin uses ?key= query param
+  if (MASTER_KEY) {
+    const authHeader = req.headers['authorization']
+      || (req.query.key ? `Bearer ${req.query.key}` : null);
+    if (authHeader !== `Bearer ${MASTER_KEY}`) {
+      console.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
+
+  try {
+    const source = req.query.source || 'cron';
+    console.log(`[Cron] Manual leaderboard refresh triggered by ${source}...`);
+    await leaderboardService.refreshCache(source);
+
+    if (source === 'admin') {
+      const key = req.query.key;
+      return res.redirect(`/admin?key=${encodeURIComponent(key)}&refreshed=1`);
+    }
+    res.json({ status: 'Refresh success', timestamp: Date.now() });
+  } catch (err) {
+    console.error('[Cron] Refresh failed:', err.message);
+    res.status(500).json({ error: 'Refresh failed' });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Update Overlay Config (Dynamic Valve)
+ */
+router.post('/update-config', requireAdminKey, async (req, res) => {
+  const { min, max, allowed, key } = req.body;
+  try {
+    await adminService.updateOverlayConfig(min * 1000, max * 1000, allowed);
+    console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Allowed: ${allowed}`);
+    res.redirect(`/admin?key=${encodeURIComponent(key || '')}&updated=1`);
+  } catch (err) {
+    res.status(500).send(`Error: ${err.message}`);
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Get Scrape Telemetry Stats
+ */
+router.get('/stats', requireAdminKey, async (req, res) => {
+  try {
+    const stats = await statsService.getAllStats();
+    res.json(stats);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Reset Circuit Breaker Lockdown
+ */
+router.post('/reset-lockdown', requireAdminKey, (req, res) => {
+  securityService.resetLockdown();
+  res.json({ status: 'Lockdown cleared', timestamp: Date.now() });
+});
+
+/**
+ * ADMIN VIEW: Visual Dashboard
+ */
+router.get('/', requireAdminKey, async (req, res) => {
+  try {
+    const [stats, config] = await Promise.all([
+      statsService.getAllStats(),
+      adminService.getOverlayConfig()
+    ]);
+    const lockdownRemaining = securityService.getLockdownRemaining();
+    res.send(adminService.renderDashboard(stats, MASTER_KEY, req.query.key, config, lockdownRemaining));
+  } catch (err) {
+    res.status(500).send(`<h1>Error</h1><p>${err.message}</p>`);
+  }
+});
+
+module.exports = router;
