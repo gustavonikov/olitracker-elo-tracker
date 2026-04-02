@@ -156,7 +156,19 @@ async function scrapePlayerElo(username, source = 'web') {
   // Telemetry: Record successful scrape (Wait for it in serverless)
   await statsService.recordScrape(source, 'player', username);
 
-  const $ = cheerio.load(response.body);
+  const html = response.body;
+  // --- CLOUDFLARE / BLOCK DETECTION ---
+  const isCloudflare = html.includes('cf-browser-verification') || html.includes('Checking your browser') || html.includes('Cloudflare') || html.includes('challenges.cloudflare.com');
+  const isAccessDenied = html.includes('Access Denied') || html.includes('403 Forbidden');
+  
+  if (isCloudflare || isAccessDenied) {
+    console.warn(`[Scraper] 🛡️ Anti-bot challenge detected for ${username}. Status: ${response.statusCode}`);
+    const err = new Error('Anti-bot challenge detected. Retrying...');
+    err.status = 403;
+    throw err;
+  }
+
+  const $ = cheerio.load(html);
 
   // --- Canonical Username Extraction (Robust: Title + H2) ---
   const pageTitle = $('title').text() || '';
@@ -176,11 +188,32 @@ async function scrapePlayerElo(username, source = 'web') {
   const isBrand = brandRegex.test(canonicalUsername) || canonicalUsername.length < 2;
   const finalUsername = !isBrand ? canonicalUsername : username;
 
+  // --- Global Header Extraction (Freshness Priority) ---
+  let headerRank = null;
+  let headerElo = null;
+
+  // Search for the rank position + name in the top section (avoiding match rows)
+  $('div').each((_, el) => {
+    const $el = $(el);
+    // Skip match rows and their children
+    if ($el.hasClass('bg-base-600') || $el.closest('.bg-base-600').length) return;
+
+    const text = $el.text().trim();
+    if (text.match(/#\d+\s+\w+/) && !headerRank) {
+        headerRank = text.match(/#\d+\s+\w+/)[0];
+    }
+    const eloMatch = text.match(/\b(\d{3,6})\s+ELO\b/);
+    if (eloMatch && !headerElo) {
+        headerElo = parseInt(eloMatch[1], 10);
+    }
+    if (headerRank && headerElo) return false; // Found both, exit each
+  });
+
   // --- Day-aware scraping ---
   const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlin(e|ee)\b/;
   const MONTH_RE = /(Today|Yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\s*(\d{1,2})?/i;
 
-  const dayBuckets = [{ label: 'Live Session', entries: [], rank: null, wins: null, winRate: null, totalMatches: null }];
+  const dayBuckets = [{ label: 'Live Session', entries: [], rank: headerRank, wins: null, winRate: null, totalMatches: null, currentElo: headerElo }];
   let currentBucket = dayBuckets[0];
 
   $('div.bg-base-600').each((_, el) => {
@@ -359,7 +392,16 @@ async function scrapePlayerElo(username, source = 'web') {
 
   const filledBuckets = dayBuckets.filter(b => b.entries.length > 0);
   if (filledBuckets.length === 0) {
-    return { username: finalUsername, days: [], message: 'No recent ranked activity found for this player.', url };
+    const fallbackDay = {
+      label: 'Live Session',
+      rank: headerRank,
+      currentElo: headerElo,
+      entries: [],
+      totalMatches: 0,
+      netChange: "0",
+      winRate: "0%"
+    };
+    return { username: finalUsername, days: [fallbackDay], message: 'No recent matches found, but showing current status.', url };
   }
 
   const days = dayBuckets.map(b => {
