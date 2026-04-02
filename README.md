@@ -1,6 +1,6 @@
-# 🎮 Nikov Tracker
+# 🎮 Nikov Tracker (Premium Fortnite ELO Engine)
 
-**Level up your tracking.** Monitor your daily Fortnite rank and ELO progress with precision, elegance, and accuracy.
+**The most advanced ELO tracking ecosystem for competitive Fortnite.** Nikov Tracker isn't just a simple stats viewer—it's a high-precision analytics engine that solves data gaps, predicts rank movements, and provides a stunning, premium experience for streamers and leaderboard grinders.
 
 ✨ *Totally vibe-coded with [Antigravity](https://github.com/google-deepmind/antigravity).*
 
@@ -10,114 +10,106 @@
 
 ---
 
-## ✨ Overview
+## ✨ 1. The Premium Experience (Sales Pitch)
 
-**Nikov Tracker** is a premium web application designed for competitive Fortnite players who need more than just raw data. While most trackers present a cluttered view, Nikov Tracker aggregates scraping data from Oli Tracker to provide a clean, session-based breakdown of your performance.
+### 🚀 Data Sourcing & Augmentation
+Nikov Tracker is an **Intelligent Proxy Engine**. It does not own the original player database; instead, it maps and enhances raw match history data extracted from the official **Oli Tracker** public profiles. By acting as a specialized middleware, we:
+*   Sanitize raw data into logical daily sessions.
+*   Recalculate ELO deltas that are often hidden or grouped at the source.
+*   Normalize global stats to a single UTC baseline for fair competitive comparison.
 
-### 🚀 Key Features
+### 🎭 Visual Excellence
+*   **Modern Glassmorphism**: A sleek, dark-mode interface built with Vanilla CSS variables—no heavy frameworks, just pure performance and aesthetics.
+*   **Elite Typography**: Using Google Fonts *Outfit* for a premium, tech-focused visual hierarchy.
+*   **Dynamic Micro-Animations**: Pulsing loading states, glowing orbs, and smooth transitions that make the app feel alive.
 
-*   **⚡ Real-Time Tracking**: Instant scraping of Fortnite Ranked ELO through a robust Node.js backend.
-*   **📊 Dynamic Progression Chart**: Visualizes your ELO journey across sessions using Chart.js.
-*   **🎯 Intelligent Grouping**: Fixes common Oli Tracker bugs where grouped matches show zero or incorrect ELO changes.
-*   **📈 Performance Metrics**: Track Total Kills, Average Kills, and "Outlived" counts per session.
-*   **🎭 Glassmorphism UI**: A stunning, modern dark-mode interface built with Vanilla CSS for maximum performance.
-*   **🏆 Comparison Dashboard**: Look up and compare multiple players simultaneously to track relative progress.
-*   **🔄 Auto-Refresh**: Keeps your stats updated during live sessions without manual reloads.
-*   **🕵️ Stealth Engine v4**: Built-in TLS Impersonation (JA3) and fingerprint rotation to bypass advanced bot detection.
+### 📊 Deep Analytics & "The Wow Factor"
+*   **Daily ELO Gain**: Our primary metric. See exactly how many points you've earned/lost since the UTC reset.
+*   **Evolution Charts**: Interactive **Chart.js** graphs that visualize your ELO journey and trends across multiple days.
+*   **Hyper-Detailed Player Cards**: Not just numbers—every session block includes **Wins**, **WinRate**, **Total Kills**, **Average Kills**, and **Outlived** performance metrics.
+*   **Direct OBS Overlay**: A specialized HUD for streamers that calculates "Next Rank" ELO distance and "Lead" gap over rivals in real-time.
 
----
-
-## 🛠️ Tech Stack
-
-| **Backend** | Node.js, Express, **Got-Scraping v4**, Cheerio |
-| **Frontend** | Vanilla JS, CSS3, HTML5, Chart.js 4.x |
-| **Stealth** | TLS Impersonation, Headers Fingerprinting |
-| **Deployment** | Vercel (Serverless Functions) |
-
----
-
-## 🚦 Getting Started
-
-### Prerequisites
-
-*   **Node.js** (v22 or higher recommended)
-*   **npm** or **yarn**
-
-### Installation
-
-1.  **Clone the Repository**
-    ```bash
-    git clone https://github.com/gustavonikov/olitracker-elo-tracker.git
-    cd olitracker-elo-tracker
-    ```
-
-2.  **Install Dependencies**
-    ```bash
-    npm install
-    ```
-
-3.  **Configure Environment**
-    ```bash
-    cp .env.example .env
-    # Edit .env and add your SCRAPER_COOKIE if needed
-    ```
-
-4.  **Run Locally**
-    ```bash
-    npm run dev
-    ```
-    Visit `http://localhost:3000` to start tracking.
+### 🔍 Search & Recommendation Intelligence
+*   **Top 100 Integration**: Suggestions pulled directly from the **Vercel KV (Redis)** cache of the current Unreal top 100.
+*   **Favorites (★) & History**: Instant access to your most-tracked players (saved locally in LocalStorage).
 
 ---
 
-## 🔑 Environment Variables
+## ⚙️ 2. The Developer Bible (Engineering Rules)
 
-To run the tracker safely across different environments (Localhost vs. Vercel), the following variables are supported (via `.env`):
+This section documents the immutably coded rules that govern the Nikov Tracker architecture.
 
-| Variable | Description |
-| :--- | :--- |
-| `SCRAPER_COOKIE` | (Recommended) A fresh `cf_clearance` cookie from your browser to bypass initial Cloudflare challenges. |
-| `KV_REST_API_URL` | Upstash/Vercel KV REST URL (Production Leaderboard Storage). |
-| `KV_REST_API_TOKEN` | Upstash/Vercel KV REST Token. |
-| `PORT` | Listening port (Default: 3000). |
+### 🛡️ Layered Caching & TTLs (The Freshness Model)
+*   **Admin Sync (`TTL = 0s`)**: Bypasses all cache for manual state verification.
+*   **Standard Lookup (`TTL = 7s`)**: Human-optimized. Fast response time while preventing redundant scraping.
+*   **Overlay Mode (`TTL = 30s`)**: Bot-optimized (OBS). High TTL ensures stealth and minimal server load.
 
----
+### 🔄 Smart Hybrid Polling (Reactive Refresh)
+*   **Visibility Guard**: Auto-refresh (7 minutes) **pauses** if the browser tab is hidden to save IP reputation.
+*   **Stale Catch-up**: Triggers an **instant re-sync** when the tab becomes focused if data is stale, ensuring zero "stale data" frustration for Alt-Tabbing players.
+*   **Atomic Promise Sharing**: Multiple simultaneous requests for the same player share a single scraper instance to prevent "Request Storms."
 
-## 📦 Deployment
+### 🧠 The "Delta Reconstruction" Algorithm
+Standard trackers often fail by grouping matches (showing "+0 ELO"). Our logic scans match history chronologically, identifies **Hidden Deltas**, and **backfills missing ELO changes** into grouped rows for 99% accuracy.
 
-This project is optimized for **Vercel**. 
-
-1.  Push your code to GitHub.
-2.  Connect your repository to Vercel.
-3.  Vercel will automatically detect the `vercel.json` and configure the Node.js serverless functions.
-
----
-
-## 🧠 Why Nikov Tracker?
-
-### The "Grouped Match" Fix
-Oli Tracker often groups consecutive matches, which can lead to confusing "+0 ELO" results or aggregated changes that don't reflect individual performance. **Nikov Tracker** implements a custom recalculation engine that:
-1.  Analyzes the ELO delta between chronological match entries.
-2.  Infers missing ELO changes in grouped sessions.
-3.  Displays a "Live Session" estimate when data is still being processed by the underlying source.
+### 🚦 Auto-Lockdown (Circuit Breaker)
+If the scraper detects a **403/429** response from the source, the system enters **Lockdown Mode**, pausing all scraping for a cooldown period (default 15m) to protect the server's IP.
 
 ---
 
-## 🎨 UI Preview
+## 📡 3. API Reference (Technical Documentation)
 
-*   **Modern Typography**: Using Google Fonts *Outfit* for a premium tech feel.
-*   **Animated States**: Smooth transitions, glowing orbs, and pulsing loading states.
-*   **Responsive**: Works flawlessly on Desktop, Tablets, and Mobile.
+The Nikov Tracker backend serves as a high-security proxy for ELO data.
+
+### 🔓 Public Endpoints
+
+#### `GET /api/elo/:username`
+The main data pipeline for ELO progression.
+*   **Parameters**:
+    *   `:username` (URL): The Epic Games username to track.
+    *   `source` (Query): The origin of the request (`web`, `overlay`, `compare`, `admin`).
+    *   `key` (Query): **Required** if `source=overlay`. Must match the HMAC signature generated for the user.
+*   **Returns**: `JSON` object containing:
+    *   `days`: Array of session objects (Net Gain, Wins/WR, Kills, Match Detail).
+    *   `progression`: Time-series data for Chart.js.
+    *   `nextRank` & `leadRank`: Predictive ELO milestones.
+
+#### `GET /api/top-players`
+Provides search suggestions from the global Unreal leaderboard.
+*   **Returns**: `Array<string>` of the current Top 100 usernames.
 
 ---
 
-## 📜 License
+### 🛡️ Admin & System Endpoints
+Requires authentication via the `x-master-key` header (linked to `ADMIN_SECRET`).
 
-Distributed under the MIT License. See `LICENSE` for more information (if applicable).
+#### `GET /api/admin/stats`
+Retrieves live telemetry and health data.
+*   **Returns**: 
+    *   `hitsBySource`: Breakdown of traffic (e.g., Overlay vs Web).
+    *   `scrapeStats`: Total successful hits vs. 403/429 errors.
+    *   `circuitBreaker`: Current lockdown status and cooldown remaining.
+
+#### `POST /api/admin/update-config`
+Updates the "Dynamic Valve" (polling intervals) without a server restart.
+*   **Body**: `{ "overlay": { "minRefresh": 50000, "maxRefresh": 100000, ... } }`
+
+#### `GET /api/admin/refresh-leaderboard`
+Triggered by **Vercel Cron** to sync the Redis (KV) cache.
+*   **Action**: Scrapes the top 1,000 players from the source and persists them to Redis.
+
+---
+
+## 🛠️ Stack Summary
+*   **Backend**: Node.js + Express (Serverless)
+*   **Persistence**: Vercel KV (Redis)
+*   **Scraper**: `got-scraping v4` (Fingerprint/JA3 Rotation)
+*   **UI**: Vanilla JS (ES Modules) + Chart.js
+*   **Insights**: Vercel Speed Insights
 
 ---
 
 <p align="center">
-  Built with 💜 for the Fortnite Competitive Community by <strong>Nikov</strong><br>
+  Built with 💜 for the Fortnite Competitive Community por <strong>Nikov</strong><br>
   <em>Vibe coded with Antigravity 🚀</em>
 </p>
