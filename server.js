@@ -4,6 +4,8 @@ const path = require('path');
 const leaderboardService = require('./services/leaderboardService');
 const playerController = require('./controllers/playerController');
 
+const MASTER_KEY = process.env.ADMIN_SECRET;
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
