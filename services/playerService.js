@@ -27,9 +27,9 @@ const PlayerService = {
     const cachedEntry = searchCache.get(cacheKey);
     const now = Date.now();
 
-    // 1. Differentiated TTL: Admin (0s), Overlay (30s), Default/Lookup (7s)
+    // 1. Differentiated TTL: Admin (0s), Overlay (30s), Default/Lookup/Compare (7s)
     let ttl = CONFIG.CACHE.SEARCH_RESULT_TTL;
-    if (source === 'admin' || source === 'lookup') ttl = 0;
+    if (source === 'admin') ttl = 0;
     else if (source === 'overlay') ttl = CONFIG.CACHE.OVERLAY_CACHE_TTL;
 
     // 2. Return fresh cached data immediately
