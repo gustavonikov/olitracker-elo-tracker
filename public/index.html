@@ -75,7 +75,8 @@
             <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()"
               title="Clear input">&times;</button>
           </div>
-          <button id="search-btn" class="btn-action btn-primary" onclick="console.log('Search clicked'); lookup()">Track</button>
+          <button id="search-btn" class="btn-action btn-primary"
+            onclick="console.log('Search clicked'); lookup()">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -96,7 +97,8 @@
 
         <div id="compare-actions-row"
           style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
-          <button id="add-player-btn" class="btn-action btn-secondary" onclick="addComparePlayer()">+ Add Player</button>
+          <button id="add-player-btn" class="btn-action btn-secondary" onclick="addComparePlayer()">+ Add
+            Player</button>
           <button id="compare-btn" class="btn-action btn-primary" onclick="comparePlayers()">Compare</button>
         </div>
       </div>
@@ -298,7 +300,7 @@
         const overlayTab = document.getElementById('tab-overlay');
         const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
         const isAllowed = allowedPlayers.includes(officialName.toLowerCase());
-        
+
         if (isAllowed) {
           overlayTab.style.display = 'block';
         } else {
@@ -535,7 +537,7 @@
     function switchTab(tabId) {
       currentTab = tabId;
       const overlayTabBtn = document.getElementById('tab-overlay');
-      
+
       // Security Middle-guard: If someone tries to force access to overlay tab while unauthorized
       if (tabId === 'overlay' && overlayTabBtn.style.display === 'none') {
         tabId = 'lookup'; // Redirect to home
@@ -606,7 +608,7 @@
       }
 
       const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
-      
+
       // If the server provided a signature (key), we append it for the OBS source
       const signature = window.LAST_PLAYER_DATA?.overlayConfig?.signature;
       const obsLink = signature ? `${baseUrl}&key=${signature}` : baseUrl;
