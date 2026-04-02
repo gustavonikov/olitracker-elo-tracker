@@ -60,10 +60,8 @@ async function fetchOverlayData() {
         ind.classList.remove('hidden');
       }
       
-      // Schedule the NEXT check exactly when the lockdown is supposed to end
-      if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
-      refreshTimeoutId = setTimeout(runRefreshLoop, cooldown);
-      return;
+      // Let the main loop handle the next check when lockdown ends
+      return cooldown;
     }
 
     if (!response.ok) {
@@ -157,24 +155,32 @@ function updateOverlay(data) {
 }
 
 // -- Robust Refresh Logic --
-let lastFetchTime = 0;
+let lastFetchTime = Date.now(); 
 let refreshTimeoutId = null;
+let isRefreshing = false;
 
 async function runRefreshLoop() {
-  if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
+  if (isRefreshing) return;
+  isRefreshing = true;
 
-  const urlParams = new URLSearchParams(window.location.search);
+  try {
+    if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
 
-  await fetchOverlayData();
-  lastFetchTime = Date.now();
+    const urlParams = new URLSearchParams(window.location.search);
+    const cooldownOverride = await fetchOverlayData();
+    
+    lastFetchTime = Date.now();
 
-  if (urlParams.get('preview') === 'true') {
-    return;
+    if (urlParams.get('preview') === 'true') {
+      return;
+    }
+
+    const nextInterval = cooldownOverride || getRandomInterval();
+    console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval / 1000)}s...`);
+    refreshTimeoutId = setTimeout(runRefreshLoop, nextInterval);
+  } finally {
+    isRefreshing = false;
   }
-
-  const nextInterval = getRandomInterval();
-  console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval / 1000)}s...`);
-  refreshTimeoutId = setTimeout(runRefreshLoop, nextInterval);
 }
 
 // Handle browser resuming from sleep/minimized state
