@@ -8,7 +8,7 @@
 // ─── Private helpers ────────────────────────────────────────────────────────
 
 function renderHourlyRows(stats) {
-  const hourly    = stats.hourly || {};
+  const hourly = stats.hourly || {};
   const sortedKeys = Object.keys(hourly).sort().reverse();
 
   if (sortedKeys.length === 0) {
@@ -17,8 +17,8 @@ function renderHourlyRows(stats) {
 
   return sortedKeys.map(timeKey => {
     const sources = hourly[timeKey] || {};
-    const total   = Object.values(sources).reduce((a, b) => a + Number(b), 0);
-    const getVal  = (key) => {
+    const total = Object.values(sources).reduce((a, b) => a + Number(b), 0);
+    const getVal = (key) => {
       const val = sources[key] || 0;
       return val > 0 ? `<span class="method-val">${val}</span>` : '<span style="color:#333">-</span>';
     };
@@ -101,7 +101,7 @@ function renderSecurityRadar(stats) {
  */
 function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 0) {
   const summary = stats.summary || {};
-  const config  = currentConfig || { min: 35000, max: 75000 };
+  const config = currentConfig || { min: 35000, max: 75000 };
 
   return `
     <!DOCTYPE html>
@@ -109,7 +109,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Nnikov's Tracker - Admin Analytics</title>
+        <title>Nikov's Tracker - Admin Analytics</title>
         <style>
           :root { 
             --p: #8b5cf6; 
