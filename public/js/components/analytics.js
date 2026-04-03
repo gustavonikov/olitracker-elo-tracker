@@ -5,10 +5,21 @@
 
 const GA_MEASUREMENT_ID = 'G-9GL6R8WGTH';
 
-// 1. Inject GTAG.js
+// 1. Environment Check (Privacy & Data Integrity)
+const isLocal = window.location.hostname === 'localhost' || 
+                 window.location.hostname === '127.0.0.1' || 
+                 window.location.hostname.startsWith('192.168.');
+
+// 2. Inject GTAG.js (Only if not local)
 (function() {
-  // Prevent double injection
   if (window.gtag) return;
+
+  if (isLocal) {
+    console.log('%c[Analytics] 🔒 Silent Mode: Local environment detected. Tracking disabled.', 'color: #8b5cf6; font-weight: bold;');
+    // Define dummy gtag for safety
+    window.gtag = function() { console.log('[Analytics] 🔬 (Debug Mode) Event pushed:', arguments); };
+    return;
+  }
 
   const script = document.createElement('script');
   script.async = true;
