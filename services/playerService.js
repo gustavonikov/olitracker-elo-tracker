@@ -161,6 +161,7 @@ const PlayerService = {
       nextRank,
       leadRank,
       seasonal: {
+        isTracked: isTracked,
         totalGain: isTracked ? persistentStats.totalGain : 0,
         activeDays: isTracked ? persistentStats.activeDays : 0,
         avgGain: isTracked && persistentStats.activeDays > 0 ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,

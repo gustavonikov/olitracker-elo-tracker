@@ -232,7 +232,7 @@ class CardRenderer {
    * Builds the ELO section: label, big net number, and stats row (ELO, win rate, kills, matches).
    */
   static _buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal) {
-    const avgHtml = (seasonal && seasonal.avgGain !== undefined) 
+    const avgHtml = (seasonal && seasonal.isTracked && seasonal.avgGain !== undefined) 
       ? `<span class="elo-avg-label" data-tooltip="Seasonal Average: ${seasonal.avgGain >= 0 ? '+' : ''}${seasonal.avgGain} ELO per active day.">
           (${seasonal.avgGain >= 0 ? '+' : ''}${seasonal.avgGain} <span class="avg-label-text">AVG</span>)
          </span>` 
