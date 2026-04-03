@@ -44,11 +44,16 @@ const CONFIG = {
 
   // --- OVERLAY DYNAMIC VALVE ---
   OVERLAY: {
-    MIN_REFRESH: 50 * 1000, 
-    MAX_REFRESH: 100 * 1000,
+    MIN_REFRESH: 35 * 1000, 
+    MAX_REFRESH: 85 * 1000,
     STAGNATION_LIMIT: 45 * 60 * 1000, // 45 mins limit before hibernation
     HIBERNATION_INTERVAL: 10 * 60 * 1000, // 10 mins when stagnant
-    POST_CHANGE_COOLDOWN: 5 * 60 * 1000 // 5 mins stretch after ELO change detected
+    POST_CHANGE_COOLDOWN: 5 * 60 * 1000, // 5 mins stretch after ELO change detected
+    
+    // Concurrency Throttling Rules
+    CONCURRENCY_STEP: 0.4,       // Multiplier increase per extra player
+    CONCURRENCY_WINDOW: 120,     // Seconds to consider a player "active"
+    CONCURRENCY_CACHE_TTL: 120 * 1000 // How long to cache the count in memory
   }
 };
 
