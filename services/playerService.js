@@ -141,9 +141,10 @@ const PlayerService = {
       nextRank,
       leadRank,
       seasonal: {
+        totalGain: persistentStats.totalGain,
+        activeDays: persistentStats.activeDays,
         avgGain: persistentStats.activeDays > 0 ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,
         peak: persistentStats.peak,
-        activeDays: persistentStats.activeDays,
         history: persistentStats.history
       }
     };
