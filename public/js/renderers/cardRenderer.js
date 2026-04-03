@@ -192,7 +192,7 @@ class CardRenderer {
         <div class="result-player-header">
           <button id="${radarId}" class="radar-btn" data-player="${safeUser.toLowerCase()}"
             onclick="window.activateTracking('${safeUser}', this)"
-            data-tooltip="Activate daily tracking for Season tab. Pauses after 30 days of inactivity.">
+            data-tooltip="Activate daily ELO history for Season tab. Pauses after 30 days of inactivity.">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" style="vertical-align:middle;">
               <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
               <circle cx="12" cy="12" r="6.5" stroke-width="1.5"/>
@@ -343,7 +343,7 @@ if (typeof window !== 'undefined') {
           const key = username.toLowerCase();
           document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(btn => {
             btn.classList.add('active');
-            btn.setAttribute('data-tooltip', 'Daily tracking active ✓');
+            btn.setAttribute('data-tooltip', 'Daily ELO history active ✓');
             btn.onclick = null;
           });
         }
