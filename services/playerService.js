@@ -34,29 +34,25 @@ const PlayerService = {
     if (source === 'admin') ttl = 0;
     else if (source === 'overlay') ttl = CONFIG.CACHE.OVERLAY_CACHE_TTL;
 
-    // 2. Return fresh cached data immediately
+    // 2. Return fresh cached data immediately with dynamic eloChanged check
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
       console.log(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
+      
+      const cachedCurrentElo = cachedEntry.data.days && cachedEntry.data.days[0] ? cachedEntry.data.days[0].currentElo : 0;
+      
+      // IMPORTANT: Recalculate eloChanged dynamically for this specific request. 
+      // If the client already has the new ELO, we don't want to re-trigger the "Stretch Cooldown".
+      const isActuallyChanged = previousEloOverride && previousEloOverride > 0 && cachedCurrentElo !== parseInt(previousEloOverride, 10);
+
       return {
         ...cachedEntry.data,
         _cached: true,
         idleTime: now - (cachedEntry.lastEloSyncTime || now),
-        eloChanged: cachedEntry.eloChanged || false
+        eloChanged: isActuallyChanged
       };
     }
 
-    // 3. Emergency Switch: Check for active Lockdown (Safety First)
-    const isLockdown = await securityService.isLockdownActive();
-    if (isLockdown) {
-      const remainingMS = securityService.getLockdownRemaining();
-      console.warn(`[Security] 🚫 Lockdown active. Aborting fetch for ${username}.`);
-      throw new AppError(503, 'Server in Emergency Lockdown. Automated traffic paused.', {
-        isLockdown: true,
-        retryAfter: remainingMS
-      });
-    }
-
-    // 4. Concurrency Lock: Atomic promise sharing
+    // 4. Concurrency Lock: Atomic promise sharing (Now fully atomic & registered immediately)
     if (activeScrapePromises.has(cacheKey)) {
       console.log(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
       return activeScrapePromises.get(cacheKey);
@@ -68,21 +64,31 @@ const PlayerService = {
     const previousElo = (previousEloOverride && previousEloOverride > 0) ? previousEloOverride : cachedPreviousElo;
     let lastEloSyncTime = cachedEntry?.lastEloSyncTime || now;
 
-    // 4. Global Stealth Sequencer: Gap between ANY automated scrapes (Overlay)
     const isOverlay = source === 'overlay';
-    const minGap = isOverlay ? Math.floor(Math.random() * (22000 - 12000 + 1)) + 12000 : 0;
 
-    const timeSinceLast = now - lastScrapeTimestamp;
-    if (timeSinceLast < minGap) {
-      const waitTime = Math.ceil(minGap - timeSinceLast);
-      console.log(`[PlayerService] 🛡️ Stealth Gap: Waiting ${Math.ceil(waitTime / 1000)}s before starting ${username}...`);
-      await new Promise(r => setTimeout(r, waitTime));
-    }
-
-    // 5. Create and store the Scrape Promise
+    // 4. Create and store the Scrape Promise immediately (Atomic Lock)
+    // We register this BEFORE any async calls (like security check) to occupy the slot.
     const scrapePromise = (async () => {
-      console.log(`[PlayerService] 🧪 SCRAPING: Fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
       try {
+        // --- Security Check (Inside the lock) ---
+        const isLockdown = await securityService.isLockdownActive();
+        if (isLockdown) {
+          const remainingMS = securityService.getLockdownRemaining();
+          throw new AppError(503, 'Server in Emergency Lockdown.', { isLockdown: true, retryAfter: remainingMS });
+        }
+
+        // --- Global Stealth Sequencer ---
+        const minGap = isOverlay ? Math.floor(Math.random() * (22000 - 12000 + 1)) + 12000 : 0;
+        const nowAtWait = Date.now();
+        const timeSinceLast = nowAtWait - lastScrapeTimestamp;
+
+        if (timeSinceLast < minGap) {
+          const waitTime = Math.ceil(minGap - timeSinceLast);
+          console.log(`[PlayerService] 🛡️ Stealth Gap: Waiting ${Math.ceil(waitTime / 1000)}s before starting ${username}...`);
+          await new Promise(r => setTimeout(r, waitTime));
+        }
+
+        console.log(`[PlayerService] 🧪 SCRAPING: Fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
         const data = await scraper.scrapePlayerElo(username, source);
         lastScrapeTimestamp = Date.now();
         return data;
@@ -91,14 +97,17 @@ const PlayerService = {
       }
     })();
 
+    // 🔒 REGISTER THE LOCK IMMEDIATELY (Before any await yields control)
     activeScrapePromises.set(cacheKey, scrapePromise);
 
     let result;
     try {
       result = await scrapePromise;
     } catch (err) {
-      lastScrapeTimestamp = Date.now(); // Record failure as a hit too
-      statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => { });
+      if (!err.isLockdown) {
+        lastScrapeTimestamp = Date.now(); 
+        statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => { });
+      }
       throw err;
     }
 
