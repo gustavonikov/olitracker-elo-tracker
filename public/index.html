@@ -33,6 +33,7 @@
     rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/season.css">
   <link rel="stylesheet" href="/css/toast.css">
 </head>
 
@@ -61,7 +62,8 @@
 
       <!-- Tabs -->
       <div class="tabs">
-        <button class="tab active" id="tab-lookup" onclick="switchTab('lookup')">Lookup</button>
+        <button class="tab active" id="tab-today" onclick="switchTab('lookup')">Today</button>
+        <button class="tab" id="tab-season" onclick="switchTab('season')">Season</button>
         <button class="tab" id="tab-compare" onclick="switchTab('compare')">Compare</button>
         <button class="tab" id="tab-overlay" onclick="switchTab('overlay')" style="display: none;">Overlay</button>
       </div>
@@ -183,7 +185,8 @@
   <script src="/js/charts.js?v=1.3.0"></script>
   <script src="/js/components/search.js?v=1.3.0"></script>
   <script src="/js/components/toast.js?v=1.3.0"></script>
-  <script src="/js/renderers/cardRenderer.js?v=1.3.0"></script>
+  <script src="js/renderers/seasonRenderer.js"></script>
+  <script src="js/renderers/cardRenderer.js"></script>
   <script src="/js/ui.js?v=1.3.0"></script>
 
   <script>
@@ -287,7 +290,7 @@
         btn.disabled = true;
         btn.innerText = 'Syncing...';
       }
-      setLoading('lookup');
+      setLoading(currentTab === 'season' ? 'season' : 'lookup');
 
       try {
         const data = await fetchPlayerData(username);
@@ -538,61 +541,81 @@
       currentTab = tabId;
       const overlayTabBtn = document.getElementById('tab-overlay');
 
-      // Security Middle-guard: If someone tries to force access to overlay tab while unauthorized
       if (tabId === 'overlay' && overlayTabBtn.style.display === 'none') {
-        tabId = 'lookup'; // Redirect to home
+        tabId = 'lookup';
         currentTab = 'lookup';
       }
 
+      // 1. Correct Tab Button States (Fixed boolean grouping)
       document.querySelectorAll('.tab').forEach(b => {
-        const isTarget = (tabId === 'lookup' && b.id === 'tab-lookup') ||
+        const isTarget = (tabId === 'lookup' && (b.id === 'tab-lookup' || b.id === 'tab-today')) ||
+          (tabId === 'season' && b.id === 'tab-season') ||
           (tabId === 'compare' && b.id === 'tab-compare') ||
           (tabId === 'overlay' && b.id === 'tab-overlay');
         b.classList.toggle('active', isTarget);
       });
-      document.getElementById('lookup-view').style.display = (tabId === 'lookup') ? 'block' : 'none';
-      document.getElementById('compare-view').style.display = (tabId === 'compare') ? 'block' : 'none';
-      document.getElementById('overlay-view').style.display = (tabId === 'overlay') ? 'block' : 'none';
+
+      // 2. Update View Visibility
+      const lookupView = document.getElementById('lookup-view');
+      const compareView = document.getElementById('compare-view');
+      const overlayView = document.getElementById('overlay-view');
+      const statusContainer = document.getElementById('status-container');
+      const area = document.getElementById('result-area');
+      const chartSection = document.getElementById('chart-section');
+      const searchTip = document.getElementById('search-tip');
+
+      lookupView.style.display = (tabId === 'lookup' || tabId === 'season') ? 'block' : 'none';
+      compareView.style.display = (tabId === 'compare') ? 'block' : 'none';
+      overlayView.style.display = (tabId === 'overlay') ? 'block' : 'none';
+      
+      if (searchTip) {
+        searchTip.style.display = (tabId === 'lookup') ? 'block' : 'none';
+      }
 
       const newUrl = new URL(window.location);
-      if (tabId === 'compare') {
-        newUrl.searchParams.set('tab', 'compare');
-        if (area) area.innerHTML = '';
-        if (chartSection) chartSection.style.display = 'none';
-        document.getElementById('status-container').style.display = 'none';
 
-        // Stop the overlay preview loop when not viewing the tab
-        const iframe = document.getElementById('overlay-preview-iframe');
-        if (iframe) iframe.src = "about:blank";
-
-      } else if (tabId === 'overlay') {
-        newUrl.searchParams.set('tab', 'overlay');
-        if (area) area.innerHTML = '';
-        if (chartSection) chartSection.style.display = 'none';
-        document.getElementById('status-container').style.display = 'none';
-        updateOverlayView();
-      } else {
+      if (tabId === 'lookup') {
         newUrl.searchParams.delete('tab');
-        document.getElementById('status-container').style.display = 'block';
+        if (statusContainer) statusContainer.style.display = 'block';
+        if (window.LAST_PLAYER_DATA) {
+          setResult(window.LAST_PLAYER_DATA, 'lookup');
+        } else if (area) {
+          area.innerHTML = ''; // Clear if nothing searched
+        }
+      } else if (tabId === 'season') {
+        newUrl.searchParams.set('tab', 'season');
+        if (statusContainer) statusContainer.style.display = 'block';
+        
+        if (window.LAST_PLAYER_DATA) {
+          setResult(window.LAST_PLAYER_DATA, 'season');
+        } else if (area) {
+          // Empty State Experience (UI Consistency)
+          area.innerHTML = `
+            <div class="no-data-card" style="margin-top: 40px;">
+              <div class="no-data-icon">🔍</div>
+              <div class="no-data-title">Season Overview</div>
+              <div class="no-data-msg">Please search for a player above to unlock their seasonal breakdown and performance history.</div>
+            </div>`;
+          if (chartSection) chartSection.style.display = 'none';
+        }
+      } else if (tabId === 'compare') {
+        newUrl.searchParams.set('tab', 'compare');
+        if (statusContainer) statusContainer.style.display = 'none';
         if (area) area.innerHTML = '';
         if (chartSection) chartSection.style.display = 'none';
-        if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
-
-        // Stop the overlay preview loop when not viewing the tab
-        const iframe = document.getElementById('overlay-preview-iframe');
-        if (iframe) iframe.src = "about:blank";
-      }
-      window.history.replaceState({}, '', newUrl);
-
-      if (tabId === 'compare') {
+        
         const container = document.getElementById('all-compare-inputs-container');
-        if (container.children.length === 0) {
+        if (container && container.children.length === 0) {
           addComparePlayer(false);
           addComparePlayer(false);
         }
+      } else if (tabId === 'overlay') {
+        newUrl.searchParams.set('tab', 'overlay');
+        if (statusContainer) statusContainer.style.display = 'none';
+        updateOverlayView();
       }
 
-      // Re-evaluate auto-refresh (pauses if switching away from lookup)
+      window.history.replaceState({}, '', newUrl);
       if (typeof handleAutoRefresh === 'function') handleAutoRefresh();
     }
 
@@ -695,6 +718,8 @@
       switchTab('compare');
     } else if (urlTab === 'overlay') {
       switchTab('overlay');
+    } else if (urlTab === 'season') {
+      switchTab('season');
     } else {
       switchTab('lookup');
     }
@@ -702,7 +727,7 @@
     if (urlName) {
       input.value = urlName;
       updateClearBtn();
-      if (currentTab === 'lookup') {
+      if (currentTab === 'lookup' || currentTab === 'season') {
         window.addEventListener('load', () => lookup(false));
       }
     }
