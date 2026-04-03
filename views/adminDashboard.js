@@ -391,7 +391,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             // Convert ISO timestamps to local readable time in the table
             document.querySelectorAll('.time-cell').forEach(el => {
               const date = new Date(el.dataset.utc);
-              if (!isNaN(date)) {
+              if (date instanceof Date && !isNaN(date)) {
                 const day = date.getUTCDate().toString().padStart(2, "0");
                 const month = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
                 const hours = date.getUTCHours().toString().padStart(2, "0");
@@ -416,8 +416,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
 
             async function confirmReset(type) {
               const msg = type === 'season' 
-                ? 'ATTENTION: This will PERMANENTLY delete all player averages, peaks, and seasonal records from Redis. This cannot be undone. \n\nContinue with season purge?'
-                : 'This will clear all telemetry charts and monthly totals. \n\nContinue with analytics reset?';
+                ? 'ATTENTION: This will PERMANENTLY delete all player averages, peaks, and seasonal records from Redis. This cannot be undone. \\n\\nContinue with season purge?'
+                : 'This will clear all telemetry charts and monthly totals. \\n\\nContinue with analytics reset?';
               
               if (!confirm(msg)) return;
 
