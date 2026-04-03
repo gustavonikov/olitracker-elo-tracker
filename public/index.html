@@ -289,7 +289,10 @@
 
       // Analytics: Track search event
       if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('search_player', { username: username });
+        window.trackTrackerEvent('search_player', { 
+          username: username, 
+          tab: currentTab 
+        });
       }
 
       if (btn) {
