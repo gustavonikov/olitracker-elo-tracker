@@ -94,6 +94,9 @@ async function fetchOverlayData() {
     }
 
     updateOverlay(data);
+    
+    // Return the new minimum interval if server provided one (e.g. 5m cooldown)
+    return data.overlayConfig ? data.overlayConfig.min : null;
   } catch (error) {
     console.error('[OBS Overlay] Fetch error:', error);
     // Analytics: Track sync error
@@ -182,10 +185,11 @@ async function runRefreshLoop() {
   try {
     if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
 
+    // 🛡️ Proactive Reset: mark fetch time BEFORE starting to block visibilitychange race
+    lastFetchTime = Date.now();
+
     const urlParams = new URLSearchParams(window.location.search);
     const cooldownOverride = await fetchOverlayData();
-
-    lastFetchTime = Date.now();
 
     if (urlParams.get('preview') === 'true') {
       return;
