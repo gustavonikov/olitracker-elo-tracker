@@ -91,15 +91,54 @@
     background: linear-gradient(90deg, rgba(139, 92, 246, 0.3), transparent);
 }
 
-.month-avg {
+.month-total, .month-avg, .month-perf {
     font-size: 0.85rem;
     font-weight: 900;
-    color: #4ade80; /* Standardized Green */
-    background: rgba(74, 222, 128, 0.08);
     padding: 6px 18px;
     border-radius: 14px;
+    white-space: nowrap;
     letter-spacing: 0.05em;
+}
+
+.month-total {
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(139, 92, 246, 0.15); /* Subtle Purple for "Cumulative" feel */
+    border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.month-avg {
+    color: #4ade80; 
+    background: rgba(74, 222, 128, 0.08); /* Standardized Green */
     border: 1px solid rgba(74, 222, 128, 0.2);
+}
+
+.month-perf.perf-up {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.25);
+}
+
+.month-perf.perf-down {
+    color: #f87171;
+    background: rgba(248, 113, 113, 0.1);
+    border: 1px solid rgba(248, 113, 113, 0.2);
+}
+
+/* Trend Coloring (Elite Palette) */
+.trend-up { color: #4ade80; }
+.trend-down { color: #f87171; }
+.trend-neutral { color: #4ade80; opacity: 0.85; } /* Consistent Green but slightly softer */
+
+.stat-box .value.trend-value {
+    letter-spacing: -0.04em;
+    display: block;
+    text-align: center;
+}
+
+.stat-box .value.trend-value span {
+    font-size: 2.3rem;
+    font-weight: 950;
+    letter-spacing: -0.04em;
 }
 
 /* Super Chips Grid */
@@ -131,10 +170,23 @@
 }
 
 .super-chip .chip-val {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 800;
     line-height: 1;
     margin-top: 4px;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.super-chip .chip-unit {
+    font-size: 0.65rem;
+    font-weight: 800;
+    opacity: 0.9;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.9);
 }
 
 .super-chip .day-num {
@@ -145,6 +197,7 @@
     right: 8px;
     opacity: 0.7;
     line-height: 1;
+    color: rgba(255, 255, 255, 0.9);
 }
 
 /* Chip Colors */
