@@ -186,12 +186,25 @@ class CardRenderer {
    * @returns {string}
    */
   static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) {
+    const safeUser = escapeHtml(username);
+    const radarId = `radar-${safeUser.toLowerCase().replace(/\s+/g, '_')}`;
     return `<div class="result-player">
         <div class="result-player-header">
-          <button class="fav-btn ${isFav ? 'active' : ''}" data-name="${escapeHtml(username)}" onclick="window.toggleFavorite('${escapeHtml(username)}')" title="Favorite player">
+          <button id="${radarId}" class="radar-btn" data-player="${safeUser.toLowerCase()}"
+            onclick="window.activateTracking('${safeUser}', this)"
+            data-tooltip="Activate daily tracking for Season tab. Pauses after 30 days of inactivity.">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" style="vertical-align:middle;">
+              <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
+              <circle cx="12" cy="12" r="6.5" stroke-width="1.5"/>
+              <circle cx="12" cy="12" r="3" stroke-width="1.5"/>
+              <line class="radar-sweep" x1="12" y1="12" x2="12" y2="2" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+          <button class="fav-btn ${isFav ? 'active' : ''}" data-name="${safeUser}" onclick="window.toggleFavorite('${safeUser}')" title="Favorite player">
             ${isFav ? '★' : '☆'}
           </button>
-          <div class="result-player-name">${escapeHtml(username)}</div>
+          <div class="result-player-name">${safeUser}</div>
           ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
         </div>
         <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
@@ -320,7 +333,24 @@ class CardRenderer {
 
 // RESTORATION BRIDGE
 if (typeof window !== 'undefined') {
-  window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) => CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal);
+  window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) => {
+    const html = CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal);
+    // Async radar status check: update button UI after render without blocking
+    if (showName && window.checkTrackingStatus) {
+      setTimeout(async () => {
+        const isTracked = await window.checkTrackingStatus(username);
+        if (isTracked) {
+          const key = username.toLowerCase();
+          document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(btn => {
+            btn.classList.add('active');
+            btn.setAttribute('data-tooltip', 'Daily tracking active ✓');
+            btn.onclick = null;
+          });
+        }
+      }, 100);
+    }
+    return html;
+  };
   window.CardRenderer = CardRenderer;
 }
 

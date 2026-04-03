@@ -65,7 +65,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
 
     // 2. Manage expiration (Once per day instance)
     if (!localExpCache.has(key)) {
-      await fetchKV(['EXPIRE', key, 172800]); // 48h
+      await fetchKV(['EXPIRE', key, 86400]); // 24h
       localExpCache.add(key);
     }
 
@@ -77,7 +77,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
       if (!localActiveCache.has(cacheKey)) {
         await fetchKV(['SADD', activeKey, identifier]);
         if (!localExpCache.has(activeKey)) {
-          await fetchKV(['EXPIRE', activeKey, 172800]);
+          await fetchKV(['EXPIRE', activeKey, 86400]); // 24h
           localExpCache.add(activeKey);
         }
         localActiveCache.add(cacheKey); // Skip for this lambda execution
@@ -292,11 +292,88 @@ async function getAllStats() {
   }
 }
 
+// --- VIP Tracking (Rastreamento de Histórico) ---
+
+const VIP_KEY = 'stats:v2:tracked_players';
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Registers a player in the VIP tracking list (activate radar).
+ * Uses ZADD with current timestamp as score ("last seen").
+ * This is a permanent activation — expiry is managed by bootstrapVIPs/getTrackedPlayersList.
+ */
+async function recordTrackedPlayer(identifier) {
+  if (!KV_URL || !KV_TOKEN || !identifier) return;
+  try {
+    await fetchKV(['ZADD', VIP_KEY, Date.now(), identifier.toLowerCase()]);
+  } catch (err) { /* Silent fail */ }
+}
+
+/**
+ * Returns the full list of VIP-tracked players.
+ * Automatically removes players inactive for more than 30 days before returning.
+ */
+async function getTrackedPlayersList() {
+  if (!KV_URL || !KV_TOKEN) return [];
+  try {
+    const cutoff = Date.now() - THIRTY_DAYS_MS;
+    // Remove stale players (inactive > 30 days)
+    await fetchKV(['ZREMRANGEBYSCORE', VIP_KEY, '-inf', cutoff]);
+    // Return remaining active players
+    const res = await fetchKV(['ZRANGE', VIP_KEY, 0, -1]);
+    return (res && res.json) ? ((await res.json()).result || []) : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+/**
+ * Returns whether a specific player has the radar active.
+ */
+async function isPlayerTracked(identifier) {
+  if (!KV_URL || !KV_TOKEN || !identifier) return false;
+  try {
+    const res = await fetchKV(['ZSCORE', VIP_KEY, identifier.toLowerCase()]);
+    const score = (res && res.json) ? (await res.json()).result : null;
+    return score !== null && score !== undefined;
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * Bootstrap: migrates all players active today into the VIP tracking list.
+ * Called once by a temporary admin endpoint to warm up the new system.
+ */
+async function bootstrapVIPs() {
+  if (!KV_URL || !KV_TOKEN) return { migrated: 0 };
+  const today = getTodayStr();
+  try {
+    const res = await fetchKV(['SMEMBERS', `stats:v2:active:${today}`]);
+    const players = (res && res.json) ? ((await res.json()).result || []) : [];
+    let migrated = 0;
+    for (const name of players) {
+      if (name) {
+        await fetchKV(['ZADD', VIP_KEY, Date.now(), name.toLowerCase()]);
+        migrated++;
+      }
+    }
+    console.log(`[StatsService] 🚀 Bootstrap VIPs: ${migrated} players migrated to tracked_players.`);
+    return { migrated, players };
+  } catch (err) {
+    return { migrated: 0, error: err.message };
+  }
+}
+
 module.exports = {
   fetchKV,
   recordScrape,
   recordOverlayActivity,
   getActiveConcurrencyCount,
   recordError,
-  getAllStats
+  getAllStats,
+  recordTrackedPlayer,
+  getTrackedPlayersList,
+  isPlayerTracked,
+  bootstrapVIPs
 };

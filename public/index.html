@@ -35,10 +35,92 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/season.css">
   <link rel="stylesheet" href="/css/toast.css">
+  <style>
+    /* === Announcement Bar === */
+    #announcement-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #4c1d95 0%, #6d28d9 50%, #4c1d95 100%);
+      border-bottom: 1px solid rgba(167, 139, 250, 0.4);
+      padding: 11px 52px;
+      font-size: 0.88rem;
+      color: #fff;
+      font-weight: 500;
+      line-height: 1.6;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(109, 40, 217, 0.5);
+      position: relative;
+    }
+    #announcement-bar .ann-icon {
+      display: inline-block;
+      margin-right: 6px;
+      animation: ann-pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes ann-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.18); opacity: 0.75; }
+    }
+    #announcement-bar .ann-close {
+      position: absolute;
+      top: 50%;
+      right: 14px;
+      transform: translateY(-50%);
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.88rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 7px 16px;
+      border-radius: 6px;
+      line-height: 1.4;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    #announcement-bar .ann-close:hover {
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.4);
+      color: #fff;
+    }
+    /* === Radar Icon (card button) === */
+    .radar-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      color: #64748b;
+      font-size: 20px;
+      margin-right: -4px;
+      line-height: 1;
+      transition: color 0.25s, transform 0.2s;
+      vertical-align: middle;
+    }
+    .radar-btn:not(.active):hover { color: #94a3b8; transform: scale(1.15); }
+    .radar-btn.active { 
+      color: #34d399; 
+      cursor: default;
+    }
+    .radar-btn.active .radar-sweep { animation: radar-spin 2.5s linear infinite; transform-origin: 12px 12px; }
+    @keyframes radar-spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+  </style>
   <script src="/js/components/analytics.js"></script>
 </head>
 
 <body>
+  <!-- === Announcement Bar === -->
+  <div id="announcement-bar">
+    <span class="ann-icon">📡</span>
+    <strong>New: History Radar</strong> — Activate the radar icon on your player card to guarantee automatic daily tracking in the <strong>Season</strong> tab.<br>
+    <span style="opacity: 0.8; font-size: 0.8rem;">If you checked stats recently, your radar might already be active. Tracking pauses after 30 days of inactivity.</span>
+    <button class="ann-close" onclick="closeAnnouncementBar()" title="Dismiss warning">Dismiss</button>
+  </div>
+
   <div id="app-tooltip"></div>
   <div class="container">
     <!-- Balanced Top Utility Bar (Resources) -->
@@ -198,6 +280,24 @@
     let comparePlayerIdCounter = 0;
     const AUTO_REFRESH_MS = 7 * 60 * 1000; // 7 minutes
 
+    // === Announcement Bar: hide forever once dismissed OR after expiry date ===
+    (function() {
+      const bar = document.getElementById('announcement-bar');
+      if (!bar) return;
+      const EXPIRY = new Date('2026-04-10T00:00:00Z'); // Auto-expires after 1 week
+      const dismissed = localStorage.getItem('ann_radar_dismissed') === '1';
+      if (dismissed || new Date() >= EXPIRY) {
+        bar.style.display = 'none';
+      }
+    })();
+
+    function closeAnnouncementBar() {
+      const bar = document.getElementById('announcement-bar');
+      if (bar) bar.style.display = 'none';
+      localStorage.setItem('ann_radar_dismissed', '1');
+    }
+    window.closeAnnouncementBar = closeAnnouncementBar;
+
     const input = document.getElementById('username-input');
     const btn = document.getElementById('search-btn');
     const area = document.getElementById('result-area');
@@ -271,14 +371,14 @@
 
       if (timeSinceLast >= AUTO_REFRESH_MS) {
         console.log('[Dashboard] Data stale: triggering scheduled sync...');
-        lookup(); // Background sync
+        lookup(true); // Background sync, no skeletons
       } else {
         const nextIn = AUTO_REFRESH_MS - timeSinceLast;
         autoRefreshTimer = setTimeout(() => lookup(), nextIn);
       }
     }
 
-    async function lookup() {
+    async function lookup(isBackground = false) {
       if (isSyncing) return; // Concurrency guard
 
       const username = input.value.trim();
@@ -288,18 +388,23 @@
       isSyncing = true;
 
       // Analytics: Track search event
-      if (window.trackTrackerEvent) {
+      if (window.trackTrackerEvent && !isBackground) {
         window.trackTrackerEvent('search_player', { 
           username: username, 
           tab: currentTab 
         });
       }
 
-      if (btn) {
+      const originalBtnText = btn ? btn.innerText : 'Track';
+      if (btn && !isBackground) {
         btn.disabled = true;
         btn.innerText = 'Syncing...';
       }
-      setLoading(currentTab === 'season' ? 'season' : 'lookup');
+      
+      // ONLY show skeletons if this is an active user action. Soft refresh otherwise.
+      if (!isBackground) {
+        setLoading(currentTab === 'season' ? 'season' : 'lookup');
+      }
 
       try {
         const data = await fetchPlayerData(username);
@@ -334,12 +439,12 @@
         if (currentTab === 'overlay') updateOverlayView();
 
       } catch (err) {
-        setError(err.message || 'Could not reach server');
+        if (!isBackground) setError(err.message || 'Could not reach server');
       } finally {
         isSyncing = false;
-        if (btn) {
+        if (btn && !isBackground) {
           btn.disabled = false;
-          btn.innerText = 'Track';
+          btn.innerText = originalBtnText;
         }
       }
     }
@@ -764,6 +869,59 @@
     window.deleteFromHistory = deleteFromHistory;
     window.clearAllHistory = clearAllHistory;
     window.updateDropdown = (inp) => renderSearchDropdown(inp, topUnrealPlayers);
+
+    // === VIP Radar Tracking ===
+    const _radarCache = {}; // Local cache: playerName -> boolean
+
+    /**
+     * Checks if a player has radar tracking active.
+     * Results are cached per session to avoid repeated API calls.
+     */
+    async function checkTrackingStatus(playerName) {
+      const key = playerName.toLowerCase();
+      if (_radarCache[key] !== undefined) return _radarCache[key];
+      try {
+        const res = await fetch(`/api/tracking/status?name=${encodeURIComponent(key)}`);
+        const data = await res.json();
+        _radarCache[key] = !!data.tracked;
+        return _radarCache[key];
+      } catch {
+        return false;
+      }
+    }
+
+    /**
+     * Activates radar tracking for a player and updates the button UI.
+     * This is a permanent activation until 30 days of inactivity.
+     */
+    async function activateTracking(playerName, btnEl) {
+      const key = playerName.toLowerCase();
+      try {
+        await fetch('/api/tracking/activate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: key })
+        });
+        _radarCache[key] = true;
+        // Update all radar buttons for this player on screen
+        document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
+          b.classList.add('active');
+          b.setAttribute('data-tooltip', 'Daily tracking active ✓');
+          b.onclick = null; // Prevent re-clicking
+        });
+        if (window.showToast) window.showToast('📡 Radar activated! History will sync nightly.', 'success');
+        
+        // UX Enhancement: Force immediate lookup to build and display the Seasonal data on screen NOW!
+        if (typeof window.lookup === 'function') {
+           setTimeout(() => window.lookup(true), 800); // Silent background refresh!
+        }
+      } catch {
+        if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');
+      }
+    }
+
+    window.checkTrackingStatus = checkTrackingStatus;
+    window.activateTracking = activateTracking;
   </script>
 
   <script type="module">

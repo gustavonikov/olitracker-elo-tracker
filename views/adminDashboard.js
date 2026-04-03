@@ -336,6 +336,35 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             </div>
           </section>
 
+          <div class="box" style="background: #1a1523; border-color: #4c1d95; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>
+                <div style="color:var(--sub); font-size:0.85rem">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
+              </div>
+              <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn">Push Master Refresh</a>
+            </div>
+          </div>
+
+          <div class="box" style="background: rgba(52, 211, 153, 0.05); border-color: rgba(52, 211, 153, 0.3); margin-bottom: 20px;">
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-weight:700; font-size:1.1rem; color:#34d399">Trigger History Sync (Daily Worker)</div>
+                  <div style="color:var(--sub); font-size:0.85rem; margin-top:4px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
+                </div>
+                <button onclick="triggerSync('sync')" class="btn" style="background: linear-gradient(135deg, #10b981, #059669);">Push Force Sync</button>
+              </div>
+              <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-weight:700; font-size:1rem; color:var(--text)">Migrate Active Users to VIP</div>
+                  <div style="color:var(--sub); font-size:0.8rem">Finds users who played today and forcibly adds them to tracking list.</div>
+                </div>
+                <button onclick="triggerSync('bootstrap')" class="btn" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5); color: #10b981;">Run Bootstrap</button>
+              </div>
+            </div>
+          </div>
+
           <section>
             ${lockdownRemaining > 0 ? `
             <div class="box" style="background: rgba(248,113,113,0.06); border-color: rgba(248,113,113,0.35); margin-bottom: 20px;">
@@ -349,17 +378,6 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             </div>` : ''}
             ${renderSecurityRadar(stats)}
           </section>
-
-          <div class="box" style="background: #1a1523; border-color: #4c1d95;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div>
-                <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>
-                <div style="color:var(--sub); font-size:0.85rem">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
-              </div>
-              <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn">Push Master Refresh</a>
-            </div>
-          </div>
-
           <section>
             <h2 style="color: var(--danger); border-color: var(--danger);">Maintenance & Danger Zone</h2>
             <div class="box" style="border-color: rgba(248, 113, 113, 0.2);">
@@ -419,6 +437,59 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 setTimeout(() => location.reload(), 1500);
               } else {
                 if (window.Toast) Toast.error('Failed to reset lockdown.', 4000);
+              }
+            }
+
+            async function triggerSync(type) {
+              const params = new URLSearchParams(window.location.search);
+              const key = params.get('key') || '';
+              
+              if (type === 'bootstrap') {
+                if (window.Toast) Toast.success('Starting Bootstrap...', 2000);
+                const res = await fetch('/api/admin/bootstrap-vips?key=' + encodeURIComponent(key), { method: 'POST' });
+                if (res.ok) {
+                   if (window.Toast) Toast.success('Bootstrap Complete! Reloading...', 4000);
+                   setTimeout(() => location.reload(), 1500);
+                } else {
+                   if (window.Toast) Toast.error('Bootstrap failed.', 4000);
+                }
+                return;
+              }
+              
+              if (type === 'sync') {
+                if (window.Toast) Toast.success('Retrieving VIP list...', 2000);
+                try {
+                  const res = await fetch('/api/admin/sync-active-list?key=' + encodeURIComponent(key));
+                  const data = await res.json();
+                  const players = data.players || [];
+                  
+                  if (players.length === 0) {
+                    if (window.Toast) Toast.error('No VIP players found.', 4000);
+                    return;
+                  }
+                  
+                  if (window.Toast) Toast.success(\`Starting manual sync for \${players.length} players. Do not close this tab!\`, 4000);
+                  
+                  let successCount = 0;
+                  for (let i = 0; i < players.length; i++) {
+                    const p = players[i];
+                    if (window.Toast) Toast.success(\`[\${i+1}/\${players.length}] Syncing \${p}...\`, 2000);
+                    
+                    const fetchRes = await fetch('/api/elo/' + encodeURIComponent(p) + '?source=admin', {
+                       headers: { 'Authorization': 'Bearer ' + key }
+                    });
+                    
+                    if (fetchRes.ok) successCount++;
+                    
+                    if (i < players.length - 1) {
+                      await new Promise(r => setTimeout(r, 4500)); // Delay like stealth
+                    }
+                  }
+                  
+                  if (window.Toast) Toast.success(\`Sync Complete! \${successCount}/\${players.length} successful.\`, 8000);
+                } catch (err) {
+                  if (window.Toast) Toast.error('Error during manual sync.', 4000);
+                }
               }
             }
 
