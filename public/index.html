@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/season.css">
   <link rel="stylesheet" href="/css/toast.css">
+  <script src="/js/components/analytics.js"></script>
 </head>
 
 <body>
@@ -285,6 +286,11 @@
 
       if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
       isSyncing = true;
+
+      // Analytics: Track search event
+      if (window.trackTrackerEvent) {
+        window.trackTrackerEvent('search_player', { username: username });
+      }
 
       if (btn) {
         btn.disabled = true;
@@ -655,6 +661,11 @@
       display.select();
       display.setSelectionRange(0, 99999);
       navigator.clipboard.writeText(display.value);
+
+      // Analytics: Track link copy
+      if (window.trackTrackerEvent) {
+        window.trackTrackerEvent('copy_overlay_link', { username: document.getElementById('username-input').value });
+      }
 
       const originalSvg = btn.innerHTML;
       btn.innerHTML = `<svg viewBox="0 0 24 24" style="fill: #4ade80"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`;
