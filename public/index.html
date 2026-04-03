@@ -103,6 +103,27 @@
       from { transform: rotate(0deg); }
       to   { transform: rotate(360deg); }
     }
+
+    /* === Mobile Overrides === */
+    @media (max-width: 600px) {
+      #announcement-bar {
+        padding: 12px 18px 14px;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        text-align: left;
+      }
+      #announcement-bar .ann-close {
+        position: static;
+        transform: none;
+        display: block;
+        margin-top: 10px;
+        width: 100%;
+        text-align: center;
+        padding: 5px;
+        font-size: 0.75rem;
+      }
+      #announcement-bar br { display: none; }
+    }
   </style>
   <script src="/js/components/analytics.js"></script>
 </head>
