@@ -7,6 +7,8 @@
 const KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
 
+const CONFIG = require('../config/config');
+
 // Local cache to avoid redundant EXPIRE/SADD calls in the same execution
 const localExpCache = new Set();
 const localActiveCache = new Set();
