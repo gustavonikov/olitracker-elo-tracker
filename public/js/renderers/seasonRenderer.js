@@ -18,7 +18,7 @@ class SeasonRenderer {
         }
 
         // --- UX REFINERY: Sort History (Latest First) ---
-        const monthsMap = { 'JANUARY':0, 'FEBRUARY':1, 'MARCH':2, 'APRIL':3, 'MAY':4, 'JUNE':5, 'JULY':6, 'AUGUST':7, 'SEPTEMBER':8, 'OCTOBER':9, 'NOVEMBER':10, 'DECEMBER':11 };
+        const monthsMap = { 'JANUARY': 0, 'FEBRUARY': 1, 'MARCH': 2, 'APRIL': 3, 'MAY': 4, 'JUNE': 5, 'JULY': 6, 'AUGUST': 7, 'SEPTEMBER': 8, 'OCTOBER': 9, 'NOVEMBER': 10, 'DECEMBER': 11 };
 
         const historySorted = [...seasonal.history].sort((a, b) => {
             const partsA = a.date.split(' ');
@@ -27,16 +27,24 @@ class SeasonRenderer {
             const dayA = parseInt(partsA[1], 10) || 0;
             const monthB = monthsMap[partsB[0].toUpperCase()] || 0;
             const dayB = parseInt(partsB[1], 10) || 0;
-            
+
             if (monthB !== monthA) return monthB - monthA;
             return dayB - dayA;
         });
 
-        const monthlyGroups = this._groupHistoryByMonth(historySorted);
-        const currentMonthAvg = this._calculateCurrentMonthAvg(seasonal.history);
+        const totalGain = seasonal.totalGain || 0;
+        const activeDays = seasonal.activeDays || 1;
+        const seasonAvg = Math.round(totalGain / activeDays);
+
+        // --- ENRICHMENT: VOLUME METRICS ---
+        const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
+        const avgMatchesPerDay = (totalMatches / activeDays).toFixed(1);
+
+        const monthlyGroups = this._groupHistoryByMonth(historySorted, seasonAvg);
+        const sortedMonthKeys = Object.keys(monthlyGroups).sort((a, b) => 0);
+
+        // --- RESTORE PEAK LOGIC ---
         const peak = seasonal.peak || { value: 0, date: 'N/A' };
-        
-        // Format Peak Date (Clean numeric look)
         let peakDateFormatted = 'N/A';
         if (peak.date && peak.date !== 'N/A') {
             const parts = peak.date.split(' ');
@@ -48,43 +56,45 @@ class SeasonRenderer {
         return `
             <div class="season-container">
                 <div class="season-stats-header">
-                    <div class="stat-box" data-tooltip="Overall average ELO gain across all active days this season.">
-                        <span class="label">SEASON AVG</span>
-                        <span class="value" style="color: #4ade80">
-                            ${seasonal.avgGain >= 0 ? '+' : ''}${seasonal.avgGain}
-                        </span>
+                    <div class="stat-box">
+                        <span class="label">DAILY AVG</span>
+                        <span class="value" style="color: #4ade80">${seasonAvg >= 0 ? '+' : ''}${seasonAvg}<span style="font-size: 0.8rem; opacity: 0.9; margin-left: 8px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
                     </div>
-                    <div class="stat-box" data-tooltip="Average ELO gain for the current calendar month.">
-                        <span class="label">MONTHLY AVG</span>
-                        <span class="value" style="color: #4ade80">
-                            ${currentMonthAvg >= 0 ? '+' : ''}${currentMonthAvg}
-                        </span>
+                    <div class="stat-box">
+                        <span class="label">AVG MATCHES</span>
+                        <span class="value" style="color: #4ade80">${avgMatchesPerDay}<span style="font-size: 0.8rem; opacity: 0.9; margin-left: 8px; font-weight: 800; letter-spacing: 0.05em;">/&nbsp;DAY</span></span>
                     </div>
-                    <div class="stat-box" data-tooltip="Your best single day ever.">
+                    <div class="stat-box">
                         <span class="label">🏆 SEASON PEAK <span class="peak-label-date">(${peakDateFormatted})</span></span>
-                        <span class="value" style="color: #4ade80">
-                            ${peak.value >= 0 ? '+' : ''}${peak.value}
-                        </span>
+                        <span class="value gain" style="color: #4ade80">${peak.value >= 0 ? '+' : ''}${peak.value.toLocaleString()}<span style="font-size: 0.8rem; opacity: 0.9; margin-left: 8px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
                     </div>
                 </div>
 
                 <div class="history-groups">
-                    ${Object.entries(monthlyGroups).map(([month, data]) => `
-                        <div class="month-section">
-                            <h3 class="month-title">
-                                <span>${month}</span>
-                                <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} AVG</span>
-                            </h3>
-                            <div class="chips-grid">
-                                ${data.days.map(day => this._buildSuperChip(day)).join('')}
+                    ${sortedMonthKeys.map(monthKey => {
+            const data = monthlyGroups[monthKey];
+            const perfClass = data.perf >= 0 ? 'perf-up' : 'perf-down';
+            const perfSign = data.perf >= 0 ? '+' : '';
+
+            return `
+                            <div class="month-section">
+                                <h3 class="month-title">
+                                    <span>${monthKey}</span>
+                                    <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain.toLocaleString()} TOTAL ELO</span>
+                                    <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} AVG ELO</span>
+                                    ${sortedMonthKeys.length > 1 ? `<span class="month-perf ${perfClass}">${perfSign}${data.perf}% PERF</span>` : ''}
+                                </h3>
+                                <div class="chips-grid">
+                                    ${data.days.map(day => this._buildSuperChip(day)).join('')}
+                                </div>
                             </div>
-                        </div>
-                    `).join('')}
+                        `;
+        }).join('')}
                 </div>
 
                 <div class="season-notice" style="margin-top: 48px; padding: 16px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; border: 1px dotted var(--border); text-align: center; font-size: 0.75rem; color: var(--muted); line-height: 1.5;">
                     <strong style="color: var(--accent2); text-transform: uppercase; letter-spacing: 0.05em;">Note:</strong> 
-                    Detailed daily history tracking began on <strong>April 3, 2024</strong>. 
+                    Detailed daily history tracking began on <strong>April 2, 2026</strong>. 
                     Data prior to this date is not available as the tracking system was initialized today.
                 </div>
             </div>`;
@@ -92,22 +102,32 @@ class SeasonRenderer {
 
     /**
      * Groups the history array by month and year.
+     * @param {Array} history 
+     * @param {number} seasonAvg - Global average to calculate relative performance
      */
-    static _groupHistoryByMonth(history) {
+    static _groupHistoryByMonth(history, seasonAvg) {
         const groups = {};
         history.forEach(entry => {
             const month = entry.date.split(' ')[0].toUpperCase();
             const year = new Date().getFullYear();
             const key = `${month} ${year}`;
-            
+
             if (!groups[key]) groups[key] = { days: [], totalGain: 0 };
             groups[key].days.push(entry);
-            groups[key].totalGain += entry.gain;
+            groups[key].totalGain += (entry.gain || 0);
         });
 
-        // Calculate avg for each group
+        // Calculate avg and performance delta for each group
         for (const key in groups) {
-            groups[key].avg = Math.round(groups[key].totalGain / groups[key].days.length);
+            const data = groups[key];
+            data.avg = Math.round(data.totalGain / data.days.length);
+
+            // Avoid division by zero, calculate delta % vs season
+            if (seasonAvg > 0) {
+                data.perf = Math.round(((data.avg / seasonAvg) - 1) * 100);
+            } else {
+                data.perf = 0;
+            }
         }
 
         return groups;
@@ -119,9 +139,9 @@ class SeasonRenderer {
     static _calculateCurrentMonthAvg(history) {
         const currentMonthName = new Date().toLocaleString('en-US', { month: 'long' }).toUpperCase();
         const currentMonthDays = history.filter(d => d.date.toUpperCase().startsWith(currentMonthName));
-        
+
         if (currentMonthDays.length === 0) return 0;
-        
+
         const total = currentMonthDays.reduce((acc, d) => acc + d.gain, 0);
         return Math.round(total / currentMonthDays.length);
     }
@@ -137,10 +157,10 @@ class SeasonRenderer {
      */
     static _buildSuperChip(day) {
         const gain = day.gain;
-        const dateRaw = day.date; 
+        const dateRaw = day.date;
         const dayNumRaw = parseInt(dateRaw.split(' ')[1], 10) || 0;
         const dayNum = dayNumRaw; // Clean numeric look
-        
+
         let colorClass = 'chip-zero';
         if (gain >= 500) colorClass = 'chip-high-gain';
         else if (gain > 0) colorClass = 'chip-gain';
@@ -152,7 +172,9 @@ class SeasonRenderer {
         return `
             <div class="super-chip ${colorClass}" data-tooltip="${tooltip}">
                 <span class="day-num">${dayNum}</span>
-                <span class="chip-val">${displayGain}</span>
+                <span class="chip-val">
+                    ${displayGain}<span class="chip-unit">ELO</span>
+                </span>
             </div>`;
     }
 }
