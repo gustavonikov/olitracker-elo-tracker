@@ -3,6 +3,7 @@ const adminService = require('../services/adminService');
 const leaderboardService = require('../services/leaderboardService');
 const CONFIG = require('../config/config');
 const Utils = require('../utils/utils');
+const statsService = require('../services/statsService');
 
 /**
  * Controller for Player-related ELO and ranking operations.
@@ -51,11 +52,25 @@ class PlayerController {
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
       const result = await playerService.getPlayerData(username, source, previousElo);
 
-      // 4. DYNAMIC HIBERNATION INTELLIGENCE (Skip if manual hibernation "min: 0" is active)
+      // 4. DYNAMIC HIBERNATION & CONCURRENCY INTELLIGENCE
       let dynamicConfig = { ...overlayConfig };
       const isManualHibernation = overlayConfig.min === 0;
 
       if (source === 'overlay' && !isManualHibernation) {
+        // --- Concurrency Throttling (Safety first) ---
+        // Register activity and get count of active players in the last N seconds
+        await statsService.recordOverlayActivity(username);
+        const activeCount = await statsService.getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
+
+        if (activeCount > 1) {
+          // Scale intervals to spread load. 
+          // Soft Scaling: incremental per extra player
+          const multiplier = 1 + (activeCount - 1) * CONFIG.OVERLAY.CONCURRENCY_STEP;
+          console.log(`[Server] 🚦 CONCURRENCY [${activeCount}]. Throttling intervals by ${multiplier.toFixed(2)}x.`);
+          dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
+          dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
+        }
+
         if (result.eloChanged) {
           // 🚀 Match Finish Cooldown: Elo changed! Give player 5 mins of space
           console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to 5 min.`);

@@ -4,6 +4,7 @@
  * Extracted from adminService.js to separate view concerns from service logic.
  * adminService.js retains only getOverlayConfig() and updateOverlayConfig().
  */
+const CONFIG = require('../config/config');
 
 // ─── Private helpers ────────────────────────────────────────────────────────
 
@@ -261,6 +262,11 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             <div class="card">
               <div class="card-label">Avg Scrapes/Hour (Today)</div>
               <div class="card-value">${summary.today_hourly_avg || 0}</div>
+            </div>
+            <div class="card" style="border-color: ${ (stats.concurrentCount || 1) > 1 ? 'var(--p)' : 'var(--border)' }">
+              <div class="card-label" style="${ (stats.concurrentCount || 1) > 1 ? 'color:var(--p)' : '' }">Concurrent Users (2m)</div>
+              <div class="card-value">${stats.concurrentCount || 1}</div>
+              ${ (stats.concurrentCount || 1) > 1 ? `<div style="font-size:0.7rem; color:var(--sub); margin-top:5px;">🚦 Throttling Active: <b>${(1 + (stats.concurrentCount - 1) * (CONFIG.OVERLAY.CONCURRENCY_STEP || 0.4)).toFixed(2)}x</b> slower</div>` : '' }
             </div>
           </div>
 

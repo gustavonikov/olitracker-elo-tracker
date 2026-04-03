@@ -84,6 +84,63 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
   } catch (err) { /* Silent fail */ }
 }
 
+// Local memory cache for concurrency to save Redis tax
+let localActiveCount = 1;
+let lastConcurrencyUpdate = 0;
+
+/**
+ * Updates a sliding window of active players for real-time concurrency tracking.
+ * Uses a Redis Sorted Set (ZSET) where score = timestamp.
+ */
+async function recordOverlayActivity(identifier) {
+  if (!KV_URL || !KV_TOKEN || !identifier) return;
+
+  const now = Date.now();
+  const key = 'stats:v2:concurrency';
+  
+  try {
+    // 1. Add current user activity
+    await fetchKV(['ZADD', key, now, identifier]);
+
+    // 2. Clean up old entries (> 5 mins) to keep the set small
+    // Only do this occasionally (1 in 5 requests) to save Redis tax
+    if (Math.random() < 0.2) {
+      const fiveMinsAgo = now - (5 * 60 * 1000);
+      await fetchKV(['ZREMRANGEBYSCORE', key, '-inf', fiveMinsAgo]);
+    }
+  } catch (err) { /* Silent fail */ }
+}
+
+/**
+ * Returns the number of unique players active in the last N seconds.
+ * Includes a local memory cache to avoid hitting Redis on every single request.
+ */
+async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRENCY_WINDOW) {
+  const now = Date.now();
+
+  // Return cached count if fresh enough
+  if (now - lastConcurrencyUpdate < CONFIG.OVERLAY.CONCURRENCY_CACHE_TTL) {
+    return localActiveCount;
+  }
+
+  if (!KV_URL || !KV_TOKEN) return 1;
+
+  const cutoff = now - (windowSeconds * 1000);
+  const key = 'stats:v2:concurrency';
+
+  try {
+    const res = await fetchKV(['ZCOUNT', key, cutoff, '+inf']);
+    const count = (res && res.json) ? (await res.json()).result : 1;
+    
+    localActiveCount = Math.max(1, parseInt(count) || 1);
+    lastConcurrencyUpdate = now;
+    
+    return localActiveCount;
+  } catch (err) {
+    return localActiveCount; // Fallback to last known count
+  }
+}
+
 /**
  * Records critical errors (403/429) only to save Redis tax.
  */
@@ -222,6 +279,9 @@ async function getAllStats() {
     const activeHoursCount = Object.keys(stats.hourly).length;
     stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / Math.max(1, activeHoursCount)).toFixed(1));
     stats.summary.daily_avg = daysWithData > 0 ? parseFloat((totalHistoricalSum / daysWithData).toFixed(2)) : stats.summary.today_total;
+    
+    // Add real-time concurrency for Admin Dashboard visibility
+    stats.concurrentCount = await getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
 
     return stats;
   } catch (err) {
@@ -233,6 +293,8 @@ async function getAllStats() {
 module.exports = {
   fetchKV,
   recordScrape,
+  recordOverlayActivity,
+  getActiveConcurrencyCount,
   recordError,
   getAllStats
 };
