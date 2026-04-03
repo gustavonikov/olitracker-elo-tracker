@@ -5,6 +5,7 @@ const leaderboardService = require('../services/leaderboardService');
 const adminService       = require('../services/adminService');
 const statsService       = require('../services/statsService');
 const securityService    = require('../services/securityService');
+const { bootstrapVIPs, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey, isValidAdminKey } = require('../middlewares/auth');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
@@ -38,6 +39,39 @@ router.get('/refresh-leaderboard', async (req, res) => {
   } catch (err) {
     console.error('[Cron] Refresh failed:', err.message);
     res.status(500).json({ error: 'Refresh failed' });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Bootstrap VIPs from today's active players.
+ * POST /api/admin/bootstrap-vips
+ */
+router.post('/bootstrap-vips', requireAdminKey, async (req, res) => {
+  try {
+    const result = await bootstrapVIPs();
+    res.json({ status: 'Success', ...result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * CRON ENDPOINT: Returns the VIP list for GitHub Actions to sync.
+ * GET /api/admin/sync-active-list
+ */
+router.get('/sync-active-list', async (req, res) => {
+  if (MASTER_KEY) {
+    const authHeader = req.headers['authorization']
+      || (req.query.key ? `Bearer ${req.query.key}` : null);
+    if (authHeader !== `Bearer ${MASTER_KEY}`) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
+  try {
+    const players = await getTrackedPlayersList();
+    res.json({ players, count: players.length });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
