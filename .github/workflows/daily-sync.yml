@@ -1,0 +1,73 @@
+name: 🎯 Daily History Sync (Stealth Mode)
+
+on:
+  schedule:
+    # Fires at 00:30 UTC every day (21:30 BRT)
+    - cron: '30 0 * * *'
+  workflow_dispatch: # Allow manual trigger from GitHub UI
+
+jobs:
+  sync:
+    name: Sync VIP Players History
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: 📋 Fetch VIP Player List
+        id: fetch_list
+        run: |
+          echo "Fetching tracked players list from API..."
+          RESPONSE=$(curl -s -X GET \
+            "https://olitracker-elo-tracker.vercel.app/api/admin/sync-active-list" \
+            -H "Authorization: Bearer ${{ secrets.ADMIN_SECRET }}" \
+            -H "Content-Type: application/json")
+          
+          echo "API Response: $RESPONSE"
+          
+          # Extract player names as a JSON array
+          PLAYERS=$(echo "$RESPONSE" | jq -r '.players[]' 2>/dev/null || echo "")
+          echo "players=$PLAYERS" >> $GITHUB_OUTPUT
+          
+          COUNT=$(echo "$RESPONSE" | jq -r '.count' 2>/dev/null || echo "0")
+          echo "Total VIP players to sync: $COUNT"
+
+      - name: 🎯 Sync Each Player (Stealth Mode with Random Delays)
+        run: |
+          PLAYERS="${{ steps.fetch_list.outputs.players }}"
+          
+          if [ -z "$PLAYERS" ]; then
+            echo "No players to sync. Exiting."
+            exit 0
+          fi
+          
+          SUCCESS=0
+          FAILED=0
+          
+          echo "$PLAYERS" | while IFS= read -r PLAYER; do
+            if [ -z "$PLAYER" ]; then
+              continue
+            fi
+            
+            echo "🔄 Syncing: $PLAYER..."
+            
+            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+              "https://olitracker-elo-tracker.vercel.app/api/elo/$PLAYER?source=cron" \
+              -H "Content-Type: application/json")
+            
+            if [ "$HTTP_STATUS" -eq 200 ]; then
+              echo "  ✅ $PLAYER ($HTTP_STATUS)"
+              SUCCESS=$((SUCCESS + 1))
+            else
+              echo "  ❌ $PLAYER failed with HTTP $HTTP_STATUS"
+              FAILED=$((FAILED + 1))
+            fi
+            
+            # Stealth delay: random pause between 20 and 45 seconds
+            DELAY=$(( ( RANDOM % 26 ) + 20 ))
+            echo "  ⏳ Waiting ${DELAY}s before next request..."
+            sleep $DELAY
+          done
+          
+          echo ""
+          echo "=== 📊 Sync Summary ==="
+          echo "Success: $SUCCESS | Failed: $FAILED"
