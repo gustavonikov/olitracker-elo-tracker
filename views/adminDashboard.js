@@ -353,6 +353,31 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             </div>
           </div>
 
+          <section>
+            <h2 style="color: var(--danger); border-color: var(--danger);">Maintenance & Danger Zone</h2>
+            <div class="box" style="border-color: rgba(248, 113, 113, 0.2);">
+              <div style="display: flex; flex-direction: column; gap: 20px;">
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <div style="font-weight:700; font-size:1rem">Reset Seasonal Records</div>
+                    <div style="color:var(--sub); font-size:0.8rem">Permanently delete all player average/peak stats from Redis. GG Season!</div>
+                  </div>
+                  <button onclick="confirmReset('season')" class="btn-danger">Purge Player Stats</button>
+                </div>
+
+                <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <div style="font-weight:700; font-size:1rem">Clear Monthly Telemetry</div>
+                    <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Scrapes/Day" metrics.</div>
+                  </div>
+                  <button onclick="confirmReset('telemetry')" class="btn-danger">Clear Analytics</button>
+                </div>
+
+              </div>
+            </div>
+          </section>
+
           <div style="margin-top: 60px; text-align: center; padding-bottom: 40px;">
             <button 
               onclick="const p=document.getElementById('raw-json'); p.style.display = p.style.display === 'block' ? 'none' : 'block';" 
@@ -386,6 +411,31 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 setTimeout(() => location.reload(), 1500);
               } else {
                 if (window.Toast) Toast.error('Failed to reset lockdown.', 4000);
+              }
+            }
+
+            async function confirmReset(type) {
+              const msg = type === 'season' 
+                ? 'ATTENTION: This will PERMANENTLY delete all player averages, peaks, and seasonal records from Redis. This cannot be undone. \n\nContinue with season purge?'
+                : 'This will clear all telemetry charts and monthly totals. \n\nContinue with analytics reset?';
+              
+              if (!confirm(msg)) return;
+
+              const params = new URLSearchParams(window.location.search);
+              const key = params.get('key') || '';
+              const endpoint = type === 'season' ? '/api/admin/reset-season' : '/api/admin/reset-telemetry';
+
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + key }
+              });
+
+              if (res.ok) {
+                const data = await res.json();
+                if (window.Toast) Toast.success(type === 'season' ? 'Purge complete! ' + data.deleted + ' profiles deleted.' : 'Analytics cleared!', 4000);
+                setTimeout(() => location.reload(), 2000);
+              } else {
+                if (window.Toast) Toast.error('Failed to execute reset. Check master key.', 4000);
               }
             }
 
