@@ -62,6 +62,11 @@ async function fetchOverlayData() {
         ind.classList.remove('hidden');
       }
 
+      // Analytics: Track lockdown incident (503)
+      if (window.trackTrackerEvent) {
+        window.trackTrackerEvent('overlay_lockdown', { username: username, status: 503, cooldown: cooldown });
+      }
+
       // Let the main loop handle the next check when lockdown ends
       return cooldown;
     }
@@ -91,6 +96,10 @@ async function fetchOverlayData() {
     updateOverlay(data);
   } catch (error) {
     console.error('[OBS Overlay] Fetch error:', error);
+    // Analytics: Track sync error
+    if (window.trackTrackerEvent) {
+      window.trackTrackerEvent('overlay_sync_error', { username: urlParams.get('name'), message: error.message });
+    }
   }
 }
 
@@ -215,5 +224,15 @@ window.addEventListener('DOMContentLoaded', () => {
   if (!isStreamingEnv) {
     document.body.classList.add('is-web');
   }
+
+  // Analytics: Track overlay opening (one time)
+  if (window.trackTrackerEvent) {
+    const urlParams = new URLSearchParams(window.location.search);
+    window.trackTrackerEvent('overlay_open', { 
+      username: urlParams.get('name'),
+      is_preview: urlParams.get('preview') === 'true'
+    });
+  }
+
   runRefreshLoop();
 });

@@ -234,6 +234,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
         <link rel="stylesheet" href="/css/toast.css">
+        <script src="/js/components/analytics.js"></script>
       </head>
       <body>
         <div class="container">
@@ -413,6 +414,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 headers: { 'Authorization': 'Bearer ' + key }
               });
               if (res.ok) {
+                if (window.trackTrackerEvent) window.trackTrackerEvent('admin_reset_lockdown', { is_admin: true });
                 if (window.Toast) Toast.success('Lockdown cleared! Scraping resumed.', 4000);
                 setTimeout(() => location.reload(), 1500);
               } else {
@@ -437,6 +439,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               });
 
               if (res.ok) {
+                if (window.trackTrackerEvent) window.trackTrackerEvent('admin_purge_action', { type: type, is_admin: true });
                 const data = await res.json();
                 if (window.Toast) Toast.success(type === 'season' ? 'Purge complete! ' + data.deleted + ' profiles deleted.' : 'Analytics cleared!', 4000);
                 setTimeout(() => location.reload(), 2000);
