@@ -58,15 +58,15 @@ class SeasonRenderer {
                 <div class="season-stats-header">
                     <div class="stat-box">
                         <span class="label">DAILY AVG</span>
-                        <span class="value" style="color: #4ade80">${seasonAvg >= 0 ? '+' : ''}${seasonAvg}<span style="font-size: 0.8rem; opacity: 0.9; margin-left: 8px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
+                        <span class="value" style="color: #4ade80">${seasonAvg >= 0 ? '+' : ''}${seasonAvg}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
                     </div>
                     <div class="stat-box">
                         <span class="label">AVG MATCHES</span>
-                        <span class="value" style="color: #4ade80">${avgMatchesPerDay}<span style="font-size: 0.8rem; opacity: 0.9; margin-left: 8px; font-weight: 800; letter-spacing: 0.05em;">/&nbsp;DAY</span></span>
+                        <span class="value" style="color: #4ade80">${avgMatchesPerDay}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; font-weight: 800; letter-spacing: 0.05em;">/&nbsp;DAY</span></span>
                     </div>
                     <div class="stat-box">
                         <span class="label">🏆 SEASON PEAK <span class="peak-label-date">(${peakDateFormatted})</span></span>
-                        <span class="value gain" style="color: #4ade80">${peak.value >= 0 ? '+' : ''}${peak.value}<span style="font-size: 0.8rem; opacity: 0.9; margin-left: 8px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
+                        <span class="value gain" style="color: #4ade80">${peak.value >= 0 ? '+' : ''}${peak.value}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
                     </div>
                 </div>
 
