@@ -146,68 +146,6 @@
       background: var(--border);
     }
 
-    /* Big ELO number */
-    .elo-section {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .elo-label {
-      font-size: 0.8rem;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #94a3b8; /* RESTORED TO ORIGINAL VALUE: #94a3b8 instead of #cbd5e1 */
-    }
-
-    .elo-change {
-      font-size: 3rem;
-      font-weight: 900;
-      line-height: 1;
-      letter-spacing: -0.02em;
-
-      /* New centering logic: absolute-star approach */
-      position: relative;
-      display: inline-flex;
-      align-items: baseline;
-      justify-content: center;
-      margin: 0 auto;
-    }
-
-    .elo-change.positive {
-      background: linear-gradient(135deg, #4ade80, #22c55e);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.3));
-    }
-
-    .elo-change.negative {
-      background: linear-gradient(135deg, #f87171, #ef4444);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.3));
-    }
-
-    .elo-change.neutral {
-      background: linear-gradient(135deg, #cbd5e1, #94a3b8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .elo-total {
-      font-size: 0.95rem;
-      font-weight: 500;
-      color: var(--muted);
-    }
-
-    .elo-total strong {
-      color: var(--text);
-    }
 
     /* Source link */
     .source-link {
@@ -666,3 +604,4 @@
       height: 100%;
       display: block;
     }
+
