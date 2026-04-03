@@ -18,7 +18,7 @@ class UIController {
       updatedAtBadge.classList.remove('visible');
       updatedAtBadge.style.display = 'none'; // Force instant removal (bypassing CSS transitions)
     }
-    
+
     if (!area) return;
 
     if (mode === 'lookup') {
@@ -30,6 +30,21 @@ class UIController {
           <div class="divider" style="opacity: 0.3;"></div>
           <div style="flex: 1.3; display: flex; align-items: center; justify-content: center;">
             <div class="skeleton" style="width: 440px; height: 160px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%); background-size: 200% 100%;"></div>
+          </div>
+        </div>`;
+    } else if (mode === 'season') {
+      area.innerHTML = `
+        <div class="season-container">
+          <!-- Cohesive Stats Header Skeleton -->
+          <div class="skeleton-card" style="height: 160px; padding: 0; border-radius: 20px; border: 1px solid rgba(255,255,255,0.06);">
+            <div class="skeleton" style="width: 100%; height: 100%; border-radius: 20px; background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%;"></div>
+          </div>
+          
+          <div style="margin-top: 48px;">
+            <!-- Grouped Monthly Section Skeleton (Cohesive Block) -->
+            <div class="skeleton-card" style="height: 280px; padding: 0; border-radius: 18px; border: 1px solid rgba(255,255,255,0.04); opacity: 0.6;">
+                <div class="skeleton" style="width: 100%; height: 100%; border-radius: 18px; background: linear-gradient(90deg, rgba(255,255,255,0.02) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.02) 75%); background-size: 200% 100%;"></div>
+            </div>
           </div>
         </div>`;
     } else {
@@ -76,13 +91,27 @@ class UIController {
   }
 
   /**
-   * Renders the lookup results in the UI.
+   * Renders the lookup/season results in the UI.
    */
   static setResult(data, currentTab) {
-    if (currentTab !== 'lookup') return;
     const area = document.getElementById('result-area');
     const chartSection = document.getElementById('chart-section');
     const updatedAtBadge = document.getElementById('refresh-badge');
+
+    if (currentTab === 'season') {
+      if (area) {
+        area.innerHTML = SeasonRenderer.buildSeasonView(data.seasonal, data.username);
+        if (chartSection) chartSection.style.display = 'none';
+        if (updatedAtBadge) {
+          updatedAtBadge.classList.remove('visible');
+          updatedAtBadge.style.display = 'none';
+        }
+      }
+      return;
+    }
+
+
+    if (currentTab !== 'lookup') return;
 
     if (!data.days || data.days.length === 0) {
       if (chartSection) chartSection.style.display = 'none';
@@ -123,7 +152,7 @@ class UIController {
     }
 
     const cards = displayDays.map((day, i) =>
-      window.buildDayCard(day, data.username, data.url, i === 0, i === 0 ? data.nextRank : null, i === 0 ? data.leadRank : null)
+      window.buildDayCard(day, data.username, data.url, i === 0, i === 0 ? data.nextRank : null, i === 0 ? data.leadRank : null, i === 0 ? data.seasonal : null)
     ).join('');
 
     if (area) {

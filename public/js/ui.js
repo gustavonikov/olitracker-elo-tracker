@@ -38,9 +38,9 @@ function clearInput() {
  */
 function showRefreshedAt(currentTab) {
   const updatedAtBadge = document.getElementById('refresh-badge');
-  if (!updatedAtBadge || currentTab !== 'lookup') return;
+  if (!updatedAtBadge || (currentTab !== 'lookup' && currentTab !== 'today')) return;
   
-  // Restore display after setLoading forced it to 'none'
+  // Ensure the badge is displayed if we're in lookup mode
   updatedAtBadge.style.display = 'inline-flex';
   
   const now = new Date();
@@ -151,7 +151,7 @@ window.setError = (msg) => UIController.setError(msg);
 window.updateClearBtn = updateClearBtn;
 window.clearInput = clearInput;
 window.showRefreshedAt = showRefreshedAt;
-window.buildDayCard = (day, user, url, name, next, lead) => CardRenderer.buildDayCard(day, user, url, name, next, lead);
+window.buildDayCard = (day, user, url, name, next, lead, seasonal) => CardRenderer.buildDayCard(day, user, url, name, next, lead, seasonal);
 window.setResult = (data, tab) => UIController.setResult(data, tab);
 window.renderSearchDropdown = (inp, tops) => SearchComponent.renderDropdown(inp, tops);
 window.renderCompareInput = renderCompareInput;

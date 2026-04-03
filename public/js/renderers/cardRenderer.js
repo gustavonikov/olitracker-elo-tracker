@@ -182,9 +182,10 @@ class CardRenderer {
    * @param {boolean} isFav
    * @param {Object|null} nextRankInfo
    * @param {Object|null} leadRankInfo
+   * @param {Object|null} seasonal
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) {
     return `<div class="result-player">
         <div class="result-player-header">
           <button class="fav-btn ${isFav ? 'active' : ''}" data-name="${escapeHtml(username)}" onclick="window.toggleFavorite('${escapeHtml(username)}')" title="Favorite player">
@@ -216,16 +217,14 @@ class CardRenderer {
 
   /**
    * Builds the ELO section: label, big net number, and stats row (ELO, win rate, kills, matches).
-   *
-   * @param {Object} day
-   * @param {number} matchCount
-   * @param {string} cls - CSS class: 'positive' | 'negative' | 'neutral'
-   * @param {string} displayNet - Escaped net ELO string.
-   * @param {string} estimatedNote - Estimated asterisk HTML or ''.
-   * @param {string} utcNote - Tooltip text for the info icon.
-   * @returns {string}
    */
-  static _buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote) {
+  static _buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal) {
+    const avgHtml = (seasonal && seasonal.avgGain !== undefined) 
+      ? `<span class="elo-avg-label" data-tooltip="Seasonal Average: ${seasonal.avgGain >= 0 ? '+' : ''}${seasonal.avgGain} ELO per active day.">
+          (${seasonal.avgGain >= 0 ? '+' : ''}${seasonal.avgGain} <span class="avg-label-text">AVG</span>)
+         </span>` 
+      : '';
+
     return `<div class="elo-section">
         <div class="elo-label">
           Net ELO — ${escapeHtml(day.label)}
@@ -237,7 +236,12 @@ class CardRenderer {
             </svg>
           </span>
         </div>
-        <div class="elo-change ${cls}">${displayNet}${estimatedNote}</div>
+        <div class="elo-wrapper-main">
+          <div class="elo-centered-group">
+            <div class="elo-change ${cls}">${displayNet}${estimatedNote}</div>
+            ${avgHtml}
+          </div>
+        </div>
         ${(day.currentElo || day.winRate) ? `<div class="elo-total">
           ${day.currentElo ? `Current: <strong>${escapeHtml(String(day.currentElo))} ELO</strong>` : ''}
           ${(day.currentElo && day.winRate) ? '<span class="elo-separator">|</span>' : ''}
@@ -254,9 +258,6 @@ class CardRenderer {
 
   /**
    * Builds the session notice shown below older (non-current) day cards.
-   *
-   * @param {boolean} showName - When true, this is the primary (today's) card — no notice shown.
-   * @returns {string}
    */
   static _buildSessionNotice(showName) {
     if (showName) return '';
@@ -279,9 +280,10 @@ class CardRenderer {
    * @param {boolean} showName
    * @param {Object|null} nextRankInfo
    * @param {Object|null} leadRankInfo
+   * @param {Object|null} seasonal
    * @returns {string}
    */
-  static buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo) {
+  static buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) {
     const net    = String(day.netChange);
     const netNum = parseInt(net, 10);
     const cls    = netNum > 0 ? 'positive' : netNum < 0 ? 'negative' : 'neutral';
@@ -303,8 +305,8 @@ class CardRenderer {
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) : ''}
-        ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote)}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) : ''}
+        ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">${day.entries.length} match records</div>
           <div class="chips">
@@ -318,7 +320,7 @@ class CardRenderer {
 
 // RESTORATION BRIDGE
 if (typeof window !== 'undefined') {
-  window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo) => CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo);
+  window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) => CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal);
   window.CardRenderer = CardRenderer;
 }
 

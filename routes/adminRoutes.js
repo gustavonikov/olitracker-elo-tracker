@@ -67,12 +67,40 @@ router.get('/stats', requireAdminKey, async (req, res) => {
   }
 });
 
+const playerStatsService = require('../services/playerStatsService');
+
 /**
  * ADMIN ENDPOINT: Reset Circuit Breaker Lockdown
  */
 router.post('/reset-lockdown', requireAdminKey, (req, res) => {
   securityService.resetLockdown();
   res.json({ status: 'Lockdown cleared', timestamp: Date.now() });
+});
+
+/**
+ * ADMIN ENDPOINT: Permanent Seasonal Stats Reset
+ */
+router.post('/reset-season', requireAdminKey, async (req, res) => {
+  try {
+    const deletedCount = await playerStatsService.resetAllSeasonalStats();
+    console.log(`[ADMIN] 🧹 Seasonal Stats Reset! Deleted ${deletedCount} player profiles.`);
+    res.json({ status: 'Success', deleted: deletedCount });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Monthly Telemetry Reset
+ */
+router.post('/reset-telemetry', requireAdminKey, async (req, res) => {
+  try {
+    await playerStatsService.resetTelemetry();
+    console.log(`[ADMIN] 📊 Telemetry Reset! Dashboard metrics cleared.`);
+    res.json({ status: 'Success' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 /**

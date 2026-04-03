@@ -3,6 +3,7 @@ const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
 const securityService = require('./securityService');
+const playerStatsService = require('./playerStatsService');
 const AppError = require('../utils/AppError');
 
 // In-memory cache for player search results
@@ -106,10 +107,28 @@ const PlayerService = {
       console.log(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
-    // 6. Enrich with Next Rank information
+    // 6. Enrich with Next Rank and Persistent Stats
     const latestDay = result.days && result.days[0];
     const currentRank = latestDay?.rank;
     const currentElo = latestDay?.currentElo || 0;
+
+    // --- Atomic Backfilling Logic ---
+    // We check all days returned by the scraper. If we find a finalized day (like 'Yesterday') 
+    // that isn't in our Redis history yet, we save it now.
+    let persistentStats = await playerStatsService.getPlayerStats(username);
+    if (result.days && result.days.length > 0) {
+      let isDirty = false;
+      for (const day of result.days) {
+        if (playerStatsService.applyDayUpdate(persistentStats, day)) {
+          isDirty = true;
+        }
+      }
+      
+      if (isDirty) {
+        console.log(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
+        await playerStatsService.saveStats(username, persistentStats);
+      }
+    }
 
     const nextRank = await leaderboardService.getNextRankInfo(currentRank, currentElo, source);
     const leadRank = await leaderboardService.getLeadRankInfo(currentRank, currentElo, source);
@@ -120,7 +139,13 @@ const PlayerService = {
       progression: result.progression,
       url: result.url,
       nextRank,
-      leadRank
+      leadRank,
+      seasonal: {
+        avgGain: persistentStats.activeDays > 0 ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,
+        peak: persistentStats.peak,
+        activeDays: persistentStats.activeDays,
+        history: persistentStats.history
+      }
     };
 
     // 7. Update cache with Hibernation tracking
