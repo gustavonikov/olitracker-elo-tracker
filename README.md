@@ -32,6 +32,7 @@ Nikov Tracker is an **Intelligent Proxy Engine**. It does not own the original p
 ### 🔍 Search & Recommendation Intelligence
 *   **Top 100 Integration**: Suggestions pulled directly from the **Vercel KV (Redis)** cache of the current Unreal top 100.
 *   **Favorites (★) & History**: Instant access to your most-tracked players (saved locally in LocalStorage).
+*   **Seasonal Records**: Track your **Average Daily Gain**, **All-time Peak ELO**, and a **30-day ELO history** snapshot for long-term progression analysis.
 
 ---
 
@@ -54,6 +55,18 @@ Standard trackers often fail by grouping matches (showing "+0 ELO"). Our logic s
 ### 🚦 Auto-Lockdown (Circuit Breaker)
 If the scraper detects a **403/429** response from the source, the system enters **Lockdown Mode**, pausing all scraping for a cooldown period (default 15m) to protect the server's IP.
 
+### 🌊 Dynamic Concurrency Throttling (The Multiplier Valve)
+To prevent IP rate-limiting during high-traffic streaming sessions, Nikov Tracker implements a **Real-time Scaling Engine**:
+*   **Active Monitoring**: The server tracks unique concurrent overlay sessions in a sliding 120s window.
+*   **Soft Scaling**: If >1 player is online, the refresh interval is automatically multiplied by a factor of **0.4x per extra player** (e.g., 2 players = 1.40x slower, 3 players = 1.80x slower).
+*   **Memory Optimized**: Uses a 120s local cache for concurrency counts to minimize Redis command overhead while maintaining safety.
+
+### 💾 Persistent Session Memory (Historical Analytics)
+We go beyond volatile memory by syncing "Finalized Days" to **Vercel KV (Redis)**:
+*   **Seasonal Averages**: Calculates real historical gain averages, not just estimates.
+*   **Peak Tracking**: Automatically records and persists your highest ELO achievement of the season.
+*   **30-Day Roll-up**: Keeps a compact telemetry log of your last month for historical charts.
+
 ---
 
 ## 📡 3. API Reference (Technical Documentation)
@@ -72,6 +85,7 @@ The main data pipeline for ELO progression.
     *   `days`: Array of session objects (Net Gain, Wins/WR, Kills, Match Detail).
     *   `progression`: Time-series data for Chart.js.
     *   `nextRank` & `leadRank`: Predictive ELO milestones.
+    *   `seasonal`: Persistent stats (Peak, Avg Gain, 30d History).
 
 #### `GET /api/top-players`
 Provides search suggestions from the global Unreal leaderboard.
