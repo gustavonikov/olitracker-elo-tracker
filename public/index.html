@@ -588,6 +588,9 @@
         
         if (window.LAST_PLAYER_DATA) {
           setResult(window.LAST_PLAYER_DATA, 'season');
+        } else if (isSyncing || input.value.trim() || new URLSearchParams(window.location.search).get('name')) {
+          // If a search is expected, already in progress, or input has value: show skeleton
+          setLoading('season');
         } else if (area) {
           // Empty State Experience (UI Consistency)
           area.innerHTML = `

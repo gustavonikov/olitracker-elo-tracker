@@ -40,7 +40,7 @@ class UIController {
             <div class="skeleton" style="width: 100%; height: 100%; border-radius: 20px; background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%;"></div>
           </div>
           
-          <div style="margin-top: 48px;">
+          <div style="margin-top: 40px;">
             <!-- Grouped Monthly Section Skeleton (Cohesive Block) -->
             <div class="skeleton-card" style="height: 280px; padding: 0; border-radius: 18px; border: 1px solid rgba(255,255,255,0.04); opacity: 0.6;">
                 <div class="skeleton" style="width: 100%; height: 100%; border-radius: 18px; background: linear-gradient(90deg, rgba(255,255,255,0.02) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.02) 75%); background-size: 200% 100%;"></div>
@@ -98,7 +98,11 @@ class UIController {
     const chartSection = document.getElementById('chart-section');
     const updatedAtBadge = document.getElementById('refresh-badge');
 
-    if (currentTab === 'season') {
+    // Tab Normalization
+    const isSeason = currentTab === 'season';
+    const isLookup = currentTab === 'lookup' || currentTab === 'today';
+
+    if (isSeason) {
       if (area) {
         area.innerHTML = SeasonRenderer.buildSeasonView(data.seasonal, data.username);
         if (chartSection) chartSection.style.display = 'none';
@@ -110,8 +114,7 @@ class UIController {
       return;
     }
 
-
-    if (currentTab !== 'lookup') return;
+    if (!isLookup) return;
 
     if (!data.days || data.days.length === 0) {
       if (chartSection) chartSection.style.display = 'none';
