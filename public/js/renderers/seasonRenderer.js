@@ -13,7 +13,7 @@ class SeasonRenderer {
                 <div class="no-data-card" style="margin-top: 40px;">
                     <div class="no-data-icon">⏳</div>
                     <div class="no-data-title">${escapeHtml(username)}</div>
-                    <div class="no-data-msg">No seasonal history recorded yet. Records start from your first search this season.</div>
+                    <div class="no-data-msg">No seasonal history recorded yet.<br><br><strong style="color:var(--accent)">Activation Required:</strong> You must click the <strong>History Radar (📡)</strong> on your player card in the Today tab to enable daily tracking.</div>
                 </div>`;
         }
 

@@ -151,7 +151,7 @@ window.setError = (msg) => UIController.setError(msg);
 window.updateClearBtn = updateClearBtn;
 window.clearInput = clearInput;
 window.showRefreshedAt = showRefreshedAt;
-window.buildDayCard = (day, user, url, name, next, lead, seasonal) => CardRenderer.buildDayCard(day, user, url, name, next, lead, seasonal);
+// window.buildDayCard is managed by the restoration bridge in cardRenderer.js
 window.setResult = (data, tab) => UIController.setResult(data, tab);
 window.renderSearchDropdown = (inp, tops) => SearchComponent.renderDropdown(inp, tops);
 window.renderCompareInput = renderCompareInput;
