@@ -72,10 +72,11 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
     // 3. Record active player today (Set) - Deduplicated via local cache to save Redis commands
     if (method === 'player' && identifier) {
       const activeKey = `stats:v2:active:${today}`;
-      const cacheKey = `${today}:${identifier}`;
+      const cleanId = identifier.toLowerCase();
+      const cacheKey = `${today}:${cleanId}`;
       
       if (!localActiveCache.has(cacheKey)) {
-        await fetchKV(['SADD', activeKey, identifier]);
+        await fetchKV(['SADD', activeKey, cleanId]);
         if (!localExpCache.has(activeKey)) {
           await fetchKV(['EXPIRE', activeKey, 86400]); // 24h
           localExpCache.add(activeKey);
