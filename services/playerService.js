@@ -166,7 +166,8 @@ const PlayerService = {
         activeDays: isTracked ? persistentStats.activeDays : 0,
         avgGain: isTracked && persistentStats.activeDays > 0 ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,
         peak: isTracked ? persistentStats.peak : { value: 0, date: 'N/A' },
-        history: isTracked ? persistentStats.history : []
+        history: isTracked ? persistentStats.history : [],
+        activationDate: isTracked ? (persistentStats.activationDate || (persistentStats.history.length > 0 ? persistentStats.history[persistentStats.history.length-1].date : null)) : null
       }
     };
 
