@@ -53,6 +53,19 @@ class SeasonRenderer {
       peakDateFormatted = `${month} ${day}`;
     }
 
+    // --- ACTIVATION DATE LOGIC (PER-PLAYER CACHING) ---
+    const cacheKey = `activation_date_${username.toLowerCase()}`;
+    let displayBeginDate = localStorage.getItem(cacheKey);
+
+    if (!displayBeginDate) {
+      // Fallback: API activationDate -> last item in history -> fallback string
+      displayBeginDate = seasonal.activationDate || (historySorted.length > 0 ? historySorted[historySorted.length - 1].date : 'April 2026');
+      if (displayBeginDate && displayBeginDate !== 'April 2026') {
+        localStorage.setItem(cacheKey, displayBeginDate);
+        console.log(`[SeasonRenderer] 💾 Cached activation date [${displayBeginDate}] for ${username}`);
+      }
+    }
+
     return `
             <div class="season-container">
                 <div class="season-stats-header">
@@ -94,8 +107,9 @@ class SeasonRenderer {
 
                 <div class="season-notice" style="margin-top: 48px; padding: 16px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; border: 1px dotted var(--border); text-align: center; font-size: 0.75rem; color: var(--muted); line-height: 1.5;">
                     <strong style="color: var(--accent2); text-transform: uppercase; letter-spacing: 0.05em;">Note:</strong> 
-                    Detailed daily history tracking began on <strong>April 2, 2026</strong>. 
-                    Data prior to this date is not available as the tracking system was initialized today.
+                    Detailed tracking for <strong>${escapeHtml(username)}</strong> began on <strong>${displayBeginDate}</strong>. 
+                    Data prior to this date is unavailable as the system was initialized upon your first interaction.
+                    <br><span style="opacity: 0.8; display: inline-block; margin-top: 4px;"><strong>Policy:</strong> Tracking remains active while you interact with the site at least once every 30 days.</span>
                 </div>
             </div>`;
   }
