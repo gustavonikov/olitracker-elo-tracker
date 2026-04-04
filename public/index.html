@@ -323,17 +323,17 @@
   </div>
 
   <!-- Global Scripts (Stable Order) -->
-  <script src="/js/config.js?v=1.3.1"></script>
-  <script src="/js/utils.js?v=1.3.1"></script>
-  <script src="/js/services/storageService.js?v=1.3.1"></script>
-  <script src="/js/controllers/uiController.js?v=1.3.1"></script>
-  <script src="/js/api.js?v=1.3.1"></script>
-  <script src="/js/charts.js?v=1.3.1"></script>
-  <script src="/js/components/search.js?v=1.3.1"></script>
-  <script src="/js/components/toast.js?v=1.3.1"></script>
-  <script src="js/renderers/seasonRenderer.js"></script>
-  <script src="js/renderers/cardRenderer.js"></script>
-  <script src="/js/ui.js?v=1.3.1"></script>
+  <script src="/js/config.js?v=1.3.2"></script>
+  <script src="/js/utils.js?v=1.3.2"></script>
+  <script src="/js/services/storageService.js?v=1.3.2"></script>
+  <script src="/js/controllers/uiController.js?v=1.3.2"></script>
+  <script src="/js/api.js?v=1.3.2"></script>
+  <script src="/js/charts.js?v=1.3.2"></script>
+  <script src="/js/components/search.js?v=1.3.2"></script>
+  <script src="/js/components/toast.js?v=1.3.2"></script>
+  <script src="js/renderers/seasonRenderer.js?v=1.3.2"></script>
+  <script src="js/renderers/cardRenderer.js?v=1.3.2"></script>
+  <script src="/js/ui.js?v=1.3.2"></script>
 
   <script>
     // --- Global State & Timers ---
@@ -409,6 +409,8 @@
 
     // --- Core Logic ---
     let lastLookupTime = 0;
+    let lastLookupName = ""; 
+    let lastSuccessTime = 0;
     let isSyncing = false;
 
     /**
@@ -442,10 +444,31 @@
     }
 
     async function lookup(isBackground = false, trigger = 'manual_click') {
-      if (isSyncing) return; // Concurrency guard
-
       const username = input.value.trim();
       if (!username) return;
+
+      // --- REDUNDANCY GUARD ---
+      const now = Date.now();
+      if (!isBackground && username.toLowerCase() === lastLookupName.toLowerCase() && (now - lastSuccessTime) < 5000) {
+        console.log(`[Dashboard] 🛡️ Guard: Ignoring redundant request for [${username}] (Trigger: ${trigger})`);
+        return;
+      }
+
+      // --- CLIENT-SIDE CACHE LAYER ---
+      // Uses StorageService to check for a fresh copy (< 30s) in localStorage
+      const cachedData = StorageService.getCache(username);
+      if (cachedData && !isBackground) {
+        console.log(`[Dashboard] ⚡ Cache Hit: Using local copy for [${username}]`);
+        UIController.setResult(cachedData, currentTab);
+        window.LAST_PLAYER_DATA = cachedData;
+        lastLookupName = cachedData.username || username;
+        lastSuccessTime = Date.now();
+        lastLookupTime = Date.now();
+        updateClearBtn();
+        return;
+      }
+
+      if (isSyncing) return; // Concurrency guard
 
       // Enrich trigger with tab context for search-related actions
       const tabContext = currentTab === 'lookup' ? 'today' : currentTab;
@@ -502,8 +525,11 @@
 
         setResult(data, currentTab);
         saveToHistory(officialName);
+        StorageService.saveCache(officialName, data); // Persist for 30s (Redis Saving)
 
         lastLookupTime = Date.now();
+        lastLookupName = officialName || username;
+        lastSuccessTime = Date.now();
         // Schedule next sync using smart visibility logic
         handleAutoRefresh(trigger);
 
