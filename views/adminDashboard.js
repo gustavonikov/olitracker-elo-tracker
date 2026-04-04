@@ -175,7 +175,12 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           
           /* User Badges */
           .user-grid { display: flex; flex-wrap: wrap; gap: 10px; }
-          .user-badge { background: #1a1523; border: 1px solid #4c1d95; color: #e9d5ff; padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-transform: capitalize; }
+          .user-badge { background: #1a1523; border: 1px solid #4c1d95; color: #e9d5ff; padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-transform: capitalize; display: flex; align-items: center; gap: 8px; }
+          
+          .platform-indicator { font-size: 0.6rem; padding: 2px 5px; border-radius: 4px; color: white; font-weight: 800; text-transform: uppercase; }
+          .p-twitch { background: #a855f7; box-shadow: 0 0 5px rgba(168, 85, 247, 0.4); }
+          .p-tiktok { background: #ff0050; box-shadow: 0 0 5px rgba(255, 0, 80, 0.4); }
+          .p-other { background: #525252; }
           
           /* Action Box */
           .box { background: var(--card); border: 1px solid var(--border); padding: 24px; border-radius: 12px; margin-bottom: 20px; }
@@ -231,6 +236,12 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(220, 38, 38, 0.3); filter: brightness(1.05); }
           .btn-danger:active { transform: scale(0.97); }
           
+          @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+          }
+          
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
         <link rel="stylesheet" href="/css/toast.css">
@@ -264,10 +275,22 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               <div class="card-label">Avg Scrapes/Hour (Today)</div>
               <div class="card-value">${summary.today_hourly_avg || 0}</div>
             </div>
-            <div class="card" style="border-color: ${ (stats.concurrentCount || 1) > 1 ? 'var(--p)' : 'var(--border)' }">
-              <div class="card-label" style="${ (stats.concurrentCount || 1) > 1 ? 'color:var(--p)' : '' }">Active Overlays (2m window)</div>
-              <div class="card-value">${stats.concurrentCount || 1}</div>
-              ${ (stats.concurrentCount || 1) > 1 ? `<div style="font-size:0.7rem; color:var(--sub); margin-top:5px;">🚦 Throttling Active: <b>${(1 + (stats.concurrentCount - 1) * (CONFIG.OVERLAY.CONCURRENCY_STEP || 0.4)).toFixed(2)}x</b> slower</div>` : '' }
+            <div class="card" style="border-color: ${ (stats.uniquePlayersCount || 1) > 1 ? 'var(--p)' : 'var(--border)' }">
+              <div class="card-label" style="${ (stats.uniquePlayersCount || 1) > 1 ? 'color:var(--p)' : '' }">Live Overlay Users</div>
+              <div class="card-value">
+                ${stats.uniquePlayersCount || 1} 
+              </div>
+              <div style="font-size:0.7rem; color:var(--sub); margin-top:5px;">
+                Total instances: <b>${stats.concurrentCount || 0}</b> 
+                ${(() => {
+    const p = [];
+    if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
+    if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
+    if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
+    return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
+  })()}
+              </div>
+              ${ (stats.uniquePlayersCount || 1) > 1 ? `<div style="font-size:0.7rem; color:var(--text); margin-top:8px; background: rgba(139, 92, 246, 0.1); padding: 4px 8px; border-radius: 4px; display: inline-block;">🚦 Multiplier: <b>${(1 + (stats.uniquePlayersCount - 1) * (config.concurrencyStep || 0.3)).toFixed(2)}x</b></div>` : '' }
             </div>
           </div>
 
@@ -298,6 +321,41 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
 
           <section>
             <h2>Overlay Management Center (Global)</h2>
+            
+            <!-- Real-time Active List (Integrated in Management Center) -->
+            <div class="box" style="margin-bottom:20px; border-style: dashed; border-color: rgba(139, 92, 246, 0.3);">
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                <span class="status-dot dot-success" style="animation: pulse 2s infinite"></span>
+                <span style="font-size: 0.8rem; color: var(--p); font-weight: 800; text-transform: uppercase;">Real-time Sessions</span>
+              </div>
+              <div class="user-grid">
+                ${(() => {
+    const sessions = stats.concurrentBreakdown?.members || [];
+    if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
+    
+    const playerMap = {};
+    sessions.forEach(s => {
+      const [name, platform] = s.split(':');
+      if (!name) return;
+      const lowerName = name.toLowerCase();
+      if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
+      playerMap[lowerName].platforms.add(platform.toLowerCase());
+    });
+                   
+    return Object.values(playerMap).map(player => `
+                  <div class="user-badge" style="padding: 6px 14px; font-size: 0.75rem;">
+                    ${player.displayName}
+                    <div style="display: flex; gap: 4px;">
+                      ${Array.from(player.platforms).map(p => `
+                        <span class="platform-indicator p-${p === 'twitch' ? 'twitch' : p === 'tiktok' ? 'tiktok' : 'other'}">${p === 'twitch' ? 'TW' : p === 'tiktok' ? 'TT' : '??'}</span>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('');
+  })()}
+              </div>
+            </div>
+
             <div style="display: grid; grid-template-columns: 2fr 1.2fr; gap: 20px;">
               
               <!-- 1. Configuration Form -->
@@ -338,7 +396,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
                 
                 ${(() => {
-    const N = stats.concurrentCount || 0;
+    const N = stats.uniquePlayersCount || 1;
+    const totalSessions = stats.concurrentCount || 0;
     const minB = Math.round(config.min / 1000);
     const maxB = Math.round(config.max / 1000);
     const step = config.concurrencyStep || 0.3;
@@ -353,6 +412,14 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
     return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                       <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
+                        <span style="font-weight:700; color:var(--text)">${N}</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub)">Total Instances:</span>
+                        <span style="font-weight:700; color:var(--sub)">${totalSessions}</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between; border-top: 1px solid var(--border); padding-top: 8px;">
                         <span style="font-size:0.8rem; color:var(--sub)">Current Multiplier:</span>
                         <span style="font-weight:700; color:${N > 1 ? 'var(--p)' : 'var(--text)'}">${mult.toFixed(2)}x</span>
                       </div>
