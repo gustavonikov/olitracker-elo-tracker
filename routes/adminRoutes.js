@@ -2,9 +2,9 @@ const express = require('express');
 const router = express.Router();
 
 const leaderboardService = require('../services/leaderboardService');
-const adminService       = require('../services/adminService');
-const statsService       = require('../services/statsService');
-const securityService    = require('../services/securityService');
+const adminService = require('../services/adminService');
+const statsService = require('../services/statsService');
+const securityService = require('../services/securityService');
 const { bootstrapVIPs, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey } = require('../middlewares/auth');
 
@@ -132,6 +132,34 @@ router.post('/reset-telemetry', requireAdminKey, async (req, res) => {
     await playerStatsService.resetTelemetry();
     console.log('[ADMIN] 📊 Telemetry Reset! Dashboard metrics cleared.');
     res.json({ status: 'Success' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Migrate player data (old nick to new nick)
+ */
+router.post('/migrate-player', requireAdminKey, async (req, res) => {
+  const { oldName, newName } = req.body;
+  try {
+    const result = await playerStatsService.migratePlayerData(oldName, newName);
+    console.log(`[ADMIN] 🔄 Player Migrated: ${oldName} ➔ ${newName}`);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Reset/Delete single player data
+ */
+router.post('/delete-player', requireAdminKey, async (req, res) => {
+  const { username } = req.body;
+  try {
+    const result = await playerStatsService.deletePlayerData(username);
+    console.log(`[ADMIN] 🧹 Player Deleted: ${username}`);
+    res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
