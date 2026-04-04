@@ -212,16 +212,19 @@
 
         <div class="overlay-gen-container">
           <div class="overlay-url-group">
-            <span class="url-label">OBS Source URL</span>
-            <div class="url-input-wrapper">
-              <input id="overlay-url-display" type="text" readonly value="Sync a player first..." />
-              <button class="copy-url-btn" id="copy-overlay-btn" onclick="copyOverlayUrl()"
-                data-tooltip="Copy URL to Clipboard">
-                <svg viewBox="0 0 24 24">
-                  <path
-                    d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" />
-                </svg>
-              </button>
+            <span class="url-label">OBS / Studio Source URLs</span>
+            <div class="url-input-wrapper" style="flex-direction: column; gap: 12px;">
+              <input id="overlay-url-display" type="text" readonly value="Sync a player first..." style="width: 100%; border-radius: 8px; font-size: 0.8rem; padding: 12px 14px;" />
+              <div style="display: flex; gap: 10px;">
+                <button class="btn-action btn-secondary" id="copy-twitch-btn" onclick="copyOverlayUrl('twitch')" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px;">
+                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" /></svg>
+                  Copy Twitch (OBS)
+                </button>
+                <button class="btn-action btn-primary" id="copy-tiktok-btn" onclick="copyOverlayUrl('tiktok')" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #fff;">
+                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" /></svg>
+                  Copy TikTok Studio
+                </button>
+              </div>
             </div>
           </div>
 
@@ -776,23 +779,41 @@
       iframe.src = `${obsLink}&preview=true`;
     }
 
-    function copyOverlayUrl() {
+    function copyOverlayUrl(platform) {
       const display = document.getElementById('overlay-url-display');
-      const btn = document.getElementById('copy-overlay-btn');
+      const btnId = platform === 'twitch' ? 'copy-twitch-btn' : 'copy-tiktok-btn';
+      const btn = document.getElementById(btnId);
 
       if (display.value.includes('...')) return;
 
-      display.select();
-      display.setSelectionRange(0, 99999);
-      navigator.clipboard.writeText(display.value);
+      // Extract base URL from display (it already includes the name and signature)
+      let baseUrl = display.value;
+      
+      // Remove any existing platform param if user clicks Twitch then TikTok
+      baseUrl = baseUrl.replace(/&platform=[^&]*/, '');
+      
+      // Append the specific platform
+      const finalUrl = `${baseUrl}&platform=${platform}`;
+
+      // Temporarily set display to finalURL to leverage the select/copy logic
+      const tempInput = document.createElement('input');
+      tempInput.value = finalUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(tempInput.value);
+      document.body.removeChild(tempInput);
 
       // Analytics: Track link copy
       if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('copy_overlay_link', { username: document.getElementById('username-input').value });
+        window.trackTrackerEvent('copy_overlay_link', { 
+          username: document.getElementById('username-input').value,
+          platform: platform 
+        });
       }
 
       const originalSvg = btn.innerHTML;
-      btn.innerHTML = `<svg viewBox="0 0 24 24" style="fill: #4ade80"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`;
+      btn.innerHTML = `<svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: #4ade80;"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Copied!`;
       setTimeout(() => { btn.innerHTML = originalSvg; }, 2000);
     }
 
