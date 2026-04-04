@@ -6,7 +6,7 @@ const adminService       = require('../services/adminService');
 const statsService       = require('../services/statsService');
 const securityService    = require('../services/securityService');
 const { bootstrapVIPs, getTrackedPlayersList } = require('../services/statsService');
-const { requireAdminKey, isValidAdminKey } = require('../middlewares/auth');
+const { requireAdminKey } = require('../middlewares/auth');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
 
@@ -130,7 +130,7 @@ router.post('/reset-season', requireAdminKey, async (req, res) => {
 router.post('/reset-telemetry', requireAdminKey, async (req, res) => {
   try {
     await playerStatsService.resetTelemetry();
-    console.log(`[ADMIN] 📊 Telemetry Reset! Dashboard metrics cleared.`);
+    console.log('[ADMIN] 📊 Telemetry Reset! Dashboard metrics cleared.');
     res.json({ status: 'Success' });
   } catch (err) {
     res.status(500).json({ error: err.message });

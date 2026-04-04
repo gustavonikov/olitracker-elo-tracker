@@ -185,7 +185,7 @@ class CardRenderer {
    * @param {Object|null} seasonal
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) {
     const safeUser = escapeHtml(username);
     const radarId = `radar-${safeUser.toLowerCase().replace(/\s+/g, '_')}`;
     return `<div class="result-player">
@@ -318,7 +318,7 @@ class CardRenderer {
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) : ''}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">${day.entries.length} match records</div>

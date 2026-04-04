@@ -23,7 +23,7 @@ async function getTopPlayers() {
       if (!cachedTime || !cachedData) return false;
       const ageMs = Date.now() - parseInt(cachedTime);
       return ageMs < CACHE_TTL_MS;
-    } catch (e) { return false; }
+    } catch { return false; }
   };
 
   // 2. Initial Cache Check (Fast path)

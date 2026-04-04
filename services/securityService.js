@@ -49,7 +49,7 @@ const SecurityService = {
           return true;
         }
       }
-    } catch (err) {
+    } catch {
       /* Silent fail - don't block during auth fails etc */
     }
 

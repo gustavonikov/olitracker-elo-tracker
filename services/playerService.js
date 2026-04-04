@@ -128,24 +128,24 @@ const PlayerService = {
     const isTracked = await statsService.isPlayerTracked(username);
 
     if (result.days && result.days.length > 0) {
-        if (isTracked) {
-          // If this is an organic user action, renew their radar 30-day lease
-          if (source !== 'cron' && source !== 'admin') {
-            await statsService.recordTrackedPlayer(username);
-          }
+      if (isTracked) {
+        // If this is an organic user action, renew their radar 30-day lease
+        if (source !== 'cron' && source !== 'admin') {
+          await statsService.recordTrackedPlayer(username);
+        }
           
-          let isDirty = false;
-          for (const day of result.days) {
-            if (playerStatsService.applyDayUpdate(persistentStats, day)) {
-              isDirty = true;
-            }
+        let isDirty = false;
+        for (const day of result.days) {
+          if (playerStatsService.applyDayUpdate(persistentStats, day)) {
+            isDirty = true;
           }
+        }
           
-          if (isDirty) {
-            console.log(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
-            await playerStatsService.saveStats(username, persistentStats);
-          }
-        } else {
+        if (isDirty) {
+          console.log(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
+          await playerStatsService.saveStats(username, persistentStats);
+        }
+      } else {
         console.log(`[PlayerService] 🛡️ IGNORING DB save & history build for ${username} (Opt-In Radar Not Active)`);
       }
     }

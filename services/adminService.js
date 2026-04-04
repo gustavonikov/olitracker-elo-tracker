@@ -36,9 +36,8 @@ async function getOverlayConfig() {
       max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH,
       allowedPlayers: kvSettings.allowedPlayers ? kvSettings.allowedPlayers.split(',') : []
     };
-    lastCacheUpdate = now;
     return localSettingsCache;
-  } catch (err) {
+  } catch {
     return {
       min: CONFIG.OVERLAY.MIN_REFRESH,
       max: CONFIG.OVERLAY.MAX_REFRESH,
@@ -61,7 +60,7 @@ async function updateOverlayConfig(min, max, allowedPlayers) {
     localSettingsCache = { min: parseInt(min), max: parseInt(max), allowedPlayers: list.split(',') };
     lastCacheUpdate = Date.now();
     return true;
-  } catch (err) {
+  } catch {
     return false;
   }
 }

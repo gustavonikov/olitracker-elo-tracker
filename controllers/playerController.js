@@ -117,7 +117,7 @@ class PlayerController {
 
           // Safety: If TikTok starts long after Twitch, use a standard random but keep the cache
           if (alignmentInterval < 5000 || alignmentInterval > (dynamicConfig.max * 2)) {
-             alignmentInterval = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+            alignmentInterval = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
           }
 
           console.log(`[🔍 SYNC] Aligning ${platform.toUpperCase()} with ${existing.platform.toUpperCase()}. Next poll in ${Math.round(alignmentInterval/1000)}s`);

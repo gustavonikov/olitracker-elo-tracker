@@ -29,7 +29,7 @@ const fetchKV = async (cmd, retries = 1) => {
       return fetchKV(cmd, retries - 1);
     }
     return res;
-  } catch (err) {
+  } catch {
     if (retries > 0) {
       console.warn(`[KVStore] ${cmd[0]} network error. Retrying in 300ms...`);
       await new Promise(r => setTimeout(r, 300));
@@ -83,7 +83,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
         localActiveCache.add(cacheKey); // Skip for this lambda execution
       }
     }
-  } catch (err) { /* Silent fail */ }
+  } catch { /* Silent fail */ }
 }
 
 // Local memory cache for concurrency to save Redis tax
@@ -110,7 +110,7 @@ async function recordOverlayActivity(identifier) {
       const fiveMinsAgo = now - (5 * 60 * 1000);
       await fetchKV(['ZREMRANGEBYSCORE', key, '-inf', fiveMinsAgo]);
     }
-  } catch (err) { /* Silent fail */ }
+  } catch { /* Silent fail */ }
 }
 
 /**
@@ -138,7 +138,7 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
     lastConcurrencyUpdate = now;
     
     return localActiveCount;
-  } catch (err) {
+  } catch {
     return localActiveCount; // Fallback to last known count
   }
 }
@@ -171,7 +171,7 @@ async function recordError(source, method, code, message, identifier = null) {
     await fetchKV(['LPUSH', 'stats:v2:recent_errors', errLog]);
     await fetchKV(['LTRIM', 'stats:v2:recent_errors', 0, 4]);
 
-  } catch (err) { /* Silent fail */ }
+  } catch { /* Silent fail */ }
 }
 
 /**
@@ -218,7 +218,6 @@ async function getAllStats() {
       const day = dateParts[2];
       const monthIdx = parseInt(dateParts[1], 10) - 1;
       if (isNaN(monthIdx) || !months[monthIdx]) return;
-      const humanDate = `${day} ${months[monthIdx]}`;
 
       for (let i = 0; i < rawData.length; i += 2) {
         const field = rawData[i];
@@ -269,7 +268,7 @@ async function getAllStats() {
         const count = parseInt(resTotals[i+1] || '0', 10);
         
         // Populate daily table for UI compatibility
-        const [y, m, d] = dateStr.split('-');
+        const [, m, d] = dateStr.split('-');
         const humanDate = `${d} ${months[parseInt(m)-1]}`;
         stats.daily[humanDate] = { total: count };
 
@@ -306,7 +305,7 @@ async function recordTrackedPlayer(identifier) {
   if (!KV_URL || !KV_TOKEN || !identifier) return;
   try {
     await fetchKV(['ZADD', VIP_KEY, Date.now(), identifier.toLowerCase()]);
-  } catch (err) { /* Silent fail */ }
+  } catch { /* Silent fail */ }
 }
 
 /**
@@ -322,7 +321,7 @@ async function getTrackedPlayersList() {
     // Return remaining active players
     const res = await fetchKV(['ZRANGE', VIP_KEY, 0, -1]);
     return (res && res.json) ? ((await res.json()).result || []) : [];
-  } catch (err) {
+  } catch {
     return [];
   }
 }
@@ -336,7 +335,7 @@ async function isPlayerTracked(identifier) {
     const res = await fetchKV(['ZSCORE', VIP_KEY, identifier.toLowerCase()]);
     const score = (res && res.json) ? (await res.json()).result : null;
     return score !== null && score !== undefined;
-  } catch (err) {
+  } catch {
     return false;
   }
 }

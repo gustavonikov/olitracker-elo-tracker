@@ -10,7 +10,6 @@ const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
 
 let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
-let isRefreshing = false;
 let refreshPromise = null;
 let _loadPromise = null; // Guards against race condition on cold start: requests await KV load before checking timestamps
 
