@@ -39,18 +39,18 @@ const CONFIG = {
     USER_TRIGGER_THRESHOLD: 60 * 60 * 1000, // 1 hour (Fallback: only triggers refresh if Cron fails)
     SEARCH_RESULT_TTL: 7 * 1000,           // 7 seconds (Fast Response for Humans)
     OVERLAY_CACHE_TTL: 30 * 1000,          // 30 seconds (Stealth for Streamers)
-    PLAYER_DATA_TTL: 120 * 1000,           // 2 minutes (Shared Cache between Vercel instances)
+    PLAYER_DATA_TTL: 30 * 1000,           // 2 minutes (Shared Cache between Vercel instances)
     INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2h (Initial refresh on cold start if very old)
   },
 
   // --- OVERLAY DYNAMIC VALVE ---
   OVERLAY: {
-    MIN_REFRESH: 40 * 1000, 
+    MIN_REFRESH: 40 * 1000,
     MAX_REFRESH: 90 * 1000,
     STAGNATION_LIMIT: 45 * 60 * 1000, // 45 mins limit before hibernation
     HIBERNATION_INTERVAL: 10 * 60 * 1000, // 10 mins when stagnant
     POST_CHANGE_COOLDOWN: 5 * 60 * 1000, // 5 mins stretch after ELO change detected
-    
+
     // Concurrency Throttling Rules
     CONCURRENCY_STEP: 0.3,       // Multiplier increase per extra player
     CONCURRENCY_WINDOW: 120,     // Seconds to consider a player "active"
