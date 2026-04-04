@@ -24,18 +24,23 @@ jobs:
           
           echo "API Response: $RESPONSE"
           
-          # Extract player names as a JSON array
+          # Extract player names as a newline-separated list
           PLAYERS=$(echo "$RESPONSE" | jq -r '.players[]' 2>/dev/null || echo "")
-          echo "players=$PLAYERS" >> $GITHUB_OUTPUT
+          
+          # Use EOF delimiter for multiline/complex output strings
+          echo "players<<EOF" >> $GITHUB_OUTPUT
+          echo "$PLAYERS" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
           
           COUNT=$(echo "$RESPONSE" | jq -r '.count' 2>/dev/null || echo "0")
           echo "Total VIP players to sync: $COUNT"
 
       - name: 🎯 Sync Each Player (Stealth Mode with Random Delays)
         run: |
-          PLAYERS="${{ steps.fetch_list.outputs.players }}"
+          # Read players into a temporary file to handle spaces and special chars safely
+          echo "${{ steps.fetch_list.outputs.players }}" > players.txt
           
-          if [ -z "$PLAYERS" ]; then
+          if [ ! -s players.txt ]; then
             echo "No players to sync. Exiting."
             exit 0
           fi
@@ -43,15 +48,18 @@ jobs:
           SUCCESS=0
           FAILED=0
           
-          echo "$PLAYERS" | while IFS= read -r PLAYER; do
+          while IFS= read -r PLAYER; do
             if [ -z "$PLAYER" ]; then
               continue
             fi
             
             echo "🔄 Syncing: $PLAYER..."
             
+            # URL encode the player name for the API call (using env for shell safety)
+            ENCODED_PLAYER=$(PLAYER_NAME="$PLAYER" python3 -c "import urllib.parse, os; print(urllib.parse.quote(os.environ['PLAYER_NAME']))")
+            
             HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-              "https://nikovelotracker.vercel.app/api/elo/$PLAYER?source=cron" \
+              "https://nikovelotracker.vercel.app/api/elo/$ENCODED_PLAYER?source=cron&trigger=github_cron_sync" \
               -H "Content-Type: application/json")
             
             if [ "$HTTP_STATUS" -eq 200 ]; then
@@ -66,7 +74,7 @@ jobs:
             DELAY=$(( ( RANDOM % 26 ) + 20 ))
             echo "  ⏳ Waiting ${DELAY}s before next request..."
             sleep $DELAY
-          done
+          done < players.txt
           
           echo ""
           echo "=== 📊 Sync Summary ==="

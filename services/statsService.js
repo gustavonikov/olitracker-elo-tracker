@@ -254,7 +254,6 @@ async function getAllStats() {
       const dateParts = dateStr.split('-');
       if (dateParts.length < 3) return;
       
-      const day = dateParts[2];
       const monthIdx = parseInt(dateParts[1], 10) - 1;
       if (isNaN(monthIdx) || !months[monthIdx]) return;
 
