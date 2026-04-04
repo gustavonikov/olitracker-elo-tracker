@@ -266,7 +266,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           
           <div class="grid">
             <div class="card">
-              <div class="card-label">Total Today</div>
+              <div class="card-label">Total Scrapes Today</div>
               <div class="card-value">${summary.today_total || 0}</div>
             </div>
             <div class="card">
