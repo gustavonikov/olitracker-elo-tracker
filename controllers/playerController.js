@@ -129,9 +129,16 @@ class PlayerController {
             }
             syncMsg = ` | 🔄 Sync: Re-aligning with ${existing.platform.toUpperCase()}`;
           } else {
-            // Already aligned! Maintain current cadence but randomize slightly to avoid drift
-            nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
-            syncMsg = ` | 🔗 Sync: Aligned (${(currentGap/1000).toFixed(1)}s gap)`;
+            // Already aligned! 
+            // If we are the follower (gap is large), inherit the partner's interval to stay in sync (Shared Jitter)
+            if (isInFollowWindow && existing.interval) {
+              nextPollMs = existing.interval;
+              syncMsg = ` | 🔗 Sync: Aligned (Shadowing ${existing.interval/1000}s)`;
+            } else {
+              // We are the leader (gap is small), pick a new random interval for this cycle
+              nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+              syncMsg = ` | 🔗 Sync: Aligned (Leading ${nextPollMs/1000}s)`;
+            }
           }
         } else {
           nextPollMs = (dynamicConfig.min === dynamicConfig.max) ? dynamicConfig.min : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
