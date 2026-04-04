@@ -63,94 +63,7 @@ class PlayerController {
       const isManualHibernation = overlayConfig.min === 0;
 
       if (source === 'overlay' && !isManualHibernation) {
-        // --- Concurrency Throttling (Safety first) ---
-        // Register activity with platform and get breakdown
-        await statsService.recordOverlayActivity(username, platform);
-        
-        // 3. Adaptive Poll Interval (Congestion Control) - Based on UNIQUE PLAYERS
-        const activePlayers = await statsService.getActiveUniquePlayersCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
-        let multiplier = 1.0;
-        let throttleMsg = '';
-        
-        if (activePlayers > 1) {
-          const step = dynamicConfig.scalingStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
-          multiplier = 1 + (activePlayers - 1) * step;
-          throttleMsg = ` | 🚦 Throttling: ${multiplier.toFixed(2)}x (${activePlayers} Users)`;
-        } else {
-          throttleMsg = ` | ✅ 1.0x (No Throttle)`;
-        }
-        
-        dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
-        dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
-
-        let statusMsg = '';
-        if (result.eloChanged) {
-          const finalCooldown = Math.max(CONFIG.OVERLAY.POST_CHANGE_COOLDOWN, dynamicConfig.min);
-          statusMsg = ` | 🏁 MATCH FINISH! (5m Cooldown)`;
-          dynamicConfig.forceNextPoll = finalCooldown;
-          dynamicConfig.min = finalCooldown;
-          dynamicConfig.max = finalCooldown;
-        } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
-          statusMsg = ` | 💤 Stagnation (${Math.round(result.idleTime / 60000)}m)`;
-          dynamicConfig.forceNextPoll = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
-          dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
-          dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
-        }
-
-        // --- Intelligent Predictive Sync (Sticky Alignment) ---
-        let syncMsg = '';
-        const now = Date.now();
-        const cacheKey = username.toLowerCase();
-        const existing = stickyCache[cacheKey];
-        const DESIRED_GAP_MS = 8000;
-        let nextPollMs = 0;
-
-        const isSpecialStatus = (statusMsg !== '');
-
-        // Only attempt re-alignment if we are NOT in a special cooldown (Match Finish / Stagnation)
-        if (!isSpecialStatus && existing && existing.platform !== platform) {
-          const nextExpectedOther = existing.timestamp + existing.interval;
-          const currentGap = nextExpectedOther - now;
-          const partnerInterval = existing.interval || dynamicConfig.max;
-          
-          // Logic: We are aligned if the next poll of our partner is either ~8s away (we are leading)
-          // OR if it's ~[PartnerInterval - 8s] away (we are following).
-          const isInLeadWindow = (currentGap >= 2000 && currentGap <= 15000);
-          const isInFollowWindow = (currentGap >= (partnerInterval - 15000) && currentGap <= (partnerInterval - 2000));
-          const isActuallyAligned = isInLeadWindow || isInFollowWindow;
-
-          if (!isActuallyAligned) {
-            // If not aligned, target 8s after the other platform's next expected poll
-            nextPollMs = (nextExpectedOther + DESIRED_GAP_MS) - now;
-            
-            // Safety guard: if calculation is crazy (too short/long), fallback to random
-            if (nextPollMs < 10000 || nextPollMs > (dynamicConfig.max * 1.5)) {
-              nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
-            }
-            syncMsg = ` | 🔄 Sync: Re-aligning with ${existing.platform.toUpperCase()}`;
-          } else {
-            // Already aligned! 
-            // If we are the follower (gap is large), inherit the partner's interval to stay in sync (Shared Jitter)
-            if (isInFollowWindow && existing.interval) {
-              nextPollMs = existing.interval;
-              syncMsg = ` | 🔗 Sync: Aligned (Shadowing ${existing.interval/1000}s)`;
-            } else {
-              // We are the leader (gap is small), pick a new random interval for this cycle
-              nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
-              syncMsg = ` | 🔗 Sync: Aligned (Leading ${nextPollMs/1000}s)`;
-            }
-          }
-        } else {
-          nextPollMs = (dynamicConfig.min === dynamicConfig.max) ? dynamicConfig.min : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
-          syncMsg = isSpecialStatus ? ` | 🔗 Sync: Paused (Cooldown)` : (existing ? ` | 🔗 Sync: Stable` : ` | 📥 Sync: First Poll`);
-        }
-
-        dynamicConfig.forceNextPoll = nextPollMs;
-        dynamicConfig.min = nextPollMs;
-        dynamicConfig.max = nextPollMs;
-        stickyCache[cacheKey] = { platform, interval: nextPollMs, timestamp: now };
-
-        console.log(`[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(nextPollMs/1000)}s`);
+        dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
       }
 
       // 5. CLEANUP & RESPONSE HEADERS
@@ -200,6 +113,108 @@ class PlayerController {
       console.error('[API] /top-players error:', err.message);
       res.status(500).json([]);
     }
+  }
+
+  /**
+   * Applies concurrency throttling and updates the overlay connection interval.
+   */
+  async _applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig) {
+    const dynamicConfig = { ...overlayConfig };
+
+    // Register activity with platform
+    await statsService.recordOverlayActivity(username, platform);
+
+    // Adaptive Poll Interval (Congestion Control)
+    const activePlayers = await statsService.getActiveUniquePlayersCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
+    let multiplier = 1.0;
+    let throttleMsg = ' | ✅ 1.0x (No Throttle)';
+
+    if (activePlayers > 1) {
+      const step = dynamicConfig.scalingStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
+      multiplier = 1 + (activePlayers - 1) * step;
+      throttleMsg = ` | 🚦 Throttling: ${multiplier.toFixed(2)}x (${activePlayers} Users)`;
+    }
+
+    dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
+    dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
+
+    let statusMsg = '';
+    if (result.eloChanged) {
+      const finalCooldown = Math.max(CONFIG.OVERLAY.POST_CHANGE_COOLDOWN, dynamicConfig.min);
+      statusMsg = ` | 🏁 MATCH FINISH! (5m Cooldown)`;
+      dynamicConfig.forceNextPoll = finalCooldown;
+      dynamicConfig.min = finalCooldown;
+      dynamicConfig.max = finalCooldown;
+    } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
+      statusMsg = ` | 💤 Stagnation (${Math.round(result.idleTime / 60000)}m)`;
+      dynamicConfig.forceNextPoll = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+      dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+      dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+    }
+
+    const syncMsg = this._predictiveSyncAlignment(username, platform, dynamicConfig, statusMsg !== '');
+
+    console.log(`[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`);
+    return dynamicConfig;
+  }
+
+  /**
+   * Calculates the interval for multi-platform sync and handles sticky caching.
+   */
+  _predictiveSyncAlignment(username, platform, dynamicConfig, isSpecialStatus) {
+    const now = Date.now();
+    const cacheKey = username.toLowerCase();
+    const existing = stickyCache[cacheKey];
+    const DESIRED_GAP_MS = 8000;
+
+    let nextPollMs = 0;
+    let syncMsg = '';
+
+    // Fast exit if special status or no partner to sync with
+    if (isSpecialStatus || !existing || existing.platform === platform) {
+      nextPollMs = (dynamicConfig.min === dynamicConfig.max)
+        ? dynamicConfig.min
+        : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+
+      syncMsg = isSpecialStatus ? ' | 🔗 Sync: Paused (Cooldown)' : (existing ? ' | 🔗 Sync: Stable' : ' | 📥 Sync: First Poll');
+
+      dynamicConfig.forceNextPoll = nextPollMs;
+      dynamicConfig.min = nextPollMs;
+      dynamicConfig.max = nextPollMs;
+      stickyCache[cacheKey] = { platform, interval: nextPollMs, timestamp: now };
+      return syncMsg;
+    }
+
+    const nextExpectedOther = existing.timestamp + existing.interval;
+    const currentGap = nextExpectedOther - now;
+    const partnerInterval = existing.interval || dynamicConfig.max;
+
+    const isInLeadWindow = (currentGap >= 2000 && currentGap <= 15000);
+    const isInFollowWindow = (currentGap >= (partnerInterval - 15000) && currentGap <= (partnerInterval - 2000));
+    const isActuallyAligned = isInLeadWindow || isInFollowWindow;
+
+    if (!isActuallyAligned) {
+      nextPollMs = (nextExpectedOther + DESIRED_GAP_MS) - now;
+      if (nextPollMs < 10000 || nextPollMs > (dynamicConfig.max * 1.5)) {
+        nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+      }
+      syncMsg = ` | 🔄 Sync: Re-aligning with ${existing.platform.toUpperCase()}`;
+    } else {
+      if (isInFollowWindow && existing.interval) {
+        nextPollMs = existing.interval;
+        syncMsg = ` | 🔗 Sync: Aligned (Shadowing ${existing.interval / 1000}s)`;
+      } else {
+        nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+        syncMsg = ` | 🔗 Sync: Aligned (Leading ${nextPollMs / 1000}s)`;
+      }
+    }
+
+    dynamicConfig.forceNextPoll = nextPollMs;
+    dynamicConfig.min = nextPollMs;
+    dynamicConfig.max = nextPollMs;
+    stickyCache[cacheKey] = { platform, interval: nextPollMs, timestamp: now };
+
+    return syncMsg;
   }
 }
 

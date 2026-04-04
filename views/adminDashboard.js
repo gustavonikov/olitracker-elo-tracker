@@ -245,15 +245,16 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
         <link rel="stylesheet" href="/css/toast.css">
+        <link rel="stylesheet" href="/css/modal.css">
         <script src="/js/components/analytics.js"></script>
       </head>
       <body>
         <div class="container">
-          <header>
-            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
-              <div>
-                <h1>Admin Analytics</h1>
-                <p class="subtitle">Scraper usage telemetry for Oli Tracker. Data persistent via Vercel KV.</p>
+            <header>
+              <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                  <h1>Nikov Tracker Admin</h1>
+                  <p class="subtitle">Scraper usage telemetry for Oli Tracker. Data persistent via Vercel KV.</p>
               </div>
               <div style="text-align: right">
                 <span class="status-dot dot-success"></span>
@@ -275,27 +276,27 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               <div class="card-label">Avg Scrapes/Hour (Today)</div>
               <div class="card-value">${summary.today_hourly_avg || 0}</div>
             </div>
-            <div class="card" style="border-color: ${ (stats.uniquePlayersCount || 1) > 1 ? 'var(--p)' : 'var(--border)' }">
-              <div class="card-label" style="${ (stats.uniquePlayersCount || 1) > 1 ? 'color:var(--p)' : '' }">Live Overlay Users</div>
+            <div class="card" style="border-color: ${(stats.uniquePlayersCount || 0) > 1 ? 'var(--p)' : 'var(--border)'}">
+              <div class="card-label" style="${(stats.uniquePlayersCount || 0) > 1 ? 'color:var(--p)' : ''}">Live Overlay Users</div>
               <div class="card-value">
-                ${stats.uniquePlayersCount || 1} 
+                ${stats.uniquePlayersCount || 0} 
               </div>
               <div style="font-size:0.7rem; color:var(--sub); margin-top:5px;">
                 Total instances: <b>${stats.concurrentCount || 0}</b> 
                 ${(() => {
-    const p = [];
-    if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
-    if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
-    if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
-    return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
-  })()}
+      const p = [];
+      if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
+      if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
+      if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
+      return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
+    })()}
               </div>
-              ${ (stats.uniquePlayersCount || 1) > 1 ? `<div style="font-size:0.7rem; color:var(--text); margin-top:8px; background: rgba(139, 92, 246, 0.1); padding: 4px 8px; border-radius: 4px; display: inline-block;">🚦 Multiplier: <b>${(1 + (stats.uniquePlayersCount - 1) * (config.concurrencyStep || 0.3)).toFixed(2)}x</b></div>` : '' }
+              ${(stats.uniquePlayersCount || 0) > 1 ? `<div style="font-size:0.7rem; color:var(--text); margin-top:8px; background: rgba(139, 92, 246, 0.1); padding: 4px 8px; border-radius: 4px; display: inline-block;">🚦 Multiplier: <b>${(1 + (stats.uniquePlayersCount - 1) * (config.concurrencyStep || 0.3)).toFixed(2)}x</b></div>` : ''}
             </div>
           </div>
 
           <section>
-            <h2>Hourly Activity (Last 48 Hours)</h2>
+            <h2>Today's Activity (Aligned with Brazil Time)</h2>
             <div class="table-container">
               <table>
                 <thead>
@@ -330,19 +331,19 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               </div>
               <div class="user-grid">
                 ${(() => {
-    const sessions = stats.concurrentBreakdown?.members || [];
-    if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
-    
-    const playerMap = {};
-    sessions.forEach(s => {
-      const [name, platform] = s.split(':');
-      if (!name) return;
-      const lowerName = name.toLowerCase();
-      if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
-      playerMap[lowerName].platforms.add(platform.toLowerCase());
-    });
-                   
-    return Object.values(playerMap).map(player => `
+      const sessions = stats.concurrentBreakdown?.members || [];
+      if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
+
+      const playerMap = {};
+      sessions.forEach(s => {
+        const [name, platform] = s.split(':');
+        if (!name) return;
+        const lowerName = name.toLowerCase();
+        if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
+        playerMap[lowerName].platforms.add(platform.toLowerCase());
+      });
+
+      return Object.values(playerMap).map(player => `
                   <div class="user-badge" style="padding: 6px 14px; font-size: 0.75rem;">
                     ${player.displayName}
                     <div style="display: flex; gap: 4px;">
@@ -352,7 +353,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                     </div>
                   </div>
                 `).join('');
-  })()}
+    })()}
               </div>
             </div>
 
@@ -396,20 +397,20 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
                 
                 ${(() => {
-    const N = stats.uniquePlayersCount || 1;
-    const totalSessions = stats.concurrentCount || 0;
-    const minB = Math.round(config.min / 1000);
-    const maxB = Math.round(config.max / 1000);
-    const step = config.concurrencyStep || 0.3;
-    const mult = N > 1 ? (1 + (N - 1) * step) : 1;
-    const effMin = Math.round(minB * mult);
-    const effMax = Math.round(maxB * mult);
-    const jitter = effMax - effMin;
-                   
-    const avgInterval = (effMin + effMax) / 2;
-    const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
-                   
-    return `
+      const N = stats.uniquePlayersCount || 0;
+      const totalSessions = stats.concurrentCount || 0;
+      const minB = Math.round(config.min / 1000);
+      const maxB = Math.round(config.max / 1000);
+      const step = config.concurrencyStep || 0.3;
+      const mult = N > 1 ? (1 + (N - 1) * step) : 1;
+      const effMin = Math.round(minB * mult);
+      const effMax = Math.round(maxB * mult);
+      const jitter = effMax - effMin;
+
+      const avgInterval = (effMin + effMax) / 2;
+      const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
+
+      return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                       <div style="display:flex; justify-content:space-between">
                         <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
@@ -436,7 +437,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                         <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
-  })()}
+    })()}
               </div>
             </div>
           </section>
@@ -492,6 +493,46 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             </div>` : ''}
             ${renderSecurityRadar(stats)}
           </section>
+
+          <section>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+              <span class="status-dot dot-success" style="animation: pulse 2s infinite"></span>
+              <h2 style="margin:0; border:none; padding:0;">Identity & Player Data Hub</h2>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+              <!-- 1. Identity Transfer (MIGRATION) -->
+              <div class="box" style="margin-bottom:0; border-color: rgba(139, 92, 246, 0.3); border-style: dashed;">
+                <div class="box-title" style="color:var(--p); margin-bottom: 4px;">Player Identity Hub</div>
+                <div class="box-desc" style="margin-bottom: 20px;">Safe migration: Transfers ELO history, record, and radar status to a new nickname. <b style="color:var(--text)">Deletes old rastro.</b></div>
+                
+                <div class="input-group" style="margin-bottom:12px;">
+                  <label>OLD NICKNAME</label>
+                  <input type="text" id="migrateOld" placeholder="Current nick...">
+                </div>
+                <div class="input-group" style="margin-bottom:20px;">
+                  <label>NEW NICKNAME</label>
+                  <input type="text" id="migrateNew" placeholder="New nick to assume identity...">
+                </div>
+                <button onclick="handleMigrate()" class="btn" style="width:100%">Transfer Identity ➔</button>
+              </div>
+
+              <!-- 2. Individual Wipe -->
+              <div class="box" style="margin-bottom:0; border: 1px solid rgba(248, 113, 113, 0.2); background: rgba(248, 113, 113, 0.02);">
+                <div class="box-title" style="color:var(--danger); margin-bottom: 4px;">Wipe Player Data</div>
+                <div class="box-desc" style="margin-bottom: 20px;">Permanently deletes history and Radar status for one nick. This action is irreversible.</div>
+                
+                <div class="input-group" style="margin-bottom:20px;">
+                  <label>TARGET NICKNAME</label>
+                  <input type="text" id="deleteNick" placeholder="Player nick..." style="border-color: rgba(248, 113, 113, 0.3);">
+                </div>
+                <div style="margin-top: auto;">
+                  <button onclick="handleDelete()" class="btn-danger" style="width:100%; height: 46px; font-size: 0.9rem;">Permanent Wipe</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section>
             <h2 style="color: var(--danger); border-color: var(--danger);">Maintenance & Danger Zone</h2>
             <div class="box" style="border-color: rgba(248, 113, 113, 0.2);">
@@ -526,7 +567,63 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           </div>
           
           <script src="/js/components/toast.js"></script>
+          <script src="/js/components/modal.js"></script>
           <script>
+            const adminKey = new URLSearchParams(window.location.search).get('key') || '';
+
+            async function handleMigrate() {
+              const oldName = document.getElementById('migrateOld').value.trim();
+              const newName = document.getElementById('migrateNew').value.trim();
+              if (!oldName || !newName) {
+                if (window.Toast) return Toast.error('Both nicknames are required.');
+                return alert('Both nicknames are required.');
+              }
+
+              Modal.show(
+                'Confirm Identity Migration',
+                'This will transfer all ELO history, record and radar status from "' + oldName + '" to "' + newName + '". DATA OF "' + oldName + '" WILL BE DELETED BY THE END.',
+                async () => {
+                  const res = await fetch('/api/admin/migrate-player', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminKey },
+                    body: JSON.stringify({ oldName, newName })
+                  });
+                  if (res.ok) {
+                    if (window.Toast) Toast.success('Identity migrated successfully! Reloading...');
+                    setTimeout(() => location.reload(), 1500);
+                  } else {
+                    if (window.Toast) Toast.error('Migration failed. Check server logs.');
+                  }
+                }
+              );
+            }
+
+            async function handleDelete() {
+              const username = document.getElementById('deleteNick').value.trim();
+              if (!username) {
+                if (window.Toast) return Toast.error('Nickname required for wipe.');
+                return alert('Nickname required for wipe.');
+              }
+
+              Modal.show(
+                'Wipe Player Data',
+                'Are you sure you want to PERMANENTLY delete all records and radar status for "' + username + '"? This cannot be undone.',
+                async () => {
+                  const res = await fetch('/api/admin/delete-player', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminKey },
+                    body: JSON.stringify({ username })
+                  });
+                  if (res.ok) {
+                    if (window.Toast) Toast.success('Player "' + username + '" wiped from system.');
+                    setTimeout(() => location.reload(), 1500);
+                  } else {
+                    if (window.Toast) Toast.error('Delete failed. Unauthorized or Network error.');
+                  }
+                }
+              );
+            }
+
             // Convert ISO timestamps to local readable time in the table
             document.querySelectorAll('.time-cell').forEach(el => {
               const date = new Date(el.dataset.utc);

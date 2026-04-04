@@ -17,18 +17,18 @@ const kv = require('../utils/kvStore');
 async function getPlayerStats(username) {
   const key = `player:stats:${username.toLowerCase()}`;
   const data = await kv.get(key);
-  
+
   if (!data) {
     return {
       totalGain: 0,
       activeDays: 0,
       peak: { value: 0, date: null },
       history: [], // [{ date, gain, matches }]
-      activationDate: null, 
+      activationDate: null,
       lastUpdate: null
     };
   }
-  
+
   return typeof data === 'string' ? JSON.parse(data) : data;
 }
 
@@ -60,12 +60,12 @@ function applyDayUpdate(stats, day) {
     stats.totalGain += gain;
     stats.activeDays += 1;
     stats.history.unshift({ date: label, gain, matches: matches });
-    
+
     // Set activation date if this is the first record (or it's currently missing)
     if (!stats.activationDate) {
       stats.activationDate = label;
     }
-    
+
     changed = true;
   }
 
@@ -104,22 +104,22 @@ async function updateStats(username, day) {
 async function resetAllSeasonalStats() {
   let cursor = '0';
   let deletedCount = 0;
-  
+
   do {
     // Upstash SCAN returns [cursor, [keys]]
     const res = await kv.run(['SCAN', cursor, 'MATCH', 'player:stats:*', 'COUNT', '100']);
     if (!res) break;
-    
+
     const [nextCursor, keys] = await res.json().then(j => j.result);
     cursor = nextCursor;
-    
+
     if (keys && keys.length > 0) {
       // Use UNLINK for async non-blocking deletion
       await kv.run(['UNLINK', ...keys]);
       deletedCount += keys.length;
     }
   } while (cursor !== '0');
-  
+
   return deletedCount;
 }
 
@@ -129,7 +129,7 @@ async function resetAllSeasonalStats() {
 async function resetTelemetry() {
   // Clear the totals hash (Summary and Charts)
   await kv.run(['DEL', 'stats:v2:totals']);
-  
+
   // Clear active/data keys for the current period
   let cursor = '0';
   do {
@@ -141,8 +141,75 @@ async function resetTelemetry() {
       await kv.run(['UNLINK', ...keys]);
     }
   } while (cursor !== '0');
-  
+
   return true;
+}
+
+/**
+ * Migrates all player data from an old name to a new one.
+ * Transfers seasonal stats, history, and radar (VIP) status.
+ * Deletes the old records after a successful transfer.
+ */
+async function migratePlayerData(oldName, newName) {
+  if (!oldName || !newName) throw new Error('Missing old or new username');
+
+  const oldLower = oldName.toLowerCase();
+  const newLower = newName.toLowerCase();
+
+  if (oldLower === newLower) return { success: true, unchanged: true };
+
+  // 1. Migrate Seasonal Stats
+  const oldStatsKey = `player:stats:${oldLower}`;
+  const newStatsKey = `player:stats:${newLower}`;
+
+  const stats = await kv.get(oldStatsKey);
+  if (stats) {
+    await kv.set(newStatsKey, stats);
+    await kv.run(['DEL', oldStatsKey]);
+  }
+
+  // 2. Migrate Player Data Cache (Scraper results)
+  const oldCacheKey = `player:cache:${oldLower}`;
+  const newCacheKey = `player:cache:${newLower}`;
+  const cache = await kv.get(oldCacheKey);
+  if (cache) {
+    await kv.set(newCacheKey, cache);
+    await kv.run(['DEL', oldCacheKey]);
+  }
+
+  // 3. Migrate VIP / Radar Tracking
+  const vipKey = 'stats:v2:tracked_players';
+  const score = await kv.run(['ZSCORE', vipKey, oldLower]).then(r => r?.json()).then(j => j?.result);
+
+  if (score !== null && score !== undefined) {
+    await kv.run(['ZADD', vipKey, score, newLower]);
+    await kv.run(['ZREM', vipKey, oldLower]);
+  }
+
+  return { success: true };
+}
+
+/**
+ * Permanently deletes all data for a specific player:
+ * - Seasonal Stats / History
+ * - Scraper Cache
+ * - Radar (VIP) status
+ */
+async function deletePlayerData(username) {
+  if (!username) throw new Error('Username is required for deletion');
+  const lowerName = username.toLowerCase();
+
+  // 1. Delete Stats & Cache
+  await Promise.all([
+    kv.run(['DEL', `player:stats:${lowerName}`]),
+    kv.run(['DEL', `player:cache:${lowerName}`])
+  ]);
+
+  // 2. Remove from Radar
+  const vipKey = 'stats:v2:tracked_players';
+  await kv.run(['ZREM', vipKey, lowerName]);
+
+  return { success: true };
 }
 
 module.exports = {
@@ -151,5 +218,7 @@ module.exports = {
   applyDayUpdate,
   saveStats,
   resetAllSeasonalStats,
-  resetTelemetry
+  resetTelemetry,
+  migratePlayerData,
+  deletePlayerData
 };

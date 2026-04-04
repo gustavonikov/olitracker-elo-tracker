@@ -1,0 +1,31 @@
+/* Custom Modals Component */
+.modal-overlay { 
+  position: fixed; 
+  top: 0; left: 0; width: 100%; height: 100%; 
+  background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); 
+  display: none; align-items: center; justify-content: center; 
+  z-index: 1000; opacity: 0; transition: opacity 0.3s ease; 
+}
+.modal-overlay.active { display: flex; opacity: 1; }
+
+.modal-content { 
+  background: var(--card, #141414); 
+  border: 1px solid var(--border, #262626); 
+  padding: 32px; border-radius: 20px; 
+  max-width: 450px; width: 90%; 
+  transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); 
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
+}
+.modal-overlay.active .modal-content { transform: scale(1); }
+
+.modal-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 12px; color: var(--text, #f5f5f5); }
+.modal-desc { color: var(--sub, #a3a3a3); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+
+.modal-btn-ghost { 
+  background: transparent; 
+  border: 1px solid var(--border, #262626); 
+  color: var(--sub, #a3a3a3); 
+  padding: 10px 20px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all 0.2s; 
+}
+.modal-btn-ghost:hover { background: rgba(255,255,255,0.05); color: white; }
