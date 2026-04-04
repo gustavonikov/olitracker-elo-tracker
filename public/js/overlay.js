@@ -1,7 +1,7 @@
 /**
- * OBS Overlay Controller (V3.1 - Stateless DRY Edition)
+ * OBS Overlay Controller (V3.4 - Redis-Saving Edition)
  * Fetches player data and auto-configures its own refresh rate based 
- * on instructions from the central server.
+ * on instructions from the central server. Includes 30s client-cache.
  */
 
 // --- DYNAMIC STATE ---
@@ -43,6 +43,15 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     return;
   }
 
+  // --- CLIENT-SIDE CACHE LAYER ---
+  // If we have a fresh copy (< 30s) from this tab or the dashboard, use it!
+  const cachedData = StorageService.getCache(username);
+  if (cachedData) {
+    console.log(`[OBS Overlay] ⚡ Cache Hit: Using local copy for [${username}]`);
+    updateOverlay(cachedData);
+    return cachedData.overlayConfig ? cachedData.overlayConfig.forceNextPoll : null;
+  }
+
   try {
     const previousElo = eloMemory[username] || null;
     const platformParam = urlParams.get('platform');
@@ -78,6 +87,9 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     }
 
     const data = await response.json();
+
+    // Cache locally for 30s to help other sessions/tabs (Redis Saving)
+    StorageService.saveCache(username, data);
 
     if (data.overlayConfig) {
       const { min, max } = data.overlayConfig;
