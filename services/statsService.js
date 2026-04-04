@@ -40,7 +40,12 @@ const fetchKV = async (cmd, retries = 1) => {
   }
 };
 
-const getTodayStr = () => new Date().toISOString().split('T')[0];
+const getTodayStr = () => {
+  // Ajuste para o fuso do Brasil (GMT-3).
+  // Subtraímos 3 horas para que o dia no banco "vire" exatamente à meia-noite de Brasília (03:00 UTC).
+  const date = new Date(Date.now() - (3 * 60 * 60 * 1000));
+  return date.toISOString().split('T')[0];
+};
 
 /**
  * Records a scrape attempt using a single HINCRBY command.
@@ -50,7 +55,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
 
   const today = getTodayStr();
   const hour = new Date().getUTCHours().toString().padStart(2, '0');
-  
+
   // Key: stats:v2:data:YYYY-MM-DD
   // Field: H:HH:SOURCE:METHOD (e.g. H:03:lookup:player)
   const key = `stats:v2:data:${today}`;
@@ -74,7 +79,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
       const activeKey = `stats:v2:active:${today}`;
       const cleanId = identifier.toLowerCase();
       const cacheKey = `${today}:${cleanId}`;
-      
+
       if (!localActiveCache.has(cacheKey)) {
         await fetchKV(['SADD', activeKey, cleanId]);
         if (!localExpCache.has(activeKey)) {
@@ -101,7 +106,7 @@ async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
   const now = Date.now();
   const key = 'stats:v2:concurrency';
   const member = `${identifier.toLowerCase()}:${platform.toLowerCase()}`;
-  
+
   try {
     // 1. Add current user activity with platform
     await fetchKV(['ZADD', key, now, member]);
@@ -134,7 +139,7 @@ async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURR
     const members = (res && res.json) ? (await res.json()).result : [];
 
     const breakdown = { total: members.length, twitch: 0, tiktok: 0, other: 0, members: members || [] };
-    
+
     (members || []).forEach(m => {
       const platform = m.split(':')[1] || '';
       if (platform === 'twitch') breakdown.twitch++;
@@ -167,7 +172,7 @@ async function getActiveUniquePlayersCount(windowSeconds = CONFIG.OVERLAY.CONCUR
     // 1. Fetch all members in the window (format: "username:platform")
     const res = await fetchKV(['ZRANGEBYSCORE', key, cutoff, '+inf']);
     const members = (res && res.json) ? (await res.json()).result : [];
-    
+
     if (!members || members.length === 0) return 1;
 
     // 2. Extract unique usernames
@@ -204,10 +209,10 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
     // Just use ZCOUNT for the total number of members (unique identifier:platform pairs)
     const res = await fetchKV(['ZCOUNT', key, cutoff, '+inf']);
     const count = (res && res.json) ? (await res.json()).result : 1;
-    
+
     localActiveCount = Math.max(1, parseInt(count) || 1);
     lastConcurrencyUpdate = now;
-    
+
     return localActiveCount;
   } catch {
     return localActiveCount; // Fallback to last known count
@@ -219,7 +224,7 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
  */
 async function recordError(source, method, code, message, identifier = null) {
   if (!KV_URL || !KV_TOKEN) return;
-  
+
   // --- ONLY RECORD CRITICAL ERRORS ---
   if (code !== 403 && code !== 429) return;
 
@@ -253,9 +258,11 @@ async function getAllStats() {
 
   try {
     const now = new Date();
-    const today = now.toISOString().split('T')[0];
-    const yesterday = new Date(now.getTime() - 86400000).toISOString().split('T')[0];
-    
+    const today = getTodayStr();
+    // Ontem relativo ao dia ajustado do Brasil
+    const yesterdayDate = new Date(new Date(today).getTime() - 86400000);
+    const yesterday = yesterdayDate.toISOString().split('T')[0];
+
     // Commands to fetch today, yesterday, persistent totals and recent errors
     const [dataTodayRes, dataYestRes, totalsRes, activeRes, errorsRes] = await Promise.all([
       fetchKV(['HGETALL', `stats:v2:data:${today}`]),
@@ -274,39 +281,39 @@ async function getAllStats() {
     const stats = {
       summary: { today_total: 0, today_errors: 0, daily_avg: 0, today_hourly_avg: 0 },
       hourly: {},
-      daily: {}, 
+      daily: {},
       activeToday: activeList || [],
       recentErrors: (errorsList || []).map(e => JSON.parse(e))
     };
 
     const processHash = (rawData, dateStr) => {
       if (!rawData || !Array.isArray(rawData) || !dateStr) return;
-      
+
       const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
       const dateParts = dateStr.split('-');
       if (dateParts.length < 3) return;
-      
+
       const monthIdx = parseInt(dateParts[1], 10) - 1;
       if (isNaN(monthIdx) || !months[monthIdx]) return;
 
       for (let i = 0; i < rawData.length; i += 2) {
         const field = rawData[i];
         if (!field || typeof field !== 'string') continue;
-        const count = parseInt(rawData[i+1] || '0', 10);
-        
+        const count = parseInt(rawData[i + 1] || '0', 10);
+
         if (field.startsWith('H:')) {
           const parts = field.split(':');
           if (parts.length < 4) continue;
-          
+
           const hour = parts[1];
           const src = parts[2];
           const method = parts[3];
-          
+
           if (!hour || !src || hour === 'undefined') continue;
-          
+
           const isoKey = `${dateStr}T${hour}:00:00Z`;
           if (!stats.hourly[isoKey]) stats.hourly[isoKey] = {};
-          
+
           // Map to UI column names (More Specific V2.1)
           let col = 'Other';
           if (src === 'cron') col = 'Cron (Auto)';
@@ -326,7 +333,7 @@ async function getAllStats() {
     };
 
     processHash(resToday, today);
-    processHash(resYest, yesterday);
+    // processHash(resYest, yesterday); // Removed: User wants 'Since Midnight UTC' only
 
     // Calculate long-term average and populate daily history
     let totalHistoricalSum = 0;
@@ -335,11 +342,11 @@ async function getAllStats() {
       const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
       for (let i = 0; i < resTotals.length; i += 2) {
         const dateStr = resTotals[i];
-        const count = parseInt(resTotals[i+1] || '0', 10);
-        
+        const count = parseInt(resTotals[i + 1] || '0', 10);
+
         // Populate daily table for UI compatibility
         const [, m, d] = dateStr.split('-');
-        const humanDate = `${d} ${months[parseInt(m)-1]}`;
+        const humanDate = `${d} ${months[parseInt(m) - 1]}`;
         stats.daily[humanDate] = { total: count };
 
         totalHistoricalSum += count;
@@ -350,7 +357,7 @@ async function getAllStats() {
     const activeHoursCount = Object.keys(stats.hourly).length;
     stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / Math.max(1, activeHoursCount)).toFixed(1));
     stats.summary.daily_avg = daysWithData > 0 ? parseFloat((totalHistoricalSum / daysWithData).toFixed(2)) : stats.summary.today_total;
-    
+
     // Add real-time concurrency for Admin Dashboard visibility
     stats.concurrentCount = await getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
     stats.concurrentBreakdown = await getActiveOverlaysBreakdown(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
