@@ -3,10 +3,10 @@ const express = require('express');
 const path = require('path');
 
 const leaderboardService = require('./services/leaderboardService');
-const adminRoutes  = require('./routes/adminRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const playerRoutes = require('./routes/playerRoutes');
 
-const app  = express();
+const app = express();
 const PORT = process.env.PORT || 3000;
 
 // --- GLOBAL MIDDLEWARE ---
@@ -20,7 +20,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // --- ROUTES ---
 app.use('/api/admin', adminRoutes);
-app.use('/api',       playerRoutes);
+app.use('/api', playerRoutes);
 
 // Visual dashboard: /admin → adminRoutes handles GET /
 // (Express strips the prefix, so router.get('/') matches /admin)
@@ -37,7 +37,7 @@ leaderboardService.initialize().catch(err => {
 // Start server (local environment only)
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`\n🎮 Oli Tracker ELO server running at http://localhost:${PORT}\n`);
+    console.log(`\n🎮 Nikov Tracker server running at http://localhost:${PORT}\n`);
   });
 }
 
