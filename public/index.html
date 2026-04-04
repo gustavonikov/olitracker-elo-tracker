@@ -436,7 +436,7 @@
     // --- Core Logic ---
     let lastLookupTime = 0;
     let lastLookupName = "";
-    let lastSuccessTime = 0;
+    let lastFetchAttemptTime = 0;
     let isSyncing = false;
 
     /**
@@ -476,10 +476,14 @@
       // --- REDUNDANCY GUARD ---
       const now = Date.now();
       // Anti-Flood: ignore identical requests within 5s (prevents visibility_wake vs initial_load races)
-      if (username.toLowerCase() === lastLookupName.toLowerCase() && (now - lastSuccessTime) < 5000) {
+      if (username.toLowerCase() === lastLookupName.toLowerCase() && (now - lastFetchAttemptTime) < 5000) {
         console.log(`[Dashboard] 🛡️ Guard: Ignoring redundant sync for [${username}] (Trigger: ${trigger})`);
         return;
       }
+
+      // Proactive State Update: mark attempt BEFORE starting
+      lastLookupName = username;
+      lastFetchAttemptTime = now;
 
       // --- CLIENT-SIDE CACHE LAYER ---
       // Uses StorageService to check for a fresh copy (< 30s) in localStorage
@@ -488,8 +492,6 @@
         console.log(`[Dashboard] ⚡ Cache Hit: Using local copy for [${username}]`);
         UIController.setResult(cachedData, currentTab);
         window.LAST_PLAYER_DATA = cachedData;
-        lastLookupName = cachedData.username || username;
-        lastSuccessTime = Date.now();
         lastLookupTime = Date.now();
         updateClearBtn();
         return;
@@ -555,8 +557,6 @@
         StorageService.saveCache(officialName, data); // Persist for 30s (Redis Saving)
 
         lastLookupTime = Date.now();
-        lastLookupName = officialName || username;
-        lastSuccessTime = Date.now();
         // Schedule next sync using smart visibility logic
         handleAutoRefresh(trigger);
 
@@ -987,6 +987,12 @@
     if (urlName) {
       input.value = urlName;
       updateClearBtn();
+
+      // State Initialization: Mark the name immediately but keep time at 0 to
+      // ensure the very FIRST 'auto' sync to arrive actually passes.
+      lastLookupName = urlName;
+      lastFetchAttemptTime = 0;
+
       if (currentTab === 'lookup' || currentTab === 'season') {
         window.addEventListener('load', () => lookup(false, 'initial_page_load'));
       }

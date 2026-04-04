@@ -195,7 +195,7 @@ function updateOverlay(data) {
 }
 
 // -- Robust Refresh Logic --
-let lastFetchTime = Date.now();
+let lastFetchTime = 0;
 let refreshTimeoutId = null;
 let isRefreshing = false;
 
@@ -214,8 +214,9 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
       return;
     }
 
-    // Proactive Reset: mark fetch time BEFORE starting
-    lastFetchTime = Date.now();
+    // Proactive State Update: mark fetch time BEFORE starting
+    lastFetchTime = now;
+
     console.log(`[OBS Overlay] 🛰️ Syncing data... [Trigger: ${trigger.toUpperCase()}]`);
 
     const urlParams = new URLSearchParams(window.location.search);
