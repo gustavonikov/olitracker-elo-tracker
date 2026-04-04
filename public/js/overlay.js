@@ -45,7 +45,8 @@ async function fetchOverlayData() {
 
   try {
     const previousElo = eloMemory[username] || null;
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}`;
+    const platformParam = urlParams.get('platform');
+    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Emergency Lockdown (Circuit Breaker) Detection
@@ -95,8 +96,8 @@ async function fetchOverlayData() {
 
     updateOverlay(data);
     
-    // Return the new minimum interval if server provided one (e.g. 5m cooldown)
-    return data.overlayConfig ? data.overlayConfig.min : null;
+    // Return the specific new interval if the server forced one (e.g., via Sticky Random or Cooldown)
+    return data.overlayConfig ? data.overlayConfig.forceNextPoll : null;
   } catch (error) {
     console.error('[OBS Overlay] Fetch error:', error);
     // Analytics: Track sync error
@@ -234,9 +235,21 @@ window.addEventListener('DOMContentLoaded', () => {
     const urlParams = new URLSearchParams(window.location.search);
     window.trackTrackerEvent('overlay_open', { 
       username: urlParams.get('name'),
+      platform: urlParams.get('platform') || 'unknown',
       is_preview: urlParams.get('preview') === 'true'
     });
   }
 
-  runRefreshLoop();
+  // JITTER: 0-10s initial delay on the very first load to ensure that multiple platforms
+  // from the same player don't hit the server at the exact same millisecond,
+  // allowing the Sticky Cache on the backend to pair them properly.
+  const urlParams2 = new URLSearchParams(window.location.search);
+  const isPreview = urlParams2.get('preview') === 'true';
+  const initialJitter = isPreview ? 0 : Math.floor(Math.random() * 8000) + 2000;
+  
+  if (initialJitter > 0) {
+    console.log(`[OBS Overlay] Securing cache window: Waiting ${Math.round(initialJitter/1000)}s before initial load...`);
+  }
+
+  setTimeout(runRefreshLoop, initialJitter);
 });
