@@ -152,7 +152,38 @@ async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURR
 }
 
 /**
- * Returns the number of unique players active in the last N seconds.
+ * Returns the number of UNIQUE players (usernames) active in the last N seconds.
+ * This is used for throttling logic to avoid penalizing a single user with multiple overlays.
+ */
+async function getActiveUniquePlayersCount(windowSeconds = CONFIG.OVERLAY.CONCURRENCY_WINDOW) {
+  if (!KV_URL || !KV_TOKEN) return 1;
+
+  const now = Date.now();
+  const cutoff = now - (windowSeconds * 1000);
+  const key = 'stats:v2:concurrency';
+
+  try {
+    // 1. Fetch all members in the window (format: "username:platform")
+    const res = await fetchKV(['ZRANGEBYSCORE', key, cutoff, '+inf']);
+    const members = (res && res.json) ? (await res.json()).result : [];
+    
+    if (!members || members.length === 0) return 1;
+
+    // 2. Extract unique usernames
+    const uniquePlayers = new Set();
+    members.forEach(m => {
+      const parts = m.split(':');
+      if (parts[0]) uniquePlayers.add(parts[0].toLowerCase());
+    });
+
+    return Math.max(1, uniquePlayers.size);
+  } catch {
+    return 1;
+  }
+}
+
+/**
+ * Returns the number of active sessions (identifier:platform pairs) in the last N seconds.
  * Includes a local memory cache to avoid hitting Redis on every single request.
  */
 async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRENCY_WINDOW) {
@@ -322,6 +353,7 @@ async function getAllStats() {
     // Add real-time concurrency for Admin Dashboard visibility
     stats.concurrentCount = await getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
     stats.concurrentBreakdown = await getActiveOverlaysBreakdown(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
+    stats.uniquePlayersCount = await getActiveUniquePlayersCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
 
     return stats;
   } catch (err) {
