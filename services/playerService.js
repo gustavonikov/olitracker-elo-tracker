@@ -173,18 +173,29 @@ const PlayerService = {
     // 7. Update cache with Hibernation tracking
     let eloChanged = false;
     
+    // 🧠 COLD START PROTECTION: If client tells us 0, check what WE know from server cache
+    let comparisonElo = previousElo;
+    if (comparisonElo === 0) {
+      const serverHistory = searchCache.get(cacheKey);
+      if (serverHistory && serverHistory.data && serverHistory.data.days && serverHistory.data.days.length > 0) {
+        comparisonElo = serverHistory.data.days[0].currentElo || 0;
+      }
+    }
+
     // Diagnostic Log: See what the server "remembers" (or the client told us) vs what it "found"
     if (previousElo === 0) {
       if (source === 'overlay') {
-        console.log(`[PlayerService] ❄️ Cold Start/Stateless Gap for ${username}. (Can't detect victory)`);
+        const sourceOfBackup = comparisonElo > 0 ? 'SERVER_CACHE' : 'NONE';
+        console.log(`[PlayerService] ❄️ Cold Start for ${username}. Comparison ELO: [${comparisonElo}] (via ${sourceOfBackup})`);
       }
-    } else {
+    } else if (source === 'overlay') {
       const sourceOfElo = previousEloOverride ? 'CLIENT' : 'SERVER';
       console.log(`[PlayerService] ⚖️ ELO Check for ${username} (via ${sourceOfElo}): Old [${previousElo}] vs New [${currentElo}]`);
     }
 
-    if (previousElo > 0 && currentElo !== previousElo) {
-      console.log(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock. [+${currentElo - previousElo}]`);
+    // Now comparisonElo is either the Client's truth or our Server's memory
+    if (comparisonElo > 0 && currentElo !== comparisonElo) {
+      console.log(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock. [+${currentElo - comparisonElo}]`);
       lastEloSyncTime = Date.now();
       eloChanged = true;
     }
