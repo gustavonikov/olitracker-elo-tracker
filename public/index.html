@@ -49,22 +49,34 @@
       text-align: center;
       box-shadow: 0 4px 24px rgba(109, 40, 217, 0.5);
     }
+
     #announcement-bar .ann-icon {
       display: inline-block;
       margin-right: 6px;
       animation: ann-pulse 2.4s ease-in-out infinite;
     }
+
     @keyframes ann-pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.18); opacity: 0.75; }
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.18);
+        opacity: 0.75;
+      }
     }
+
     #announcement-bar .ann-close {
       position: absolute;
       top: 50%;
       right: 14px;
       transform: translateY(-50%);
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       color: rgba(255, 255, 255, 0.85);
       font-size: 0.88rem;
       font-weight: 500;
@@ -75,11 +87,13 @@
       line-height: 1.4;
       transition: background 0.2s, color 0.2s, border-color 0.2s;
     }
+
     #announcement-bar .ann-close:hover {
-      background: rgba(255,255,255,0.2);
-      border-color: rgba(255,255,255,0.4);
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.4);
       color: #fff;
     }
+
     /* === Radar Icon (card button) === */
     .radar-btn {
       background: none;
@@ -93,15 +107,30 @@
       transition: color 0.25s, transform 0.2s;
       vertical-align: middle;
     }
-    .radar-btn:not(.active):hover { color: #94a3b8; transform: scale(1.15); }
-    .radar-btn.active { 
-      color: #34d399; 
+
+    .radar-btn:not(.active):hover {
+      color: #94a3b8;
+      transform: scale(1.15);
+    }
+
+    .radar-btn.active {
+      color: #34d399;
       cursor: default;
     }
-    .radar-btn.active .radar-sweep { animation: radar-spin 2.5s linear infinite; transform-origin: 12px 12px; }
+
+    .radar-btn.active .radar-sweep {
+      animation: radar-spin 2.5s linear infinite;
+      transform-origin: 12px 12px;
+    }
+
     @keyframes radar-spin {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     /* === Mobile Overrides === */
@@ -112,6 +141,7 @@
         line-height: 1.4;
         text-align: left;
       }
+
       #announcement-bar .ann-close {
         position: static;
         transform: none;
@@ -122,7 +152,10 @@
         padding: 5px;
         font-size: 0.75rem;
       }
-      #announcement-bar br { display: none; }
+
+      #announcement-bar br {
+        display: none;
+      }
     }
   </style>
   <script src="/js/components/analytics.js"></script>
@@ -132,8 +165,10 @@
   <!-- === Announcement Bar === -->
   <div id="announcement-bar">
     <span class="ann-icon">📡</span>
-    <strong>New: History Radar</strong> — Activate the radar icon on your player card to guarantee automatic daily ELO history in the <strong>Season</strong> tab.<br>
-    <span style="opacity: 0.8; font-size: 0.8rem;">If you checked stats recently, your radar might already be active. Tracking pauses after 30 days of inactivity.</span>
+    <strong>New: History Radar</strong> — Activate the radar icon on your player card to guarantee automatic daily ELO
+    history in the <strong>Season</strong> tab.<br>
+    <span style="opacity: 0.8; font-size: 0.8rem;">If you checked stats recently, your radar might already be active.
+      Tracking pauses after 30 days of inactivity.</span>
     <button class="ann-close" onclick="closeAnnouncementBar()" title="Dismiss warning">Dismiss</button>
   </div>
 
@@ -214,14 +249,23 @@
           <div class="overlay-url-group">
             <span class="url-label">OBS / Studio Source URLs</span>
             <div class="url-input-wrapper" style="flex-direction: column; gap: 12px;">
-              <input id="overlay-url-display" type="text" readonly value="Sync a player first..." style="width: 100%; border-radius: 8px; font-size: 0.8rem; padding: 12px 14px;" />
+              <input id="overlay-url-display" type="text" readonly value="Sync a player first..."
+                style="width: 100%; border-radius: 8px; font-size: 0.8rem; padding: 12px 14px;" />
               <div style="display: flex; gap: 10px;">
-                <button class="btn-action btn-secondary" id="copy-twitch-btn" onclick="copyOverlayUrl('twitch')" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px;">
-                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" /></svg>
+                <button class="btn-action btn-secondary" id="copy-twitch-btn" onclick="copyOverlayUrl('twitch')"
+                  style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px;">
+                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;">
+                    <path
+                      d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" />
+                  </svg>
                   Copy Twitch (OBS)
                 </button>
-                <button class="btn-action btn-primary" id="copy-tiktok-btn" onclick="copyOverlayUrl('tiktok')" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #fff;">
-                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" /></svg>
+                <button class="btn-action btn-primary" id="copy-tiktok-btn" onclick="copyOverlayUrl('tiktok')"
+                  style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #fff;">
+                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;">
+                    <path
+                      d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" />
+                  </svg>
                   Copy TikTok Studio
                 </button>
               </div>
@@ -300,7 +344,7 @@
     const AUTO_REFRESH_MS = 7 * 60 * 1000; // 7 minutes
 
     // === Announcement Bar: hide forever once dismissed OR after expiry date ===
-    (function() {
+    (function () {
       const bar = document.getElementById('announcement-bar');
       if (!bar) return;
       const EXPIRY = new Date('2026-04-10T00:00:00Z'); // Auto-expires after 1 week
@@ -371,7 +415,7 @@
      * Smart Polling Helper - Handles visibility and tab-aware refresh logic.
      * Prevents wasted requests while tab is hidden or user is in other tabs.
      */
-    function handleAutoRefresh() {
+    function handleAutoRefresh(triggerSource = 'auto_refresh_timer') {
       if (autoRefreshTimer) {
         clearTimeout(autoRefreshTimer);
         autoRefreshTimer = null;
@@ -390,7 +434,7 @@
 
       if (timeSinceLast >= AUTO_REFRESH_MS) {
         console.log('[Dashboard] Data stale: triggering scheduled sync...');
-        lookup(true); // Background sync, no skeletons
+        lookup(true, triggerSource);
       } else {
         const nextIn = AUTO_REFRESH_MS - timeSinceLast;
         autoRefreshTimer = setTimeout(() => lookup(), nextIn);
@@ -403,14 +447,20 @@
       const username = input.value.trim();
       if (!username) return;
 
+      // Enrich trigger with tab context for search-related actions
+      const tabContext = currentTab === 'lookup' ? 'today' : currentTab;
+      const finalTrigger = `${trigger}_on_${tabContext}`;
+
+      console.log(`[Dashboard] 🔍 Request triggered by: ${finalTrigger.toUpperCase()}${isBackground ? ' (Background)' : ''}`);
+
       if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
       isSyncing = true;
 
       // Analytics: Track search event
       if (window.trackTrackerEvent && !isBackground) {
-        window.trackTrackerEvent('search_player', { 
-          username: username, 
-          tab: currentTab 
+        window.trackTrackerEvent('search_player', {
+          username: username,
+          tab: currentTab
         });
       }
 
@@ -419,14 +469,16 @@
         btn.disabled = true;
         btn.innerText = 'Syncing...';
       }
-      
+
       // ONLY show skeletons if this is an active user action. Soft refresh otherwise.
       if (!isBackground) {
         setLoading(currentTab === 'season' ? 'season' : 'lookup');
       }
 
       try {
-        const data = await fetchPlayerData(username);
+        const tabContext = currentTab === 'lookup' ? 'today' : currentTab;
+        const finalTrigger = `${trigger}_on_${tabContext}`;
+        const data = await fetchPlayerData(username, 'lookup', finalTrigger);
         window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
         input.value = officialName;
@@ -491,7 +543,7 @@
       try {
         const results = await Promise.all(inputs.map(async (user) => {
           try {
-            const data = await fetchPlayerData(user, 'compare');
+            const data = await fetchPlayerData(user, 'compare', 'compare_search_on_compare');
             return { data, ok: true, user };
           } catch (e) {
             return { error: e.message, ok: false, user };
@@ -700,7 +752,7 @@
       lookupView.style.display = (tabId === 'lookup' || tabId === 'season') ? 'block' : 'none';
       compareView.style.display = (tabId === 'compare') ? 'block' : 'none';
       overlayView.style.display = (tabId === 'overlay') ? 'block' : 'none';
-      
+
       if (searchTip) {
         searchTip.style.display = (tabId === 'lookup') ? 'block' : 'none';
       }
@@ -718,7 +770,7 @@
       } else if (tabId === 'season') {
         newUrl.searchParams.set('tab', 'season');
         if (statusContainer) statusContainer.style.display = 'block';
-        
+
         if (window.LAST_PLAYER_DATA) {
           setResult(window.LAST_PLAYER_DATA, 'season');
         } else if (isSyncing || input.value.trim() || new URLSearchParams(window.location.search).get('name')) {
@@ -739,7 +791,7 @@
         if (statusContainer) statusContainer.style.display = 'none';
         if (area) area.innerHTML = '';
         if (chartSection) chartSection.style.display = 'none';
-        
+
         const container = document.getElementById('all-compare-inputs-container');
         if (container && container.children.length === 0) {
           addComparePlayer(false);
@@ -752,7 +804,7 @@
       }
 
       window.history.replaceState({}, '', newUrl);
-      if (typeof handleAutoRefresh === 'function') handleAutoRefresh();
+      if (typeof handleAutoRefresh === 'function') handleAutoRefresh(`tab_switch_to_${tabId}`);
     }
 
     function updateOverlayView() {
@@ -788,10 +840,10 @@
 
       // Extract base URL from display (it already includes the name and signature)
       let baseUrl = display.value;
-      
+
       // Remove any existing platform param if user clicks Twitch then TikTok
       baseUrl = baseUrl.replace(/&platform=[^&]*/, '');
-      
+
       // Append the specific platform
       const finalUrl = `${baseUrl}&platform=${platform}`;
 
@@ -806,9 +858,9 @@
 
       // Analytics: Track link copy
       if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('copy_overlay_link', { 
+        window.trackTrackerEvent('copy_overlay_link', {
           username: document.getElementById('username-input').value,
-          platform: platform 
+          platform: platform
         });
       }
 
@@ -947,10 +999,10 @@
           b.onclick = null; // Prevent re-clicking
         });
         if (window.showToast) window.showToast('📡 Radar activated! History will sync nightly.', 'success');
-        
+
         // UX Enhancement: Force immediate lookup to build and display the Seasonal data on screen NOW!
         if (typeof window.lookup === 'function') {
-           setTimeout(() => window.lookup(true), 800); // Silent background refresh!
+          setTimeout(() => window.lookup(true), 800); // Silent background refresh!
         }
       } catch {
         if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');

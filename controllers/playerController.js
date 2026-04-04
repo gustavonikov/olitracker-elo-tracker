@@ -28,8 +28,8 @@ class PlayerController {
       return res.status(400).json({ error: 'Username is required' });
     }
 
-    // --- External Logging & Context ---
     const location = Utils.formatLocation(req.headers);
+    const trigger = req.query.trigger || 'unknown';
     const displaySource = source === 'overlay' ? (platform || 'OVERLAY') : source.toUpperCase();
     console.log(`[🔍 ${displaySource}] Player: ${username} | ${location}`);
 
@@ -72,7 +72,7 @@ class PlayerController {
           // Use dynamic step from Redis settings (or fallback)
           const step = overlayConfig.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
           const multiplier = 1 + (activeCount - 1) * step;
-          
+
           console.log(`[Server] 🚦 CONCURRENCY [${activeCount}]. Throttling intervals by ${multiplier.toFixed(2)}x (Step: ${step}).`);
           dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
           dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
@@ -82,14 +82,14 @@ class PlayerController {
           // 🚀 Match Finish Cooldown: Elo changed! Give player 5 mins of space
           // If the multiplier already pushed us above 300s, keep the higher value for safety.
           const finalCooldown = Math.max(CONFIG.OVERLAY.POST_CHANGE_COOLDOWN, dynamicConfig.min);
-          
-          console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to ${Math.round(finalCooldown/1000)}s.`);
+
+          console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to ${Math.round(finalCooldown / 1000)}s.`);
           dynamicConfig.min = finalCooldown;
           dynamicConfig.max = finalCooldown;
           dynamicConfig.forceNextPoll = finalCooldown;
         } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
           // 💤 Stagnation: No action for >45 mins (Auto-Hibernation)
-          console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime/60000)} mins. Entering Hibernation.`);
+          console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime / 60000)} mins. Entering Hibernation.`);
           dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
           dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
           dynamicConfig.forceNextPoll = CONFIG.OVERLAY.HIBERNATION_INTERVAL; // Force the long sleep
@@ -109,12 +109,12 @@ class PlayerController {
         const cacheKey = username.toLowerCase();
         const existing = stickyCache[cacheKey];
         const DESIRED_GAP_MS = 5000; // 5s perfect heartbeat distance
-        
+
         // If a sticky interval exists for a DIFFERENT platform
         if (existing && existing.platform !== platform) {
           // Calculate when the OTHER platform is expected to poll next
           const nextExpectedOther = existing.timestamp + existing.interval;
-          
+
           // We want THIS platform to poll 5s AFTER the other one
           const targetTime = nextExpectedOther + DESIRED_GAP_MS;
           let alignmentInterval = targetTime - now;
@@ -124,8 +124,8 @@ class PlayerController {
             alignmentInterval = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
           }
 
-          console.log(`[🔍 SYNC] Aligning ${platform.toUpperCase()} with ${existing.platform.toUpperCase()}. Next poll in ${Math.round(alignmentInterval/1000)}s`);
-          
+          console.log(`[🔍 SYNC] Aligning ${platform.toUpperCase()} with ${existing.platform.toUpperCase()}. Next poll in ${Math.round(alignmentInterval / 1000)}s`);
+
           dynamicConfig.forceNextPoll = alignmentInterval;
           dynamicConfig.min = alignmentInterval;
           dynamicConfig.max = alignmentInterval;
@@ -136,12 +136,12 @@ class PlayerController {
           // New roll for initial/expired cycle
           // If a cooldown was already forced by the logic above (min === max), respect it!
           const isForced = (dynamicConfig.min === dynamicConfig.max);
-          const newInterval = isForced 
-            ? dynamicConfig.min 
+          const newInterval = isForced
+            ? dynamicConfig.min
             : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
 
           stickyCache[cacheKey] = { platform, interval: newInterval, timestamp: now };
-          
+
           dynamicConfig.forceNextPoll = newInterval;
           dynamicConfig.min = newInterval;
           dynamicConfig.max = newInterval;
@@ -154,9 +154,9 @@ class PlayerController {
     } catch (err) {
       // 1. Emergency Lockdown (Circuit Breaker) Handling
       if (err.isLockdown) {
-        return res.status(503).json({ 
-          error: 'Scraping Paused: Anti-Bot Protection Active.', 
-          hibernation: true, 
+        return res.status(503).json({
+          error: 'Scraping Paused: Anti-Bot Protection Active.',
+          hibernation: true,
           cooldown: err.retryAfter || 1800000,
           message: 'The system detected a high block rate. Pausing to safeguard the server IP.'
         });
