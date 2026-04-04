@@ -217,6 +217,10 @@
     }
 
     .breakdown-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       font-size: 0.8rem;
       font-weight: 800;
       letter-spacing: 0.12em;

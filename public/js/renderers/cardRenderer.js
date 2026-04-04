@@ -321,7 +321,16 @@ class CardRenderer {
         ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
-          <div class="breakdown-label">${day.entries.length} match records</div>
+          <div class="breakdown-label">
+          ${day.entries.length} match records ${matchCount !== day.entries.length ? `(${matchCount} matches)` : ''}
+          <span class="info-icon" data-tooltip="The difference between records and matches is due to grouping in Oli Tracker during offline periods. Keep their website open while playing to record matches individually.">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </span>
+        </div>
           <div class="chips">
             ${chipsHtml || '<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>'}
           </div>
