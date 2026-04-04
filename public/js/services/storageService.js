@@ -121,7 +121,7 @@ class StorageService {
       const { timestamp, data } = JSON.parse(cached);
       const age = Date.now() - timestamp;
       if (age < ttlMs) return data; 
-    } catch (e) {
+    } catch {
       localStorage.removeItem(cacheKey);
     }
     return null;

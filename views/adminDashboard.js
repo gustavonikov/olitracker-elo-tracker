@@ -338,19 +338,19 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
                 
                 ${(() => {
-                   const N = stats.concurrentCount || 0;
-                   const minB = Math.round(config.min / 1000);
-                   const maxB = Math.round(config.max / 1000);
-                   const step = config.concurrencyStep || 0.3;
-                   const mult = N > 1 ? (1 + (N - 1) * step) : 1;
-                   const effMin = Math.round(minB * mult);
-                   const effMax = Math.round(maxB * mult);
-                   const jitter = effMax - effMin;
+    const N = stats.concurrentCount || 0;
+    const minB = Math.round(config.min / 1000);
+    const maxB = Math.round(config.max / 1000);
+    const step = config.concurrencyStep || 0.3;
+    const mult = N > 1 ? (1 + (N - 1) * step) : 1;
+    const effMin = Math.round(minB * mult);
+    const effMax = Math.round(maxB * mult);
+    const jitter = effMax - effMin;
                    
-                   const avgInterval = (effMin + effMax) / 2;
-                   const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
+    const avgInterval = (effMin + effMax) / 2;
+    const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
                    
-                   return `
+    return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                       <div style="display:flex; justify-content:space-between">
                         <span style="font-size:0.8rem; color:var(--sub)">Current Multiplier:</span>
@@ -369,7 +369,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                         <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
-                })()}
+  })()}
               </div>
             </div>
           </section>
