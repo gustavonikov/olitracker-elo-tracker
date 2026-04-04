@@ -297,33 +297,80 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           </section>
 
           <section>
-            <h2>Overlay Control Valve (Global)</h2>
-            <div class="box">
-              <form action="/api/admin/update-config" method="POST">
-                <input type="hidden" name="key" value="${secret || key}">
-                <div class="box-header">
-                  <div>
-                    <div class="box-title">Dynamic Refresh Interval</div>
-                    <div class="box-desc">All active OBS overlays will auto-adjust to this randomized range.</div>
+            <h2>Overlay Management Center (Global)</h2>
+            <div style="display: grid; grid-template-columns: 2fr 1.2fr; gap: 20px;">
+              
+              <!-- 1. Configuration Form -->
+              <div class="box">
+                <form action="/api/admin/update-config" method="POST">
+                  <input type="hidden" name="key" value="${secret || key}">
+                  <div class="box-header">
+                    <div>
+                      <div class="box-title">Dynamic Control Valve</div>
+                      <div class="box-desc">Adjust the base randomized range and scaling sensitivity.</div>
+                    </div>
+                    <button type="submit" class="btn">Apply Rules</button>
                   </div>
-                  <button type="submit" class="btn">Apply Rules</button>
-                </div>
-                <div class="config-row">
-                  <div class="input-group">
-                    <label>Minimal Interval (seconds) - <b>0 triggers hibernation</b></label>
-                    <input type="number" name="min" value="${Math.round(config.min / 1000)}" min="0" max="300">
+                  <div class="config-row">
+                    <div class="input-group">
+                      <label>MIN INTERVAL (SEC)</label>
+                      <input type="number" name="min" value="${Math.round(config.min / 1000)}" min="0" max="300">
+                    </div>
+                    <div class="input-group">
+                      <label>MAX INTERVAL (SEC)</label>
+                      <input type="number" name="max" value="${Math.round(config.max / 1000)}" min="10" max="600">
+                    </div>
+                    <div class="input-group">
+                      <label>SCALING STEP (MULTIPLIER)</label>
+                      <input type="text" name="step" value="${config.concurrencyStep || 0.3}" inputmode="decimal" placeholder="0.3">
+                    </div>
                   </div>
-                  <div class="input-group">
-                    <label>Maximal Interval (seconds)</label>
-                    <input type="number" name="max" value="${Math.round(config.max / 1000)}" min="10" max="600">
+                  <div class="input-group" style="margin-top: 10px;">
+                    <label>Allowed Players (Overlay Access) - comma separated</label>
+                    <input type="text" name="allowed" value="${(config.allowedPlayers || []).join(', ')}" placeholder="e.g. player1, player2">
+                    <div class="box-desc" style="margin-top: 5px;">Names NOT in this list will be forced to hibernate (0 requests).</div>
                   </div>
-                </div>
-                <div class="input-group" style="margin-top: 10px;">
-                  <label>Allowed Players (Overlay Access) - comma separated</label>
-                  <input type="text" name="allowed" value="${(config.allowedPlayers || []).join(', ')}" placeholder="e.g. player1, player2">
-                  <div class="box-desc" style="margin-top: 5px;">Names NOT in this list will be forced to hibernate (0 requests).</div>
-                </div>
-              </form>
+                </form>
+              </div>
+
+              <!-- 2. Real-time Scaling Metrics -->
+              <div class="box" style="background: rgba(139, 92, 246, 0.03);">
+                <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
+                
+                ${(() => {
+                   const N = stats.concurrentCount || 0;
+                   const minB = Math.round(config.min / 1000);
+                   const maxB = Math.round(config.max / 1000);
+                   const step = config.concurrencyStep || 0.3;
+                   const mult = N > 1 ? (1 + (N - 1) * step) : 1;
+                   const effMin = Math.round(minB * mult);
+                   const effMax = Math.round(maxB * mult);
+                   const jitter = effMax - effMin;
+                   
+                   const avgInterval = (effMin + effMax) / 2;
+                   const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
+                   
+                   return `
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                      <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub)">Current Multiplier:</span>
+                        <span style="font-weight:700; color:${N > 1 ? 'var(--p)' : 'var(--text)'}">${mult.toFixed(2)}x</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub)">Effective Range:</span>
+                        <span style="font-weight:700; color:var(--text)">${effMin}s - ${effMax}s</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub)">Window (Jitter):</span>
+                        <span style="font-weight:700; color:var(--text)">${jitter}s</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub)">Collision Risk:</span>
+                        <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
+                      </div>
+                    </div>`;
+                })()}
+              </div>
             </div>
           </section>
 
