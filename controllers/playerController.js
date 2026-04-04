@@ -31,7 +31,7 @@ class PlayerController {
     const location = Utils.formatLocation(req.headers);
     const trigger = req.query.trigger || 'unknown';
     const displaySource = source === 'overlay' ? (platform || 'OVERLAY') : source.toUpperCase();
-    console.log(`[🔍 ${displaySource}] Player: ${username} | ${location}`);
+    console.log(`[🔍 ${displaySource}] Player: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
 
     try {
       // 1. Fetch current settings (Dynamic Valve)
