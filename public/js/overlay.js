@@ -107,7 +107,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     }
 
     updateOverlay(data);
-    
+
     // Return the specific new interval if the server forced one (e.g., via Sticky Random or Cooldown)
     return data.overlayConfig ? data.overlayConfig.forceNextPoll : null;
   } catch (error) {
@@ -198,7 +198,15 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
   try {
     if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
 
-    // 🛡️ Proactive Reset: mark fetch time BEFORE starting to block visibilitychange race
+    // 🛡️ REDUNDANCY GUARD: Avoid double-tapping on startup (Visibility Wake vs Initial Load)
+    const now = Date.now();
+    const isAuto = trigger.includes('wake') || trigger.includes('initial');
+    if (isAuto && (now - lastFetchTime) < 5000) {
+      console.log(`[OBS Overlay] 🛡️ Guard: Ignoring redundant sync... [Trigger: ${trigger.toUpperCase()}]`);
+      return;
+    }
+
+    // Proactive Reset: mark fetch time BEFORE starting
     lastFetchTime = Date.now();
     console.log(`[OBS Overlay] 🛰️ Syncing data... [Trigger: ${trigger.toUpperCase()}]`);
 
@@ -211,7 +219,7 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 
     const nextInterval = cooldownOverride || getRandomInterval();
     console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval / 1000)}s... [Trigger: ${trigger.toUpperCase()}]`);
-    
+
     // Explicit anonymous function to prevent environment from passing timeout ID as the first arg
     refreshTimeoutId = setTimeout(() => runRefreshLoop('scheduled_refresh'), nextInterval);
   } finally {
@@ -248,7 +256,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
     const urlParams = new URLSearchParams(window.location.search);
-    window.trackTrackerEvent('overlay_open', { 
+    window.trackTrackerEvent('overlay_open', {
       username: urlParams.get('name'),
       platform: urlParams.get('platform') || 'unknown',
       is_preview: urlParams.get('preview') === 'true'
@@ -261,9 +269,9 @@ window.addEventListener('DOMContentLoaded', () => {
   const urlParams2 = new URLSearchParams(window.location.search);
   const isPreview = urlParams2.get('preview') === 'true';
   const initialJitter = isPreview ? 0 : Math.floor(Math.random() * 8000) + 2000;
-  
+
   if (initialJitter > 0) {
-    console.log(`[OBS Overlay] Securing cache window: Waiting ${Math.round(initialJitter/1000)}s before initial load...`);
+    console.log(`[OBS Overlay] Securing cache window: Waiting ${Math.round(initialJitter / 1000)}s before initial load...`);
   }
 
   setTimeout(() => runRefreshLoop('initial_overlay_load'), initialJitter);

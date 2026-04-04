@@ -34,13 +34,13 @@ const PlayerService = {
     let ttl = CONFIG.CACHE.SEARCH_RESULT_TTL;
     if (source === 'admin') ttl = 0;
     else if (source === 'overlay') ttl = CONFIG.CACHE.OVERLAY_CACHE_TTL;
- 
+
     // 2. Local memory lookup (Free & Instant)
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
       console.log(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
-      
+
       const cachedCurrentElo = cachedEntry.data.days && cachedEntry.data.days[0] ? cachedEntry.data.days[0].currentElo : 0;
-      
+
       // IMPORTANT: Recalculate eloChanged dynamically for this specific request. 
       // If the client already has the new ELO, we don't want to re-trigger the "Stretch Cooldown".
       const isActuallyChanged = previousEloOverride && previousEloOverride > 0 && cachedCurrentElo !== parseInt(previousEloOverride, 10);
@@ -52,7 +52,7 @@ const PlayerService = {
         eloChanged: isActuallyChanged
       };
     }
- 
+
     // 3. Shared Cache Fallback (Redis - Vercel KV)
     // Only check Redis if local RAM missed and the request is from a common source (overlay/lookup)
     if (!cachedEntry && (source === 'overlay' || source === 'lookup' || source === 'compare')) {
@@ -61,21 +61,25 @@ const PlayerService = {
         if (sharedData) {
           const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
           console.log(`[PlayerService] 🌐 SHARED CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
-          
-          // Populate local RAM to avoid Redis calls for subsequent requests in this instance
+
+          const cachedCurrentElo = parsed.days && parsed.days[0] ? parsed.days[0].currentElo : 0;
+          const isActuallyChanged = previousEloOverride && previousEloOverride > 0 && cachedCurrentElo !== parseInt(previousEloOverride, 10);
+
+          // Persistence to local RAM
+          const syncTime = parsed._lastSync || now;
           searchCache.set(cacheKey, {
             data: parsed,
-            timestamp: now, // Restart local TTL
-            lastEloSyncTime: now,
-            eloChanged: false
+            timestamp: now,
+            lastEloSyncTime: syncTime,
+            eloChanged: isActuallyChanged
           });
- 
+
           return {
             ...parsed,
             _cached: true,
             _shared: true,
-            idleTime: 0,
-            eloChanged: false
+            idleTime: now - syncTime,
+            eloChanged: isActuallyChanged
           };
         }
       } catch (err) {
@@ -136,7 +140,7 @@ const PlayerService = {
       result = await scrapePromise;
     } catch (err) {
       if (!err.isLockdown) {
-        lastScrapeTimestamp = Date.now(); 
+        lastScrapeTimestamp = Date.now();
         statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => { });
       }
       throw err;
@@ -164,14 +168,14 @@ const PlayerService = {
         if (source !== 'cron' && source !== 'admin') {
           await statsService.recordTrackedPlayer(username);
         }
-          
+
         let isDirty = false;
         for (const day of result.days) {
           if (playerStatsService.applyDayUpdate(persistentStats, day)) {
             isDirty = true;
           }
         }
-          
+
         if (isDirty) {
           console.log(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
           await playerStatsService.saveStats(username, persistentStats);
@@ -191,6 +195,7 @@ const PlayerService = {
       url: result.url,
       nextRank,
       leadRank,
+      _lastSync: lastEloSyncTime,
       seasonal: {
         isTracked: isTracked,
         totalGain: isTracked ? persistentStats.totalGain : 0,
@@ -198,13 +203,13 @@ const PlayerService = {
         avgGain: isTracked && persistentStats.activeDays > 0 ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,
         peak: isTracked ? persistentStats.peak : { value: 0, date: 'N/A' },
         history: isTracked ? persistentStats.history : [],
-        activationDate: isTracked ? (persistentStats.activationDate || (persistentStats.history.length > 0 ? persistentStats.history[persistentStats.history.length-1].date : null)) : null
+        activationDate: isTracked ? (persistentStats.activationDate || (persistentStats.history.length > 0 ? persistentStats.history[persistentStats.history.length - 1].date : null)) : null
       }
     };
 
     // 7. Update cache with Hibernation tracking
     let eloChanged = false;
-    
+
     // 🧠 COLD START PROTECTION: If client tells us 0, check what WE know from server cache
     let comparisonElo = previousElo;
     if (comparisonElo === 0) {
@@ -243,17 +248,19 @@ const PlayerService = {
     if (processedData.username && processedData.username.toLowerCase() !== cacheKey) {
       searchCache.set(processedData.username.toLowerCase(), cacheEntry);
     }
- 
+
     // 8. Shared Cache Persistence (Redis)
-    // Save to Redis for other instances to skip scraping. Using a 2-minute default TTL.
-    if (source === 'overlay' || source === 'lookup' || source === 'compare') {
+    // Optimization: Dashboards always refresh cache. Overlays ONLY refresh if ELO changed (Redis Tax v2).
+    const shouldPersist = (source === 'lookup' || source === 'compare') || (source === 'overlay' && eloChanged);
+
+    if (shouldPersist) {
       const redisKey = `player:cache:${cacheKey}`;
       const redisTTL = Math.round(CONFIG.CACHE.PLAYER_DATA_TTL / 1000);
       kvStore.run(['SET', redisKey, JSON.stringify(processedData), 'EX', redisTTL]).then(res => {
         if (res) console.log(`[PlayerService] 🛰️ PERSISTED shared cache for ${username} (TTL: ${redisTTL}s)`);
       }).catch(err => console.warn(`[PlayerService] Failed to persist shared cache for ${username}:`, err.message));
     }
- 
+
     return { ...processedData, idleTime: Date.now() - lastEloSyncTime, eloChanged };
   },
 

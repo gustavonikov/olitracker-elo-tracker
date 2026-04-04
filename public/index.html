@@ -475,8 +475,9 @@
 
       // --- REDUNDANCY GUARD ---
       const now = Date.now();
-      if (!isBackground && username.toLowerCase() === lastLookupName.toLowerCase() && (now - lastSuccessTime) < 5000) {
-        console.log(`[Dashboard] 🛡️ Guard: Ignoring redundant request for [${username}] (Trigger: ${trigger})`);
+      // Anti-Flood: ignore identical requests within 5s (prevents visibility_wake vs initial_load races)
+      if (username.toLowerCase() === lastLookupName.toLowerCase() && (now - lastSuccessTime) < 5000) {
+        console.log(`[Dashboard] 🛡️ Guard: Ignoring redundant sync for [${username}] (Trigger: ${trigger})`);
         return;
       }
 
