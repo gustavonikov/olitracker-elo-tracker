@@ -79,10 +79,10 @@ router.get('/sync-active-list', async (req, res) => {
  * ADMIN ENDPOINT: Update Overlay Config (Dynamic Valve)
  */
 router.post('/update-config', requireAdminKey, async (req, res) => {
-  const { min, max, allowed, key } = req.body;
+  const { min, max, allowed, key, step } = req.body;
   try {
-    await adminService.updateOverlayConfig(min * 1000, max * 1000, allowed);
-    console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Allowed: ${allowed}`);
+    await adminService.updateOverlayConfig(min * 1000, max * 1000, allowed, step);
+    console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Step: ${step} | Allowed: ${allowed}`);
     res.redirect(`/admin?key=${encodeURIComponent(key || '')}&updated=1`);
   } catch (err) {
     res.status(500).send(`Error: ${err.message}`);

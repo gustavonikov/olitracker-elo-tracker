@@ -92,25 +92,63 @@ let lastConcurrencyUpdate = 0;
 
 /**
  * Updates a sliding window of active players for real-time concurrency tracking.
- * Uses a Redis Sorted Set (ZSET) where score = timestamp.
+ * Member format: identifier:platform (e.g. nikov:twitch)
  */
-async function recordOverlayActivity(identifier) {
+async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
   if (!KV_URL || !KV_TOKEN || !identifier) return;
 
   const now = Date.now();
   const key = 'stats:v2:concurrency';
+  const member = `${identifier.toLowerCase()}:${platform.toLowerCase()}`;
   
   try {
-    // 1. Add current user activity
-    await fetchKV(['ZADD', key, now, identifier]);
+    // 1. Add current user activity with platform
+    await fetchKV(['ZADD', key, now, member]);
 
-    // 2. Clean up old entries (> 5 mins) to keep the set small
-    // Only do this occasionally (1 in 5 requests) to save Redis tax
+    // 2. Clean up old entries (> 5 mins)
     if (Math.random() < 0.2) {
       const fiveMinsAgo = now - (5 * 60 * 1000);
       await fetchKV(['ZREMRANGEBYSCORE', key, '-inf', fiveMinsAgo]);
     }
   } catch { /* Silent fail */ }
+}
+
+/**
+ * Returns a breakdown of active overlays by platform.
+ * Returns { total: N, twitch: N, tiktok: N }
+ */
+async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURRENCY_WINDOW) {
+  const now = Date.now();
+  const cutoff = now - (windowSeconds * 1000);
+  const key = 'stats:v2:concurrency';
+
+  if (!KV_URL || !KV_TOKEN) return { total: 0, twitch: 0, tiktok: 0 };
+
+  try {
+    // 1. Clean up old entries first to ensure accurate count
+    await fetchKV(['ZREMRANGEBYSCORE', key, '-inf', cutoff]);
+
+    // 2. Fetch all current members in the window
+    const res = await fetchKV(['ZRANGEBYSCORE', key, cutoff, '+inf']);
+    const members = (res && res.json) ? (await res.json()).result : [];
+
+    const breakdown = { total: members.length, twitch: 0, tiktok: 0, other: 0 };
+    
+    (members || []).forEach(m => {
+      const platform = m.split(':')[1] || '';
+      if (platform === 'twitch') breakdown.twitch++;
+      else if (platform === 'tiktok') breakdown.tiktok++;
+      else breakdown.other++;
+    });
+
+    // Update local cache
+    localActiveCount = breakdown.total;
+    lastConcurrencyUpdate = now;
+
+    return breakdown;
+  } catch {
+    return { total: localActiveCount, twitch: 0, tiktok: 0 };
+  }
 }
 
 /**
@@ -131,6 +169,7 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
   const key = 'stats:v2:concurrency';
 
   try {
+    // Just use ZCOUNT for the total number of members (unique identifier:platform pairs)
     const res = await fetchKV(['ZCOUNT', key, cutoff, '+inf']);
     const count = (res && res.json) ? (await res.json()).result : 1;
     
@@ -283,6 +322,7 @@ async function getAllStats() {
     
     // Add real-time concurrency for Admin Dashboard visibility
     stats.concurrentCount = await getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
+    stats.concurrentBreakdown = await getActiveOverlaysBreakdown(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
 
     return stats;
   } catch (err) {
@@ -369,6 +409,7 @@ module.exports = {
   recordScrape,
   recordOverlayActivity,
   getActiveConcurrencyCount,
+  getActiveOverlaysBreakdown,
   recordError,
   getAllStats,
   recordTrackedPlayer,

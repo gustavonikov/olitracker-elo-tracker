@@ -64,25 +64,29 @@ class PlayerController {
 
       if (source === 'overlay' && !isManualHibernation) {
         // --- Concurrency Throttling (Safety first) ---
-        // Register activity and get count of active players in the last N seconds
-        await statsService.recordOverlayActivity(username);
+        // Register activity with platform and get breakdown
+        await statsService.recordOverlayActivity(username, platform);
         const activeCount = await statsService.getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
 
         if (activeCount > 1) {
-          // Scale intervals to spread load. 
-          // Soft Scaling: incremental per extra player
-          const multiplier = 1 + (activeCount - 1) * CONFIG.OVERLAY.CONCURRENCY_STEP;
-          console.log(`[Server] 🚦 CONCURRENCY [${activeCount}]. Throttling intervals by ${multiplier.toFixed(2)}x.`);
+          // Use dynamic step from Redis settings (or fallback)
+          const step = overlayConfig.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
+          const multiplier = 1 + (activeCount - 1) * step;
+          
+          console.log(`[Server] 🚦 CONCURRENCY [${activeCount}]. Throttling intervals by ${multiplier.toFixed(2)}x (Step: ${step}).`);
           dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
           dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
         }
 
         if (result.eloChanged) {
           // 🚀 Match Finish Cooldown: Elo changed! Give player 5 mins of space
-          console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to 5 min.`);
-          dynamicConfig.min = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
-          dynamicConfig.max = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
-          dynamicConfig.forceNextPoll = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN; // Explicitly force the 5 min
+          // If the multiplier already pushed us above 300s, keep the higher value for safety.
+          const finalCooldown = Math.max(CONFIG.OVERLAY.POST_CHANGE_COOLDOWN, dynamicConfig.min);
+          
+          console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to ${Math.round(finalCooldown/1000)}s.`);
+          dynamicConfig.min = finalCooldown;
+          dynamicConfig.max = finalCooldown;
+          dynamicConfig.forceNextPoll = finalCooldown;
         } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
           // 💤 Stagnation: No action for >45 mins (Auto-Hibernation)
           console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime/60000)} mins. Entering Hibernation.`);

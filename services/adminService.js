@@ -34,6 +34,7 @@ async function getOverlayConfig() {
     localSettingsCache = {
       min: kvSettings.min ?? CONFIG.OVERLAY.MIN_REFRESH,
       max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH,
+      concurrencyStep: kvSettings.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP,
       allowedPlayers: kvSettings.allowedPlayers ? kvSettings.allowedPlayers.split(',') : []
     };
     return localSettingsCache;
@@ -41,6 +42,7 @@ async function getOverlayConfig() {
     return {
       min: CONFIG.OVERLAY.MIN_REFRESH,
       max: CONFIG.OVERLAY.MAX_REFRESH,
+      concurrencyStep: CONFIG.OVERLAY.CONCURRENCY_STEP,
       allowedPlayers: []
     };
   }
@@ -49,15 +51,27 @@ async function getOverlayConfig() {
 /**
  * Updates the overlay configuration in Redis, including the allowlist.
  */
-async function updateOverlayConfig(min, max, allowedPlayers) {
+async function updateOverlayConfig(min, max, allowedPlayers, concurrencyStep) {
   if (typeof min === 'undefined' || typeof max === 'undefined') return false;
 
-  // Normalize allowed players (clean spaces and lowercase)
+  // Normalize allowed players
   const list = allowedPlayers ? allowedPlayers.split(',').map(p => p.trim().toLowerCase()).filter(p => p).join(',') : '';
+  const step = parseFloat(concurrencyStep) || CONFIG.OVERLAY.CONCURRENCY_STEP;
 
   try {
-    await statsService.fetchKV(['HSET', 'config:overlay', 'min', min, 'max', max, 'allowedPlayers', list]);
-    localSettingsCache = { min: parseInt(min), max: parseInt(max), allowedPlayers: list.split(',') };
+    await statsService.fetchKV(['HSET', 'config:overlay', 
+      'min', min, 
+      'max', max, 
+      'allowedPlayers', list,
+      'concurrencyStep', step
+    ]);
+    
+    localSettingsCache = { 
+      min: parseInt(min), 
+      max: parseInt(max), 
+      concurrencyStep: step,
+      allowedPlayers: list.split(',') 
+    };
     lastCacheUpdate = Date.now();
     return true;
   } catch {
