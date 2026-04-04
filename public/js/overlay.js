@@ -27,7 +27,7 @@ function getRandomInterval() {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-async function fetchOverlayData() {
+async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
   const key = urlParams.get('key'); // Read the security key from URL
@@ -46,7 +46,7 @@ async function fetchOverlayData() {
   try {
     const previousElo = eloMemory[username] || null;
     const platformParam = urlParams.get('platform');
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}`;
+    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Emergency Lockdown (Circuit Breaker) Detection
@@ -179,7 +179,7 @@ let lastFetchTime = Date.now();
 let refreshTimeoutId = null;
 let isRefreshing = false;
 
-async function runRefreshLoop() {
+async function runRefreshLoop(trigger = 'scheduled_refresh') {
   if (isRefreshing) return;
   isRefreshing = true;
 
@@ -188,9 +188,10 @@ async function runRefreshLoop() {
 
     // 🛡️ Proactive Reset: mark fetch time BEFORE starting to block visibilitychange race
     lastFetchTime = Date.now();
+    console.log(`[OBS Overlay] 🛰️ Syncing data... [Trigger: ${trigger.toUpperCase()}]`);
 
     const urlParams = new URLSearchParams(window.location.search);
-    const cooldownOverride = await fetchOverlayData();
+    const cooldownOverride = await fetchOverlayData(trigger);
 
     if (urlParams.get('preview') === 'true') {
       return;
@@ -214,7 +215,7 @@ document.addEventListener('visibilitychange', () => {
     const currentMin = CURRENT_MIN_POLL ?? INTERNAL_SAFETY_FALLBACK;
     if (timeSinceLast > currentMin) {
       console.log('[OBS Overlay] Resuming: refreshing missed sync...');
-      runRefreshLoop();
+      runRefreshLoop('visibility_wake');
     }
   }
 });
@@ -251,5 +252,5 @@ window.addEventListener('DOMContentLoaded', () => {
     console.log(`[OBS Overlay] Securing cache window: Waiting ${Math.round(initialJitter/1000)}s before initial load...`);
   }
 
-  setTimeout(runRefreshLoop, initialJitter);
+  setTimeout(() => runRefreshLoop('initial_overlay_load'), initialJitter);
 });

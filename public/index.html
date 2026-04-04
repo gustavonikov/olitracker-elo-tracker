@@ -177,7 +177,7 @@
               title="Clear input">&times;</button>
           </div>
           <button id="search-btn" class="btn-action btn-primary"
-            onclick="console.log('Search clicked'); lookup()">Track</button>
+            onclick="console.log('Search clicked'); lookup(false, 'manual_click')">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -371,7 +371,7 @@
      * Smart Polling Helper - Handles visibility and tab-aware refresh logic.
      * Prevents wasted requests while tab is hidden or user is in other tabs.
      */
-    function handleAutoRefresh() {
+    function handleAutoRefresh(lastTrigger = 'none') {
       if (autoRefreshTimer) {
         clearTimeout(autoRefreshTimer);
         autoRefreshTimer = null;
@@ -390,18 +390,20 @@
 
       if (timeSinceLast >= AUTO_REFRESH_MS) {
         console.log('[Dashboard] Data stale: triggering scheduled sync...');
-        lookup(true); // Background sync, no skeletons
+        lookup(true, 'auto_refresh_timer'); // Background sync, no skeletons
       } else {
         const nextIn = AUTO_REFRESH_MS - timeSinceLast;
-        autoRefreshTimer = setTimeout(() => lookup(), nextIn);
+        autoRefreshTimer = setTimeout(() => lookup(true, 'auto_refresh_timer'), nextIn);
       }
     }
 
-    async function lookup(isBackground = false) {
+    async function lookup(isBackground = false, trigger = 'manual_click') {
       if (isSyncing) return; // Concurrency guard
 
       const username = input.value.trim();
       if (!username) return;
+
+      console.log(`[Dashboard] 🔍 Request triggered by: ${trigger.toUpperCase()}${isBackground ? ' (Background)' : ''}`);
 
       if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
       isSyncing = true;
@@ -426,7 +428,7 @@
       }
 
       try {
-        const data = await fetchPlayerData(username);
+        const data = await fetchPlayerData(username, 'lookup', trigger);
         window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
         input.value = officialName;
@@ -453,7 +455,7 @@
 
         lastLookupTime = Date.now();
         // Schedule next sync using smart visibility logic
-        handleAutoRefresh();
+        handleAutoRefresh(trigger);
 
         if (currentTab === 'overlay') updateOverlayView();
 
@@ -469,7 +471,11 @@
     }
 
     // Smart Visibility Listener (Triggers immediate refresh if stale when user returns)
-    document.addEventListener('visibilitychange', handleAutoRefresh);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        handleAutoRefresh('visibility_wake');
+      }
+    });
 
     async function comparePlayers() {
       const inputs = Array.from(document.querySelectorAll('.compare-input'))
@@ -491,7 +497,7 @@
       try {
         const results = await Promise.all(inputs.map(async (user) => {
           try {
-            const data = await fetchPlayerData(user, 'compare');
+            const data = await fetchPlayerData(user, 'compare', 'compare_search');
             return { data, ok: true, user };
           } catch (e) {
             return { error: e.message, ok: false, user };
@@ -641,7 +647,7 @@
       activeInputForDropdown.value = name;
       if (activeInputForDropdown === input) {
         updateClearBtn();
-        lookup();
+        lookup(false, 'dropdown_select');
       } else {
         updateCompareInputsState();
       }
@@ -752,7 +758,7 @@
       }
 
       window.history.replaceState({}, '', newUrl);
-      if (typeof handleAutoRefresh === 'function') handleAutoRefresh();
+      if (typeof handleAutoRefresh === 'function') handleAutoRefresh('tab_switch');
     }
 
     function updateOverlayView() {
@@ -860,7 +866,7 @@
     input.addEventListener('click', () => showDropdown(input));
     input.addEventListener('input', () => { showDropdown(input); updateClearBtn(); });
     input.addEventListener('blur', hideSearchDropdown);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(false, 'enter_key'); });
 
     window.addEventListener('click', e => {
       const dropdown = document.getElementById('search-dropdown');
@@ -887,7 +893,7 @@
       input.value = urlName;
       updateClearBtn();
       if (currentTab === 'lookup' || currentTab === 'season') {
-        window.addEventListener('load', () => lookup(false));
+        window.addEventListener('load', () => lookup(false, 'initial_page_load'));
       }
     }
 
@@ -914,11 +920,11 @@
      * Checks if a player has radar tracking active.
      * Results are cached per session to avoid repeated API calls.
      */
-    async function checkTrackingStatus(playerName) {
+    async function checkTrackingStatus(playerName, trigger = 'unknown') {
       const key = playerName.toLowerCase();
       if (_radarCache[key] !== undefined) return _radarCache[key];
       try {
-        const res = await fetch(`/api/tracking/status?name=${encodeURIComponent(key)}`);
+        const res = await fetch(`/api/tracking/status?name=${encodeURIComponent(key)}&trigger=${trigger}`);
         const data = await res.json();
         _radarCache[key] = !!data.tracked;
         return _radarCache[key];
@@ -937,7 +943,7 @@
         await fetch('/api/tracking/activate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: key })
+          body: JSON.stringify({ name: key, trigger: 'radar_click_activate' })
         });
         _radarCache[key] = true;
         // Update all radar buttons for this player on screen
@@ -950,7 +956,7 @@
         
         // UX Enhancement: Force immediate lookup to build and display the Seasonal data on screen NOW!
         if (typeof window.lookup === 'function') {
-           setTimeout(() => window.lookup(true), 800); // Silent background refresh!
+           setTimeout(() => window.lookup(true, 'radar_activation'), 800); // Silent background refresh!
         }
       } catch {
         if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');
