@@ -5,6 +5,9 @@ const CONFIG = require('../config/config');
 const Utils = require('../utils/utils');
 const statsService = require('../services/statsService');
 
+// In-memory log debouncing (Prevent spam for simultaneous requests)
+const lastCooldownLog = new Map();
+
 /**
  * Controller for Player-related ELO and ranking operations.
  */
@@ -73,7 +76,14 @@ class PlayerController {
 
         if (result.eloChanged) {
           // 🚀 Match Finish Cooldown: Elo changed! Give player 5 mins of space
-          console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to 5 min.`);
+          const now = Date.now();
+          const lastLogged = lastCooldownLog.get(username.toLowerCase()) || 0;
+          
+          if (now - lastLogged > 10000) { // 10s debounce for this specific message
+            console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to 5 min.`);
+            lastCooldownLog.set(username.toLowerCase(), now);
+          }
+          
           dynamicConfig.min = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
           dynamicConfig.max = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
         } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {

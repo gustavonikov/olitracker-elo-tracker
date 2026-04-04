@@ -145,8 +145,8 @@ function updateOverlay(data) {
   let nextRankHtml = '';
   if (nextRankInfo && nextRankInfo.eloNeeded > 0) {
     nextRankHtml = `<div class="o-next-rank"><strong>${nextRankInfo.eloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
-  } else if (leadRankInfo && isNumberOne) {
-    // If No. 1, show lead over No. 2
+  } else if (leadRankInfo && (isNumberOne || rank.includes('#'))) {
+    // Show lead for #1 or any specifically ranked player (e.g. #9)
     nextRankHtml = `<div class="o-next-rank"><strong>${leadRankInfo.leadElo}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">lead over</span> <span class="o-next-rank-target">${leadRankInfo.targetRank}</span></div>`;
   }
 
@@ -178,13 +178,22 @@ let lastFetchTime = Date.now();
 let refreshTimeoutId = null;
 let isRefreshing = false;
 
+/**
+ * Main polling engine. 
+ * Singleton Pattern: Ensures only one refresh chain is active.
+ */
 async function runRefreshLoop() {
+  // 1. Immediately kill any pending timers to avoid parallel loops
+  if (refreshTimeoutId) {
+    clearTimeout(refreshTimeoutId);
+    refreshTimeoutId = null;
+  }
+
+  // 2. Concurrency Lock: Stop if a fetch is already in flight
   if (isRefreshing) return;
   isRefreshing = true;
 
   try {
-    if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
-
     // 🛡️ Proactive Reset: mark fetch time BEFORE starting to block visibilitychange race
     lastFetchTime = Date.now();
 
@@ -197,6 +206,8 @@ async function runRefreshLoop() {
 
     const nextInterval = cooldownOverride || getRandomInterval();
     console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval / 1000)}s...`);
+    
+    // 3. Chain the next poll
     refreshTimeoutId = setTimeout(runRefreshLoop, nextInterval);
   } finally {
     isRefreshing = false;
@@ -211,7 +222,10 @@ document.addEventListener('visibilitychange', () => {
 
     const timeSinceLast = Date.now() - lastFetchTime;
     const currentMin = CURRENT_MIN_POLL ?? INTERNAL_SAFETY_FALLBACK;
-    if (timeSinceLast > currentMin) {
+
+    // Only force a refresh if the data is truly stale.
+    // This prevents the "Double Request" race when DOMContentLoaded and Visibility fire together.
+    if (timeSinceLast > currentMin && !isRefreshing) {
       console.log('[OBS Overlay] Resuming: refreshing missed sync...');
       runRefreshLoop();
     }
