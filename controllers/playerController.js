@@ -5,6 +5,10 @@ const CONFIG = require('../config/config');
 const Utils = require('../utils/utils');
 const statsService = require('../services/statsService');
 
+// Local sticky cache for intervals (Memory only to save Redis tax)
+// Format: { username: { platform: string, interval: number, expires: number } }
+const stickyCache = {};
+
 /**
  * Controller for Player-related ELO and ranking operations.
  */
@@ -17,6 +21,7 @@ class PlayerController {
   async getPlayerElo(req, res) {
     const username = req.params.username;
     const source = req.query.source || 'web';
+    const platform = (req.query.platform || '').trim().toUpperCase();
     const providedKey = (req.query.key || '').trim();
 
     if (!username?.trim()) {
@@ -25,7 +30,8 @@ class PlayerController {
 
     // --- External Logging & Context ---
     const location = Utils.formatLocation(req.headers);
-    console.log(`[🔍 ${source.toUpperCase()}] Player: ${username} | ${location}`);
+    const displaySource = source === 'overlay' ? (platform || 'OVERLAY') : source.toUpperCase();
+    console.log(`[🔍 ${displaySource}] Player: ${username} | ${location}`);
 
     try {
       // 1. Fetch current settings (Dynamic Valve)
@@ -76,11 +82,13 @@ class PlayerController {
           console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to 5 min.`);
           dynamicConfig.min = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
           dynamicConfig.max = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN;
+          dynamicConfig.forceNextPoll = CONFIG.OVERLAY.POST_CHANGE_COOLDOWN; // Explicitly force the 5 min
         } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
           // 💤 Stagnation: No action for >45 mins (Auto-Hibernation)
           console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime/60000)} mins. Entering Hibernation.`);
           dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
           dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
+          dynamicConfig.forceNextPoll = CONFIG.OVERLAY.HIBERNATION_INTERVAL; // Force the long sleep
         }
       }
 
@@ -90,6 +98,51 @@ class PlayerController {
       delete result.idleTime;
 
       if (isAllowed) dynamicConfig.signature = validKey;
+
+      // --- Intelligent Predictive Sync (Sticky Alignment) ---
+      if (source === 'overlay' && platform) {
+        const now = Date.now();
+        const cacheKey = username.toLowerCase();
+        const existing = stickyCache[cacheKey];
+        const DESIRED_GAP_MS = 5000; // 5s perfect heartbeat distance
+        
+        // If a sticky interval exists for a DIFFERENT platform
+        if (existing && existing.platform !== platform) {
+          // Calculate when the OTHER platform is expected to poll next
+          const nextExpectedOther = existing.timestamp + existing.interval;
+          
+          // We want THIS platform to poll 5s AFTER the other one
+          const targetTime = nextExpectedOther + DESIRED_GAP_MS;
+          let alignmentInterval = targetTime - now;
+
+          // Safety: If TikTok starts long after Twitch, use a standard random but keep the cache
+          if (alignmentInterval < 5000 || alignmentInterval > (dynamicConfig.max * 2)) {
+             alignmentInterval = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+          }
+
+          console.log(`[🔍 SYNC] Aligning ${platform.toUpperCase()} with ${existing.platform.toUpperCase()}. Next poll in ${Math.round(alignmentInterval/1000)}s`);
+          
+          dynamicConfig.forceNextPoll = alignmentInterval;
+          dynamicConfig.min = alignmentInterval;
+          dynamicConfig.max = alignmentInterval;
+
+          // Update cache with this platform's truth too, to keep the cycle going
+          stickyCache[cacheKey] = { platform, interval: alignmentInterval, timestamp: now };
+        } else {
+          // New roll for initial/expired cycle
+          // If a cooldown was already forced by the logic above (min === max), respect it!
+          const isForced = (dynamicConfig.min === dynamicConfig.max);
+          const newInterval = isForced 
+            ? dynamicConfig.min 
+            : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+
+          stickyCache[cacheKey] = { platform, interval: newInterval, timestamp: now };
+          
+          dynamicConfig.forceNextPoll = newInterval;
+          dynamicConfig.min = newInterval;
+          dynamicConfig.max = newInterval;
+        }
+      }
 
       const responseData = { ...result, overlayConfig: dynamicConfig };
       return res.json(responseData);
