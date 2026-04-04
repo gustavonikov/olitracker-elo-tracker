@@ -94,6 +94,38 @@ class StorageService {
     localStorage.setItem('fav_players', JSON.stringify(favs));
     return isFav;
   }
+
+  /**
+   * Client-Side Cache Layer: Saves data with a TTL (Default 30s).
+   */
+  static saveCache(username, data) {
+    if (!username || !data) return;
+    const cacheKey = `cache_${username.toLowerCase()}`;
+    const cacheData = {
+      timestamp: Date.now(),
+      data: data
+    };
+    localStorage.setItem(cacheKey, JSON.stringify(cacheData));
+  }
+
+  /**
+   * Client-Side Cache Layer: Retrieves data if still fresh (Default < 30s).
+   */
+  static getCache(username, ttlMs = 30000) {
+    if (!username) return null;
+    const cacheKey = `cache_${username.toLowerCase()}`;
+    const cached = localStorage.getItem(cacheKey);
+    if (!cached) return null;
+
+    try {
+      const { timestamp, data } = JSON.parse(cached);
+      const age = Date.now() - timestamp;
+      if (age < ttlMs) return data; 
+    } catch (e) {
+      localStorage.removeItem(cacheKey);
+    }
+    return null;
+  }
 }
 
 // RESTORATION BRIDGE: Ensures 100% parity with legacy function calls in index.html
@@ -103,5 +135,7 @@ window.saveToHistory = (name) => StorageService.saveToHistory(name);
 window.clearHistory = () => StorageService.clearHistory();
 window.removeFromHistory = (name) => StorageService.removeFromHistory(name);
 window.toggleFavoriteStorage = (name) => StorageService.toggleFavorite(name);
+window.getCache = (name, ttl) => StorageService.getCache(name, ttl);
+window.saveCache = (name, data) => StorageService.saveCache(name, data);
 
 window.StorageService = StorageService;
