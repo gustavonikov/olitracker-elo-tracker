@@ -362,6 +362,7 @@ async function getAllStats() {
     stats.concurrentCount = await getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
     stats.concurrentBreakdown = await getActiveOverlaysBreakdown(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
     stats.uniquePlayersCount = await getActiveUniquePlayersCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
+    stats.trackedPlayers = await getTrackedPlayersList();
 
     return stats;
   } catch (err) {

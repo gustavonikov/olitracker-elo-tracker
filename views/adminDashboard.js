@@ -176,6 +176,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           /* User Badges */
           .user-grid { display: flex; flex-wrap: wrap; gap: 10px; }
           .user-badge { background: #1a1523; border: 1px solid #4c1d95; color: #e9d5ff; padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-transform: capitalize; display: flex; align-items: center; gap: 8px; }
+          .user-badge.radar { border-color: #10b981; color: #ecfdf5; background: rgba(5, 150, 105, 0.05); }
           
           .platform-indicator { font-size: 0.6rem; padding: 2px 5px; border-radius: 4px; color: white; font-weight: 800; text-transform: uppercase; }
           .p-twitch { background: #a855f7; box-shadow: 0 0 5px rgba(168, 85, 247, 0.4); }
@@ -451,6 +452,15 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             </div>
           </section>
 
+          <section>
+            <h2>Radar Active Players (Permanent VIPs) <span style="color: #10b981;">(${stats.trackedPlayers?.length || 0})</span></h2>
+            <div class="user-grid">
+              ${(stats.trackedPlayers || []).sort().map(nick => `
+                <div class="user-badge radar">${nick}</div>
+              `).join('')}
+            </div>
+          </section>
+
           <div class="box" style="background: #1a1523; border-color: #4c1d95; margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <div>
@@ -495,10 +505,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           </section>
 
           <section>
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
-              <span class="status-dot dot-success" style="animation: pulse 2s infinite"></span>
-              <h2 style="margin:0; border:none; padding:0;">Identity & Player Data Hub</h2>
-            </div>
+            <h2 style="border-bottom: 1px solid var(--border); padding-bottom: 10px;">Identity & Player Data Hub</h2>
             
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
               <!-- 1. Identity Transfer (MIGRATION) -->
