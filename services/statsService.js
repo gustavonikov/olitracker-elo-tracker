@@ -441,6 +441,7 @@ module.exports = {
   recordOverlayActivity,
   getActiveConcurrencyCount,
   getActiveOverlaysBreakdown,
+  getActiveUniquePlayersCount,
   recordError,
   getAllStats,
   recordTrackedPlayer,
