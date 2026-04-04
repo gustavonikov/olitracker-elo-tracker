@@ -1006,7 +1006,7 @@
 
         // UX Enhancement: Force immediate lookup to build and display the Seasonal data on screen NOW!
         if (typeof window.lookup === 'function') {
-          setTimeout(() => window.lookup(true), 800); // Silent background refresh!
+          setTimeout(() => window.lookup(true, 'radar_activation'), 800); // Silent background refresh!
         }
       } catch {
         if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');

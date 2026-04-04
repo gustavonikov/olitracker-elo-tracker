@@ -198,8 +198,10 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
     }
 
     const nextInterval = cooldownOverride || getRandomInterval();
-    console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval / 1000)}s...`);
-    refreshTimeoutId = setTimeout(runRefreshLoop, nextInterval);
+    console.log(`[OBS Overlay] Autorefresh scheduled in ${Math.round(nextInterval / 1000)}s... [Trigger: ${trigger.toUpperCase()}]`);
+    
+    // Explicit anonymous function to prevent environment from passing timeout ID as the first arg
+    refreshTimeoutId = setTimeout(() => runRefreshLoop('scheduled_refresh'), nextInterval);
   } finally {
     isRefreshing = false;
   }
