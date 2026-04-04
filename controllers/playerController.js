@@ -111,8 +111,14 @@ class PlayerController {
         if (!isSpecialStatus && existing && existing.platform !== platform) {
           const nextExpectedOther = existing.timestamp + existing.interval;
           const currentGap = nextExpectedOther - now;
+          
+          // Logic: We are aligned if the next poll of our partner is either ~8s away (we are leading)
+          // OR if it's ~[Interval - 8s] away (we are following).
+          const isInLeadWindow = (currentGap >= 2000 && currentGap <= 15000);
+          const isInFollowWindow = (currentGap >= (nextPollMs - 15000) && currentGap <= (nextPollMs + 2000));
+          const isActuallyAligned = isInLeadWindow || isInFollowWindow;
 
-          if (currentGap < 2000 || currentGap > 15000) {
+          if (!isActuallyAligned) {
             const targetTime = nextExpectedOther + DESIRED_GAP_MS;
             nextPollMs = targetTime - now;
             if (nextPollMs < 5000 || nextPollMs > (dynamicConfig.max * 1.5)) {
