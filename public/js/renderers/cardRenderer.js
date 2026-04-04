@@ -347,7 +347,7 @@ if (typeof window !== 'undefined') {
     // Async radar status check: update button UI after render without blocking
     if (showName && window.checkTrackingStatus) {
       setTimeout(async () => {
-        const isTracked = await window.checkTrackingStatus(username);
+        const isTracked = await window.checkTrackingStatus(username, 'card_render_check');
         if (isTracked) {
           const key = username.toLowerCase();
           document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(btn => {

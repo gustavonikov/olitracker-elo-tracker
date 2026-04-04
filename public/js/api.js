@@ -91,8 +91,8 @@ async function getTopPlayers() {
  * @param {string} [source='lookup'] - The origin (web, overlay, compare).
  * @returns {Promise<Object>} A promise that resolves to the player data object.
  */
-async function fetchPlayerData(username, source = 'lookup') {
-  const url = `/api/elo/${encodeURIComponent(username)}?source=${source}`;
+async function fetchPlayerData(username, source = 'lookup', trigger = 'unknown') {
+  const url = `/api/elo/${encodeURIComponent(username)}?source=${source}&trigger=${trigger}`;
   const res = await fetch(url);
   const data = await res.json();
   
