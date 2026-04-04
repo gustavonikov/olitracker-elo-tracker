@@ -105,7 +105,10 @@ class PlayerController {
         const DESIRED_GAP_MS = 8000;
         let nextPollMs = 0;
 
-        if (existing && existing.platform !== platform) {
+        const isSpecialStatus = (statusMsg !== '');
+
+        // Only attempt re-alignment if we are NOT in a special cooldown (Match Finish / Stagnation)
+        if (!isSpecialStatus && existing && existing.platform !== platform) {
           const nextExpectedOther = existing.timestamp + existing.interval;
           const currentGap = nextExpectedOther - now;
 
@@ -122,7 +125,7 @@ class PlayerController {
           }
         } else {
           nextPollMs = (dynamicConfig.min === dynamicConfig.max) ? dynamicConfig.min : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
-          syncMsg = existing ? ` | 🔗 Sync: Stable` : ` | 📥 Sync: First Poll`;
+          syncMsg = isSpecialStatus ? ` | 🔗 Sync: Paused (Cooldown)` : (existing ? ` | 🔗 Sync: Stable` : ` | 📥 Sync: First Poll`);
         }
 
         dynamicConfig.forceNextPoll = nextPollMs;
