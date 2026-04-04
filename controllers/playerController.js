@@ -111,22 +111,26 @@ class PlayerController {
         if (!isSpecialStatus && existing && existing.platform !== platform) {
           const nextExpectedOther = existing.timestamp + existing.interval;
           const currentGap = nextExpectedOther - now;
+          const partnerInterval = existing.interval || dynamicConfig.max;
           
           // Logic: We are aligned if the next poll of our partner is either ~8s away (we are leading)
-          // OR if it's ~[Interval - 8s] away (we are following).
+          // OR if it's ~[PartnerInterval - 8s] away (we are following).
           const isInLeadWindow = (currentGap >= 2000 && currentGap <= 15000);
-          const isInFollowWindow = (currentGap >= (nextPollMs - 15000) && currentGap <= (nextPollMs + 2000));
+          const isInFollowWindow = (currentGap >= (partnerInterval - 15000) && currentGap <= (partnerInterval - 2000));
           const isActuallyAligned = isInLeadWindow || isInFollowWindow;
 
           if (!isActuallyAligned) {
-            const targetTime = nextExpectedOther + DESIRED_GAP_MS;
-            nextPollMs = targetTime - now;
-            if (nextPollMs < 5000 || nextPollMs > (dynamicConfig.max * 1.5)) {
+            // If not aligned, target 8s after the other platform's next expected poll
+            nextPollMs = (nextExpectedOther + DESIRED_GAP_MS) - now;
+            
+            // Safety guard: if calculation is crazy (too short/long), fallback to random
+            if (nextPollMs < 10000 || nextPollMs > (dynamicConfig.max * 1.5)) {
               nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
             }
             syncMsg = ` | 🔄 Sync: Re-aligning with ${existing.platform.toUpperCase()}`;
           } else {
-            nextPollMs = (dynamicConfig.min === dynamicConfig.max) ? dynamicConfig.min : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+            // Already aligned! Maintain current cadence but randomize slightly to avoid drift
+            nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
             syncMsg = ` | 🔗 Sync: Aligned (${(currentGap/1000).toFixed(1)}s gap)`;
           }
         } else {
