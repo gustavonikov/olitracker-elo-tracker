@@ -241,32 +241,58 @@
 
       <!-- Overlay Generator -->
       <div id="overlay-view" class="search-card" style="display: none;">
-        <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
-          Generate a beautiful live browser source for your OBS.
+        <p class="overlay-intro">
+          Generate a beautiful live browser source for your stream.
         </p>
 
         <div class="overlay-gen-container">
           <div class="overlay-url-group">
-            <span class="url-label">OBS / Studio Source URLs</span>
-            <div class="url-input-wrapper" style="flex-direction: column; gap: 12px;">
-              <input id="overlay-url-display" type="text" readonly value="Sync a player first..."
-                style="width: 100%; border-radius: 8px; font-size: 0.8rem; padding: 12px 14px;" />
-              <div style="display: flex; gap: 10px;">
-                <button class="btn-action btn-secondary" id="copy-twitch-btn" onclick="copyOverlayUrl('twitch')"
-                  style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px;">
-                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;">
+            <span class="url-label">OBS / Studio URLs</span>
+
+            <!-- Twitch Section -->
+            <div class="platform-url-group">
+              <div class="platform-header">
+                <span class="platform-name">
+                  <svg viewBox="0 0 24 24" style="fill: #9146ff; width: 14px; height: 14px;">
+                    <path
+                      d="M11.571 4.714h1.715v5.143H11.57V4.714zm4.715 0H18v5.143h-1.714V4.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0H6zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714v9.429z" />
+                  </svg>
+                  Twitch
+                </span>
+              </div>
+              <div class="url-input-wrapper">
+                <input id="overlay-url-twitch" class="overlay-url-input" type="text" readonly
+                  value="Sync a player first..." />
+                <button class="copy-url-btn" id="copy-twitch-btn" onclick="copyOverlayUrl('twitch')"
+                  title="Copy Twitch URL">
+                  <svg viewBox="0 0 24 24">
                     <path
                       d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" />
                   </svg>
-                  Copy Twitch (OBS)
                 </button>
-                <button class="btn-action btn-primary" id="copy-tiktok-btn" onclick="copyOverlayUrl('tiktok')"
-                  style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; border-radius: 8px; background: linear-gradient(135deg, #00f2fe, #4facfe); border: none; color: #fff;">
-                  <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;">
+              </div>
+            </div>
+
+            <!-- TikTok Section -->
+            <div class="platform-url-group">
+              <div class="platform-header">
+                <span class="platform-name">
+                  <svg viewBox="0 0 24 24" style="fill: #FE2C55; width: 14px; height: 14px;">
+                    <path
+                      d="M12.525.02c1.31-.02 2.61-.01 3.91-.01.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.17-2.81-.6-4.03-1.37-.88-.55-1.65-1.26-2.23-2.1-.03 2.62-.01 5.24-.01 7.86a6.83 6.83 0 0 1-1.47 4.23c-1.45 1.72-3.8 2.51-5.96 2.1-2.9-.55-5.06-3.23-4.9-6.17.15-3.08 2.62-5.74 5.71-5.83.67-.02 1.34.07 1.98.24V13.2c-.52-.18-1.12-.22-1.67-.13-1.6.24-2.88 1.61-2.91 3.22-.04 1.9 1.49 3.63 3.39 3.63.85.01 1.65-.28 2.27-.85 1.05-1 1.25-2.61 1.25-3.99V0z" />
+                  </svg>
+                  TikTok Studio
+                </span>
+              </div>
+              <div class="url-input-wrapper">
+                <input id="overlay-url-tiktok" class="overlay-url-input" type="text" readonly
+                  value="Sync a player first..." />
+                <button class="copy-url-btn" id="copy-tiktok-btn" onclick="copyOverlayUrl('tiktok')"
+                  title="Copy TikTok URL">
+                  <svg viewBox="0 0 24 24">
                     <path
                       d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" />
                   </svg>
-                  Copy TikTok Studio
                 </button>
               </div>
             </div>
@@ -279,7 +305,7 @@
             </div>
           </div>
 
-          <div id="overlay-status-tip" class="search-tip" style="margin-top: 20px; text-align: center;">
+          <div id="overlay-status-tip" class="search-tip">
             <strong class="tip-label">Instructions:</strong> In OBS, add a <strong>Browser Source</strong> with this
             URL. Recommended width: 500px, height: 150px.
           </div>
@@ -409,7 +435,7 @@
 
     // --- Core Logic ---
     let lastLookupTime = 0;
-    let lastLookupName = ""; 
+    let lastLookupName = "";
     let lastSuccessTime = 0;
     let isSyncing = false;
 
@@ -830,6 +856,8 @@
       } else if (tabId === 'overlay') {
         newUrl.searchParams.set('tab', 'overlay');
         if (statusContainer) statusContainer.style.display = 'none';
+        if (area) area.innerHTML = '';
+        if (chartSection) chartSection.style.display = 'none';
         updateOverlayView();
       }
 
@@ -839,52 +867,38 @@
 
     function updateOverlayView() {
       const username = input.value.trim();
-      const display = document.getElementById('overlay-url-display');
+      const displayTwitch = document.getElementById('overlay-url-twitch');
+      const displayTiktok = document.getElementById('overlay-url-tiktok');
       const iframe = document.getElementById('overlay-preview-iframe');
 
       if (!username) {
-        display.value = "Track a player first...";
+        if (displayTwitch) displayTwitch.value = "Track a player first...";
+        if (displayTiktok) displayTiktok.value = "Track a player first...";
         iframe.src = "about:blank";
         return;
       }
 
       const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
-
-      // If the server provided a signature (key), we append it for the OBS source
       const signature = window.LAST_PLAYER_DATA?.overlayConfig?.signature;
       const obsLink = signature ? `${baseUrl}&key=${signature}` : baseUrl;
 
-      // The text to COPY for the user is the real, live URL
-      display.value = obsLink;
+      if (displayTwitch) displayTwitch.value = `${obsLink}&platform=twitch`;
+      if (displayTiktok) displayTiktok.value = `${obsLink}&platform=tiktok`;
 
-      // The PREVIEW inside the dashboard uses static mode to save server resources
-      iframe.src = `${obsLink}&preview=true`;
+      iframe.src = `${obsLink}&platform=twitch&preview=true`;
     }
 
     function copyOverlayUrl(platform) {
-      const display = document.getElementById('overlay-url-display');
+      const inputId = platform === 'twitch' ? 'overlay-url-twitch' : 'overlay-url-tiktok';
+      const display = document.getElementById(inputId);
       const btnId = platform === 'twitch' ? 'copy-twitch-btn' : 'copy-tiktok-btn';
       const btn = document.getElementById(btnId);
 
-      if (display.value.includes('...')) return;
+      if (!display || display.value.includes('...')) return;
 
-      // Extract base URL from display (it already includes the name and signature)
-      let baseUrl = display.value;
+      const finalUrl = display.value;
 
-      // Remove any existing platform param if user clicks Twitch then TikTok
-      baseUrl = baseUrl.replace(/&platform=[^&]*/, '');
-
-      // Append the specific platform
-      const finalUrl = `${baseUrl}&platform=${platform}`;
-
-      // Temporarily set display to finalURL to leverage the select/copy logic
-      const tempInput = document.createElement('input');
-      tempInput.value = finalUrl;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      tempInput.setSelectionRange(0, 99999);
-      navigator.clipboard.writeText(tempInput.value);
-      document.body.removeChild(tempInput);
+      navigator.clipboard.writeText(finalUrl);
 
       // Analytics: Track link copy
       if (window.trackTrackerEvent) {
@@ -895,8 +909,12 @@
       }
 
       const originalSvg = btn.innerHTML;
-      btn.innerHTML = `<svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: #4ade80;"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Copied!`;
-      setTimeout(() => { btn.innerHTML = originalSvg; }, 2000);
+      btn.innerHTML = `<svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: #4ade80;"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`;
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.innerHTML = originalSvg;
+        btn.classList.remove('copied');
+      }, 2000);
     }
 
     function addComparePlayer(autoFocus = true) {

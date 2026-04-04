@@ -21,6 +21,11 @@ class UIController {
 
     if (!area) return;
 
+    if (mode === 'overlay') {
+      area.innerHTML = '';
+      return;
+    }
+
     if (mode === 'lookup') {
       area.innerHTML = `
         <div class="skeleton-card" style="height: 410px; padding: 0; display: flex; flex-direction: column; overflow: hidden; gap: 0; border: 1px solid rgba(255,255,255,0.06);">
@@ -114,7 +119,13 @@ class UIController {
       return;
     }
 
-    if (!isLookup) return;
+    if (!isLookup) {
+      if (currentTab === 'overlay') {
+        if (area) area.innerHTML = '';
+        if (chartSection) chartSection.style.display = 'none';
+      }
+      return;
+    }
 
     if (!data.days || data.days.length === 0) {
       if (chartSection) chartSection.style.display = 'none';

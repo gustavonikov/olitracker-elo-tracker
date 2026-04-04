@@ -490,7 +490,7 @@
     .overlay-url-group {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 16px;
       width: 100%;
     }
 
@@ -500,31 +500,47 @@
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.12em;
+      display: block;
     }
 
     .url-input-wrapper {
       display: flex;
       gap: 8px;
       position: relative;
+      width: 100%;
     }
 
-    #overlay-url-display {
+    .overlay-intro {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+
+    #overlay-status-tip {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .overlay-url-input {
       flex: 1;
-      background: rgba(0, 0, 0, 0.2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.9rem;
-      color: #cbd5e1;
-      outline: none;
-      cursor: text;
-      transition: all 0.2s;
+      background: rgba(0, 0, 0, 0.3) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 12px !important;
+      padding: 14px 18px !important;
+      font-family: 'Outfit', sans-serif !important;
+      font-size: 0.9rem !important;
+      color: #cbd5e1 !important;
+      outline: none !important;
+      cursor: text !important;
+      transition: all 0.2s !important;
+      min-width: 0; /* Prevents flex overflow */
     }
 
-    #overlay-url-display:focus {
-      border-color: var(--accent2);
-      background: rgba(0, 0, 0, 0.3);
+    .overlay-url-input:focus {
+      border-color: var(--accent2) !important;
+      background: rgba(0, 0, 0, 0.4) !important;
     }
 
     .copy-url-btn {
@@ -553,6 +569,66 @@
       width: 20px;
       height: 20px;
       fill: #fff;
+    }
+
+    /* Branded Platforms */
+    .platform-url-group {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all 0.3s ease;
+    }
+
+    .platform-url-group:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .platform-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .platform-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .platform-name svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    #copy-twitch-btn {
+      background: #772ce8 !important; /* Twitch Purple */
+      box-shadow: 0 4px 15px rgba(119, 44, 232, 0.3);
+    }
+    #copy-twitch-btn:hover {
+      background: #9146ff !important;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(119, 44, 232, 0.45);
+    }
+
+    #copy-tiktok-btn {
+      background: #FE2C55 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      box-shadow: 0 4px 15px rgba(254, 44, 85, 0.3);
+    }
+    #copy-tiktok-btn:hover {
+      background: #ff3d6a !important;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(254, 44, 85, 0.45);
     }
 
     /* Live Preview Section */

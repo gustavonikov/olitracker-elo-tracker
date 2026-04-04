@@ -75,6 +75,7 @@ body#overlay-body {
   /* 🌟 V3 Profile: Glass-Frosted Square */
   border: 1px solid rgba(139, 92, 246, 0.18);
   border-left: 3px solid rgba(139, 92, 246, 0.6); 
+  border-right: 3px solid rgba(139, 92, 246, 0.6); 
   border-top: 1px solid rgba(255, 255, 255, 0.08); 
   border-radius: 0;
   padding: 14px 0;
