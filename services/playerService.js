@@ -4,6 +4,7 @@ const CONFIG = require('../config/config');
 const statsService = require('./statsService');
 const securityService = require('./securityService');
 const playerStatsService = require('./playerStatsService');
+const kvStore = require('../utils/kvStore');
 const AppError = require('../utils/AppError');
 
 // In-memory cache for player search results
@@ -33,8 +34,8 @@ const PlayerService = {
     let ttl = CONFIG.CACHE.SEARCH_RESULT_TTL;
     if (source === 'admin') ttl = 0;
     else if (source === 'overlay') ttl = CONFIG.CACHE.OVERLAY_CACHE_TTL;
-
-    // 2. Return fresh cached data immediately with dynamic eloChanged check
+ 
+    // 2. Local memory lookup (Free & Instant)
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
       console.log(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
       
@@ -50,6 +51,36 @@ const PlayerService = {
         idleTime: now - (cachedEntry.lastEloSyncTime || now),
         eloChanged: isActuallyChanged
       };
+    }
+ 
+    // 3. Shared Cache Fallback (Redis - Vercel KV)
+    // Only check Redis if local RAM missed and the request is from a common source (overlay/lookup)
+    if (!cachedEntry && (source === 'overlay' || source === 'lookup' || source === 'compare')) {
+      try {
+        const sharedData = await kvStore.get(`player:cache:${cacheKey}`);
+        if (sharedData) {
+          const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
+          console.log(`[PlayerService] 🌐 SHARED CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
+          
+          // Populate local RAM to avoid Redis calls for subsequent requests in this instance
+          searchCache.set(cacheKey, {
+            data: parsed,
+            timestamp: now, // Restart local TTL
+            lastEloSyncTime: now,
+            eloChanged: false
+          });
+ 
+          return {
+            ...parsed,
+            _cached: true,
+            _shared: true,
+            idleTime: 0,
+            eloChanged: false
+          };
+        }
+      } catch (err) {
+        console.warn(`[PlayerService] Shared cache check failed for ${username}:`, err.message);
+      }
     }
 
     // 4. Concurrency Lock: Atomic promise sharing (Now fully atomic & registered immediately)
@@ -212,7 +243,17 @@ const PlayerService = {
     if (processedData.username && processedData.username.toLowerCase() !== cacheKey) {
       searchCache.set(processedData.username.toLowerCase(), cacheEntry);
     }
-
+ 
+    // 8. Shared Cache Persistence (Redis)
+    // Save to Redis for other instances to skip scraping. Using a 2-minute default TTL.
+    if (source === 'overlay' || source === 'lookup' || source === 'compare') {
+      const redisKey = `player:cache:${cacheKey}`;
+      const redisTTL = Math.round(CONFIG.CACHE.PLAYER_DATA_TTL / 1000);
+      kvStore.run(['SET', redisKey, JSON.stringify(processedData), 'EX', redisTTL]).then(res => {
+        if (res) console.log(`[PlayerService] 🛰️ PERSISTED shared cache for ${username} (TTL: ${redisTTL}s)`);
+      }).catch(err => console.warn(`[PlayerService] Failed to persist shared cache for ${username}:`, err.message));
+    }
+ 
     return { ...processedData, idleTime: Date.now() - lastEloSyncTime, eloChanged };
   },
 

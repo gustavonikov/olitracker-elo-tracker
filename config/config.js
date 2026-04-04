@@ -39,6 +39,7 @@ const CONFIG = {
     USER_TRIGGER_THRESHOLD: 60 * 60 * 1000, // 1 hour (Fallback: only triggers refresh if Cron fails)
     SEARCH_RESULT_TTL: 7 * 1000,           // 7 seconds (Fast Response for Humans)
     OVERLAY_CACHE_TTL: 30 * 1000,          // 30 seconds (Stealth for Streamers)
+    PLAYER_DATA_TTL: 120 * 1000,           // 2 minutes (Shared Cache between Vercel instances)
     INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2h (Initial refresh on cold start if very old)
   },
 
