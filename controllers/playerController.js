@@ -66,34 +66,71 @@ class PlayerController {
         // --- Concurrency Throttling (Safety first) ---
         // Register activity with platform and get breakdown
         await statsService.recordOverlayActivity(username, platform);
-        const activeCount = await statsService.getActiveConcurrencyCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
-
-        if (activeCount > 1) {
-          // Use dynamic step from Redis settings (or fallback)
-          const step = overlayConfig.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
-          const multiplier = 1 + (activeCount - 1) * step;
-
-          console.log(`[Server] 🚦 CONCURRENCY [${activeCount}]. Throttling intervals by ${multiplier.toFixed(2)}x (Step: ${step}).`);
-          dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
-          dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
+        
+        // 3. Adaptive Poll Interval (Congestion Control) - Based on UNIQUE PLAYERS
+        const activePlayers = await statsService.getActiveUniquePlayersCount(CONFIG.OVERLAY.CONCURRENCY_WINDOW);
+        let multiplier = 1.0;
+        let throttleMsg = '';
+        
+        if (activePlayers > 1) {
+          const step = dynamicConfig.scalingStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
+          multiplier = 1 + (activePlayers - 1) * step;
+          throttleMsg = ` | 🚦 Throttling: ${multiplier.toFixed(2)}x (${activePlayers} Users)`;
+        } else {
+          throttleMsg = ` | ✅ 1.0x (No Throttle)`;
         }
+        
+        dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
+        dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
 
+        let statusMsg = '';
         if (result.eloChanged) {
-          // 🚀 Match Finish Cooldown: Elo changed! Give player 5 mins of space
-          // If the multiplier already pushed us above 300s, keep the higher value for safety.
           const finalCooldown = Math.max(CONFIG.OVERLAY.POST_CHANGE_COOLDOWN, dynamicConfig.min);
-
-          console.log(`[Server] 🏁 Match Finish Cooldown for ${username}: Stretching next interval to ${Math.round(finalCooldown / 1000)}s.`);
+          statusMsg = ` | 🏁 MATCH FINISH! (5m Cooldown)`;
+          dynamicConfig.forceNextPoll = finalCooldown;
           dynamicConfig.min = finalCooldown;
           dynamicConfig.max = finalCooldown;
-          dynamicConfig.forceNextPoll = finalCooldown;
         } else if (result.idleTime > CONFIG.OVERLAY.STAGNATION_LIMIT) {
-          // 💤 Stagnation: No action for >45 mins (Auto-Hibernation)
-          console.log(`[Server] 💤 Player ${username} is stagnant for ${Math.round(result.idleTime / 60000)} mins. Entering Hibernation.`);
+          statusMsg = ` | 💤 Stagnation (${Math.round(result.idleTime / 60000)}m)`;
+          dynamicConfig.forceNextPoll = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
           dynamicConfig.min = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
           dynamicConfig.max = CONFIG.OVERLAY.HIBERNATION_INTERVAL;
-          dynamicConfig.forceNextPoll = CONFIG.OVERLAY.HIBERNATION_INTERVAL; // Force the long sleep
         }
+
+        // --- Intelligent Predictive Sync (Sticky Alignment) ---
+        let syncMsg = '';
+        const now = Date.now();
+        const cacheKey = username.toLowerCase();
+        const existing = stickyCache[cacheKey];
+        const DESIRED_GAP_MS = 8000;
+        let nextPollMs = 0;
+
+        if (existing && existing.platform !== platform) {
+          const nextExpectedOther = existing.timestamp + existing.interval;
+          const currentGap = nextExpectedOther - now;
+
+          if (currentGap < 2000 || currentGap > 15000) {
+            const targetTime = nextExpectedOther + DESIRED_GAP_MS;
+            nextPollMs = targetTime - now;
+            if (nextPollMs < 5000 || nextPollMs > (dynamicConfig.max * 1.5)) {
+              nextPollMs = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+            }
+            syncMsg = ` | 🔄 Sync: Re-aligning with ${existing.platform.toUpperCase()}`;
+          } else {
+            nextPollMs = (dynamicConfig.min === dynamicConfig.max) ? dynamicConfig.min : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+            syncMsg = ` | 🔗 Sync: Aligned (${(currentGap/1000).toFixed(1)}s gap)`;
+          }
+        } else {
+          nextPollMs = (dynamicConfig.min === dynamicConfig.max) ? dynamicConfig.min : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
+          syncMsg = existing ? ` | 🔗 Sync: Stable` : ` | 📥 Sync: First Poll`;
+        }
+
+        dynamicConfig.forceNextPoll = nextPollMs;
+        dynamicConfig.min = nextPollMs;
+        dynamicConfig.max = nextPollMs;
+        stickyCache[cacheKey] = { platform, interval: nextPollMs, timestamp: now };
+
+        console.log(`[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(nextPollMs/1000)}s`);
       }
 
       // 5. CLEANUP & RESPONSE HEADERS
@@ -102,51 +139,6 @@ class PlayerController {
       delete result.idleTime;
 
       if (isAllowed) dynamicConfig.signature = validKey;
-
-      // --- Intelligent Predictive Sync (Sticky Alignment) ---
-      if (source === 'overlay' && platform) {
-        const now = Date.now();
-        const cacheKey = username.toLowerCase();
-        const existing = stickyCache[cacheKey];
-        const DESIRED_GAP_MS = 5000; // 5s perfect heartbeat distance
-
-        // If a sticky interval exists for a DIFFERENT platform
-        if (existing && existing.platform !== platform) {
-          // Calculate when the OTHER platform is expected to poll next
-          const nextExpectedOther = existing.timestamp + existing.interval;
-
-          // We want THIS platform to poll 5s AFTER the other one
-          const targetTime = nextExpectedOther + DESIRED_GAP_MS;
-          let alignmentInterval = targetTime - now;
-
-          // Safety: If TikTok starts long after Twitch, use a standard random but keep the cache
-          if (alignmentInterval < 5000 || alignmentInterval > (dynamicConfig.max * 2)) {
-            alignmentInterval = Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
-          }
-
-          console.log(`[🔍 SYNC] Aligning ${platform.toUpperCase()} with ${existing.platform.toUpperCase()}. Next poll in ${Math.round(alignmentInterval / 1000)}s`);
-
-          dynamicConfig.forceNextPoll = alignmentInterval;
-          dynamicConfig.min = alignmentInterval;
-          dynamicConfig.max = alignmentInterval;
-
-          // Update cache with this platform's truth too, to keep the cycle going
-          stickyCache[cacheKey] = { platform, interval: alignmentInterval, timestamp: now };
-        } else {
-          // New roll for initial/expired cycle
-          // If a cooldown was already forced by the logic above (min === max), respect it!
-          const isForced = (dynamicConfig.min === dynamicConfig.max);
-          const newInterval = isForced
-            ? dynamicConfig.min
-            : Math.floor(Math.random() * (dynamicConfig.max - dynamicConfig.min + 1)) + dynamicConfig.min;
-
-          stickyCache[cacheKey] = { platform, interval: newInterval, timestamp: now };
-
-          dynamicConfig.forceNextPoll = newInterval;
-          dynamicConfig.min = newInterval;
-          dynamicConfig.max = newInterval;
-        }
-      }
 
       const responseData = { ...result, overlayConfig: dynamicConfig };
       return res.json(responseData);
