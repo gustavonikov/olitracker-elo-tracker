@@ -132,7 +132,7 @@ async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURR
     const res = await fetchKV(['ZRANGEBYSCORE', key, cutoff, '+inf']);
     const members = (res && res.json) ? (await res.json()).result : [];
 
-    const breakdown = { total: members.length, twitch: 0, tiktok: 0, other: 0 };
+    const breakdown = { total: members.length, twitch: 0, tiktok: 0, other: 0, members: members || [] };
     
     (members || []).forEach(m => {
       const platform = m.split(':')[1] || '';
@@ -147,7 +147,7 @@ async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURR
 
     return breakdown;
   } catch {
-    return { total: localActiveCount, twitch: 0, tiktok: 0 };
+    return { total: localActiveCount, twitch: 0, tiktok: 0, members: [] };
   }
 }
 
