@@ -18,7 +18,7 @@ jobs:
         run: |
           echo "Fetching tracked players list from API..."
           RESPONSE=$(curl -s -X GET \
-            "https://olitracker-elo-tracker.vercel.app/api/admin/sync-active-list" \
+            "https://nikovelotracker.vercel.app/api/admin/sync-active-list" \
             -H "Authorization: Bearer ${{ secrets.ADMIN_SECRET }}" \
             -H "Content-Type: application/json")
           
@@ -51,7 +51,7 @@ jobs:
             echo "🔄 Syncing: $PLAYER..."
             
             HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-              "https://olitracker-elo-tracker.vercel.app/api/elo/$PLAYER?source=cron" \
+              "https://nikovelotracker.vercel.app/api/elo/$PLAYER?source=cron" \
               -H "Content-Type: application/json")
             
             if [ "$HTTP_STATUS" -eq 200 ]; then
