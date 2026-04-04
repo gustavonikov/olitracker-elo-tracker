@@ -7,7 +7,7 @@ const Toast = require('../public/js/components/toast');
 describe('Toast Component Suite', () => {
   
   beforeEach(() => {
-    // Limpar o corpo do documento e resetar o singleton
+    // Clear document body and reset singleton
     document.body.innerHTML = '';
     if (Toast.container && Toast.container.parentNode) {
       Toast.container.parentNode.removeChild(Toast.container);
@@ -41,13 +41,13 @@ describe('Toast Component Suite', () => {
     const toast = document.querySelector('.toast-item');
     expect(toast).not.toBeNull();
 
-    // Avance o tempo até o hide ser chamado
+    // Advance time until hide is called
     jest.advanceTimersByTime(3000);
     
-    // O toast agora deve ter a classe hiding
+    // The toast should now have the hiding class
     expect(toast.classList.contains('hiding')).toBe(true);
     
-    // Avance mais 500ms para a animação de saída terminar
+    // Advance another 500ms for the exit animation to finish
     jest.advanceTimersByTime(500);
     
     expect(document.querySelector('.toast-item')).toBeNull();

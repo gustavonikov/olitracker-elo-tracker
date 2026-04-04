@@ -41,14 +41,14 @@ describe('Scraper - Combined Suite (Basic + Edge)', () => {
 
     const result = await scraper.scrapePlayerElo('nikov');
     
-    // Teste de Normalização de Nome (do Title)
+    // Name Normalization Test (from Title)
     expect(result.username).toBe('RealNikov');
     
-    // Teste de ELO e Datas
+    // ELO and Dates Test
     expect(result.days[0].currentElo).toBe(1200);
     expect(result.days[0].entries).toHaveLength(2);
     
-    // Teste de Stats (Kills/Outlived)
+    // Stats Test (Kills/Outlived)
     const firstMatch = result.rawBuckets[0].entries[0];
     expect(firstMatch.kills).toBe(5);
     expect(firstMatch.outlived).toBe(99);

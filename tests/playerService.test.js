@@ -24,7 +24,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
     const result = await playerService.getPlayerData('RealNikov');
     
-    // Verificações completas e redundantes para garantir integridade
+    // Complete and redundant checks to ensure integrity
     expect(result.username).toBe('RealNikov');
     expect(result.nextRank.targetRank).toBe('#4');
     expect(result.leadRank.targetRank).toBe('#6');
@@ -36,7 +36,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     await playerService.getPlayerData('RealNikov');
     expect(scraper.scrapePlayerElo).toHaveBeenCalledTimes(1);
     
-    // Segunda chamada case-insensitive deve vir do cache
+    // Second case-insensitive call should come from cache
     await playerService.getPlayerData('realnikov');
     expect(scraper.scrapePlayerElo).toHaveBeenCalledTimes(1);
   });
@@ -49,7 +49,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
   });
 
   test('getPlayerData should handle players with no ranked activity', async () => {
-    // Casos em que o Oli Tracker retorna "No recent activity"
+    // Cases where Oli Tracker returns "No recent activity"
     scraper.scrapePlayerElo.mockResolvedValue({ username: 'AFK', days: [], message: 'No activity' });
     const result = await playerService.getPlayerData('AFK');
     expect(result.days).toHaveLength(0);

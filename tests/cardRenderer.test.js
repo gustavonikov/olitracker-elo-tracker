@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-// Mock de utilitários e favoritos que o renderer espera no escopo global do browser
+// Mock utilities and favorites that the renderer expects in the global browser scope
 global.escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 global.getFavorites = () => [];
 
@@ -20,16 +20,16 @@ describe('CardRenderer - Final UI Suite', () => {
 
     const html = CardRenderer.buildDayCard(mockDay, 'RealNikov', 'http://test.com', true, mockNext);
 
-    // Verificação de TUDO: Nome, Rank, Badges, e os Ícones de Status
+    // Verify EVERYTHING: Name, Rank, Badges, and Status Icons
     expect(html).toContain('RealNikov');
     expect(html).toContain('#5 Elite');
     expect(html).toContain('Next: <strong>#4</strong>');
-    expect(html).toContain('🏆'); // Ícone de Victory (detectado via split[3] === 'Victory Royale')
-    expect(html).toContain('✨'); // Ícone de Top Placement
+    expect(html).toContain('🏆'); // Victory Icon (detected via split[3] === 'Victory Royale')
+    expect(html).toContain('✨'); // Top Placement Icon
   });
 
   test('buildDayCard should show empty match notice when entries are empty', () => {
-    // Cenário onde o scraper retorna um dia sem partidas (vazio)
+    // Scenario where the scraper returns a day with no matches (empty)
     const mockDay = { label: 'Today', netChange: '0', entries: [] };
     const html = CardRenderer.buildDayCard(mockDay, 'Empty', 'http://test.com', true);
     
@@ -58,6 +58,6 @@ describe('CardRenderer - Final UI Suite', () => {
     const html = CardRenderer.buildDayCard(mockDay, 'Loser', 'http://test.com', false);
     
     expect(html).toContain('elo-change negative');
-    expect(html).toContain('😞'); // Ícone de Derrota
+    expect(html).toContain('😞'); // Loss Icon
   });
 });

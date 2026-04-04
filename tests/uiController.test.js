@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-// Mock das globais que o controller espera
+// Mock globals expected by the controller
 global.escapeHtml = (str) => String(str);
 global.window.buildDayCard = jest.fn(() => '<div>MOCK_CARD</div>');
 global.window.renderChart = jest.fn();
@@ -41,7 +41,7 @@ describe('UIController - Main Logic Suite', () => {
     
     UIController.setResult(mockData, 'lookup');
     
-    // O window.buildDayCard deve ter sido chamado DUAS vezes (uma para a data fictícia de hoje e uma para o dado real)
+    // window.buildDayCard should have been called TWICE (one for the dummy today date and one for the real data)
     expect(window.buildDayCard).toHaveBeenCalledTimes(2);
   });
 
@@ -54,15 +54,15 @@ describe('UIController - Main Logic Suite', () => {
     UIController.setCompareResult(players);
     const html = document.getElementById('result-area').innerHTML;
 
-    // Lider deve ter a frase de Leader (ou o ícone 🔥)
+    // Leader should have the Leader phrase (or the 🔥 icon)
     expect(html).toContain('Leader');
     expect(html).toContain('🔥');
 
-    // Grinder deve ter a frase de Grinder (ou o ícone ⚡)
+    // Grinder should have the Grinder phrase (or the ⚡ icon)
     expect(html).toContain('Grinder');
     expect(html).toContain('⚡');
     
-    // O primeiro lugar deve ter o gradiente Golden
-    expect(html).toContain('#d4af37'); // Cor de ouro
+    // First place should have the Golden gradient
+    expect(html).toContain('#d4af37'); // Gold color
   });
 });
