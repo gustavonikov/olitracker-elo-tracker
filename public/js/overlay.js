@@ -119,6 +119,9 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
   }
 }
 
+// --- UI PERSISTENCE CACHE ---
+let lastRankHtml = '';
+
 function updateOverlay(data) {
   const containerInd = document.getElementById('overlay-industrial');
   const containerFloat = document.getElementById('overlay-floating');
@@ -155,18 +158,23 @@ function updateOverlay(data) {
     gainHtml = '<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">+0 <span>TODAY</span></div>';
   }
 
-  let nextRankHtml = '';
+  // --- RANKING FAIL-SAFE ---
+  let currentRankHtml = '';
   if (nextRankInfo && nextRankInfo.eloNeeded > 0) {
-    nextRankHtml = `<div class="o-next-rank"><strong>${nextRankInfo.eloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
+    currentRankHtml = `<div class="o-next-rank"><strong>${nextRankInfo.eloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
   } else if (leadRankInfo && isNumberOne) {
-    // If No. 1, show lead over No. 2
-    nextRankHtml = `<div class="o-next-rank"><strong>${leadRankInfo.leadElo}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">lead over</span> <span class="o-next-rank-target">${leadRankInfo.targetRank}</span></div>`;
+    currentRankHtml = `<div class="o-next-rank"><strong>${leadRankInfo.leadElo}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">lead over</span> <span class="o-next-rank-target">${leadRankInfo.targetRank}</span></div>`;
+  }
+
+  // If we have new rank info, save it. Otherwise, reuse the last valid one.
+  if (currentRankHtml) {
+    lastRankHtml = currentRankHtml;
   }
 
   const contentInd = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
-      ${nextRankHtml}
+      ${lastRankHtml}
     </div>
     
     <div class="o-divider"></div>
@@ -179,7 +187,7 @@ function updateOverlay(data) {
 
   // Update containers
   if (containerInd) containerInd.innerHTML = contentInd;
-  if (containerFloat) containerFloat.innerHTML = contentInd; // Reuse same logic for now
+  if (containerFloat) containerFloat.innerHTML = contentInd; 
 
   // Reveal smoothly
   if (containerInd) containerInd.classList.remove('hidden');
