@@ -8,6 +8,7 @@ const KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
 
 const CONFIG = require('../config/config');
+const logger = require('../utils/logger');
 
 // Local cache to avoid redundant EXPIRE/SADD calls in the same execution
 const localExpCache = new Set();
@@ -24,18 +25,18 @@ const fetchKV = async (cmd, retries = 1) => {
     });
 
     if (!res.ok && retries > 0) {
-      console.warn(`[KVStore] ${cmd[0]} failed (${res.status}). Retrying in 300ms...`);
+      logger.warn(`[KVStore] ${cmd[0]} failed (${res.status}). Retrying in 300ms...`);
       await new Promise(r => setTimeout(r, 300));
       return fetchKV(cmd, retries - 1);
     }
     return res;
   } catch {
     if (retries > 0) {
-      console.warn(`[KVStore] ${cmd[0]} network error. Retrying in 300ms...`);
+      logger.warn(`[KVStore] ${cmd[0]} network error. Retrying in 300ms...`);
       await new Promise(r => setTimeout(r, 300));
       return fetchKV(cmd, retries - 1);
     }
-    console.error(`[KVStore] ${cmd[0]}: fetch response was null (network error or credentials invalid)`);
+    logger.error(`[KVStore] ${cmd[0]}: fetch response was null (network error or credentials invalid)`);
     return null;
   }
 };
@@ -362,7 +363,7 @@ async function getAllStats() {
 
     return stats;
   } catch (err) {
-    console.error('[StatsServiceV2] Consolidation failed:', err.message);
+    logger.error(`[StatsServiceV2] Consolidation failed: ${err.message}`);
     return { error: 'Telemetry v2 failure' };
   }
 }
@@ -433,7 +434,7 @@ async function bootstrapVIPs() {
         migrated++;
       }
     }
-    console.log(`[StatsService] 🚀 Bootstrap VIPs: ${migrated} players migrated to tracked_players.`);
+    logger.info(`[StatsService] 🚀 Bootstrap VIPs: ${migrated} players migrated to tracked_players.`);
     return { migrated, players };
   } catch (err) {
     return { migrated: 0, error: err.message };

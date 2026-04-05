@@ -1,4 +1,5 @@
 const cheerio = require('cheerio');
+const logger = require('../../utils/logger');
 
 const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlin(e|ee)\b/;
 const MONTH_RE = /(Today|Yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\s*(\d{1,2})?/i;
@@ -265,8 +266,8 @@ function parseLeaderboardPage(html) {
 
   const rows = $('tr.leaderboard-player-row');
   if (rows.length === 0) {
-    console.warn('[ScraperParser] WARNING: No rows found with selector tr.leaderboard-player-row');
-    console.debug('[ScraperParser] HTML Snippet:', html.substring(0, 500));
+    logger.warn('[ScraperParser] WARNING: No rows found with selector tr.leaderboard-player-row');
+    logger.debug(`[ScraperParser] HTML Snippet: ${html.substring(0, 500)}`);
   }
 
   rows.each((_, el) => {

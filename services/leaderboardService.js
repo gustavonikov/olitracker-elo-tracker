@@ -3,6 +3,7 @@ const path = require('path');
 const scraper = require('./scraper');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
+const logger = require('../utils/logger');
 
 const kvStore = require('../utils/kvStore');
 
@@ -26,10 +27,10 @@ async function saveCacheToFile() {
   if (kvStore.isConfigured()) {
     try {
       const result = await kvStore.set('leaderboard', payload);
-      console.log('[LeaderboardService] Vercel KV SAVE response:', result);
+      logger.info(`[LeaderboardService] Vercel KV SAVE response: ${JSON.stringify(result)}`);
       return; // Stop here! Do not touch the disk in cloud mode.
     } catch (err) {
-      console.error('[LeaderboardService] Failed to save to Vercel KV:', err.message);
+      logger.error(`[LeaderboardService] Failed to save to Vercel KV: ${err.message}`);
       return; // Still stop! Even if KV fails, don't try the disk in production.
     }
   }
@@ -37,9 +38,9 @@ async function saveCacheToFile() {
   // 2. Development Mode (Local Disk)
   try {
     fs.writeFileSync(CACHE_FILE, JSON.stringify(payload, null, 2));
-    console.log('[LeaderboardService] Cache persisted to local disk.');
+    logger.info('[LeaderboardService] Cache persisted to local disk.');
   } catch (err) {
-    console.warn('[LeaderboardService] Could not save cache to disk:', err.message);
+    logger.warn(`[LeaderboardService] Could not save cache to disk: ${err.message}`);
   }
 }
 
@@ -50,7 +51,7 @@ async function loadCacheFromFile() {
   // 1. Try Vercel KV (Production)
   if (kvStore.isConfigured()) {
     try {
-      console.log('[LeaderboardService] Attempting to fetch from Vercel KV...');
+      logger.info('[LeaderboardService] Attempting to fetch from Vercel KV...');
       const rawData = await kvStore.get('leaderboard');
 
       if (rawData) {
@@ -58,13 +59,13 @@ async function loadCacheFromFile() {
         if (parsed && parsed.data && parsed.data.length > 0) {
           leaderboardCache = parsed.data;
           lastFetchTime = parsed.timestamp || 0;
-          console.log(`[LeaderboardService] SUCCESS: Loaded ${leaderboardCache.length} players from Vercel KV.`);
+          logger.info(`[LeaderboardService] SUCCESS: Loaded ${leaderboardCache.length} players from Vercel KV.`);
           return true;
         }
       }
-      console.warn('[LeaderboardService] Vercel KV is currently empty or invalid.');
+      logger.warn('[LeaderboardService] Vercel KV is currently empty or invalid.');
     } catch (err) {
-      console.error('[LeaderboardService] Error fetching from Vercel KV:', err.message);
+      logger.error(`[LeaderboardService] Error fetching from Vercel KV: ${err.message}`);
     }
   }
 
@@ -76,12 +77,12 @@ async function loadCacheFromFile() {
       if (parsed.data && Array.isArray(parsed.data) && parsed.data.length > 0) {
         leaderboardCache = parsed.data;
         lastFetchTime = parsed.timestamp || 0;
-        console.log(`[LeaderboardService] Cache loaded from local disk (${leaderboardCache.length} players).`);
+        logger.info(`[LeaderboardService] Cache loaded from local disk (${leaderboardCache.length} players).`);
         return true;
       }
     }
   } catch (err) {
-    console.error('[LeaderboardService] Error loading local cache:', err.message);
+    logger.error(`[LeaderboardService] Error loading local cache: ${err.message}`);
   }
   return false;
 }
@@ -93,17 +94,17 @@ async function loadCacheFromFile() {
 async function refreshCache(source = 'cron') {
   // If a refresh is already in progress, return the existing promise so others can wait for it.
   if (refreshPromise) {
-    console.log(`[LeaderboardService] 🔄 Joining existing refresh process (Source: ${source})...`);
+    logger.info(`[LeaderboardService] 🔄 Joining existing refresh process (Source: ${source})...`);
     return refreshPromise;
   }
 
   isRefreshing = true;
-  console.log(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
+  logger.info(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
 
   // Create the shared promise
   refreshPromise = (async () => {
     try {
-      console.log(`[LeaderboardService] 🔄 Refreshing leaderboard cache... [SOURCE: ${source.toUpperCase()}]`);
+      logger.info(`[LeaderboardService] 🔄 Refreshing leaderboard cache... [SOURCE: ${source.toUpperCase()}]`);
 
       let leaderboard;
       try {
@@ -118,12 +119,12 @@ async function refreshCache(source = 'cron') {
         leaderboardCache = leaderboard;
         lastFetchTime = Date.now();
         await saveCacheToFile(); // Ensure save is awaited in the refresh process
-        console.log(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
+        logger.info(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
       } else {
-        console.warn('[LeaderboardService] Scraper returned no results. Keeping existing cache.');
+        logger.warn('[LeaderboardService] Scraper returned no results. Keeping existing cache.');
       }
     } catch (err) {
-      console.error(`[LeaderboardService] Scrape via ${source} failed. Keeping existing cache:`, err.message);
+      logger.error(`[LeaderboardService] Scrape via ${source} failed. Keeping existing cache: ${err.message}`);
     } finally {
       isRefreshing = false;
       refreshPromise = null; // Important: Clear the promise so it can run again later
@@ -137,7 +138,7 @@ async function refreshCache(source = 'cron') {
  * Initial startup: Load from file and start the first background refresh.
  */
 async function initialize() {
-  console.log(`[LeaderboardService] Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
+  logger.info(`[LeaderboardService] Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
 
   // 1. Try to load old data first (Vercel KV or File)
   // Store the promise so concurrent requests on cold start can await it before checking lastFetchTime
@@ -150,8 +151,8 @@ async function initialize() {
   // 3. Initial check: If cache is very old or empty, trigger refresh
   const now = Date.now();
   if (leaderboardCache.length === 0 || (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD) {
-    console.log('[LeaderboardService] Initial background refresh started.');
-    refreshCache('boot').catch(err => console.error('[LeaderboardService] Initial refresh failed:', err.message));
+    logger.info('[LeaderboardService] Initial background refresh started.');
+    refreshCache('boot').catch(err => logger.error(`[LeaderboardService] Initial refresh failed: ${err.message}`));
   }
 }
 
@@ -166,7 +167,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
   // ACTIVE REFRESH: Only if data is > 1h old (Fallback since Cron handles 15m refreshes)
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
-    console.log(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
+    logger.info(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
     await refreshCache('fallback_' + source);
   }
 
