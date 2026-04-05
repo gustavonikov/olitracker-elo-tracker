@@ -1,5 +1,6 @@
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
+const kvStore = require('../utils/kvStore');
 const { renderDashboard } = require('../views/adminDashboard');
 
 // Local memory cache for settings to avoid hitting Redis on every single request
@@ -17,7 +18,7 @@ async function getOverlayConfig() {
   }
 
   try {
-    const res = await statsService.fetchKV(['HGETALL', 'config:overlay']);
+    const res = await kvStore.run(['HGETALL', 'config:overlay']);
     const raw = (res && res.json) ? (await res.json()).result : [];
 
     // Convert Redis HGETALL array to object
@@ -59,7 +60,7 @@ async function updateOverlayConfig(min, max, allowedPlayers, concurrencyStep) {
   const step = parseFloat(concurrencyStep) || CONFIG.OVERLAY.CONCURRENCY_STEP;
 
   try {
-    await statsService.fetchKV(['HSET', 'config:overlay',
+    await kvStore.run(['HSET', 'config:overlay',
       'min', min,
       'max', max,
       'allowedPlayers', list,
