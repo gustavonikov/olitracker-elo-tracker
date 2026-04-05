@@ -2,8 +2,8 @@ name: 🎯 Daily History Sync (Stealth Mode)
 
 on:
   schedule:
-    # Fires at 00:30 UTC every day (21:30 BRT)
-    - cron: '30 0 * * *'
+    # Fires at 01:00 UTC every day (22:00 BRT)
+    - cron: '0 1 * * *'
   workflow_dispatch: # Allow manual trigger from GitHub UI
 
 jobs:
