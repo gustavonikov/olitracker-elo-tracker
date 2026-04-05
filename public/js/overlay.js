@@ -13,6 +13,27 @@ const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 
 /**
+ * Checks if the OBS stream is currently live.
+ * Returns true in non-OBS environments (browser/preview) to avoid false pauses.
+ * @returns {Promise<boolean>}
+ */
+async function isStreamingActive() {
+  if (!window.obsstudio || typeof window.obsstudio.getStatus !== 'function') {
+    return true; // Not inside OBS — always active (browser/preview mode)
+  }
+  return new Promise(resolve => {
+    try {
+      window.obsstudio.getStatus(status => {
+        // streaming=true means the user is live. recording-only = pause.
+        resolve(status?.streaming === true);
+      });
+    } catch {
+      resolve(true); // Fail-open: don't block the overlay on OBS API errors
+    }
+  });
+}
+
+/**
  * Calculates a randomized interval based on server rules (or failsafe).
  */
 function getRandomInterval() {
@@ -62,7 +83,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     if (response.status === 403) {
       console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Hiding UI...');
       // Total Wipe: Clear HTML and stop the browser from rendering anything
-      document.body.innerHTML = ''; 
+      document.body.innerHTML = '';
       if (document.body.style) {
         document.body.style.display = 'none';
       }
@@ -198,7 +219,7 @@ function updateOverlay(data) {
 
   // Update containers
   if (containerInd) containerInd.innerHTML = contentInd;
-  if (containerFloat) containerFloat.innerHTML = contentInd; 
+  if (containerFloat) containerFloat.innerHTML = contentInd;
 
   // Reveal smoothly
   if (containerInd) containerInd.classList.remove('hidden');
@@ -216,6 +237,17 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 
   try {
     if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
+
+    // 🎬 OBS SMART PAUSE: Skip API call if recording but not streaming
+    const streaming = await isStreamingActive();
+    const isInitial = trigger === 'initial_overlay_load';
+
+    // Force at least one sync on initial load to ensure overlay isn't empty, otherwise pause.
+    if (!streaming && !isInitial) {
+      console.log(`[OBS Overlay] 📹 Recording (not streaming) — Pausing API sync for 60s to save resources. [Trigger: ${trigger.toUpperCase()}]`);
+      refreshTimeoutId = setTimeout(() => runRefreshLoop('smart_pause_check'), 60000); // Re-check in 60s
+      return;
+    }
 
     // 🛡️ REDUNDANCY GUARD: Avoid double-tapping on startup (Visibility Wake vs Initial Load)
     const now = Date.now();
@@ -270,10 +302,16 @@ document.addEventListener('visibilitychange', () => {
 
 // Start the loop and detect environment
 window.addEventListener('DOMContentLoaded', () => {
-  // Enhanced detection for any streaming software (OBS Studio, Streamlabs, etc.)
+  const urlParams = new URLSearchParams(window.location.search);
+  const isPlatformExplicit = ['twitch', 'tiktok'].includes(urlParams.get('platform')?.toLowerCase());
+  const isChromeless = window.outerHeight > 0 && window.outerHeight === window.innerHeight;
+
+  // Enhanced detection for any streaming software (OBS Studio, Streamlabs, TikTok Studio, etc.)
+  // We use the "Chromeless" heuristic to detect TikTok Studio since it has no proprietary UA.
   const isStreamingEnv = !!window.obsstudio ||
     navigator.userAgent.includes('OBS') ||
-    navigator.userAgent.includes('Streamlabs');
+    navigator.userAgent.includes('Streamlabs') ||
+    (isPlatformExplicit && isChromeless);
 
   if (!isStreamingEnv) {
     document.body.classList.add('is-web');
@@ -293,13 +331,14 @@ window.addEventListener('DOMContentLoaded', () => {
   // from the same player don't hit the server at the exact same millisecond,
   // allowing the Sticky Cache on the backend to pair them properly.
   // 🚀 Initial Handshake: Handled differently for Previews
-  const urlParams2 = new URLSearchParams(window.location.search);
-  const isPreview = urlParams2.get('preview') === 'true';
+  const isPreview = urlParams.get('preview') === 'true';
 
-  if (isPreview) {
-    console.log('[OBS Overlay] 🛰️ Preview Mode: Single snapshot load. Polling disabled.');
-    fetchOverlayData('preview_snapshot'); // Load once and stop
+  if (isPreview || !isStreamingEnv) {
+    const reason = isPreview ? 'Preview Mode' : 'Web Browser';
+    console.log(`[OBS Overlay] 🛰️ ${reason}: Single snapshot load. Polling disabled.`);
+    fetchOverlayData(isPreview ? 'preview_snapshot' : 'web_view');
   } else {
+    // Normal OBS/Streamlabs/TikTok loop with Smart Pause
     const initialJitter = Math.floor(Math.random() * 4000) + 1000; // 1-5s range
     console.log(`[OBS Overlay] Securing cache window: Waiting ${Math.round(initialJitter / 1000)}s before initial load...`);
     setTimeout(() => runRefreshLoop('initial_overlay_load'), initialJitter);
