@@ -7,6 +7,7 @@ const statsService = require('../services/statsService');
 const securityService = require('../services/securityService');
 const { bootstrapVIPs, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey } = require('../middlewares/auth');
+const logger = require('../utils/logger');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
 
@@ -21,14 +22,14 @@ router.get('/refresh-leaderboard', async (req, res) => {
     const authHeader = req.headers['authorization']
       || (req.query.key ? `Bearer ${req.query.key}` : null);
     if (authHeader !== `Bearer ${MASTER_KEY}`) {
-      console.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
+      logger.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }
 
   try {
     const source = req.query.source || 'cron';
-    console.log(`[Cron] Manual leaderboard refresh triggered by ${source}...`);
+    logger.info(`[Cron] Manual leaderboard refresh triggered by ${source}...`);
     await leaderboardService.refreshCache(source);
 
     if (source === 'admin') {
@@ -37,7 +38,7 @@ router.get('/refresh-leaderboard', async (req, res) => {
     }
     res.json({ status: 'Refresh success', timestamp: Date.now() });
   } catch (err) {
-    console.error('[Cron] Refresh failed:', err.message);
+    logger.error(`[Cron] Refresh failed: ${err.message}`);
     res.status(500).json({ error: 'Refresh failed' });
   }
 });
@@ -82,7 +83,7 @@ router.post('/update-config', requireAdminKey, async (req, res) => {
   const { min, max, allowed, key, step } = req.body;
   try {
     await adminService.updateOverlayConfig(min * 1000, max * 1000, allowed, step);
-    console.log(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Step: ${step} | Allowed: ${allowed}`);
+    logger.info(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Step: ${step} | Allowed: ${allowed}`);
     res.redirect(`/admin?key=${encodeURIComponent(key || '')}&updated=1`);
   } catch (err) {
     res.status(500).send(`Error: ${err.message}`);
@@ -117,7 +118,7 @@ router.post('/reset-lockdown', requireAdminKey, (req, res) => {
 router.post('/reset-season', requireAdminKey, async (req, res) => {
   try {
     const deletedCount = await playerStatsService.resetAllSeasonalStats();
-    console.log(`[ADMIN] 🧹 Seasonal Stats Reset! Deleted ${deletedCount} player profiles.`);
+    logger.info(`[ADMIN] 🧹 Seasonal Stats Reset! Deleted ${deletedCount} player profiles.`);
     res.json({ status: 'Success', deleted: deletedCount });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -130,7 +131,7 @@ router.post('/reset-season', requireAdminKey, async (req, res) => {
 router.post('/reset-telemetry', requireAdminKey, async (req, res) => {
   try {
     await playerStatsService.resetTelemetry();
-    console.log('[ADMIN] 📊 Telemetry Reset! Dashboard metrics cleared.');
+    logger.info('[ADMIN] 📊 Telemetry Reset! Dashboard metrics cleared.');
     res.json({ status: 'Success' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -144,7 +145,7 @@ router.post('/migrate-player', requireAdminKey, async (req, res) => {
   const { oldName, newName } = req.body;
   try {
     const result = await playerStatsService.migratePlayerData(oldName, newName);
-    console.log(`[ADMIN] 🔄 Player Migrated: ${oldName} ➔ ${newName}`);
+    logger.info(`[ADMIN] 🔄 Player Migrated: ${oldName} ➔ ${newName}`);
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -158,7 +159,7 @@ router.post('/delete-player', requireAdminKey, async (req, res) => {
   const { username } = req.body;
   try {
     const result = await playerStatsService.deletePlayerData(username);
-    console.log(`[ADMIN] 🧹 Player Deleted: ${username}`);
+    logger.info(`[ADMIN] 🧹 Player Deleted: ${username}`);
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });

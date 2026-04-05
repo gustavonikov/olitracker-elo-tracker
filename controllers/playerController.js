@@ -4,6 +4,7 @@ const leaderboardService = require('../services/leaderboardService');
 const CONFIG = require('../config/config');
 const Utils = require('../utils/utils');
 const statsService = require('../services/statsService');
+const logger = require('../utils/logger');
 
 // Local sticky cache for intervals (Memory only to save Redis tax)
 // Format: { username: { platform: string, interval: number, expires: number } }
@@ -31,7 +32,7 @@ class PlayerController {
     const location = Utils.formatLocation(req.headers);
     const trigger = req.query.trigger || 'unknown';
     const displaySource = source === 'overlay' ? (platform || 'OVERLAY') : source.toUpperCase();
-    console.log(`[🔍 ${displaySource}] Player: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
+    logger.info(`[🔍 ${displaySource}] Player: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
 
     try {
       // 1. Fetch current settings (Dynamic Valve)
@@ -46,20 +47,20 @@ class PlayerController {
       if (source === 'overlay') {
         // A. Permission Check (Allowlist) - Authorized players must pass first
         if (!isAllowed) {
-          console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username} | ${location}`);
+          logger.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username} | ${location}`);
           return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
         }
 
         // B. Security Signature Check - Protects the specific player URL
         if (!providedKey || providedKey !== validKey) {
-          console.warn(`[Security] 🚫 Invalid signature for ${username} overlay! | ${location}`);
+          logger.warn(`[Security] 🚫 Invalid signature for ${username} overlay! | ${location}`);
           return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
         }
 
         // C. Global Valve Control (Hibernation Mode)
         // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
         if (isManualHibernation) {
-          console.log(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
+          logger.info(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
           return res.json({
             error: 'Hibernation active.',
             hibernation: true,
@@ -111,7 +112,7 @@ class PlayerController {
       }
 
       // 3. Generic Failures
-      console.error(`[API] Scrape failed for ${username}:`, err.message);
+      logger.error(`[API] Scrape failed for ${username}: ${err.message}`);
       return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
     }
   }
@@ -121,14 +122,14 @@ class PlayerController {
    * This is a light wrapper for the leaderboardService.
    */
   async getTopPlayers(req, res) {
-    console.log('[API] /top-players hit');
+    logger.info('[API] /top-players hit');
     try {
       // Cache at the Edge (CDN) for 30 minutes
       res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=300');
       const players = await leaderboardService.getLeaderboardSuggestions();
       res.json(players);
     } catch (err) {
-      console.error('[API] /top-players error:', err.message);
+      logger.error(`[API] /top-players error: ${err.message}`);
       res.status(500).json([]);
     }
   }
@@ -172,7 +173,7 @@ class PlayerController {
 
     const syncMsg = this._predictiveSyncAlignment(username, platform, dynamicConfig, statusMsg !== '');
 
-    console.log(`[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`);
+    logger.info(`[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`);
     return dynamicConfig;
   }
 
