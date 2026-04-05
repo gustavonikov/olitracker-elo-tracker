@@ -58,6 +58,17 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
     const response = await fetch(fetchUrl);
 
+    // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
+    if (response.status === 403) {
+      console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Hiding UI...');
+      // Total Wipe: Clear HTML and stop the browser from rendering anything
+      document.body.innerHTML = ''; 
+      if (document.body.style) {
+        document.body.style.display = 'none';
+      }
+      return Infinity; // Effectively stop the loop forever
+    }
+
     // 🔥 Emergency Lockdown (Circuit Breaker) Detection
     if (response.status === 503) {
       const lockData = await response.json().catch(() => ({}));
