@@ -16,19 +16,17 @@ if (isVercel) {
     debug: (msg) => console.debug(typeof msg === 'object' ? JSON.stringify(msg) : msg)
   };
 } else {
-  // LOCAL/DEVELOPMENT: Keep Professional Pino with Colors
-  const transport = {
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-      translateTime: 'SYS:HH:MM:ss',
-      ignore: 'pid,hostname'
-    }
-  };
-
   logger = pino({
-    level: process.env.LOG_LEVEL || 'info'
-  }, transport);
+    level: process.env.LOG_LEVEL || 'info',
+    transport: {
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        translateTime: 'SYS:HH:MM:ss',
+        ignore: 'pid,hostname'
+      }
+    }
+  });
 }
 
 module.exports = logger;
