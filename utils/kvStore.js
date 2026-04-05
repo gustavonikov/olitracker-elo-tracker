@@ -9,6 +9,7 @@
  *   2. REDIS_REST_API_URL / REDIS_REST_API_TOKEN  (Upstash alternative names)
  *   3. REDIS_URL  (connection string — auto-parsed for REST endpoint)
  */
+const logger = require('./logger');
 
 let KV_URL   = process.env.KV_REST_API_URL   || process.env.REDIS_REST_API_URL;
 let KV_TOKEN = process.env.KV_REST_API_TOKEN  || process.env.REDIS_REST_API_TOKEN;
@@ -19,13 +20,13 @@ if (!KV_URL && process.env.REDIS_URL) {
     const parsed = new URL(process.env.REDIS_URL);
     KV_URL   = `https://${parsed.hostname}`;
     KV_TOKEN = parsed.password;
-    console.log(`[KVStore] Auto-configured REST via REDIS_URL. Host: ${parsed.hostname}`);
+    logger.info(`[KVStore] Auto-configured REST via REDIS_URL. Host: ${parsed.hostname}`);
   } catch (err) {
-    console.warn('[KVStore] Failed to auto-parse REDIS_URL:', err.message);
+    logger.warn(`[KVStore] Failed to auto-parse REDIS_URL: ${err.message}`);
   }
 }
 
-console.log(`[LeaderboardService] Storage Configuration Detected: URL=${KV_URL ? 'YES' : 'NO'}, TOKEN=${KV_TOKEN ? 'YES' : 'NO'}`);
+logger.info(`[LeaderboardService] Storage Configuration Detected: URL=${KV_URL ? 'YES' : 'NO'}, TOKEN=${KV_TOKEN ? 'YES' : 'NO'}`);
 
 /**
  * Returns true when KV credentials are available.
@@ -61,7 +62,7 @@ async function run(cmd) {
 async function get(key) {
   const res = await run(['GET', key]);
   if (!res) {
-    console.warn(`[KVStore] GET '${key}': fetch response was null (network error or credentials invalid)`);
+    logger.warn(`[KVStore] GET '${key}': fetch response was null (network error or credentials invalid)`);
     return null;
   }
 
@@ -75,7 +76,7 @@ async function get(key) {
       ? result.slice(0, 120)
       : JSON.stringify(result).slice(0, 120);
 
-  console.log(`[KVStore] GET '${key}' → HTTP ${res.status} | type: ${resultType} | preview: ${preview}`);
+  logger.info(`[KVStore] GET '${key}' → HTTP ${res.status} | type: ${resultType} | preview: ${preview}`);
 
   return result ?? null;
 }
