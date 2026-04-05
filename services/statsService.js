@@ -254,7 +254,6 @@ async function getAllStats() {
   if (!KV_URL || !KV_TOKEN) return { error: 'KV not configured' };
 
   try {
-    const now = new Date();
     const today = getTodayStr();
     // Ontem relativo ao dia ajustado do Brasil
     const yesterdayDate = new Date(new Date(today).getTime() - 86400000);
