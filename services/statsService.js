@@ -259,12 +259,23 @@ async function getAllStats() {
     const errorsList = (errorsRes && errorsRes.json) ? (await errorsRes.json()).result : [];
 
     const stats = {
-      summary: { today_total: 0, today_errors: 0, daily_avg: 0, today_hourly_avg: 0 },
+      summary: { 
+        today_total: 0, 
+        today_errors: 0, 
+        daily_avg: 0, 
+        today_hourly_avg: 0,
+        today_lookup_total: 0,
+        today_lookup_avg: 0,
+        today_overlay_total: 0,
+        today_overlay_avg: 0
+      },
       hourly: {},
       daily: {},
       activeToday: activeList || [],
       recentErrors: (errorsList || []).map(e => JSON.parse(e))
     };
+
+    const todayHoursSet = new Set();
 
     const processHash = (rawData, dateStr) => {
       if (!rawData || !Array.isArray(rawData) || !dateStr) return;
@@ -305,7 +316,13 @@ async function getAllStats() {
           else if (src === 'compare') col = 'Compare';
 
           stats.hourly[isoKey][col] = (stats.hourly[isoKey][col] || 0) + count;
-          if (dateStr === today) stats.summary.today_total += count;
+          
+          if (dateStr === today) {
+            stats.summary.today_total += count;
+            todayHoursSet.add(hour);
+            if (col === 'Lookup') stats.summary.today_lookup_total += count;
+            if (col === 'Overlay') stats.summary.today_overlay_total += count;
+          }
         } else if (field.startsWith('E:')) {
           if (dateStr === today) stats.summary.today_errors += count;
         }
@@ -334,8 +351,13 @@ async function getAllStats() {
       }
     }
 
-    const activeHoursCount = Object.keys(stats.hourly).length;
-    stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / Math.max(1, activeHoursCount)).toFixed(1));
+    const hoursPassedToday = new Date().getUTCHours() + 1;
+    const todayHoursCount = Math.max(1, hoursPassedToday);
+    
+    stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / todayHoursCount).toFixed(1));
+    stats.summary.today_lookup_avg = parseFloat((stats.summary.today_lookup_total / todayHoursCount).toFixed(1));
+    stats.summary.today_overlay_avg = parseFloat((stats.summary.today_overlay_total / todayHoursCount).toFixed(1));
+
     stats.summary.daily_avg = daysWithData > 0 ? parseFloat((totalHistoricalSum / daysWithData).toFixed(2)) : stats.summary.today_total;
 
     // Add real-time concurrency for Admin Dashboard visibility

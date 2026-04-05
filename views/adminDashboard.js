@@ -318,6 +318,15 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <tbody>
                   ${renderHourlyRows(stats)}
                 </tbody>
+                <tfoot style="background: rgba(139, 92, 246, 0.08); border-top: 2px solid var(--p); font-weight: 700;">
+                  <tr>
+                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase;">Today Summary</td>
+                    <td style="color: var(--p);">${summary.today_lookup_total || 0}<br><span style="font-size:0.7rem; color:var(--sub); font-weight:400;">(${summary.today_lookup_avg || 0}/h)</span></td>
+                    <td style="color: var(--p);">${summary.today_overlay_total || 0}<br><span style="font-size:0.7rem; color:var(--sub); font-weight:400;">(${summary.today_overlay_avg || 0}/h)</span></td>
+                    <td colspan="6"></td>
+                    <td style="font-weight: 800; color:var(--text); background: rgba(139, 92, 246, 0.1);">${summary.today_total || 0}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </section>
