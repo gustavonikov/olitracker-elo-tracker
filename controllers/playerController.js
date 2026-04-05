@@ -44,9 +44,22 @@ class PlayerController {
       const validKey = Utils.generateOverlaySignature(username);
 
       if (source === 'overlay') {
-        // A. Global Lock (Valve = 0)
+        // A. Permission Check (Allowlist) - Authorized players must pass first
+        if (!isAllowed) {
+          console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
+          return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
+        }
+
+        // B. Security Signature Check - Protects the specific player URL
+        if (!providedKey || providedKey !== validKey) {
+          console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
+          return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
+        }
+
+        // C. Global Valve Control (Hibernation Mode)
+        // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
         if (isManualHibernation) {
-          console.log(`[Hibernation] 💤 Global Lockdown active. Blocking ${username}`);
+          console.log(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
           return res.json({ 
             error: 'Hibernation active.', 
             hibernation: true, 
@@ -58,18 +71,6 @@ class PlayerController {
               forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL 
             } 
           });
-        }
-
-        // B. Permission Check (Allowlist)
-        if (!isAllowed) {
-          console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
-          return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
-        }
-
-        // C. Security Signature Check
-        if (!providedKey || providedKey !== validKey) {
-          console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
-          return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
         }
       }
 
