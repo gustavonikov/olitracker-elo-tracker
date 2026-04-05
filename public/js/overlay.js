@@ -66,7 +66,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
       if (document.body.style) {
         document.body.style.display = 'none';
       }
-      return Infinity; // Effectively stop the loop forever
+      return null; // Signal to STOP the loop entirely
     }
 
     // 🔥 Emergency Lockdown (Circuit Breaker) Detection
@@ -232,6 +232,12 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 
     const urlParams = new URLSearchParams(window.location.search);
     const cooldownOverride = await fetchOverlayData(trigger);
+
+    // If fetchOverlayData returns null (Ghost Mode or Stop Trigger), we terminate the loop.
+    if (cooldownOverride === null && trigger !== 'preview_snapshot') {
+      console.log('[OBS Overlay] 🏁 Loop terminated (Refresh cycle stopped).');
+      return;
+    }
 
     if (urlParams.get('preview') === 'true') {
       return;
