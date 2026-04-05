@@ -1,5 +1,4 @@
 const CONFIG = require('../config/config');
-const statsService = require('./statsService');
 const kvStore = require('../utils/kvStore');
 const { renderDashboard } = require('../views/adminDashboard');
 
