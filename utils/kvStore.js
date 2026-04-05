@@ -38,63 +38,103 @@ function isConfigured() {
 
 /**
  * Executes a raw Redis command against Vercel KV REST API.
- * Returns the fetch Response object or null on failure.
+ * Returns the fetch Response object. Throws on network or API error.
  *
  * @param {Array} cmd - Redis command array, e.g. ['GET', 'mykey'].
- * @returns {Promise<Response|null>}
+ * @param {number} [retries=0] - Number of retries on failure.
+ * @returns {Promise<Response>}
+ * @throws {Error} If credentials missing, request fails, or status not 2xx.
  */
-async function run(cmd) {
-  if (!isConfigured()) return null;
-  return fetch(KV_URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${KV_TOKEN}` },
-    body: JSON.stringify(cmd)
-  }).catch(() => null);
+async function run(cmd, retries = 0) {
+  if (!isConfigured()) {
+    throw new Error('KV Store not configured (missing URL or Token)');
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+  try {
+    const res = await fetch(KV_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${KV_TOKEN}` },
+      body: JSON.stringify(cmd),
+      signal: controller.signal
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+      if (retries > 0) {
+        logger.warn(`[KVStore] ${cmd[0]} failed (${res.status}). Retrying...`);
+        return run(cmd, retries - 1);
+      }
+      let errorMsg = `HTTP ${res.status}`;
+      try {
+        const details = await res.json();
+        if (details.error) errorMsg += `: ${details.error}`;
+      } catch { }
+      throw new Error(`KV API Error: ${errorMsg}`);
+    }
+
+    return res;
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (retries > 0) {
+      logger.warn(`[KVStore] ${cmd[0]} network error. Retrying...`);
+      return run(cmd, retries - 1);
+    }
+    if (err.name === 'AbortError') throw new Error('KV Request Timeout (3s exceeded)');
+    throw new Error(`KV Network Failure: ${err.message}`);
+  }
 }
 
 /**
  * Gets a value from KV by key.
- * Returns the raw `result` from the Upstash response body.
+ * Returns the raw `result` from the Upstash response body, or null if key does not exist.
  *
  * @param {string} key
  * @returns {Promise<string|Object|null>}
  */
 async function get(key) {
-  const res = await run(['GET', key]);
-  if (!res) {
-    logger.warn(`[KVStore] GET '${key}': fetch response was null (network error or credentials invalid)`);
-    return null;
+  try {
+    const res = await run(['GET', key]);
+    const json = await res.json();
+    const { result } = json;
+
+    const resultType = typeof result;
+    const preview = result == null
+      ? 'null'
+      : resultType === 'string'
+        ? result.slice(0, 120)
+        : JSON.stringify(result).slice(0, 120);
+
+    logger.info(`[KVStore] GET '${key}' → HTTP 200 | type: ${resultType} | preview: ${preview}`);
+
+    return result ?? null;
+  } catch (err) {
+    logger.error(`[KVStore] GET '${key}' FAILED: ${err.message}`);
+    throw err; // Propagate to caller so they know it's a technical failure
   }
-
-  const json = await res.json();
-  const { result } = json;
-
-  const resultType = typeof result;
-  const preview = result == null
-    ? 'null'
-    : resultType === 'string'
-      ? result.slice(0, 120)
-      : JSON.stringify(result).slice(0, 120);
-
-  logger.info(`[KVStore] GET '${key}' → HTTP ${res.status} | type: ${resultType} | preview: ${preview}`);
-
-  return result ?? null;
 }
 
 /**
  * Sets a value in KV. Objects are JSON-serialized automatically.
- * Returns the result string from Upstash (e.g. 'OK') or null on failure.
+ * Returns the result string from Upstash (e.g. 'OK').
  *
  * @param {string} key
  * @param {string|Object} value
- * @returns {Promise<string|null>}
+ * @returns {Promise<string>}
  */
 async function set(key, value) {
-  const serialized = typeof value === 'string' ? value : JSON.stringify(value);
-  const res = await run(['SET', key, serialized]);
-  if (!res) return null;
-  const json = await res.json();
-  return json.result ?? null;
+  try {
+    const serialized = typeof value === 'string' ? value : JSON.stringify(value);
+    const res = await run(['SET', key, serialized]);
+    const json = await res.json();
+    return json.result ?? 'OK';
+  } catch (err) {
+    logger.error(`[KVStore] SET '${key}' FAILED: ${err.message}`);
+    throw err;
+  }
 }
 
 module.exports = { isConfigured, run, get, set };

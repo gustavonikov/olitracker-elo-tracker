@@ -4,39 +4,22 @@
  * Reduces Redis command consumption by ~60% using daily hashes.
  */
 
-const KV_URL = process.env.KV_REST_API_URL || process.env.REDIS_REST_API_URL;
-const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.REDIS_REST_API_TOKEN;
-
 const CONFIG = require('../config/config');
 const logger = require('../utils/logger');
+const kvStore = require('../utils/kvStore');
 
 // Local cache to avoid redundant EXPIRE/SADD calls in the same execution
 const localExpCache = new Set();
 const localActiveCache = new Set();
 
+/**
+ * Centralized KV runner for stats. Uses 1 retry by default to match legacy behavior.
+ */
 const fetchKV = async (cmd, retries = 1) => {
-  if (!KV_URL || !KV_TOKEN) return null;
-
   try {
-    const res = await fetch(KV_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${KV_TOKEN}` },
-      body: JSON.stringify(cmd)
-    });
-
-    if (!res.ok && retries > 0) {
-      logger.warn(`[KVStore] ${cmd[0]} failed (${res.status}). Retrying in 300ms...`);
-      await new Promise(r => setTimeout(r, 300));
-      return fetchKV(cmd, retries - 1);
-    }
-    return res;
-  } catch {
-    if (retries > 0) {
-      logger.warn(`[KVStore] ${cmd[0]} network error. Retrying in 300ms...`);
-      await new Promise(r => setTimeout(r, 300));
-      return fetchKV(cmd, retries - 1);
-    }
-    logger.error(`[KVStore] ${cmd[0]}: fetch response was null (network error or credentials invalid)`);
+    return await kvStore.run(cmd, retries);
+  } catch (err) {
+    logger.error(`[StatsService] KV Error (${cmd[0]}): ${err.message}`);
     return null;
   }
 };
@@ -49,7 +32,7 @@ const getTodayStr = () => {
  * Records a scrape attempt using a single HINCRBY command.
  */
 async function recordScrape(source = 'unknown', method = 'player', identifier = null) {
-  if (!KV_URL || !KV_TOKEN) return;
+  if (!kvStore.isConfigured()) return;
 
   const today = getTodayStr();
   const hour = new Date().getUTCHours().toString().padStart(2, '0');
@@ -99,7 +82,7 @@ let lastConcurrencyUpdate = 0;
  * Member format: identifier:platform (e.g. nikov:twitch)
  */
 async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
-  if (!KV_URL || !KV_TOKEN || !identifier) return;
+  if (!kvStore.isConfigured() || !identifier) return;
 
   const now = Date.now();
   const key = 'stats:v2:concurrency';
@@ -126,7 +109,7 @@ async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURR
   const cutoff = now - (windowSeconds * 1000);
   const key = 'stats:v2:concurrency';
 
-  if (!KV_URL || !KV_TOKEN) return { total: 0, twitch: 0, tiktok: 0 };
+  if (!kvStore.isConfigured()) return { total: 0, twitch: 0, tiktok: 0 };
 
   try {
     // 1. Clean up old entries first to ensure accurate count
@@ -160,7 +143,7 @@ async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURR
  * This is used for throttling logic to avoid penalizing a single user with multiple overlays.
  */
 async function getActiveUniquePlayersCount(windowSeconds = CONFIG.OVERLAY.CONCURRENCY_WINDOW) {
-  if (!KV_URL || !KV_TOKEN) return 0;
+  if (!kvStore.isConfigured()) return 0;
 
   const now = Date.now();
   const cutoff = now - (windowSeconds * 1000);
@@ -198,7 +181,7 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
     return localActiveCount;
   }
 
-  if (!KV_URL || !KV_TOKEN) return 0;
+  if (!kvStore.isConfigured()) return 0;
 
   const cutoff = now - (windowSeconds * 1000);
   const key = 'stats:v2:concurrency';
@@ -221,7 +204,7 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
  * Records critical errors (403/429) only to save Redis tax.
  */
 async function recordError(source, method, code, message, identifier = null) {
-  if (!KV_URL || !KV_TOKEN) return;
+  if (!kvStore.isConfigured()) return;
 
   // --- ONLY RECORD CRITICAL ERRORS ---
   if (code !== 403 && code !== 429) return;
@@ -252,7 +235,7 @@ async function recordError(source, method, code, message, identifier = null) {
  * High-performance data consolidation.
  */
 async function getAllStats() {
-  if (!KV_URL || !KV_TOKEN) return { error: 'KV not configured' };
+  if (!kvStore.isConfigured()) return { error: 'KV not configured' };
 
   try {
     const today = getTodayStr();
@@ -379,7 +362,7 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
  * This is a permanent activation — expiry is managed by bootstrapVIPs/getTrackedPlayersList.
  */
 async function recordTrackedPlayer(identifier) {
-  if (!KV_URL || !KV_TOKEN || !identifier) return;
+  if (!kvStore.isConfigured() || !identifier) return;
   try {
     await fetchKV(['ZADD', VIP_KEY, Date.now(), identifier.toLowerCase()]);
   } catch { /* Silent fail */ }
@@ -390,7 +373,7 @@ async function recordTrackedPlayer(identifier) {
  * Automatically removes players inactive for more than 30 days before returning.
  */
 async function getTrackedPlayersList() {
-  if (!KV_URL || !KV_TOKEN) return [];
+  if (!kvStore.isConfigured()) return [];
   try {
     const cutoff = Date.now() - THIRTY_DAYS_MS;
     // Remove stale players (inactive > 30 days)
@@ -407,7 +390,7 @@ async function getTrackedPlayersList() {
  * Returns whether a specific player has the radar active.
  */
 async function isPlayerTracked(identifier) {
-  if (!KV_URL || !KV_TOKEN || !identifier) return false;
+  if (!kvStore.isConfigured() || !identifier) return false;
   try {
     const res = await fetchKV(['ZSCORE', VIP_KEY, identifier.toLowerCase()]);
     const score = (res && res.json) ? (await res.json()).result : null;
@@ -422,7 +405,7 @@ async function isPlayerTracked(identifier) {
  * Called once by a temporary admin endpoint to warm up the new system.
  */
 async function bootstrapVIPs() {
-  if (!KV_URL || !KV_TOKEN) return { migrated: 0 };
+  if (!kvStore.isConfigured()) return { migrated: 0 };
   const today = getTodayStr();
   try {
     const res = await fetchKV(['SMEMBERS', `stats:v2:active:${today}`]);

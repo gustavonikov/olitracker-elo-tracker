@@ -744,6 +744,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               if (window.Toast) Toast.success("Overlay configuration updated successfully!", 4000);
             } else if (params.get('refreshed') === '1') {
               if (window.Toast) Toast.success("Global leaderboard refreshed successfully!", 4000);
+            } else if (params.get('error')) {
+              if (window.Toast) Toast.error("Operation Failed: " + params.get('error'), 6000);
             }
 
             if (params.get('updated') || params.get('refreshed')) {

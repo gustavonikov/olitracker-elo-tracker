@@ -27,8 +27,8 @@ router.get('/refresh-leaderboard', async (req, res) => {
     }
   }
 
+  const source = req.query.source || 'cron';
   try {
-    const source = req.query.source || 'cron';
     logger.info(`[Leaderboard] Sync triggered via ${source.toUpperCase()}...`);
     await leaderboardService.refreshCache(source);
 
@@ -38,8 +38,13 @@ router.get('/refresh-leaderboard', async (req, res) => {
     }
     res.json({ status: 'Refresh success', timestamp: Date.now() });
   } catch (err) {
-    logger.error(`[Cron] Refresh failed: ${err.message}`);
-    res.status(500).json({ error: 'Refresh failed' });
+    logger.error(`[Cron] Refresh failed (${source}): ${err.message}`);
+    // If it's a manual admin refresh, we redirect back with an error param
+    if (source === 'admin') {
+      const key = req.query.key;
+      return res.redirect(`/admin?key=${encodeURIComponent(key)}&error=${encodeURIComponent(err.message)}`);
+    }
+    res.status(500).json({ status: 'Refresh failed', error: err.message });
   }
 });
 
