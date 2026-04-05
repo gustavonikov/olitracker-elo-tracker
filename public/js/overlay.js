@@ -302,6 +302,13 @@ document.addEventListener('visibilitychange', () => {
 
 // Start the loop and detect environment
 window.addEventListener('DOMContentLoaded', () => {
+  const isBot = navigator.webdriver === true;
+
+  if (isBot) {
+    console.warn('[OBS Overlay] 🛑 Anti-Bot: Automated browser detected. Sync blocked.');
+    return; // Hard stop: No analytics, no fetching, no loop.
+  }
+
   const urlParams = new URLSearchParams(window.location.search);
   const isPlatformExplicit = ['twitch', 'tiktok'].includes(urlParams.get('platform')?.toLowerCase());
   const isChromeless = window.outerHeight > 0 && window.outerHeight === window.innerHeight;
