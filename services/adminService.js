@@ -59,18 +59,18 @@ async function updateOverlayConfig(min, max, allowedPlayers, concurrencyStep) {
   const step = parseFloat(concurrencyStep) || CONFIG.OVERLAY.CONCURRENCY_STEP;
 
   try {
-    await statsService.fetchKV(['HSET', 'config:overlay', 
-      'min', min, 
-      'max', max, 
+    await statsService.fetchKV(['HSET', 'config:overlay',
+      'min', min,
+      'max', max,
       'allowedPlayers', list,
       'concurrencyStep', step
     ]);
-    
-    localSettingsCache = { 
-      min: parseInt(min), 
-      max: parseInt(max), 
+
+    localSettingsCache = {
+      min: parseInt(min),
+      max: parseInt(max),
       concurrencyStep: step,
-      allowedPlayers: list.split(',') 
+      allowedPlayers: list.split(',')
     };
     lastCacheUpdate = Date.now();
     return true;
