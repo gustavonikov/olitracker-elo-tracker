@@ -5,6 +5,7 @@ const path = require('path');
 const leaderboardService = require('./services/leaderboardService');
 const adminRoutes = require('./routes/adminRoutes');
 const playerRoutes = require('./routes/playerRoutes');
+const auditLogger = require('./utils/auditLogger');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,6 +17,7 @@ app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+app.use(auditLogger.logDetectiveMetadata);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // --- ROUTES ---
