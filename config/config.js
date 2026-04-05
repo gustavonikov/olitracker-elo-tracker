@@ -35,7 +35,6 @@ const CONFIG = {
 
   // --- CACHE THRESHOLDS (ms) ---
   CACHE: {
-    CRON_INTERVAL: 10 * 60 * 1000,         // Target frequency (Sync with vercel.json)
     USER_TRIGGER_THRESHOLD: 60 * 60 * 1000, // 1 hour (Fallback: only triggers refresh if Cron fails)
     SEARCH_RESULT_TTL: 7 * 1000,           // 7 seconds (Fast Response for Humans)
     OVERLAY_CACHE_TTL: 30 * 1000,          // 30 seconds (Stealth for Streamers)
