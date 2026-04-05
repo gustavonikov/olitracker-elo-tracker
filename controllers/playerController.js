@@ -60,16 +60,16 @@ class PlayerController {
         // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
         if (isManualHibernation) {
           console.log(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
-          return res.json({ 
-            error: 'Hibernation active.', 
-            hibernation: true, 
+          return res.json({
+            error: 'Hibernation active.',
+            hibernation: true,
             status: 'hibernating',
-            overlayConfig: { 
-              ...overlayConfig, 
+            overlayConfig: {
+              ...overlayConfig,
               min: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
               max: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
-              forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL 
-            } 
+              forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL
+            }
           });
         }
       }
@@ -159,7 +159,7 @@ class PlayerController {
     let statusMsg = '';
     if (result.eloChanged) {
       const finalCooldown = Math.max(CONFIG.OVERLAY.POST_CHANGE_COOLDOWN, dynamicConfig.min);
-      statusMsg = ` | 🏁 MATCH FINISH! (5m Cooldown)`;
+      statusMsg = ' | 🏁 MATCH FINISH! (5m Cooldown)';
       dynamicConfig.forceNextPoll = finalCooldown;
       dynamicConfig.min = finalCooldown;
       dynamicConfig.max = finalCooldown;
