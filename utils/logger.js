@@ -1,7 +1,6 @@
 const pino = require('pino');
 
 // Enhanced detection for Vercel environment vs Local
-const isProduction = process.env.NODE_ENV === 'production';
 const isVercel = !!process.env.VERCEL;
 
 let logger;
@@ -23,12 +22,12 @@ if (isVercel) {
     options: {
       colorize: true,
       translateTime: 'SYS:HH:MM:ss',
-      ignore: 'pid,hostname',
-    },
+      ignore: 'pid,hostname'
+    }
   };
 
   logger = pino({
-    level: process.env.LOG_LEVEL || 'info',
+    level: process.env.LOG_LEVEL || 'info'
   }, transport);
 }
 
