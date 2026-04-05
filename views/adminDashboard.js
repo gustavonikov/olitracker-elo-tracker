@@ -297,7 +297,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           </div>
 
           <section>
-            <h2>Today's Activity (Aligned with Brazil Time)</h2>
+            <h2>Activity Logs (Last 48 Hours - UTC Time)</h2>
             <div class="table-container">
               <table>
                 <thead>
