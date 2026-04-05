@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const logger = require('./utils/logger');
 
 const leaderboardService = require('./services/leaderboardService');
 const adminRoutes = require('./routes/adminRoutes');
@@ -31,13 +32,13 @@ app.get('/admin', (req, res, next) => {
 
 // --- BOOT ---
 leaderboardService.initialize().catch(err => {
-  console.error('[LeaderboardService] Boot failed:', err.message);
+  logger.error(`[LeaderboardService] Boot failed: ${err.message}`);
 });
 
 // Start server (local environment only)
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`\n🎮 Nikov Tracker server running at http://localhost:${PORT}\n`);
+    logger.info(`\n🎮 Nikov Tracker server running at http://localhost:${PORT}\n`);
   });
 }
 

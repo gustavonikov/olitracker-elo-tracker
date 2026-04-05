@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const logger = require('./logger');
 
 /**
  * General purpose utility functions for the application.
@@ -43,7 +44,7 @@ const Utils = {
    * Extends basic error logging with timestamps or specific prefixes.
    */
   logError: (module, message, err) => {
-    console.error(`[${module}] ❌ ${message}:`, err?.message || err);
+    logger.error(`[${module}] ❌ ${message}: ${err?.message || err}`);
   }
 };
 

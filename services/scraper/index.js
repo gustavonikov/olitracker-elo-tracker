@@ -13,6 +13,7 @@ const fetcher     = require('./scraperFetcher');
 const parser      = require('./scraperParser');
 const transformer = require('./scraperTransformer');
 const statsService = require('../statsService');
+const logger = require('../../utils/logger');
 
 /**
  * INTERNAL USE ONLY (Testing): Forwards mock injection to the fetcher.
@@ -35,10 +36,10 @@ async function scrapeTopPlayers(source = 'cron') {
     return parser.parseLeaderboardPage(html);
   } catch (err) {
     if (err.response) {
-      console.error(`[!] Leaderboard scrape failed with status ${err.response.statusCode}`);
-      if (err.response.statusCode === 403) console.error('[!] Possible IP Block (403 Forbidden).');
+      logger.error(`[!] Leaderboard scrape failed with status ${err.response.statusCode}`);
+      if (err.response.statusCode === 403) logger.error('[!] Possible IP Block (403 Forbidden).');
     } else {
-      console.error('[!] Leaderboard scrape failed:', err.message);
+      logger.error(`[!] Leaderboard scrape failed: ${err.message}`);
     }
     throw err;
   }

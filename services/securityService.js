@@ -5,6 +5,7 @@
  */
 
 const statsService = require('./statsService');
+const logger = require('../utils/logger');
 
 // State in-memory (per instance) to avoid Redis hits on every single request
 let lockdownUntil = 0;
@@ -44,7 +45,7 @@ const SecurityService = {
                               (second - third)  < 5 * 60 * 1000;
 
         if (isRecentBurst) {
-          console.error('[Security] 🚨 BURST OF CRITICAL ERRORS DETECTED. Entering Lockdown.');
+          logger.error('[Security] 🚨 BURST OF CRITICAL ERRORS DETECTED. Entering Lockdown.');
           lockdownUntil = now + 1800000; // 30 minutes of cooldown
           return true;
         }
@@ -69,7 +70,7 @@ const SecurityService = {
   resetLockdown() {
     lockdownUntil = 0;
     lastCheckTime = 0; // Force Redis re-check on next scrape attempt
-    console.log('[Security] 🔓 Lockdown manually reset by admin.');
+    logger.info('[Security] 🔓 Lockdown manually reset by admin.');
   }
 };
 

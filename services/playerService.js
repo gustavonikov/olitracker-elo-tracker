@@ -6,6 +6,7 @@ const securityService = require('./securityService');
 const playerStatsService = require('./playerStatsService');
 const kvStore = require('../utils/kvStore');
 const AppError = require('../utils/AppError');
+const logger = require('../utils/logger');
 
 // In-memory cache for player search results
 const searchCache = new Map();
@@ -37,7 +38,7 @@ const PlayerService = {
 
     // 2. Local memory lookup (Free & Instant)
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
-      console.log(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
+      logger.info(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
 
       const cachedCurrentElo = cachedEntry.data.days && cachedEntry.data.days[0] ? cachedEntry.data.days[0].currentElo : 0;
 
@@ -60,7 +61,7 @@ const PlayerService = {
         const sharedData = await kvStore.get(`player:cache:${cacheKey}`);
         if (sharedData) {
           const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
-          console.log(`[PlayerService] 🌐 SHARED CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
+          logger.info(`[PlayerService] 🌐 SHARED CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
 
           const cachedCurrentElo = parsed.days && parsed.days[0] ? parsed.days[0].currentElo : 0;
           const isActuallyChanged = previousEloOverride && previousEloOverride > 0 && cachedCurrentElo !== parseInt(previousEloOverride, 10);
@@ -83,13 +84,13 @@ const PlayerService = {
           };
         }
       } catch (err) {
-        console.warn(`[PlayerService] Shared cache check failed for ${username}:`, err.message);
+        logger.warn(`[PlayerService] Shared cache check failed for ${username}: ${err.message}`);
       }
     }
 
     // 4. Concurrency Lock: Atomic promise sharing (Now fully atomic & registered immediately)
     if (activeScrapePromises.has(cacheKey)) {
-      console.log(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
+      logger.info(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
       return activeScrapePromises.get(cacheKey);
     }
 
@@ -119,11 +120,11 @@ const PlayerService = {
 
         if (timeSinceLast < minGap) {
           const waitTime = Math.ceil(minGap - timeSinceLast);
-          console.log(`[PlayerService] 🛡️ Stealth Gap: Waiting ${Math.ceil(waitTime / 1000)}s before starting ${username}...`);
+          logger.info(`[PlayerService] 🛡️ Stealth Gap: Waiting ${Math.ceil(waitTime / 1000)}s before starting ${username}...`);
           await new Promise(r => setTimeout(r, waitTime));
         }
 
-        console.log(`[PlayerService] 🧪 SCRAPING: Fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+        logger.info(`[PlayerService] 🧪 SCRAPING: Fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
         const data = await scraper.scrapePlayerElo(username, source);
         lastScrapeTimestamp = Date.now();
         return data;
@@ -148,7 +149,7 @@ const PlayerService = {
 
     // Logging logic (for dashboard visibility)
     if (result.days) {
-      console.log(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
+      logger.info(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
     // 6. Enrich with Next Rank and Persistent Stats
@@ -177,11 +178,11 @@ const PlayerService = {
         }
 
         if (isDirty) {
-          console.log(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
+          logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
           await playerStatsService.saveStats(username, persistentStats);
         }
       } else {
-        console.log(`[PlayerService] 🛡️ IGNORING DB save & history build for ${username} (Opt-In Radar Not Active)`);
+        logger.info(`[PlayerService] 🛡️ IGNORING DB save & history build for ${username} (Opt-In Radar Not Active)`);
       }
     }
 
@@ -223,16 +224,16 @@ const PlayerService = {
     if (previousElo === 0) {
       if (source === 'overlay') {
         const sourceOfBackup = comparisonElo > 0 ? 'SERVER_CACHE' : 'NONE';
-        console.log(`[PlayerService] ❄️ Cold Start for ${username}. Comparison ELO: [${comparisonElo}] (via ${sourceOfBackup})`);
+        logger.info(`[PlayerService] ❄️ Cold Start for ${username}. Comparison ELO: [${comparisonElo}] (via ${sourceOfBackup})`);
       }
     } else if (source === 'overlay') {
       const sourceOfElo = previousEloOverride ? 'CLIENT' : 'SERVER';
-      console.log(`[PlayerService] ⚖️ ELO Check for ${username} (via ${sourceOfElo}): Old [${previousElo}] vs New [${currentElo}]`);
+      logger.info(`[PlayerService] ⚖️ ELO Check for ${username} (via ${sourceOfElo}): Old [${previousElo}] vs New [${currentElo}]`);
     }
 
     // Now comparisonElo is either the Client's truth or our Server's memory
     if (comparisonElo > 0 && currentElo !== comparisonElo) {
-      console.log(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock. [+${currentElo - comparisonElo}]`);
+      logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: Resetting hibernation clock. [+${currentElo - comparisonElo}]`);
       lastEloSyncTime = Date.now();
       eloChanged = true;
     }
@@ -257,8 +258,8 @@ const PlayerService = {
       const redisKey = `player:cache:${cacheKey}`;
       const redisTTL = Math.round(CONFIG.CACHE.PLAYER_DATA_TTL / 1000);
       kvStore.run(['SET', redisKey, JSON.stringify(processedData), 'EX', redisTTL]).then(res => {
-        if (res) console.log(`[PlayerService] 🛰️ PERSISTED shared cache for ${username} (TTL: ${redisTTL}s)`);
-      }).catch(err => console.warn(`[PlayerService] Failed to persist shared cache for ${username}:`, err.message));
+        if (res) logger.info(`[PlayerService] 🛰️ PERSISTED shared cache for ${username} (TTL: ${redisTTL}s)`);
+      }).catch(err => logger.warn(`[PlayerService] Failed to persist shared cache for ${username}: ${err.message}`));
     }
 
     return { ...processedData, idleTime: Date.now() - lastEloSyncTime, eloChanged };

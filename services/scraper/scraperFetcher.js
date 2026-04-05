@@ -4,6 +4,7 @@ let gotScrapingInstance;
 const CONFIG   = require('../../config/config');
 const Utils    = require('../../utils/utils');
 const AppError = require('../../utils/AppError');
+const logger   = require('../../utils/logger');
 
 /**
  * Lazy-loads the got-scraping v4 ESM module into our CommonJS project.
@@ -79,11 +80,11 @@ async function fetchPlayerPage(username) {
       break;
     } catch (err) {
       if (attempt === CONFIG.SCRAPER.RETRIES) {
-        console.error(`[ScraperFetcher] All ${CONFIG.SCRAPER.RETRIES} attempts failed for ${username}.`);
+        logger.error(`[ScraperFetcher] All ${CONFIG.SCRAPER.RETRIES} attempts failed for ${username}.`);
         throw err;
       }
       const delay = getJitteredDelay();
-      console.log(`[ScraperFetcher] Attempt ${attempt} failed. Retrying in ${Math.round(delay)}ms...`);
+      logger.info(`[ScraperFetcher] Attempt ${attempt} failed. Retrying in ${Math.round(delay)}ms...`);
       await Utils.sleep(delay);
     }
   }
@@ -92,7 +93,7 @@ async function fetchPlayerPage(username) {
   const finalUrl = response.url || url;
   const isRedirected = !finalUrl.toLowerCase().includes('/stats/');
   if (isRedirected) {
-    console.warn(`[ScraperFetcher] 🛡️ Redirect detected for ${username}. Final URL: ${finalUrl}`);
+    logger.warn(`[ScraperFetcher] 🛡️ Redirect detected for ${username}. Final URL: ${finalUrl}`);
     throw new AppError(404, `Account "${username}" not found or request blocked.`);
   }
 
@@ -105,7 +106,7 @@ async function fetchPlayerPage(username) {
   const isAccessDenied = html.includes('Access Denied') || html.includes('403 Forbidden');
 
   if (isCloudflare || isAccessDenied) {
-    console.warn(`[ScraperFetcher] 🛡️ Anti-bot challenge detected for ${username}. Status: ${response.statusCode}`);
+    logger.warn(`[ScraperFetcher] 🛡️ Anti-bot challenge detected for ${username}. Status: ${response.statusCode}`);
     throw new AppError(403, 'Anti-bot challenge detected. Retrying...');
   }
 
