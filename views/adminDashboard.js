@@ -321,16 +321,16 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <tfoot style="background: rgba(139, 92, 246, 0.05); border-top: 1px solid var(--border); font-weight: 600;">
                   <!-- Row 1: Averages -->
                   <tr style="border-top: 2px solid var(--p);">
-                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 12px 15px;">Hourly Avg (Today)</td>
-                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_lookup_avg || 0}<span style="font-size:0.7rem; opacity:0.8; margin-left:3px; font-weight:400;">/h</span></td>
-                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_overlay_avg || 0}<span style="font-size:0.7rem; opacity:0.8; margin-left:3px; font-weight:400;">/h</span></td>
+                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 12px 15px;">Hourly Avg</td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.lookup_48h_avg || 0}<span style="font-size:0.7rem; opacity:0.8; margin-left:3px; font-weight:400;">/h</span></td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.overlay_48h_avg || 0}<span style="font-size:0.7rem; opacity:0.8; margin-left:3px; font-weight:400;">/h</span></td>
                     <td colspan="7"></td>
                   </tr>
                   <!-- Row 2: Totals -->
                   <tr style="background: rgba(139, 92, 246, 0.03);">
-                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 12px 15px;">Daily Total (Today)</td>
-                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_lookup_total || 0}</td>
-                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_overlay_total || 0}</td>
+                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 12px 15px;">Column Total</td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.lookup_48h_total || 0}</td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.overlay_48h_total || 0}</td>
                     <td colspan="7"></td>
                   </tr>
                 </tfoot>
