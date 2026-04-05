@@ -63,13 +63,16 @@ async function loadCacheFromFile() {
           return true;
         }
       }
-      logger.warn('[LeaderboardService] Vercel KV is currently empty or invalid.');
+      logger.warn('[LeaderboardService] Vercel KV is empty (Key not found).');
     } catch (err) {
-      logger.error(`[LeaderboardService] Error fetching from Vercel KV: ${err.message}`);
+      logger.error(`[LeaderboardService] TECHNICAL ERROR fetching from Vercel KV: ${err.message}`);
+      // Return 'error' instead of false to signify technical failure vs empty data
+      return 'TECHNICAL_ERROR'; 
     }
   }
 
-  // 2. Fallback to Local Disk
+  // 2. Fallback to Local Disk (Only if not in Production/Serverless)
+  // Note: Vercel filesystem is ephemeral, so this is mostly for Local Dev.
   try {
     if (fs.existsSync(CACHE_FILE)) {
       const fileContent = fs.readFileSync(CACHE_FILE, 'utf-8');
@@ -121,10 +124,11 @@ async function refreshCache(source = 'cron') {
         await saveCacheToFile(); // Ensure save is awaited in the refresh process
         logger.info(`[LeaderboardService] Update complete. Total: ${leaderboardCache.length} players.`);
       } else {
-        logger.warn('[LeaderboardService] Scraper returned no results. Keeping existing cache.');
+        logger.warn('[LeaderboardService] Scraper returned no results.');
       }
     } catch (err) {
-      logger.error(`[LeaderboardService] Scrape via ${source} failed. Keeping existing cache: ${err.message}`);
+      logger.error(`[LeaderboardService] Scrape via ${source} failed: ${err.message}`);
+      throw err; // Re-throw so caller (Admin/Cron) knows it failed
     } finally {
       isRefreshing = false;
       refreshPromise = null; // Important: Clear the promise so it can run again later
@@ -135,7 +139,7 @@ async function refreshCache(source = 'cron') {
 }
 
 /**
- * Initial startup: Load from file and start the first background refresh.
+ * Initial startup: Load from KV and start the first background refresh if needed.
  */
 async function initialize() {
   logger.info(`[LeaderboardService] Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
@@ -143,16 +147,22 @@ async function initialize() {
   // 1. Try to load old data first (Vercel KV or File)
   // Store the promise so concurrent requests on cold start can await it before checking lastFetchTime
   _loadPromise = loadCacheFromFile();
-  await _loadPromise;
+  const loadResult = await _loadPromise;
 
-  // 2. PASSIVE REFRESH: Controlled via Cron Jobs (Vercel)
-  // The logic is now handled by the /api/admin/refresh-leaderboard route.
-
-  // 3. Initial check: If cache is very old or empty, trigger refresh
+  // 2. Initial check: If cache is very old or empty, trigger refresh
+  // CRITICAL: We only trigger 'boot' if we are SURE the cache is missing (loadResult === false).
+  // If loadResult is 'TECHNICAL_ERROR', we DO NOT trigger boot immediately to avoid 
+  // redundant scrapes during transient network issues.
   const now = Date.now();
-  if (leaderboardCache.length === 0 || (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD) {
+  const isCacheEmpty = leaderboardCache.length === 0;
+  const isCacheExtremelyOld = (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD;
+
+  if (loadResult === false && (isCacheEmpty || isCacheExtremelyOld)) {
     logger.info('[LeaderboardService] Initial background refresh started.');
+    // NON-BLOCKING: Fire and forget the boot scrape
     refreshCache('boot').catch(err => logger.error(`[LeaderboardService] Initial refresh failed: ${err.message}`));
+  } else if (loadResult === 'TECHNICAL_ERROR') {
+    logger.warn('[LeaderboardService] Skipping BOOT refresh due to KV technical error. Will retry on next request or cron.');
   }
 }
 
@@ -168,7 +178,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
     logger.info(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
-    await refreshCache('fallback_' + source);
+    refreshCache('fallback_' + source); // NON-BLOCKING
   }
 
   if (leaderboardCache.length === 0) return null;
@@ -214,7 +224,7 @@ async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
 
   const now = Date.now();
   if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
-    await refreshCache('fallback_' + source);
+    refreshCache('fallback_' + source); // NON-BLOCKING
   }
 
   if (leaderboardCache.length === 0) return null;
