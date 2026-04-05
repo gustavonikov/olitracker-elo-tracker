@@ -37,36 +37,53 @@ class PlayerController {
       // 1. Fetch current settings (Dynamic Valve)
       const overlayConfig = await adminService.getOverlayConfig();
 
-      // 2. Global Security Guard (Overlay Signature)
+      // 2. VALVE / HIBERNATION CONTROL (GLOBAL KILL-SWITCH)
+      const isManualHibernation = overlayConfig.min === 0;
       const allowedClean = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
       const isAllowed = allowedClean.includes(username.toLowerCase());
       const validKey = Utils.generateOverlaySignature(username);
 
       if (source === 'overlay') {
+        // A. Global Lock (Valve = 0)
+        if (isManualHibernation) {
+          console.log(`[Hibernation] 💤 Global Lockdown active. Blocking ${username}`);
+          return res.json({ 
+            error: 'Hibernation active.', 
+            hibernation: true, 
+            status: 'hibernating',
+            overlayConfig: { 
+              ...overlayConfig, 
+              min: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+              max: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+              forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL 
+            } 
+          });
+        }
+
+        // B. Permission Check (Allowlist)
         if (!isAllowed) {
           console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
           return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
         }
 
+        // C. Security Signature Check
         if (!providedKey || providedKey !== validKey) {
           console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
           return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
         }
       }
 
-      // 3. FETCH OR SCRAPE DATA (Delegated to Service)
+      // 4. FETCH OR SCRAPE DATA (Now only if not hibernating)
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
       const result = await playerService.getPlayerData(username, source, previousElo);
 
-      // 4. DYNAMIC HIBERNATION & CONCURRENCY INTELLIGENCE
+      // 5. DYNAMIC SCALING (For non-hibernating overlays)
       let dynamicConfig = { ...overlayConfig };
-      const isManualHibernation = overlayConfig.min === 0;
-
-      if (source === 'overlay' && !isManualHibernation) {
+      if (source === 'overlay') {
         dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
       }
 
-      // 5. CLEANUP & RESPONSE HEADERS
+      // 6. RESPONSE HEADERS
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;
       delete result.idleTime;
