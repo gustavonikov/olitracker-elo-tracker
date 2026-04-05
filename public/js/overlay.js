@@ -286,13 +286,16 @@ window.addEventListener('DOMContentLoaded', () => {
   // JITTER: 0-10s initial delay on the very first load to ensure that multiple platforms
   // from the same player don't hit the server at the exact same millisecond,
   // allowing the Sticky Cache on the backend to pair them properly.
+  // 🚀 Initial Handshake: Handled differently for Previews
   const urlParams2 = new URLSearchParams(window.location.search);
   const isPreview = urlParams2.get('preview') === 'true';
-  const initialJitter = isPreview ? 0 : Math.floor(Math.random() * 8000) + 2000;
 
-  if (initialJitter > 0) {
+  if (isPreview) {
+    console.log('[OBS Overlay] 🛰️ Preview Mode: Single snapshot load. Polling disabled.');
+    fetchOverlayData('preview_snapshot'); // Load once and stop
+  } else {
+    const initialJitter = Math.floor(Math.random() * 8000) + 2000;
     console.log(`[OBS Overlay] Securing cache window: Waiting ${Math.round(initialJitter / 1000)}s before initial load...`);
+    setTimeout(() => runRefreshLoop('initial_overlay_load'), initialJitter);
   }
-
-  setTimeout(() => runRefreshLoop('initial_overlay_load'), initialJitter);
 });
