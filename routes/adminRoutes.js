@@ -29,7 +29,7 @@ router.get('/refresh-leaderboard', async (req, res) => {
 
   try {
     const source = req.query.source || 'cron';
-    logger.info(`[Cron] Manual leaderboard refresh triggered by ${source}...`);
+    logger.info(`[Leaderboard] Sync triggered via ${source.toUpperCase()}...`);
     await leaderboardService.refreshCache(source);
 
     if (source === 'admin') {
