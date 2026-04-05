@@ -145,7 +145,7 @@ function updateOverlay(data) {
   const nextRankInfo = data.nextRank;
   const leadRankInfo = data.leadRank;
 
-  const dailyGainStr = today.netChange || '+0';
+  const dailyGainStr = String(today.netChange || '+0');
   const isNegative = dailyGainStr.includes('-');
   const isPositive = dailyGainStr.includes('+');
 
@@ -283,7 +283,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // JITTER: 0-10s initial delay on the very first load to ensure that multiple platforms
+  // JITTER: 1-5s initial delay on the very first load to ensure that multiple platforms
   // from the same player don't hit the server at the exact same millisecond,
   // allowing the Sticky Cache on the backend to pair them properly.
   // 🚀 Initial Handshake: Handled differently for Previews
@@ -294,7 +294,7 @@ window.addEventListener('DOMContentLoaded', () => {
     console.log('[OBS Overlay] 🛰️ Preview Mode: Single snapshot load. Polling disabled.');
     fetchOverlayData('preview_snapshot'); // Load once and stop
   } else {
-    const initialJitter = Math.floor(Math.random() * 8000) + 2000;
+    const initialJitter = Math.floor(Math.random() * 4000) + 1000; // 1-5s range
     console.log(`[OBS Overlay] Securing cache window: Waiting ${Math.round(initialJitter / 1000)}s before initial load...`);
     setTimeout(() => runRefreshLoop('initial_overlay_load'), initialJitter);
   }
