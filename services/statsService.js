@@ -41,10 +41,7 @@ const fetchKV = async (cmd, retries = 1) => {
 };
 
 const getTodayStr = () => {
-  // Ajuste para o fuso do Brasil (GMT-3).
-  // Subtraímos 3 horas para que o dia no banco "vire" exatamente à meia-noite de Brasília (03:00 UTC).
-  const date = new Date(Date.now() - (3 * 60 * 60 * 1000));
-  return date.toISOString().split('T')[0];
+  return new Date().toISOString().split('T')[0];
 };
 
 /**
@@ -70,7 +67,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
 
     // 2. Manage expiration (Once per day instance)
     if (!localExpCache.has(key)) {
-      await fetchKV(['EXPIRE', key, 86400]); // 24h
+      await fetchKV(['EXPIRE', key, 172800]); // 48h
       localExpCache.add(key);
     }
 
@@ -83,7 +80,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
       if (!localActiveCache.has(cacheKey)) {
         await fetchKV(['SADD', activeKey, cleanId]);
         if (!localExpCache.has(activeKey)) {
-          await fetchKV(['EXPIRE', activeKey, 86400]); // 24h
+          await fetchKV(['EXPIRE', activeKey, 172800]); // 48h
           localExpCache.add(activeKey);
         }
         localActiveCache.add(cacheKey); // Skip for this lambda execution
@@ -93,7 +90,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
 }
 
 // Local memory cache for concurrency to save Redis tax
-let localActiveCount = 1;
+let localActiveCount = 0;
 let lastConcurrencyUpdate = 0;
 
 /**
@@ -162,7 +159,7 @@ async function getActiveOverlaysBreakdown(windowSeconds = CONFIG.OVERLAY.CONCURR
  * This is used for throttling logic to avoid penalizing a single user with multiple overlays.
  */
 async function getActiveUniquePlayersCount(windowSeconds = CONFIG.OVERLAY.CONCURRENCY_WINDOW) {
-  if (!KV_URL || !KV_TOKEN) return 1;
+  if (!KV_URL || !KV_TOKEN) return 0;
 
   const now = Date.now();
   const cutoff = now - (windowSeconds * 1000);
@@ -173,7 +170,7 @@ async function getActiveUniquePlayersCount(windowSeconds = CONFIG.OVERLAY.CONCUR
     const res = await fetchKV(['ZRANGEBYSCORE', key, cutoff, '+inf']);
     const members = (res && res.json) ? (await res.json()).result : [];
 
-    if (!members || members.length === 0) return 1;
+    if (!members || members.length === 0) return 0;
 
     // 2. Extract unique usernames
     const uniquePlayers = new Set();
@@ -182,9 +179,9 @@ async function getActiveUniquePlayersCount(windowSeconds = CONFIG.OVERLAY.CONCUR
       if (parts[0]) uniquePlayers.add(parts[0].toLowerCase());
     });
 
-    return Math.max(1, uniquePlayers.size);
+    return uniquePlayers.size;
   } catch {
-    return 1;
+    return 0;
   }
 }
 
@@ -200,7 +197,7 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
     return localActiveCount;
   }
 
-  if (!KV_URL || !KV_TOKEN) return 1;
+  if (!KV_URL || !KV_TOKEN) return 0;
 
   const cutoff = now - (windowSeconds * 1000);
   const key = 'stats:v2:concurrency';
@@ -208,9 +205,9 @@ async function getActiveConcurrencyCount(windowSeconds = CONFIG.OVERLAY.CONCURRE
   try {
     // Just use ZCOUNT for the total number of members (unique identifier:platform pairs)
     const res = await fetchKV(['ZCOUNT', key, cutoff, '+inf']);
-    const count = (res && res.json) ? (await res.json()).result : 1;
+    const count = (res && res.json) ? (await res.json()).result : 0;
 
-    localActiveCount = Math.max(1, parseInt(count) || 1);
+    localActiveCount = parseInt(count) || 0;
     lastConcurrencyUpdate = now;
 
     return localActiveCount;
@@ -333,7 +330,7 @@ async function getAllStats() {
     };
 
     processHash(resToday, today);
-    // processHash(resYest, yesterday); // Removed: User wants 'Since Midnight UTC' only
+    processHash(resYest, yesterday);
 
     // Calculate long-term average and populate daily history
     let totalHistoricalSum = 0;
