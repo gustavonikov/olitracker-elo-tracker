@@ -35,7 +35,8 @@ const Utils = {
   formatLocation: (headers) => {
     const city = headers['x-vercel-ip-city'] ? decodeURIComponent(headers['x-vercel-ip-city']) : null;
     const country = headers['x-vercel-ip-country'];
-    return city ? `${city}${country ? `, ${country}` : ''}` : 'Localhost/Unknown';
+    const ip = (headers['x-forwarded-for'] || '').split(',')[0].trim() || '?.?.?.?';
+    return `${city ? `${city}${country ? `, ${country}` : ''}` : 'Localhost/Unknown'} | IP: ${ip}`;
   },
 
   /**

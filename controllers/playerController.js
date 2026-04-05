@@ -46,13 +46,13 @@ class PlayerController {
       if (source === 'overlay') {
         // A. Permission Check (Allowlist) - Authorized players must pass first
         if (!isAllowed) {
-          console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username}`);
+          console.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username} | ${location}`);
           return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
         }
 
         // B. Security Signature Check - Protects the specific player URL
         if (!providedKey || providedKey !== validKey) {
-          console.warn(`[Security] 🚫 Invalid signature for ${username} overlay!`);
+          console.warn(`[Security] 🚫 Invalid signature for ${username} overlay! | ${location}`);
           return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
         }
 
