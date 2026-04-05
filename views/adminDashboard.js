@@ -266,16 +266,16 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           
           <div class="grid">
             <div class="card">
-              <div class="card-label">Total Scrapes Today</div>
-              <div class="card-value">${summary.today_total || 0}</div>
-            </div>
-            <div class="card">
-              <div class="card-label">Avg Scrapes/Day</div>
+              <div class="card-label">Avg Scrapes/Day (All Time)</div>
               <div class="card-value">${summary.daily_avg || 0}</div>
             </div>
             <div class="card">
-              <div class="card-label">Avg Scrapes/Hour (Today)</div>
-              <div class="card-value">${summary.today_hourly_avg || 0}</div>
+              <div class="card-label">Total Scrapes (Last 48h)</div>
+              <div class="card-value">${summary.total_48h_scrapes || 0}</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Avg Scrapes/Hour (Last 48h)</div>
+              <div class="card-value">${summary.avg_48h_hourly || 0}</div>
             </div>
             <div class="card" style="border-color: ${(stats.uniquePlayersCount || 0) > 1 ? 'var(--p)' : 'var(--border)'}">
               <div class="card-label" style="${(stats.uniquePlayersCount || 0) > 1 ? 'color:var(--p)' : ''}">Live Overlay Users</div>
@@ -285,13 +285,13 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               <div style="font-size:0.7rem; color:var(--sub); margin-top:5px;">
                 Total instances: <b>${stats.concurrentCount || 0}</b> 
                 ${(() => {
-    const p = [];
-    if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
-    if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
-    if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
-    return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
-  })()
-}
+      const p = [];
+      if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
+      if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
+      if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
+      return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
+    })()
+    }
               </div>
               ${(stats.uniquePlayersCount || 0) > 1 ? `<div style="font-size:0.7rem; color:var(--text); margin-top:8px; background: rgba(139, 92, 246, 0.1); padding: 4px 8px; border-radius: 4px; display: inline-block;">🚦 Multiplier: <b>${(1 + (stats.uniquePlayersCount - 1) * (config.concurrencyStep || 0.3)).toFixed(2)}x</b></div>` : ''}
             </div>
@@ -318,13 +318,20 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <tbody>
                   ${renderHourlyRows(stats)}
                 </tbody>
-                <tfoot style="background: rgba(139, 92, 246, 0.08); border-top: 2px solid var(--p); font-weight: 700;">
-                  <tr>
-                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase;">Today Summary</td>
-                    <td style="color: var(--p);">${summary.today_lookup_total || 0}<br><span style="font-size:0.7rem; color:var(--sub); font-weight:400;">(${summary.today_lookup_avg || 0}/h)</span></td>
-                    <td style="color: var(--p);">${summary.today_overlay_total || 0}<br><span style="font-size:0.7rem; color:var(--sub); font-weight:400;">(${summary.today_overlay_avg || 0}/h)</span></td>
-                    <td colspan="6"></td>
-                    <td style="font-weight: 800; color:var(--text); background: rgba(139, 92, 246, 0.1);">${summary.today_total || 0}</td>
+                <tfoot style="background: rgba(139, 92, 246, 0.05); border-top: 1px solid var(--border); font-weight: 600;">
+                  <!-- Row 1: Averages -->
+                  <tr style="border-top: 2px solid var(--p);">
+                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 12px 15px;">Hourly Avg (Today)</td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_lookup_avg || 0}<span style="font-size:0.7rem; opacity:0.8; margin-left:3px; font-weight:400;">/h</span></td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_overlay_avg || 0}<span style="font-size:0.7rem; opacity:0.8; margin-left:3px; font-weight:400;">/h</span></td>
+                    <td colspan="7"></td>
+                  </tr>
+                  <!-- Row 2: Totals -->
+                  <tr style="background: rgba(139, 92, 246, 0.03);">
+                    <td style="color: var(--p); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 12px 15px;">Daily Total (Today)</td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_lookup_total || 0}</td>
+                    <td style="color: var(--p); font-size: 1.1rem; font-weight: 700;">${summary.today_overlay_total || 0}</td>
+                    <td colspan="7"></td>
                   </tr>
                 </tfoot>
               </table>
@@ -342,19 +349,19 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               </div>
               <div class="user-grid">
                 ${(() => {
-    const sessions = stats.concurrentBreakdown?.members || [];
-    if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
+      const sessions = stats.concurrentBreakdown?.members || [];
+      if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
 
-    const playerMap = {};
-    sessions.forEach(s => {
-      const [name, platform] = s.split(':');
-      if (!name) return;
-      const lowerName = name.toLowerCase();
-      if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
-      playerMap[lowerName].platforms.add(platform.toLowerCase());
-    });
+      const playerMap = {};
+      sessions.forEach(s => {
+        const [name, platform] = s.split(':');
+        if (!name) return;
+        const lowerName = name.toLowerCase();
+        if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
+        playerMap[lowerName].platforms.add(platform.toLowerCase());
+      });
 
-    return Object.values(playerMap).map(player => `
+      return Object.values(playerMap).map(player => `
                   <div class="user-badge" style="padding: 6px 14px; font-size: 0.75rem;">
                     ${player.displayName}
                     <div style="display: flex; gap: 4px;">
@@ -364,7 +371,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                     </div>
                   </div>
                 `).join('');
-  })()}
+    })()}
               </div>
             </div>
 
@@ -408,20 +415,20 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
                 
                 ${(() => {
-    const N = stats.uniquePlayersCount || 0;
-    const totalSessions = stats.concurrentCount || 0;
-    const minB = Math.round(config.min / 1000);
-    const maxB = Math.round(config.max / 1000);
-    const step = config.concurrencyStep || 0.3;
-    const mult = N > 1 ? (1 + (N - 1) * step) : 1;
-    const effMin = Math.round(minB * mult);
-    const effMax = Math.round(maxB * mult);
-    const jitter = effMax - effMin;
+      const N = stats.uniquePlayersCount || 0;
+      const totalSessions = stats.concurrentCount || 0;
+      const minB = Math.round(config.min / 1000);
+      const maxB = Math.round(config.max / 1000);
+      const step = config.concurrencyStep || 0.3;
+      const mult = N > 1 ? (1 + (N - 1) * step) : 1;
+      const effMin = Math.round(minB * mult);
+      const effMax = Math.round(maxB * mult);
+      const jitter = effMax - effMin;
 
-    const avgInterval = (effMin + effMax) / 2;
-    const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
+      const avgInterval = (effMin + effMax) / 2;
+      const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
 
-    return `
+      return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                       <div style="display:flex; justify-content:space-between">
                         <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
@@ -448,7 +455,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                         <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
-  })()}
+    })()}
               </div>
             </div>
           </section>

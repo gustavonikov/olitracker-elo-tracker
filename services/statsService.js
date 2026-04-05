@@ -259,10 +259,10 @@ async function getAllStats() {
     const errorsList = (errorsRes && errorsRes.json) ? (await errorsRes.json()).result : [];
 
     const stats = {
-      summary: { 
-        today_total: 0, 
-        today_errors: 0, 
-        daily_avg: 0, 
+      summary: {
+        today_total: 0,
+        today_errors: 0,
+        daily_avg: 0,
         today_hourly_avg: 0,
         today_lookup_total: 0,
         today_lookup_avg: 0,
@@ -276,6 +276,8 @@ async function getAllStats() {
     };
 
     const todayHoursSet = new Set();
+
+    let total_48h_scrapes = 0;
 
     const processHash = (rawData, dateStr) => {
       if (!rawData || !Array.isArray(rawData) || !dateStr) return;
@@ -316,7 +318,10 @@ async function getAllStats() {
           else if (src === 'compare') col = 'Compare';
 
           stats.hourly[isoKey][col] = (stats.hourly[isoKey][col] || 0) + count;
-          
+
+          // Accumulate 48h total
+          total_48h_scrapes += count;
+
           if (dateStr === today) {
             stats.summary.today_total += count;
             todayHoursSet.add(hour);
@@ -353,10 +358,13 @@ async function getAllStats() {
 
     const hoursPassedToday = new Date().getUTCHours() + 1;
     const todayHoursCount = Math.max(1, hoursPassedToday);
-    
+
     stats.summary.today_hourly_avg = parseFloat((stats.summary.today_total / todayHoursCount).toFixed(1));
     stats.summary.today_lookup_avg = parseFloat((stats.summary.today_lookup_total / todayHoursCount).toFixed(1));
     stats.summary.today_overlay_avg = parseFloat((stats.summary.today_overlay_total / todayHoursCount).toFixed(1));
+
+    stats.summary.total_48h_scrapes = total_48h_scrapes;
+    stats.summary.avg_48h_hourly = parseFloat((total_48h_scrapes / 48).toFixed(1));
 
     stats.summary.daily_avg = daysWithData > 0 ? parseFloat((totalHistoricalSum / daysWithData).toFixed(2)) : stats.summary.today_total;
 
