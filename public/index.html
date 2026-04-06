@@ -724,6 +724,10 @@
         b.classList.toggle('active', isFavNow);
         b.innerHTML = isFavNow ? '★' : '☆';
       });
+
+      if (window.showToast) {
+        window.showToast(isFavNow ? `Added ${name} to Favorites` : `Removed ${name} from Favorites`, 'success');
+      }
     }
 
     function removeFromFavorites(name) {

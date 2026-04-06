@@ -123,4 +123,14 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = Toast;
 } else {
   window.Toast = Toast;
+  
+  // --- Global Legacy Helper (UX Bridge) ---
+  // Provides a simple named global access point for better debugging and stack traces
+  window.showToast = function showToast(msg, type = 'info') {
+    if (typeof Toast[type] === 'function') {
+      Toast[type](msg);
+    } else {
+      Toast.info(msg);
+    }
+  };
 }
