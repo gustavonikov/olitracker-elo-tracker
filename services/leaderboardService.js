@@ -52,7 +52,7 @@ async function loadCacheFromFile() {
   if (kvStore.isConfigured()) {
     try {
       logger.info('[LeaderboardService] Attempting to fetch from Vercel KV...');
-      const rawData = await kvStore.get('leaderboard');
+      const rawData = await kvStore.get('leaderboard', 1); // Added 1 retry for resilience
 
       if (rawData) {
         const parsed = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
@@ -176,7 +176,9 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
 
   // ACTIVE REFRESH: Only if data is > 1h old (Fallback since Cron handles 15m refreshes)
   const now = Date.now();
-  if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
+  // GUARD: Only trigger fallback if we actually have a valid lastFetchTime > 0.
+  // This prevents hammer-scraping if Redis is simply down or timed out.
+  if (lastFetchTime > 0 && (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD)) {
     logger.info(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
     refreshCache('fallback_' + source); // NON-BLOCKING
   }
@@ -223,7 +225,8 @@ async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
   if (_loadPromise) await _loadPromise;
 
   const now = Date.now();
-  if (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD) {
+  // GUARD: Same as getNextRankInfo
+  if (lastFetchTime > 0 && (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD)) {
     refreshCache('fallback_' + source); // NON-BLOCKING
   }
 

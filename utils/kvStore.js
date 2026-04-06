@@ -51,7 +51,7 @@ async function run(cmd, retries = 0) {
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3000);
+  const timeoutId = setTimeout(() => controller.abort(), 1500);
 
   try {
     const res = await fetch(KV_URL, {
@@ -80,10 +80,10 @@ async function run(cmd, retries = 0) {
   } catch (err) {
     clearTimeout(timeoutId);
     if (retries > 0) {
-      logger.warn(`[KVStore] ${cmd[0]} network error. Retrying...`);
+      logger.warn(`[KVStore] ${cmd[0]} network error/timeout. Retrying...`);
       return run(cmd, retries - 1);
     }
-    if (err.name === 'AbortError') throw new Error('KV Request Timeout (3s exceeded)');
+    if (err.name === 'AbortError') throw new Error('KV Request Timeout (1.5s exceeded)');
     throw new Error(`KV Network Failure: ${err.message}`);
   }
 }
@@ -93,11 +93,12 @@ async function run(cmd, retries = 0) {
  * Returns the raw `result` from the Upstash response body, or null if key does not exist.
  *
  * @param {string} key
+ * @param {number} [retries=0] - Number of retries on failure.
  * @returns {Promise<string|Object|null>}
  */
-async function get(key) {
+async function get(key, retries = 0) {
   try {
-    const res = await run(['GET', key]);
+    const res = await run(['GET', key], retries);
     const json = await res.json();
     const { result } = json;
 
