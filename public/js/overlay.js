@@ -302,27 +302,20 @@ document.addEventListener('visibilitychange', () => {
 
 // Start the loop and detect environment
 window.addEventListener('DOMContentLoaded', () => {
-  const isBot = navigator.webdriver === true;
-
-  if (isBot) {
+  if (EnvironmentService.isBot()) {
     console.warn('[OBS Overlay] 🛑 Anti-Bot: Automated browser detected. Sync blocked.');
-    return; // Hard stop: No analytics, no fetching, no loop.
+    return;
   }
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const isPlatformExplicit = ['twitch', 'tiktok'].includes(urlParams.get('platform')?.toLowerCase());
-  const isChromeless = window.outerHeight > 0 && window.outerHeight === window.innerHeight;
+  // Detect and Log TikTok details if applicable
+  EnvironmentService.runTikTokDiagnostics();
 
-  // Enhanced detection for any streaming software (OBS Studio, Streamlabs, TikTok Studio, etc.)
-  // We use the "Chromeless" heuristic to detect TikTok Studio since it has no proprietary UA.
-  const isStreamingEnv = !!window.obsstudio ||
-    navigator.userAgent.includes('OBS') ||
-    navigator.userAgent.includes('Streamlabs') ||
-    (isPlatformExplicit && isChromeless);
+  const isStreamingEnv = EnvironmentService.isStreamingEnv();
 
   if (!isStreamingEnv) {
     document.body.classList.add('is-web');
   }
+
 
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
