@@ -50,10 +50,13 @@ const CONFIG = {
     HIBERNATION_INTERVAL: 10 * 60 * 1000, // 10 mins when stagnant
     POST_CHANGE_COOLDOWN: 5 * 60 * 1000, // 5 mins stretch after ELO change detected
 
+    // Global Stealth Settings
+    STEALTH_GAP: 25,             // SECONDS: Minimum global safety window between any two requests
+
     // Concurrency Throttling Rules
     CONCURRENCY_STEP: 0.3,       // Multiplier increase per extra player
-    CONCURRENCY_WINDOW: 120,     // Seconds to consider a player "active"
-    CONCURRENCY_CACHE_TTL: 120 * 1000 // How long to cache the count in memory
+    CONCURRENCY_WINDOW: 300,     // SECONDS to consider a player "active" (increased for wide scaling)
+    CONCURRENCY_CACHE_TTL: 300 * 1000 // How long to cache the count in memory
   }
 };
 
