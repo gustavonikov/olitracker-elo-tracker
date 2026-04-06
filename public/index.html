@@ -19,6 +19,9 @@
   <meta property="og:description" content="Track your daily Fortnite Ranked ELO and performance with precision.">
   <meta property="og:image" content="/banner.png">
 
+  <!-- Google Search Console -->
+  <meta name="google-site-verification" content="QdQiuVfkbgau8WmvZyigUDuRfYbd-B5G4HCi6eLk1HI" />
+
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Nikov Tracker | Fortnite Daily ELO">
@@ -448,7 +451,7 @@
     function updateOverlayTabPermission(data, safeName) {
       const overlayTab = document.getElementById('tab-overlay');
       if (!overlayTab) return;
-      
+
       const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
       const isAllowed = allowedPlayers.includes(safeName.toLowerCase());
 
@@ -478,7 +481,7 @@
       // Anti-Flood: ignore identical requests within 5s (prevents visibility_wake vs initial_load races)
       if (username.toLowerCase() === lastLookupName.toLowerCase() && (now - lastFetchAttemptTime) < 5000) {
         console.log(`[Dashboard] 🛡️ Guard: Ignoring redundant sync for [${username}] (Trigger: ${trigger})`);
-        
+
         // UX Feedback: Show a toast only for manual clicks to explain why nothing happened
         if (trigger === 'manual_click' && window.showToast) {
           window.showToast('Please wait a moment before syncing again.', 'info');
@@ -495,7 +498,7 @@
       const cachedData = StorageService.getCache(username);
       if (cachedData && !isBackground) {
         console.log(`[Dashboard] ⚡ Cache Hit: Using local copy for [${username}]`);
-        
+
         // UX REFINERY: Even on cache hits, show a small "Syncing" state (300ms) 
         // to give the user physical feedback that the button worked.
         if (btn) {
@@ -503,14 +506,14 @@
           const originalText = btn.innerText;
           btn.innerText = 'Syncing...';
           setLoading(currentTab === 'season' ? 'season' : 'lookup');
-          
+
           setTimeout(() => {
             btn.disabled = false;
             btn.innerText = originalText;
-            
+
             // Unified Rank/Overlay Auth Logic
             updateOverlayTabPermission(cachedData, username);
-            
+
             UIController.setResult(cachedData, currentTab);
             window.LAST_PLAYER_DATA = cachedData;
             lastLookupTime = Date.now();
@@ -566,7 +569,7 @@
         updateClearBtn();
 
         setResult(data, currentTab);
-        
+
         // Unified Rank/Overlay Auth Logic
         updateOverlayTabPermission(data, officialName);
 
@@ -1072,7 +1075,7 @@
           body: JSON.stringify({ name: key, trigger: 'radar_click_activate' })
         });
         _radarCache[key] = true;
-        
+
         // CRITICAL: Clear the local StorageService cache immediately!
         // This ensures the following 'silent refresh' doesn't hit a stale localStorage entry.
         if (typeof window.clearCache === 'function') window.clearCache(key);
