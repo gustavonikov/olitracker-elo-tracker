@@ -176,9 +176,11 @@ const PlayerService = {
         // We only perform the heavy history synchronization during Cron runs to save Redis tax.
         if (source === 'cron') {
           // --- Grace Period Check ---
-          // New players (activated < 15 days ago) are exempt from 10-day rule
-          const gracePeriodMS = 15 * 24 * 60 * 60 * 1000;
-          const activationTimestamp = persistentStats.activationDate ? new Date(persistentStats.activationDate).getTime() : now;
+          // New players (activated < 30 days ago) are exempt from 10-day rule
+          // This ensures we have a full window to evaluate their activity before pruning.
+          const gracePeriodMS = 30 * 24 * 60 * 60 * 1000;
+          const activationTimestamp = persistentStats.activationTimestamp || 
+                                     (persistentStats.activationDate ? new Date(persistentStats.activationDate).getTime() : now);
           const isNewUser = (now - activationTimestamp < gracePeriodMS);
 
           // Count active days in the last 30 days
@@ -204,6 +206,13 @@ const PlayerService = {
           } else {
             // Normal sync flow
             let isDirty = false;
+
+            // 🧠 AUTO-BACKFILL: Migrate legacy players to numeric timestamps for precise carrency check
+            if (!persistentStats.activationTimestamp && persistentStats.activationDate) {
+              persistentStats.activationTimestamp = activationTimestamp;
+              isDirty = true;
+            }
+
             for (const day of result.days) {
               if (playerStatsService.applyDayUpdate(persistentStats, day)) {
                 isDirty = true;

@@ -25,6 +25,7 @@ async function getPlayerStats(username) {
       peak: { value: 0, date: null },
       history: [], // [{ date, gain, matches }]
       activationDate: null,
+      activationTimestamp: null,
       lastUpdate: null
     };
   }
@@ -64,6 +65,7 @@ function applyDayUpdate(stats, day) {
     // Set activation date if this is the first record (or it's currently missing)
     if (!stats.activationDate) {
       stats.activationDate = label;
+      stats.activationTimestamp = Date.now();
     }
 
     changed = true;
