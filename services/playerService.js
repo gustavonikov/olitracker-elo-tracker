@@ -309,6 +309,27 @@ const PlayerService = {
 
   __clearCache() {
     searchCache.clear();
+  },
+
+  /**
+   * Clears the cache for a specific player.
+   * Useful when state changes (like radar activation) occur.
+   * @param {string} username 
+   */
+  async clearPlayerCache(username) {
+    if (!username) return;
+    const cacheKey = username.toLowerCase();
+
+    // 1. Clear Local RAM Cache (This worker)
+    searchCache.delete(cacheKey);
+
+    // 2. Clear Shared Cache (Redis) - Atomic invalidations for Vercel KV
+    const redisKey = `player:cache:${cacheKey}`;
+    try {
+      await kvStore.del(redisKey);
+    } catch { /* Silent fail */ }
+
+    logger.info(`[PlayerService] 🧹 Cache (Memory + Shared) cleared for ${username}`);
   }
 };
 

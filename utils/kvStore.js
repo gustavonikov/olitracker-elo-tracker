@@ -138,4 +138,20 @@ async function set(key, value) {
   }
 }
 
-module.exports = { isConfigured, run, get, set };
+/**
+ * Deletes a value from KV by key.
+ * @param {string} key 
+ * @returns {Promise<number>} Number of keys deleted (usually 1 or 0).
+ */
+async function del(key) {
+  try {
+    const res = await run(['DEL', key]);
+    const json = await res.json();
+    return json.result ?? 0;
+  } catch (err) {
+    logger.error(`[KVStore] DEL '${key}' FAILED: ${err.message}`);
+    throw err; 
+  }
+}
+
+module.exports = { isConfigured, run, get, set, del };

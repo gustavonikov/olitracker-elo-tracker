@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const playerController = require('../controllers/playerController');
+const playerService = require('../services/playerService');
 const { isPlayerTracked, recordTrackedPlayer } = require('../services/statsService');
 
 /**
@@ -38,6 +39,12 @@ router.post('/tracking/activate', async (req, res) => {
   if (!name) return res.status(400).json({ error: 'Name is required' });
   try {
     await recordTrackedPlayer(name);
+
+    // CRITICAL: Clear the RAM cache immediately after activation.
+    // This allows the subsequent "silent refresh" from the UI to bypass the cache
+    // and correctly fetch the seasonal status from Redis/Upstash.
+    await playerService.clearPlayerCache(name);
+
     res.json({ success: true, name: name.toLowerCase(), tracked: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

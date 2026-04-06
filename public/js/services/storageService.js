@@ -126,6 +126,14 @@ class StorageService {
     }
     return null;
   }
+
+  /**
+   * Client-Side Cache Layer: Forces deletion of a specific user.
+   */
+  static clearCache(username) {
+    if (!username) return;
+    localStorage.removeItem(`cache_${username.toLowerCase()}`);
+  }
 }
 
 // RESTORATION BRIDGE: Ensures 100% parity with legacy function calls in index.html
@@ -137,5 +145,6 @@ window.removeFromHistory = (name) => StorageService.removeFromHistory(name);
 window.toggleFavoriteStorage = (name) => StorageService.toggleFavorite(name);
 window.getCache = (name, ttl) => StorageService.getCache(name, ttl);
 window.saveCache = (name, data) => StorageService.saveCache(name, data);
+window.clearCache = (name) => StorageService.clearCache(name);
 
 window.StorageService = StorageService;

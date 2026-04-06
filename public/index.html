@@ -420,14 +420,24 @@
         return;
       }
 
-      const timeSinceLast = Date.now() - lastLookupTime;
+      const isWake = triggerSource === 'visibility_wake';
+      const now = Date.now();
+      const timeSinceLast = now - lastLookupTime;
+
+      // UX REFINERY: If waking up and data is more than 60s old, do a VISIBLE sync (skeletons).
+      // This confirms to the user that we are actually checking for updates.
+      if (isWake && timeSinceLast >= 60000) {
+        console.log('[Dashboard] ☀️ Wake: Data is >60s old. Triggering VISIBLE sync.');
+        lookup(false, triggerSource);
+        return;
+      }
 
       if (timeSinceLast >= AUTO_REFRESH_MS) {
-        console.log('[Dashboard] Data stale: triggering scheduled sync...');
+        console.log('[Dashboard] ⏰ Timer: Data stale. Triggering background sync.');
         lookup(true, triggerSource);
       } else {
         const nextIn = AUTO_REFRESH_MS - timeSinceLast;
-        autoRefreshTimer = setTimeout(() => lookup(true, 'auto_refresh_timer'), nextIn);
+        autoRefreshTimer = setTimeout(() => handleAutoRefresh('auto_refresh_timer'), nextIn);
       }
     }
 
@@ -1013,6 +1023,11 @@
           body: JSON.stringify({ name: key, trigger: 'radar_click_activate' })
         });
         _radarCache[key] = true;
+        
+        // CRITICAL: Clear the local StorageService cache immediately!
+        // This ensures the following 'silent refresh' doesn't hit a stale localStorage entry.
+        if (typeof window.clearCache === 'function') window.clearCache(key);
+
         // Update all radar buttons for this player on screen
         document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
           b.classList.add('active');
