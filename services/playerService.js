@@ -114,7 +114,8 @@ const PlayerService = {
         }
 
         // --- Global Stealth Sequencer ---
-        const minGap = isOverlay ? Math.floor(Math.random() * (35000 - 15000 + 1)) + 15000 : 0;
+        const baseGapMs = (CONFIG.OVERLAY.STEALTH_GAP || 25) * 1000;
+        const minGap = isOverlay ? Math.floor(Math.random() * ((baseGapMs + 10000) - (baseGapMs - 10000) + 1)) + (baseGapMs - 10000) : 0;
         const nowAtWait = Date.now();
         const timeSinceLast = nowAtWait - lastScrapeTimestamp;
 
