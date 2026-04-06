@@ -288,8 +288,10 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 // Handle browser resuming from sleep/minimized state
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    // DO NOT wake up if in maintenance mode
-    if (CURRENT_MIN_POLL === 0) return;
+    // 🛡️ PREVIEW GUARD: Do not poll in Preview mode or maintenance mode
+    const urlParams = new URLSearchParams(window.location.search);
+    const isPreview = urlParams.get('preview') === 'true';
+    if (isPreview || CURRENT_MIN_POLL === 0) return;
 
     const timeSinceLast = Date.now() - lastFetchTime;
     const currentMin = CURRENT_MIN_POLL ?? INTERNAL_SAFETY_FALLBACK;

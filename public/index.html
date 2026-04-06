@@ -330,6 +330,7 @@
     let dropdownTimeout = null;
     let comparePlayerIdCounter = 0;
     const AUTO_REFRESH_MS = 7 * 60 * 1000; // 7 minutes
+    let isOverlayAuthorized = false; // 🔐 State Guard: Blocks UI manipulation hacks
 
     // === Announcement Bar: hide forever once dismissed OR after expiry date ===
     (function () {
@@ -441,15 +442,47 @@
       }
     }
 
+    /**
+     * Unified Logic: Handles Overlay authorization tab visibility.
+     */
+    function updateOverlayTabPermission(data, safeName) {
+      const overlayTab = document.getElementById('tab-overlay');
+      if (!overlayTab) return;
+      
+      const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
+      const isAllowed = allowedPlayers.includes(safeName.toLowerCase());
+
+      if (isAllowed) {
+        overlayTab.style.display = 'block';
+        isOverlayAuthorized = true;
+      } else {
+        overlayTab.style.display = 'none';
+        isOverlayAuthorized = false;
+        // Force switch if user was on the tab and permission revoked
+        if (currentTab === 'overlay') switchTab('lookup');
+      }
+    }
+
     async function lookup(isBackground = false, trigger = 'manual_click') {
       const username = input.value.trim();
       if (!username) return;
+
+      // 🧹 Security Reset: Clear overlay links to prevent data leakage from previous players
+      const ovTwitch = document.getElementById('overlay-url-twitch');
+      const ovTiktok = document.getElementById('overlay-url-tiktok');
+      if (ovTwitch) ovTwitch.value = 'Syncing...';
+      if (ovTiktok) ovTiktok.value = 'Syncing...';
 
       // --- REDUNDANCY GUARD ---
       const now = Date.now();
       // Anti-Flood: ignore identical requests within 5s (prevents visibility_wake vs initial_load races)
       if (username.toLowerCase() === lastLookupName.toLowerCase() && (now - lastFetchAttemptTime) < 5000) {
         console.log(`[Dashboard] 🛡️ Guard: Ignoring redundant sync for [${username}] (Trigger: ${trigger})`);
+        
+        // UX Feedback: Show a toast only for manual clicks to explain why nothing happened
+        if (trigger === 'manual_click' && window.showToast) {
+          window.showToast('Please wait a moment before syncing again.', 'info');
+        }
         return;
       }
 
@@ -462,10 +495,34 @@
       const cachedData = StorageService.getCache(username);
       if (cachedData && !isBackground) {
         console.log(`[Dashboard] ⚡ Cache Hit: Using local copy for [${username}]`);
-        UIController.setResult(cachedData, currentTab);
-        window.LAST_PLAYER_DATA = cachedData;
-        lastLookupTime = Date.now();
-        updateClearBtn();
+        
+        // UX REFINERY: Even on cache hits, show a small "Syncing" state (300ms) 
+        // to give the user physical feedback that the button worked.
+        if (btn) {
+          btn.disabled = true;
+          const originalText = btn.innerText;
+          btn.innerText = 'Syncing...';
+          setLoading(currentTab === 'season' ? 'season' : 'lookup');
+          
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.innerText = originalText;
+            
+            // Unified Rank/Overlay Auth Logic
+            updateOverlayTabPermission(cachedData, username);
+            
+            UIController.setResult(cachedData, currentTab);
+            window.LAST_PLAYER_DATA = cachedData;
+            lastLookupTime = Date.now();
+            updateClearBtn();
+          }, 300);
+        } else {
+          updateOverlayTabPermission(cachedData, username);
+          UIController.setResult(cachedData, currentTab);
+          window.LAST_PLAYER_DATA = cachedData;
+          lastLookupTime = Date.now();
+          updateClearBtn();
+        }
         return;
       }
 
@@ -508,23 +565,14 @@
         input.value = officialName;
         updateClearBtn();
 
-        // Dynamically unlock 'Overlay' tab if the player is in the allowlist
-        const overlayTab = document.getElementById('tab-overlay');
-        const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
-        const isAllowed = allowedPlayers.includes(officialName.toLowerCase());
-
-        if (isAllowed) {
-          overlayTab.style.display = 'block';
-        } else {
-          overlayTab.style.display = 'none';
-          if (currentTab === 'overlay') switchTab('lookup');
-        }
+        setResult(data, currentTab);
+        
+        // Unified Rank/Overlay Auth Logic
+        updateOverlayTabPermission(data, officialName);
 
         const newUrl = new URL(window.location);
         newUrl.searchParams.set('name', officialName);
         window.history.replaceState({}, '', newUrl);
-
-        setResult(data, currentTab);
         saveToHistory(officialName);
         StorageService.saveCache(officialName, data); // Persist for 30s (Redis Saving)
 
@@ -756,13 +804,14 @@
     }
 
     function switchTab(tabId) {
+      // 🛡️ SECURITY GUARD: Block unauthorized access even if CSS is manipulated
+      if (tabId === 'overlay' && !isOverlayAuthorized) {
+        console.warn('[Security] Unauthorized attempt to access Overlay tab blocked.');
+        tabId = 'lookup';
+      }
+
       currentTab = tabId;
       const overlayTabBtn = document.getElementById('tab-overlay');
-
-      if (tabId === 'overlay' && overlayTabBtn.style.display === 'none') {
-        tabId = 'lookup';
-        currentTab = 'lookup';
-      }
 
       // 1. Correct Tab Button States (Fixed boolean grouping)
       document.querySelectorAll('.tab').forEach(b => {
