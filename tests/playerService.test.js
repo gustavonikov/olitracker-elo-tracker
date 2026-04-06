@@ -1,41 +1,54 @@
 const playerService = require('../services/playerService');
-const scraper = require('../scraper');
+const scraper = require('../services/scraper');
 const leaderboardService = require('../services/leaderboardService');
+const statsService = require('../services/statsService');
+const playerStatsService = require('../services/playerStatsService');
 
-jest.mock('../scraper');
+jest.mock('../services/scraper');
 jest.mock('../services/leaderboardService');
+jest.mock('../services/statsService');
+jest.mock('../services/playerStatsService');
 
 describe('PlayerService - Full Lifecycle Suite', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     playerService.__clearCache();
+
+    // Default Mocks for Stats
+    statsService.isPlayerTracked.mockResolvedValue(false);
+    playerStatsService.getPlayerStats.mockResolvedValue({
+      totalGain: 0,
+      activeDays: 0,
+      history: [],
+      peak: { value: 0, date: null }
+    });
   });
 
   test('getPlayerData should correctly orchestrate scraper and rank info', async () => {
-    const mockData = { 
-      username: 'RealNikov', 
-      days: [{ rank: '#5 Elite', currentElo: 2500, entries: [] }], 
-      progression: [], 
-      url: 'https://olitracker.com/stats/RealNikov' 
+    const mockData = {
+      username: 'RealNikov',
+      days: [{ rank: '#5 Elite', currentElo: 2500, entries: [] }],
+      progression: [],
+      url: 'https://olitracker.com/stats/RealNikov'
     };
     scraper.scrapePlayerElo.mockResolvedValue(mockData);
     leaderboardService.getNextRankInfo.mockResolvedValue({ targetRank: '#4', eloNeeded: 100 });
     leaderboardService.getLeadRankInfo.mockResolvedValue({ targetRank: '#6', leadElo: 50 });
 
     const result = await playerService.getPlayerData('RealNikov');
-    
+
     // Complete and redundant checks to ensure integrity
     expect(result.username).toBe('RealNikov');
     expect(result.nextRank.targetRank).toBe('#4');
     expect(result.leadRank.targetRank).toBe('#6');
-    expect(scraper.scrapePlayerElo).toHaveBeenCalledWith('RealNikov');
+    expect(scraper.scrapePlayerElo).toHaveBeenCalledWith('RealNikov', expect.any(String));
   });
 
   test('getPlayerData should return cached data if second request is within TTL', async () => {
     scraper.scrapePlayerElo.mockResolvedValue({ username: 'RealNikov', days: [{ currentElo: 2500, entries: [] }], progression: [], url: 'http://foo' });
     await playerService.getPlayerData('RealNikov');
     expect(scraper.scrapePlayerElo).toHaveBeenCalledTimes(1);
-    
+
     // Second case-insensitive call should come from cache
     await playerService.getPlayerData('realnikov');
     expect(scraper.scrapePlayerElo).toHaveBeenCalledTimes(1);
