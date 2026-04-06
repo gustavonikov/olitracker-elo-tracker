@@ -41,12 +41,50 @@ Nikov Tracker is an **Intelligent Proxy Engine**. It does not own the original p
 This section documents the immutably coded rules that govern the Nikov Tracker architecture.
 
 ### 🛡️ Layered Caching & TTLs (The Freshness Model)
-*   **Standard Lookup (`TTL = 7s`)**: Human-optimized. **Instantaneous response** with no safety delays, ensuring a snappy search experience.
-*   **Overlay Mode (`TTL = 30s`)**: Bot-optimized. Implements the **Stealth Sequencer** (random 12-22s jittered delay between scrapes) to maintain long-term server reputation.
+Nikov Tracker uses a **Triple-Throttled Architecture** to balance ultra-fast UI responses with long-term IP reputation safety.
+
+#### 💾 The Caching Matrix
+| Layer | Location | TTL | Key | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| **L1: Browser** | `localStorage` | **30s** | `cache_{user}` | Instant UI state during tab switching. |
+| **L2: RAM** | Server Node Memory | **7s - 30s** | `{user}` | High-concurrency protection within a single worker. |
+| **L3: Shared** | Vercel KV (Redis) | **30s** | `player:cache:{user}` | Persistence across all serverless instances. |
+
+> [!NOTE]
+> **TTL Exceptions:** Admin requests always bypass L2/L3 (TTL=0). Overlay requests use a strict 30s L2 TTL to enforce stealth gaps.
+
+#### 🔄 Data Flow & Request Lifecycle
+When you trigger a search or a "Wake" event, the system orchestrates a high-speed traversal through our caching layers:
+
+1.  **L1 - Browser (LocalStorage)**: The app checks if it has cached a response within the last **30 seconds**. If found, it renders instantly (0ms), providing a "lag-free" user experience.
+2.  **L2 - Server RAM (The "Leap" Protection)**: If L1 misses, the request hits the server (Vercel). We check the local execution RAM to see if the same player was requested in the last **7 seconds**. This prevents "Request Storms" where multiple simultaneous F5s trigger redundant scrapes.
+3.  **L3 - Shared Redis (Vercel KV)**: If not in RAM, we query the Global Redis store. It holds data for **30 seconds**, synchronizing users and regions across all serverless instances.
+4.  **Origin (Scraper Engine v4)**: If all caches miss, the Scraper visits the source (Oli Tracker) and reconstructs ELO deltas with high precision.
+5.  **Multi-Layer Backfill**: Upon retrieval, the system "stamps" all layers: it updates Redis (L3), injects the data into RAM (L2), and sends it to the browser (L1) for future instant access.
+
+> [!TIP]
+> **Atomic Invalidation**: Clicking the **History Radar** icon triggers a simultaneous wipe of all 3 cache layers. This ensures that seasonal tracking status is reflected globally and instantly across any device.
+
+```mermaid
+graph TD
+    A[User Request] --> B{L1: Browser Cache?}
+    B -- Yes (<30s) --> C[Render UI]
+    B -- No / Sync --> D[Server API]
+    D --> E{L2: RAM Cache?}
+    E -- Yes (<7s) --> F[Return Data]
+    E -- No --> G{L3: Shared Redis?}
+    G -- Yes (<30s) --> H[Backfill RAM + Return]
+    G -- No --> I[Scraper Engine]
+    I --> J[Update Redis + RAM + Browser]
+```
 
 ### 🔄 Smart Hybrid Polling (Reactive Refresh)
-*   **Visibility Guard**: Auto-refresh (7 minutes) **pauses** if the browser tab is hidden to save IP reputation.
-*   **Stale Catch-up**: Triggers an **instant re-sync** when the tab becomes focused if data is stale, bypassing any stealth gaps for the active user.
+The system uses a sophisticated polling strategy to keep data fresh without overwhelming the server:
+*   **Visibility Guard**: Auto-refresh (7 minutes) **pauses** if the browser tab is hidden to save IP reputation and resources.
+*   **Active Wake (L1.5 Cache)**: When you focus the tab after it's been in the background, the system checks the age of the current data.
+    *   **< 60s old**: Do nothing (Data is still fresh).
+    *   **> 60s old**: Trigger a **Visible Sync** (Skeletons shown). This confirms to the user that the engine is active and re-fetching the latest state.
+*   **Background Heartbeat**: If you stay on the tab, a **Silent Sync** (Background) happens every 7 minutes to keep the UI up-to-date without flickering.
 *   **Atomic Promise Sharing**: Multiple simultaneous requests for the same player share a single scraper instance to prevent "Request Storms."
 
 ### 🧠 The "Delta Reconstruction" Algorithm
