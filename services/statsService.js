@@ -463,6 +463,18 @@ async function bootstrapVIPs() {
   }
 }
 
+/**
+ * Removes a player from the VIP tracking list (deactivate radar).
+ */
+async function untrackPlayer(identifier) {
+  if (!kvStore.isConfigured() || !identifier) return;
+  try {
+    await fetchKV(['ZREM', VIP_KEY, identifier.toLowerCase()]);
+  } catch (err) {
+    logger.warn(`[StatsService] Failed to untrack ${identifier}: ${err.message}`);
+  }
+}
+
 module.exports = {
   fetchKV,
   recordScrape,
@@ -474,6 +486,7 @@ module.exports = {
   getAllStats,
   recordTrackedPlayer,
   getTrackedPlayersList,
+  untrackPlayer,
   isPlayerTracked,
   bootstrapVIPs
 };
