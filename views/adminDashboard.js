@@ -451,7 +451,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                         <span style="font-weight:700; color:var(--text)">${jitter}s</span>
                       </div>
                       <div style="display:flex; justify-content:space-between">
-                        <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of triggering the Stealth Sequencer gap (${CONFIG.OVERLAY.STEALTH_GAP}s safety buffer) based on current randomization window.">Collision Risk (?):</span>
+                        <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of triggering the Stealth Sequencer gap (${config.stealthGap}s safety buffer) based on current randomization window.">Collision Risk (?):</span>
                         <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
