@@ -52,6 +52,7 @@ const CONFIG = {
 
     // Global Stealth Settings
     STEALTH_GAP: 25,             // SECONDS: Minimum global safety window between any two requests
+    CLEANUP_PROBABILITY: 0.2,    // 20% chance to run a cleanup command on the Redis ZSET
 
     // Concurrency Throttling Rules
     CONCURRENCY_STEP: 0.3,       // Multiplier increase per extra player
