@@ -171,6 +171,8 @@ body#overlay-body {
   /* Crisp 3D Text Shadow base */
   text-shadow: 1px 1px 0px rgba(0,0,0,1);
   display: flex !important;
+  align-items: center;
+  gap: 6px;
 }
 
 @keyframes rank-soft-pulse {
@@ -192,6 +194,15 @@ body#overlay-body {
   color: #b87fff; 
   font-weight: 900; 
   animation: rank-soft-pulse 3s infinite ease-in-out !important;
+}
+
+.o-rank-icon {
+  font-size: 16px; /* Refined for a balanced, premium look */
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+  transform: translateY(-2.5px); /* Vertical nudge for optical centering with Cap-Height */
+  margin-top: 0;
+  display: inline-flex;
 }
 
 .o-elo-main {

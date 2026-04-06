@@ -179,7 +179,7 @@ function updateOverlay(data) {
 
   // Special styling for Number 1
   const isNumberOne = rank.includes('#1 ') || rank.endsWith('#1');
-  const rankDisplay = isNumberOne ? `👑 ${rank}` : rank;
+  const rankDisplay = isNumberOne ? `<span class="o-rank-icon">👑</span> ${rank}` : rank;
 
   let gainHtml = '';
   if (isPositive) {
@@ -317,9 +317,10 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
 
+  const urlParams = new URLSearchParams(window.location.search);
+
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
-    const urlParams = new URLSearchParams(window.location.search);
     window.trackTrackerEvent('overlay_open', {
       username: urlParams.get('name'),
       platform: urlParams.get('platform') || 'unknown',
