@@ -101,7 +101,7 @@ class CardRenderer {
   static _buildSingleChipHtml(p) {
     const { eloRaw, matchIndex, statusColor, statusIcon, matchStatusText, type, statsSnippet } = p;
 
-    const num    = parseInt(eloRaw, 10);
+    const num = parseInt(eloRaw, 10);
     const chipCls = (eloRaw && num > 0) ? 'chip-pos' : (eloRaw && num < 0) ? 'chip-neg' : 'chip-neu';
 
     let tooltipHtml = `<div style='margin-bottom:6px; font-weight:700;'>Match #${matchIndex}</div>`;
@@ -126,30 +126,30 @@ class CardRenderer {
     let matchesProcessed = 0;
 
     return entries.map(e => {
-      const parts    = e.split('|');
-      const header   = parts[0] || '';
-      const kills    = parts[1] || '';
+      const parts = e.split('|');
+      const header = parts[0] || '';
+      const kills = parts[1] || '';
       const outlived = parts[2] || '';
-      const type     = parts[3] || '';
+      const type = parts[3] || '';
 
       const isGrouped = header.startsWith('×');
-      const colonIdx  = header.indexOf(':');
-      const hasElo    = colonIdx >= 0;
+      const colonIdx = header.indexOf(':');
+      const hasElo = colonIdx >= 0;
 
       const { text: matchStatusText, color: statusColor, icon: statusIcon } =
         CardRenderer._getMatchStatusMeta(type);
       const statsSnippet = CardRenderer._buildStatsSnippet(kills, outlived);
 
       if (isGrouped) {
-        const firstSep  = hasElo ? colonIdx : header.length;
+        const firstSep = hasElo ? colonIdx : header.length;
         const countPart = header.slice(0, firstSep);
-        const n         = countPart.slice(1);
-        const countNum  = parseInt(n, 10);
-        const isMulti   = countNum > 1;
-        const eloPart   = hasElo ? header.slice(colonIdx + 1) : null;
+        const n = countPart.slice(1);
+        const countNum = parseInt(n, 10);
+        const isMulti = countNum > 1;
+        const eloPart = hasElo ? header.slice(colonIdx + 1) : null;
 
         // Indexes BEFORE incrementing (matches original)
-        const matchIndexEnd   = totalMatches - matchesProcessed;
+        const matchIndexEnd = totalMatches - matchesProcessed;
         const matchIndexStart = matchIndexEnd - countNum + 1;
         matchesProcessed += countNum;
 
@@ -162,7 +162,7 @@ class CardRenderer {
 
       // Single chip: increment FIRST, then calculate index (matches original)
       matchesProcessed += 1;
-      const eloRaw    = header;
+      const eloRaw = header;
       const matchIndex = totalMatches - (matchesProcessed - 1);
 
       return CardRenderer._buildSingleChipHtml({
@@ -180,19 +180,19 @@ class CardRenderer {
    * @param {string} username
    * @param {string} url
    * @param {boolean} isFav
-   * @param {Object|null} nextRankInfo
-   * @param {Object|null} leadRankInfo
    * @param {Object|null} seasonal
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) {
     const safeUser = escapeHtml(username);
     const radarId = `radar-${safeUser.toLowerCase().replace(/\s+/g, '_')}`;
+    const isTracked = seasonal && seasonal.isTracked;
+
     return `<div class="result-player">
         <div class="result-player-header">
-          <button id="${radarId}" class="radar-btn" data-player="${safeUser.toLowerCase()}"
-            onclick="window.activateTracking('${safeUser}', this)"
-            data-tooltip="Activate daily ELO history for Season tab. Pauses after 30 days of inactivity.">
+          <button id="${radarId}" class="radar-btn ${isTracked ? 'active' : ''}" data-player="${safeUser.toLowerCase()}"
+            ${isTracked ? '' : `onclick="window.activateTracking('${safeUser}', this)"`}
+            data-tooltip="${isTracked ? 'Daily ELO history active ✓' : 'Activate daily ELO history for Season tab. Pauses after 30 days of inactivity.'}">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" style="vertical-align:middle;">
               <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
               <circle cx="12" cy="12" r="6.5" stroke-width="1.5"/>
@@ -232,10 +232,10 @@ class CardRenderer {
    * Builds the ELO section: label, big net number, and stats row (ELO, win rate, kills, matches).
    */
   static _buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal) {
-    const avgHtml = (seasonal && seasonal.isTracked && seasonal.avgGain !== undefined) 
+    const avgHtml = (seasonal && seasonal.isTracked && seasonal.avgGain !== undefined)
       ? `<span class="elo-avg-label" data-tooltip="Seasonal Average: ${seasonal.avgGain >= 0 ? '+' : ''}${seasonal.avgGain} ELO per active day.">
           (${seasonal.avgGain >= 0 ? '+' : ''}${seasonal.avgGain} <span class="avg-label-text">AVG</span>)
-         </span>` 
+         </span>`
       : '';
 
     return `<div class="elo-section">
@@ -297,13 +297,13 @@ class CardRenderer {
    * @returns {string}
    */
   static buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) {
-    const net    = String(day.netChange);
+    const net = String(day.netChange);
     const netNum = parseInt(net, 10);
-    const cls    = netNum > 0 ? 'positive' : netNum < 0 ? 'negative' : 'neutral';
+    const cls = netNum > 0 ? 'positive' : netNum < 0 ? 'negative' : 'neutral';
 
-    const matchCount   = day.totalMatches ?? day.entries.length;
-    const displayNet   = escapeHtml(net);
-    const chipsHtml    = CardRenderer._buildChipsHtml(day.entries, matchCount);
+    const matchCount = day.totalMatches ?? day.entries.length;
+    const displayNet = escapeHtml(net);
+    const chipsHtml = CardRenderer._buildChipsHtml(day.entries, matchCount);
 
     const estimatedNote = day.netIsEstimated
       ? '<span class="estimated-note" data-tooltip="Session started with grouped matches — variation for the initial block is estimated based on the first recorded match.">*</span>'
@@ -318,7 +318,7 @@ class CardRenderer {
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) : ''}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">
@@ -343,22 +343,7 @@ class CardRenderer {
 // RESTORATION BRIDGE
 if (typeof window !== 'undefined') {
   window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) => {
-    const html = CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal);
-    // Async radar status check: update button UI after render without blocking
-    if (showName && window.checkTrackingStatus) {
-      setTimeout(async () => {
-        const isTracked = await window.checkTrackingStatus(username, 'card_render_check');
-        if (isTracked) {
-          const key = username.toLowerCase();
-          document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(btn => {
-            btn.classList.add('active');
-            btn.setAttribute('data-tooltip', 'Daily ELO history active ✓');
-            btn.onclick = null;
-          });
-        }
-      }, 100);
-    }
-    return html;
+    return CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal);
   };
   window.CardRenderer = CardRenderer;
 }

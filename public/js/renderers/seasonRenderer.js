@@ -13,7 +13,14 @@ class SeasonRenderer {
                 <div class="no-data-card" style="margin-top: 40px;">
                     <div class="no-data-icon">⏳</div>
                     <div class="no-data-title">${escapeHtml(username)}</div>
-                    <div class="no-data-msg">No seasonal history recorded yet.<br><br><strong style="color:var(--accent)">Activation Required:</strong> You must click the <strong>History Radar icon</strong> <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" style="vertical-align:-3px; margin: 0 2px;"><circle cx="12" cy="12" r="10" stroke-width="1.5"></circle><circle cx="12" cy="12" r="6.5" stroke-width="1.5"></circle><circle cx="12" cy="12" r="3" stroke-width="1.5"></circle><line class="radar-sweep" x1="12" y1="12" x2="12" y2="2" stroke-width="1.5" stroke-linecap="round"></line><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle></svg> on your player card in the Today tab to enable daily ELO history.</div>
+                    <div class="no-data-msg">
+                        No seasonal history recorded yet or deactivated due to inactivity.
+                        <br><br>
+                        <strong style="color:var(--accent)">Activation & Policy:</strong>
+                        Click the <strong>History Radar icon</strong> <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" style="vertical-align:-3px; margin: 0 2px;"><circle cx="12" cy="12" r="10" stroke-width="1.5"></circle><circle cx="12" cy="12" r="6.5" stroke-width="1.5"></circle><circle cx="12" cy="12" r="3" stroke-width="1.5"></circle><line class="radar-sweep" x1="12" y1="12" x2="12" y2="2" stroke-width="1.5" stroke-linecap="round"></line><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle></svg> on your card to enable daily history.
+                        <br><br>
+                        <span style="opacity: 0.8; font-size: 0.9em;">To keep the system efficient, the radar pauses automatically if you have <strong>fewer than 10 days of matches</strong> in a 30-day window. If this happens, simply click the icon again to resume.</span>
+                    </div>
                 </div>`;
     }
 

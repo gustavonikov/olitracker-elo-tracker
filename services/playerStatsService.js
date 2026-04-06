@@ -59,7 +59,7 @@ function applyDayUpdate(stats, day) {
   } else {
     stats.totalGain += gain;
     stats.activeDays += 1;
-    stats.history.unshift({ date: label, gain, matches: matches });
+    stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches: matches });
 
     // Set activation date if this is the first record (or it's currently missing)
     if (!stats.activationDate) {

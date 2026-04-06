@@ -160,29 +160,61 @@ const PlayerService = {
     // --- Atomic Backfilling Logic ---
     // We check all days returned by the scraper. If we find a finalized day (like 'Yesterday') 
     // that isn't in our Redis history yet, we save it now.
+    let isTracked = await statsService.isPlayerTracked(username);
     let persistentStats = await playerStatsService.getPlayerStats(username);
-    const isTracked = await statsService.isPlayerTracked(username);
 
     if (result.days && result.days.length > 0) {
       if (isTracked) {
-        // If this is an organic user action, renew their radar 30-day lease
+        // --- 1. Lease Renewal (Site Usage) ---
+        // If this is an organic user action (search/overlay), renew their radar 30-day lease
         if (source !== 'cron' && source !== 'admin') {
           await statsService.recordTrackedPlayer(username);
         }
 
-        let isDirty = false;
-        for (const day of result.days) {
-          if (playerStatsService.applyDayUpdate(persistentStats, day)) {
-            isDirty = true;
+        // --- 2. Smart Sync & Pruning (Cron Only) ---
+        // We only perform the heavy history synchronization during Cron runs to save Redis tax.
+        if (source === 'cron') {
+          // --- Grace Period Check ---
+          // New players (activated < 15 days ago) are exempt from 10-day rule
+          const gracePeriodMS = 15 * 24 * 60 * 60 * 1000;
+          const activationTimestamp = persistentStats.activationDate ? new Date(persistentStats.activationDate).getTime() : now;
+          const isNewUser = (now - activationTimestamp < gracePeriodMS);
+
+          // Count active days in the last 30 days
+          const thirtyDaysAgo = now - (30 * 24 * 60 * 60 * 1000);
+          const recentDaysCount = (persistentStats.history || []).filter(h => {
+            // 1. High-precision timestamp check (for new records)
+            if (h.timestamp) return h.timestamp >= thirtyDaysAgo;
+
+            // 2. Robust fallback for legacy records (labels like "April 05")
+            try {
+              const currentYear = new Date().getFullYear();
+              const d = new Date(`${h.date} ${currentYear}`);
+              if (d.getTime() > now) d.setFullYear(currentYear - 1);
+              return d.getTime() >= thirtyDaysAgo;
+            } catch { return true; }
+          }).length;
+
+          // Prune if: Not new AND has low activity AND has enough history to judge
+          if (!isNewUser && recentDaysCount < 10 && (persistentStats.history || []).length >= 5) {
+            logger.info(`[PlayerService] 🧹 PRUNING: ${username} has < 10 activity days in last 30. Removing from Radar.`);
+            await statsService.untrackPlayer(username);
+            isTracked = false; // Mark as untracked for the response
+          } else {
+            // Normal sync flow
+            let isDirty = false;
+            for (const day of result.days) {
+              if (playerStatsService.applyDayUpdate(persistentStats, day)) {
+                isDirty = true;
+              }
+            }
+
+            if (isDirty) {
+              logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
+              await playerStatsService.saveStats(username, persistentStats);
+            }
           }
         }
-
-        if (isDirty) {
-          logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
-          await playerStatsService.saveStats(username, persistentStats);
-        }
-      } else {
-        logger.info(`[PlayerService] 🛡️ IGNORING DB save & history build for ${username} (Opt-In Radar Not Active)`);
       }
     }
 

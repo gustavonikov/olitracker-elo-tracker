@@ -930,6 +930,42 @@
       color: #fbbf24;
       filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.4));
     }
+
+    /* ── Season Radar (Action Icons) ── */
+    .radar-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      color: #64748b;
+      font-size: 20px;
+      margin-right: -4px;
+      line-height: 1;
+      transition: color 0.25s, transform 0.2s;
+      vertical-align: middle;
+    }
+
+    .radar-btn:not(.active):hover {
+      color: #94a3b8;
+      transform: scale(1.15);
+    }
+
+    .radar-btn.active {
+      color: #34d399;
+      cursor: default;
+    }
+
+    /* Animation: Sweeping radar beam */
+    .radar-btn.active .radar-sweep {
+      transform-origin: 12px 12px;
+      animation: radar-beam 2.5s infinite linear;
+    }
+
+    @keyframes radar-beam {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
     /* ── Skeleton Screens ── */
     .skeleton {
       background: linear-gradient(
