@@ -168,11 +168,6 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           .dot-success { background: var(--success); box-shadow: 0 0 10px var(--success); }
           .dot-danger { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
           
-          /* Hide Number Spinners */
-          input::-webkit-outer-spin-button,
-          input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-          input[type=number] { -moz-appearance: textfield; text-align: center; }
-          
           /* User Badges */
           .user-grid { display: flex; flex-wrap: wrap; gap: 10px; }
           .user-badge { background: #1a1523; border: 1px solid #4c1d95; color: #e9d5ff; padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-transform: capitalize; display: flex; align-items: center; gap: 8px; }
@@ -194,48 +189,6 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           .input-group label { font-size: 0.75rem; color: var(--sub); font-weight: 600; }
           input { background: var(--input); border: 1px solid var(--border); color: white; padding: 10px 14px; border-radius: 6px; font-size: 0.9rem; outline: none; }
           input:focus { border-color: var(--p); }
-
-          .btn { 
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(135deg, var(--p), #7c3ded); 
-            color: white; 
-            text-decoration: none; 
-            padding: 0 24px; 
-            border-radius: 12px; 
-            font-weight: 700; 
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
-            border: none; 
-            cursor: pointer; 
-            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.25);
-            font-family: inherit;
-            font-size: 0.9rem;
-            height: 46px;
-            box-sizing: border-box;
-          }
-          .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35); filter: brightness(1.1); }
-          .btn:active { transform: scale(0.97); }
-          
-          .btn-danger { 
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(135deg, #f87171, #dc2626); 
-            color: white; 
-            padding: 0 20px; 
-            border: none; 
-            border-radius: 12px; 
-            font-weight: 700; 
-            cursor: pointer; 
-            font-size: 0.85rem; 
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
-            height: 40px;
-            box-sizing: border-box;
-          }
-          .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(220, 38, 38, 0.3); filter: brightness(1.05); }
-          .btn-danger:active { transform: scale(0.97); }
           
           @keyframes pulse {
             0% { transform: scale(0.95); opacity: 0.5; }
@@ -245,6 +198,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
+        <link rel="stylesheet" href="/css/components/buttons.css">
         <link rel="stylesheet" href="/css/toast.css">
         <link rel="stylesheet" href="/css/modal.css">
         <script src="/js/components/analytics.js"></script>
@@ -386,7 +340,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                       <div class="box-title">Dynamic Control Valve</div>
                       <div class="box-desc">Adjust the base randomized range and scaling sensitivity.</div>
                     </div>
-                    <button type="submit" class="btn">Apply Rules</button>
+                    <button type="submit" class="btn btn-primary btn-md">Apply Rules</button>
                   </div>
                   <div class="config-row">
                     <div class="input-group">
@@ -484,7 +438,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>
                 <div style="color:var(--sub); font-size:0.85rem">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
               </div>
-              <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn">Push Master Refresh</a>
+              <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn btn-primary btn-md btn-list">Push Master Refresh</a>
             </div>
           </div>
 
@@ -495,14 +449,14 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                   <div style="font-weight:700; font-size:1.1rem; color:#34d399">Trigger History Sync (Daily Worker)</div>
                   <div style="color:var(--sub); font-size:0.85rem; margin-top:4px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
                 </div>
-                <button onclick="triggerSync('sync')" class="btn" style="background: linear-gradient(135deg, #10b981, #059669);">Push Force Sync</button>
+                <button onclick="triggerSync('sync')" class="btn btn-success btn-md btn-list">Push Force Sync</button>
               </div>
               <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                   <div style="font-weight:700; font-size:1rem; color:var(--text)">Migrate Active Users to VIP</div>
                   <div style="color:var(--sub); font-size:0.8rem">Finds users who played today and forcibly adds them to tracking list.</div>
                 </div>
-                <button onclick="triggerSync('bootstrap')" class="btn" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5); color: #10b981;">Run Bootstrap</button>
+                <button onclick="triggerSync('bootstrap')" class="btn btn-success btn-md btn-list">Run Bootstrap</button>
               </div>
             </div>
           </div>
@@ -515,7 +469,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                   <div style="font-weight:700; font-size:1.1rem; color:var(--danger);">⚠️ Lockdown Active</div>
                   <div style="color:var(--sub); font-size:0.85rem; margin-top: 4px;">Circuit breaker triggered. Scraping paused for ~${Math.ceil(lockdownRemaining / 60000)} more minute(s).</div>
                 </div>
-                <button onclick="resetLockdown()" class="btn-danger">Reset Lockdown</button>
+                <button onclick="resetLockdown()" class="btn btn-danger btn-md btn-list">Reset Lockdown</button>
               </div>
             </div>` : ''}
             ${renderSecurityRadar(stats)}
@@ -538,7 +492,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                   <label>NEW NICKNAME</label>
                   <input type="text" id="migrateNew" placeholder="New nick to assume identity...">
                 </div>
-                <button onclick="handleMigrate()" class="btn" style="width:100%">Transfer Identity ➔</button>
+                <button onclick="handleMigrate()" class="btn btn-primary btn-md btn-fill">Transfer Identity ➔</button>
               </div>
 
               <!-- 2. Individual Wipe -->
@@ -551,7 +505,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                   <input type="text" id="deleteNick" placeholder="Player nick..." style="border-color: rgba(248, 113, 113, 0.3);">
                 </div>
                 <div style="margin-top: auto;">
-                  <button onclick="handleDelete()" class="btn-danger" style="width:100%; height: 46px; font-size: 0.9rem;">Permanent Wipe</button>
+                  <button onclick="handleDelete()" class="btn btn-danger btn-md btn-fill">Permanent Wipe</button>
                 </div>
               </div>
             </div>
@@ -567,7 +521,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                     <div style="font-weight:700; font-size:1rem">Reset Seasonal Records</div>
                     <div style="color:var(--sub); font-size:0.8rem">Permanently delete all player average/peak stats from Redis. GG Season!</div>
                   </div>
-                  <button onclick="confirmReset('season')" class="btn-danger">Purge Player Stats</button>
+                  <button onclick="confirmReset('season')" class="btn btn-danger btn-md btn-list">Purge Player Stats</button>
                 </div>
 
                 <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
@@ -575,7 +529,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                     <div style="font-weight:700; font-size:1rem">Clear Monthly Telemetry</div>
                     <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Scrapes/Day" metrics.</div>
                   </div>
-                  <button onclick="confirmReset('telemetry')" class="btn-danger">Clear Analytics</button>
+                  <button onclick="confirmReset('telemetry')" class="btn btn-danger btn-md btn-list">Clear Analytics</button>
                 </div>
 
               </div>
