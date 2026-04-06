@@ -425,8 +425,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
       const effMax = Math.round(maxB * mult);
       const jitter = effMax - effMin;
 
-      const avgInterval = (effMin + effMax) / 2;
-      const risk = N > 1 ? (1 - Math.pow(1 - (34 / (avgInterval || 1)), N - 1)) * 100 : 0;
+      const stealthGap = config.stealthGap || 25;
+      const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (jitter || 1)), N - 1)) * 100 : 0;
 
       return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -451,7 +451,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                         <span style="font-weight:700; color:var(--text)">${jitter}s</span>
                       </div>
                       <div style="display:flex; justify-content:space-between">
-                        <span style="font-size:0.8rem; color:var(--sub)">Collision Risk:</span>
+                        <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of triggering the Stealth Sequencer gap (${CONFIG.OVERLAY.STEALTH_GAP}s safety buffer) based on current randomization window.">Collision Risk (?):</span>
                         <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
