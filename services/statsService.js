@@ -92,12 +92,16 @@ async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
     // 1. Add current user activity with platform
     await fetchKV(['ZADD', key, now, member]);
 
-    // 2. Clean up old entries (> 5 mins)
-    if (Math.random() < 0.2) {
-      const fiveMinsAgo = now - (5 * 60 * 1000);
-      await fetchKV(['ZREMRANGEBYSCORE', key, '-inf', fiveMinsAgo]);
+    // 2. Probabilistic cleanup of old entries
+    const prob = CONFIG.OVERLAY.CLEANUP_PROBABILITY || 0.2;
+    if (Math.random() < prob) {
+      const windowMs = (CONFIG.OVERLAY.CONCURRENCY_WINDOW || 300) * 1000;
+      const cutoff = now - windowMs;
+      await fetchKV(['ZREMRANGEBYSCORE', key, '-inf', cutoff]);
     }
-  } catch { /* Silent fail */ }
+  } catch (err) {
+    logger.error(`[StatsService] recordOverlayActivity failed for ${username}: ${err.message}`);
+  }
 }
 
 /**
