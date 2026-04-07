@@ -83,10 +83,16 @@ async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
  * High-performance data consolidation for Admin Dashboard.
  * REDIS TAX OPTIMIZATION (V4.1): Consolidates all metrics into ONE HTTP request.
  */
+/**
+ * High-performance data consolidation for Admin Dashboard.
+ * REDIS TAX OPTIMIZATION (V4.2): Consolidates ALL metrics (including 48h history) into ONE HTTP request.
+ */
 async function getAllStats() {
   if (!kvStore.isConfigured()) return { error: 'KV not configured' };
 
   const now = Date.now();
+  const today = getTodayStr();
+  const yesterday = new Date(now - 86400000).toISOString().split('T')[0];
   const concurrencyWindow = 300000; // 5 minutes
 
   try {
@@ -96,54 +102,102 @@ async function getAllStats() {
       ['hgetall', 'stats:v2:totals'],
       ['zrevrangebyscore', 'stats:v2:activeOverlays', '+inf', '-inf', 'WITHSCORES'],
       ['lrange', 'stats:v2:recent_errors', '0', '19'],
+      ['smembers', `stats:v2:active:${today}`],
+      ['zrange', 'stats:v2:tracked_players', '0', '-1'],
+      ['hgetall', `stats:v2:data:${today}`],
+      ['hgetall', `stats:v2:data:${yesterday}`],
       ['zremrangebyscore', 'stats:v2:activeOverlays', '-inf', now - concurrencyWindow] // PIGGYBACKED CLEANUP
     ]);
 
-    const dailyScrapes = kvStore.redisArrayToObject(results[0]?.result) || {};
-    const playerScrapes = kvStore.redisArrayToObject(results[1]?.result) || {};
-    const totals = kvStore.redisArrayToObject(results[2]?.result) || {};
+    const dailyScrapes = kvStore.redisArrayToObject(results[0]?.result);
+    const playerScrapes = kvStore.redisArrayToObject(results[1]?.result);
+    const totals = kvStore.redisArrayToObject(results[2]?.result);
     const activeOverlaysRaw = results[3]?.result || [];
     const errorLogRaw = results[4]?.result || [];
+    const activeToday = results[5]?.result || [];
+    const trackedPlayers = results[6]?.result || [];
+    const dataToday = kvStore.redisArrayToObject(results[7]?.result);
+    const dataYesterday = kvStore.redisArrayToObject(results[8]?.result);
 
-    // 1. Process Scrapes & Sync Totals On-Demand
-    const actualTotalScrapes = Object.values(dailyScrapes).reduce((acc, val) => acc + parseInt(val, 10), 0);
-    if (totals && parseInt(totals.totalScrapes || 0) !== actualTotalScrapes) {
-      kvStore.hset('stats:v2:totals', 'totalScrapes', actualTotalScrapes).catch(() => { });
-    }
+    // 1. Process Hourly Stats (Last 48 Hours)
+    const hourly = {};
+    const processData = (data, dateStr) => {
+      Object.entries(data).forEach(([field, val]) => {
+        if (!field.startsWith('H:')) return;
+        const [, hour, source] = field.split(':');
+        const timeKey = `${dateStr}T${hour}:00:00Z`;
+        if (!hourly[timeKey]) hourly[timeKey] = {};
+        
+        // Map source names to display names if needed or keep consistent
+        let displaySource = source.charAt(0).toUpperCase() + source.slice(1);
+        if (source === 'cron') displaySource = 'Cron (Auto)';
+        if (source === 'manual') displaySource = 'Manual (Btn)';
+        if (source === 'auto-sync') displaySource = 'Auto-Sync';
+        
+        hourly[timeKey][displaySource] = (hourly[timeKey][displaySource] || 0) + parseInt(val, 10);
+      });
+    };
 
-    // 2. Process Live Overlays (With immediate JS filtering for precision)
+    processData(dataToday, today);
+    processData(dataYesterday, yesterday);
+
+    // 2. Calculate Dashboard Summary (Last 48 Hours)
+    const stats48h = { lookup: 0, overlay: 0, total: 0, slots: 0 };
+    Object.values(hourly).forEach(sources => {
+      stats48h.slots++;
+      stats48h.lookup += (sources['Lookup'] || 0);
+      stats48h.overlay += (sources['Overlay'] || 0);
+      stats48h.total += Object.values(sources).reduce((a, b) => a + b, 0);
+    });
+
+    const divisor = stats48h.slots || 1;
+    const summary = {
+      daily_avg: Math.round(Object.values(dailyScrapes).reduce((a, b) => a + parseInt(b), 0) / (Object.keys(dailyScrapes).length || 1)),
+      total_48h_scrapes: stats48h.total,
+      avg_48h_hourly: Math.round(stats48h.total / divisor),
+      lookup_48h_avg: Math.round(stats48h.lookup / divisor),
+      overlay_48h_avg: Math.round(stats48h.overlay / divisor),
+      lookup_48h_total: stats48h.lookup,
+      overlay_48h_total: stats48h.overlay
+    };
+
+    // 3. Process Live Overlays
     const uniquePlayers = new Set();
-    const instanceBreakdown = { twitch: 0, tiktok: 0, other: 0 };
+    const instanceBreakdown = { twitch: 0, tiktok: 0, other: 0, members: [] };
 
     for (let i = 0; i < (activeOverlaysRaw || []).length; i += 2) {
       const member = activeOverlaysRaw[i];
       const timestamp = parseInt(activeOverlaysRaw[i+1], 10);
 
-      // JS FILTERING: Ensures "ghosts" aren't counted even if Redis cleanup is still pending
       if (now - timestamp < concurrencyWindow && member && member.includes(':')) {
         const [player, platform] = member.split(':');
         uniquePlayers.add(player.toLowerCase());
         const plat = platform.toLowerCase();
         if (instanceBreakdown[plat] !== undefined) instanceBreakdown[plat]++;
         else instanceBreakdown.other++;
+        instanceBreakdown.members.push(member);
       }
     }
 
     localActiveCount = uniquePlayers.size;
     lastConcurrencyUpdate = now;
 
+    // 4. Final Object (Mapped for adminDashboard.js compatibility)
     return {
+      summary,
+      hourly,
+      activeToday,
+      trackedPlayers,
+      uniquePlayersCount: uniquePlayers.size,
+      concurrentCount: Object.values(instanceBreakdown).filter(v => typeof v === 'number').reduce((a, b) => a + b, 0),
+      concurrentBreakdown: instanceBreakdown,
+      recentErrors: (errorLogRaw || []).map(e => {
+        try { return JSON.parse(e); } catch { return { msg: 'Invalid Log', time: new Date().toISOString() }; }
+      }),
+      // Keep original keys for internal logic if needed
       dailyScrapes,
       playerScrapes,
-      totals: { ...totals, totalScrapes: actualTotalScrapes },
-      live: {
-        uniqueUsers: uniquePlayers.size,
-        totalInstances: Object.values(instanceBreakdown).reduce((a, b) => a + b, 0),
-        breakdown: instanceBreakdown
-      },
-      errors: (errorLogRaw || []).map(e => {
-        try { return JSON.parse(e); } catch { return { msg: 'Invalid Log' }; }
-      })
+      totals: { ...totals, totalScrapes: summary.total_48h_scrapes } 
     };
   } catch (err) {
     logger.error(`[StatsService] getAllStats failed: ${err.message}`);

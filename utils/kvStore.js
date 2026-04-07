@@ -167,11 +167,17 @@ async function del(key) {
 }
 
 // --- Specific Command Helpers (Consistent with V4.2 Protocol) ---
+/**
+ * Converts a flat Redis array [key1, val1, key2, val2] into a JS object.
+ * Vercel KV REST response results are often flat arrays.
+ */
 function redisArrayToObject(arr) {
-  if (!Array.isArray(arr)) return arr;
+  if (!Array.isArray(arr)) return arr || {};
   const obj = {};
   for (let i = 0; i < arr.length; i += 2) {
-    obj[arr[i]] = arr[i + 1];
+    if (typeof arr[i] !== 'undefined' && typeof arr[i + 1] !== 'undefined') {
+      obj[arr[i]] = arr[i + 1];
+    }
   }
   return obj;
 }
@@ -192,13 +198,24 @@ async function hgetall(key) {
 async function hincrby(key, field, increment) { return run(['HINCRBY', key, field, increment.toString()]); }
 async function hset(key, field, val) { return run(['HSET', key, field, val.toString()]); }
 
-function redisArrayToObject(arr) {
-  if (!Array.isArray(arr)) return arr;
-  const obj = {};
-  for (let i = 0; i < arr.length; i += 2) {
-    obj[arr[i]] = arr[i + 1];
-  }
-  return obj;
-}
-
-module.exports = { isConfigured, run, get, set, del, pipeline, zadd, zscore, zrem, zcount, zrange, zremrangebyscore, sismember, sadd, smembers, hgetall, hincrby, hset, redisArrayToObject };
+module.exports = { 
+  isConfigured, 
+  run, 
+  get, 
+  set, 
+  del, 
+  pipeline, 
+  zadd, 
+  zscore, 
+  zrem, 
+  zcount, 
+  zrange, 
+  zremrangebyscore, 
+  sismember, 
+  sadd, 
+  smembers, 
+  hgetall, 
+  hincrby, 
+  hset, 
+  redisArrayToObject 
+};
