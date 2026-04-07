@@ -48,10 +48,13 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
 
     // 1b. Persistent Daily Total (For the "Avg/Day" long-term card)
     await fetchKV(['HINCRBY', 'stats:v2:totals', today, 1]);
+    
+    // REDIS TAX HARDENING (V4.1): Keep daily search data for 31 days to support the 15-day search policy.
+    const MONTH_IN_SECONDS = 2678400; // 31 days
 
     // 2. Manage expiration (Once per day instance)
     if (!localExpCache.has(key)) {
-      await fetchKV(['EXPIRE', key, 172800]); // 48h
+      await fetchKV(['EXPIRE', key, MONTH_IN_SECONDS]); 
       localExpCache.add(key);
     }
 
@@ -64,7 +67,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
       if (!localActiveCache.has(cacheKey)) {
         await fetchKV(['SADD', activeKey, cleanId]);
         if (!localExpCache.has(activeKey)) {
-          await fetchKV(['EXPIRE', activeKey, 172800]); // 48h
+          await fetchKV(['EXPIRE', activeKey, MONTH_IN_SECONDS]);
           localExpCache.add(activeKey);
         }
         localActiveCache.add(cacheKey); // Skip for this lambda execution
@@ -430,6 +433,23 @@ async function getTrackedPlayersList() {
 }
 
 /**
+ * Checks if a player was active/searched on a specific date.
+ * Single command (SISMEMBER) - Budget Friendly.
+ */
+async function checkPlayerActivity(identifier, dateStr) {
+  if (!kvStore.isConfigured() || !identifier || !dateStr) return false;
+  
+  const cleanId = identifier.toLowerCase();
+  const res = await fetchKV(['SISMEMBER', `stats:v2:active:${dateStr}`, cleanId]);
+
+  if (res && res.json) {
+    const data = await res.json();
+    return data.result === 1 || data.result === true;
+  }
+  return false;
+}
+
+/**
  * Returns whether a specific player has the radar active.
  */
 async function isPlayerTracked(identifier) {
@@ -492,5 +512,6 @@ module.exports = {
   getTrackedPlayersList,
   untrackPlayer,
   isPlayerTracked,
-  bootstrapVIPs
+  bootstrapVIPs,
+  checkPlayerActivity
 };
