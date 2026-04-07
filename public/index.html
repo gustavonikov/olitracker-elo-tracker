@@ -583,7 +583,7 @@
         if (data.seasonal && data.seasonal.isTracked !== undefined) {
           localStorage.setItem(`radar_active_${officialName.toLowerCase()}`, data.seasonal.isTracked ? 'true' : 'false');
           
-          // --- Site Activity Tracker (10 days rule) ---
+          // --- Site Activity Tracker (15 days rule) ---
           // Rule: If tracked, record visit once per day. Throttled via localStorage to save Redis commands.
           if (data.seasonal.isTracked) {
             const todayStr = new Date().toISOString().split('T')[0];

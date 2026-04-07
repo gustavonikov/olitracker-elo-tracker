@@ -101,7 +101,7 @@ async function updateStats(username, day) {
 
 /**
  * Records a unique daily site visit for a player.
- * This is used for the "10 days of site activity" Radar renewal rule.
+ * This is used for the "15 days of site activity" Radar renewal rule.
  * 
  * @param {string} username 
  * @returns {Promise<boolean>} - True if a new visit was recorded.
