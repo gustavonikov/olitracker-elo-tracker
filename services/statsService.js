@@ -34,26 +34,28 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
   const MONTH_IN_SECONDS = 2678400; // 31 days
 
   try {
-    const multi = kvStore.client.pipeline();
-    multi.hincrby(key, field, 1);
-    multi.hincrby('stats:v2:dailyScrapes', today, 1);
+    await kvStore.pipeline([
+      ['HINCRBY', key, field, '1'],
+      ['HINCRBY', 'stats:v2:dailyScrapes', today, '1']
+    ]);
     
     if (method === 'player' && identifier) {
-      multi.hincrby('stats:v2:playerScrapes', today, 1);
       const activeKey = `stats:v2:active:${today}`;
-      multi.sadd(activeKey, identifier.toLowerCase());
+      await kvStore.pipeline([
+        ['HINCRBY', 'stats:v2:playerScrapes', today, '1'],
+        ['SADD', activeKey, identifier.toLowerCase()]
+      ]);
+      
       if (!localExpCache.has(activeKey)) {
-        multi.expire(activeKey, MONTH_IN_SECONDS);
+        kvStore.run(['EXPIRE', activeKey, MONTH_IN_SECONDS.toString()]).catch(() => {});
         localExpCache.add(activeKey);
       }
     }
 
     if (!localExpCache.has(key)) {
-      multi.expire(key, MONTH_IN_SECONDS);
+      kvStore.run(['EXPIRE', key, MONTH_IN_SECONDS.toString()]).catch(() => {});
       localExpCache.add(key);
     }
-
-    await multi.exec();
   } catch (err) {
     logger.warn(`[StatsService] recordScrape failed: ${err.message}`);
   }
@@ -71,7 +73,7 @@ async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
   const member = `${identifier.toLowerCase()}:${platform.toLowerCase()}`;
 
   try {
-    await kvStore.zadd(key, { [member]: now });
+    await kvStore.zadd(key, now, member);
   } catch (err) {
     logger.error(`[StatsService] recordOverlayActivity failed: ${err.message}`);
   }
@@ -106,7 +108,7 @@ async function getAllStats() {
     // 1. Process Scrapes & Sync Totals On-Demand
     const actualTotalScrapes = Object.values(dailyScrapes).reduce((acc, val) => acc + parseInt(val, 10), 0);
     if (totals && parseInt(totals.totalScrapes || 0) !== actualTotalScrapes) {
-      kvStore.hset('stats:v2:totals', { totalScrapes: actualTotalScrapes }).catch(() => { });
+      kvStore.hset('stats:v2:totals', 'totalScrapes', actualTotalScrapes).catch(() => { });
     }
 
     // 2. Process Live Overlays (With immediate JS filtering for precision)
@@ -194,16 +196,17 @@ async function recordError(source, method, code, message, identifier = null) {
   const field = `E:${hour}:${code}`;
 
   try {
-    const multi = kvStore.client.pipeline();
-    multi.hincrby(key, field, 1);
     const errLog = JSON.stringify({
       time: new Date().toISOString(),
       source, code, player: identifier || '-',
       msg: message ? message.substring(0, 40) : 'Blocked'
     });
-    multi.lpush('stats:v2:recent_errors', errLog);
-    multi.ltrim('stats:v2:recent_errors', 0, 19);
-    await multi.exec();
+    
+    await kvStore.pipeline([
+      ['HINCRBY', key, field, '1'],
+      ['LPUSH', 'stats:v2:recent_errors', errLog],
+      ['LTRIM', 'stats:v2:recent_errors', '0', '19']
+    ]);
   } catch { /* Silent fail */ }
 }
 
@@ -215,7 +218,7 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 async function recordTrackedPlayer(identifier) {
   if (!kvStore.isConfigured() || !identifier) return;
   try {
-    await kvStore.zadd(VIP_KEY, { [identifier.toLowerCase()]: Date.now() });
+    await kvStore.zadd(VIP_KEY, Date.now(), identifier.toLowerCase());
   } catch { /* Silent fail */ }
 }
 

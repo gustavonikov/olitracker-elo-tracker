@@ -18,7 +18,7 @@ async function getOverlayConfig() {
 
   try {
     const res = await kvStore.run(['HGETALL', 'config:overlay']);
-    const raw = (res && res.json) ? (await res.json()).result : [];
+    const raw = res || [];
 
     // Convert Redis HGETALL array to object
     const kvSettings = {};
@@ -39,7 +39,8 @@ async function getOverlayConfig() {
     };
     lastCacheUpdate = Date.now();
     return localSettingsCache;
-  } catch {
+  } catch (err) {
+    logger.error(`[AdminService] Settings fetch failed: ${err.message}`);
     return {
       min: CONFIG.OVERLAY.MIN_REFRESH,
       max: CONFIG.OVERLAY.MAX_REFRESH,

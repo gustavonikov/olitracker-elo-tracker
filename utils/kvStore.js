@@ -202,4 +202,16 @@ async function del(key) {
   }
 }
 
-module.exports = { isConfigured, run, get, set, del, pipeline };
+async function zadd(key, score, member) { return run(['ZADD', key, score.toString(), member]); }
+async function zscore(key, member) { return run(['ZSCORE', key, member]); }
+async function zrem(key, member) { return run(['ZREM', key, member]); }
+async function zcount(key, min, max) { return run(['ZCOUNT', key, min.toString(), max.toString()]); }
+async function zrange(key, start, stop) { return run(['ZRANGE', key, start.toString(), stop.toString()]); }
+async function zremrangebyscore(key, min, max) { return run(['ZREMRANGEBYSCORE', key, min.toString(), max.toString()]); }
+async function sismember(key, member) { return run(['SISMEMBER', key, member]); }
+async function sadd(key, member) { return run(['SADD', key, member]); }
+async function smembers(key) { return run(['SMEMBERS', key]); }
+async function hincrby(key, field, increment) { return run(['HINCRBY', key, field, increment.toString()]); }
+async function hset(key, field, val) { return run(['HSET', key, field, val.toString()]); }
+
+module.exports = { isConfigured, run, get, set, del, pipeline, zadd, zscore, zrem, zcount, zrange, zremrangebyscore, sismember, sadd, smembers, hincrby, hset };
