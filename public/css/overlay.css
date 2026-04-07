@@ -72,6 +72,10 @@ body#overlay-body {
   background: rgba(10, 12, 18, 0.96); 
   backdrop-filter: blur(12px);
   
+  /* 🌟 V4.2 Hardened Dimensions: Prevents OBS resizing */
+  min-width: 380px; 
+  min-height: 85px; 
+  
   /* 🌟 V3 Profile: Glass-Frosted Square */
   border: 1px solid rgba(139, 92, 246, 0.18);
   border-left: 3px solid rgba(139, 92, 246, 0.6); 
@@ -117,8 +121,10 @@ body#overlay-body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-width: 145px;
-  padding: 0 22px; /* Equal horizontal padding — symmetric distance from divider */
+  /* 🛡️ Robust Section Widths */
+  flex: 1;
+  min-width: 170px; 
+  padding: 0 25px;
 }
 
 .o-divider {

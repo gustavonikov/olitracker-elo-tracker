@@ -134,7 +134,26 @@ const PlayerService = {
     // 6. Enrich with Next Rank and Persistent Stats
     const latestDay = result.days && result.days[0];
     const currentRank = latestDay?.rank;
-    const currentElo = latestDay?.currentElo || 0;
+    let currentElo = latestDay?.currentElo || 0;
+
+    // --- ZERO-JITTER FAIL-SAFE (V4.2) ---
+    // If the fresh scrape returned 0 ELO (parser failure), we try to recover from Redis.
+    if (currentElo === 0) {
+      try {
+        const sharedData = await kvStore.get(`player:cache:${cacheKey}`);
+        if (sharedData) {
+          const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
+          const cachedElo = parsed.days && parsed.days[0] ? parsed.days[0].currentElo : 0;
+          if (cachedElo > 0) {
+            logger.warn(`[PlayerService] 🛡️ Zero recovered for ${username} using Redis cache (${cachedElo} ELO)`);
+            // Update result for downstream use
+            if (result.days && result.days[0]) result.days[0].currentElo = cachedElo;
+            if (result.days && result.days[0] && !result.days[0].rank) result.days[0].rank = parsed.days[0].rank;
+            currentElo = cachedElo;
+          }
+        }
+      } catch { /* Continue with zero if recovery fails */ }
+    }
 
     let isTracked = false;
     let persistentStats = null;

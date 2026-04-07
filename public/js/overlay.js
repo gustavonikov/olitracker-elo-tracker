@@ -152,7 +152,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 }
 
 // --- UI PERSISTENCE CACHE ---
-let lastRankHtml = '';
+const UI_CACHE_KEY = 'overlay_last_valid_state';
 
 function updateOverlay(data) {
   const containerInd = document.getElementById('overlay-industrial');
@@ -161,8 +161,15 @@ function updateOverlay(data) {
   if (!data || !data.days || data.days.length === 0) return;
 
   const today = data.days[0];
-  const rank = today.rank || 'Unreal';
-  const currentElo = today.currentElo || 0;
+  const username = data.username || 'unknown';
+  
+  // --- PERSISTENCE FAIL-SAFE (V4.2.1) ---
+  // If the server returns 0 ELO or missing rank, but we have a valid history, we FREEZE the UI.
+  const prevData = JSON.parse(localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`) || '{}');
+  
+  const currentElo = (today.currentElo > 0) ? today.currentElo : (prevData.elo || 0);
+  const rank = (today.rank && today.rank.includes('#')) ? today.rank : (prevData.rank || today.rank || 'Unreal');
+
   const nextRankInfo = data.nextRank;
   const leadRankInfo = data.leadRank;
 
@@ -178,7 +185,7 @@ function updateOverlay(data) {
   else if (rankLower.includes('platinum')) rankClass = 'rank-platinum';
 
   // Special styling for Number 1
-  const isNumberOne = rank.includes('#1 ') || rank.endsWith('#1');
+  const isNumberOne = rank.includes('#1 ') || rank.includes('#1');
   const rankDisplay = isNumberOne ? `<span class="o-rank-icon">👑</span> ${rank}` : rank;
 
   let gainHtml = '';
@@ -187,7 +194,10 @@ function updateOverlay(data) {
   } else if (isNegative) {
     gainHtml = `<div class="o-elo-daily negative">${dailyGainStr} <span>TODAY</span></div>`;
   } else {
-    gainHtml = '<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">+0 <span>TODAY</span></div>';
+    // If we have a previous gain but current is zero, we might be in an error state. 
+    // However, gain can actually be 0 naturally. We'll only freeze it if ELO also failed.
+    const displayGain = (today.currentElo === 0 && prevData.gain) ? prevData.gain : dailyGainStr;
+    gainHtml = `<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">${displayGain} <span>TODAY</span></div>`;
   }
 
   // --- RANKING FAIL-SAFE ---
@@ -201,12 +211,25 @@ function updateOverlay(data) {
   // If we have new rank info, save it. Otherwise, reuse the last valid one.
   if (currentRankHtml) {
     lastRankHtml = currentRankHtml;
+  } else if (prevData.rankHtml) {
+    lastRankHtml = prevData.rankHtml;
+  }
+
+  // SAVE TO PERSISTENT CACHE
+  if (currentElo > 0) {
+    localStorage.setItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`, JSON.stringify({
+      elo: currentElo,
+      rank: rank,
+      rankHtml: lastRankHtml,
+      gain: dailyGainStr,
+      timestamp: Date.now()
+    }));
   }
 
   const contentInd = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
-      ${lastRankHtml}
+      ${lastRankHtml || ''}
     </div>
     
     <div class="o-divider"></div>
@@ -224,6 +247,32 @@ function updateOverlay(data) {
   // Reveal smoothly
   if (containerInd) containerInd.classList.remove('hidden');
   if (containerFloat) containerFloat.classList.remove('hidden');
+}
+
+/**
+ * Tries to restore the UI from the last known state to avoid 'Zero Jitter' on load.
+ */
+function restoreLastValidState() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const username = urlParams.get('name');
+  if (!username) return;
+
+  const saved = localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`);
+  if (saved) {
+    const data = JSON.parse(saved);
+    console.log('[OBS Overlay] 🛡️ Fail-Safe: Restoring last valid UI state from localStorage...');
+    
+    // Create a mock day object compatible with updateOverlay
+    const mockData = {
+      username: username,
+      days: [{
+        currentElo: data.elo,
+        rank: data.rank,
+        netChange: data.gain
+      }]
+    };
+    updateOverlay(mockData);
+  }
 }
 
 // -- Robust Refresh Logic --
@@ -308,6 +357,9 @@ window.addEventListener('DOMContentLoaded', () => {
     console.warn('[OBS Overlay] 🛑 Anti-Bot: Automated browser detected. Sync blocked.');
     return;
   }
+
+  // 🛡️ Fail-Safe: Restore UI before the first poll
+  restoreLastValidState();
 
   // Detect and Log TikTok details if applicable
   EnvironmentService.runTikTokDiagnostics();
