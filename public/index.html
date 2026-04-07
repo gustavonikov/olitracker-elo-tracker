@@ -579,7 +579,29 @@
         const newUrl = new URL(window.location);
         newUrl.searchParams.set('name', officialName);
         window.history.replaceState({}, '', newUrl);
-        saveToHistory(officialName);
+        // Radar Status Sync (Auto-Correction): Update localStorage with fresh server truth
+        if (data.seasonal && data.seasonal.isTracked !== undefined) {
+          localStorage.setItem(`radar_active_${officialName.toLowerCase()}`, data.seasonal.isTracked ? 'true' : 'false');
+          
+          // --- Site Activity Tracker (10 days rule) ---
+          // Rule: If tracked, record visit once per day. Throttled via localStorage to save Redis commands.
+          if (data.seasonal.isTracked) {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const visitKey = `radar_visit_${officialName.toLowerCase()}`;
+            if (localStorage.getItem(visitKey) !== todayStr) {
+              fetch('/api/tracking/visit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: officialName })
+              }).then(r => r.json()).then(res => {
+                if (res.success) {
+                  localStorage.setItem(visitKey, todayStr);
+                }
+              }).catch(err => console.error('[Tracker] Visit record failed:', err));
+            }
+          }
+        }
+
         StorageService.saveCache(officialName, data); // Persist for 30s (Redis Saving)
 
         lastLookupTime = Date.now();
@@ -1056,11 +1078,12 @@
       const key = playerName.toLowerCase();
       if (_radarCache[key] !== undefined) return _radarCache[key];
 
-      // 1. Check Local Persistence first (Redis Tax Reduction)
+      // 1. Check Local Persistence first (Zero-Redis Strategy)
       const localStatus = localStorage.getItem(`radar_active_${key}`);
-      if (localStatus === 'true') {
-        _radarCache[key] = true;
-        return true;
+      if (localStatus !== null) {
+        const isTracked = localStatus === 'true';
+        _radarCache[key] = isTracked;
+        return isTracked;
       }
 
       try {
@@ -1069,11 +1092,9 @@
         const isTracked = !!data.tracked;
 
         _radarCache[key] = isTracked;
-
-        // 2. Persist success to LocalStorage for future sessions
-        if (isTracked) {
-          localStorage.setItem(`radar_active_${key}`, 'true');
-        }
+        
+        // 2. Persist both TRUE or FALSE to avoid redundant API hits!
+        localStorage.setItem(`radar_active_${key}`, isTracked ? 'true' : 'false');
 
         return isTracked;
       } catch {

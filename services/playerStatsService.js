@@ -100,6 +100,27 @@ async function updateStats(username, day) {
 }
 
 /**
+ * Records a unique daily site visit for a player.
+ * This is used for the "10 days of site activity" Radar renewal rule.
+ * 
+ * @param {string} username 
+ * @returns {Promise<boolean>} - True if a new visit was recorded.
+ */
+async function recordSiteVisit(username) {
+  const stats = await getPlayerStats(username);
+  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+  if (!stats.siteActivity) stats.siteActivity = [];
+  
+  if (!stats.siteActivity.includes(today)) {
+    stats.siteActivity.push(today);
+    await saveStats(username, stats);
+    return true;
+  }
+  return false;
+}
+
+/**
  * Batch deletes all player stats keys from Redis.
  * Uses SCAN to handle large numbers of keys without timing out.
  */
@@ -222,5 +243,6 @@ module.exports = {
   resetAllSeasonalStats,
   resetTelemetry,
   migratePlayerData,
-  deletePlayerData
+  deletePlayerData,
+  recordSiteVisit
 };
