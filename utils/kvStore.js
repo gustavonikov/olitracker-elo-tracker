@@ -37,6 +37,54 @@ function isConfigured() {
 }
 
 /**
+ * Executes multiple Redis commands in a single HTTP request via the /pipeline endpoint.
+ * Returns an array of results. Throws on network or API error.
+ * 
+ * @param {Array<Array>} commands - Array of command arrays, e.g. [['GET', 'a'], ['GET', 'b']].
+ * @param {number} [retries=0] - Number of retries on failure.
+ * @returns {Promise<Array>} Results from each command in the pipeline.
+ * @throws {Error} If credentials missing, request fails, or status not 200.
+ */
+async function pipeline(commands, retries = 0) {
+  if (!isConfigured()) {
+    throw new Error('KV Store not configured (missing URL or Token)');
+  }
+
+  // Upstash Pipeline endpoint is /pipeline
+  const pipelineUrl = `${KV_URL}/pipeline`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 2000); // Slightly longer for pipelines
+
+  try {
+    const res = await fetch(pipelineUrl, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${KV_TOKEN}` },
+      body: JSON.stringify(commands),
+      signal: controller.signal
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+      if (retries > 0) {
+        logger.warn(`[KVStore] Pipeline failed (${res.status}). Retrying...`);
+        return pipeline(commands, retries - 1);
+      }
+      throw new Error(`KV Pipeline API Error: HTTP ${res.status}`);
+    }
+
+    return await res.json();
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (retries > 0) {
+      logger.warn('[KVStore] Pipeline network error. Retrying...');
+      return pipeline(commands, retries - 1);
+    }
+    throw err;
+  }
+}
+
+/**
  * Executes a raw Redis command against Vercel KV REST API.
  * Returns the fetch Response object. Throws on network or API error.
  *
@@ -154,4 +202,4 @@ async function del(key) {
   }
 }
 
-module.exports = { isConfigured, run, get, set, del };
+module.exports = { isConfigured, run, get, set, del, pipeline };
