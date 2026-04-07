@@ -1,3 +1,2 @@
 User-agent: *
-Allow: /
-Sitemap: https://nikovelotracker.vercel.app/sitemap.xml
+Disallow: /
