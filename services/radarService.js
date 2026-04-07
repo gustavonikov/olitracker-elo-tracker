@@ -26,7 +26,6 @@ const RadarService = {
     if (!isTracked) return { isDirty, isTracked: false };
 
     // --- 🎯 DISCRETE CHECKPOINT SYSTEM (V2.1 - Site Activity Based) ---
-    // Rule: 30-day discrete evaluation window. Evaluate only on day 30+.
     const windowDays = 30;
     const gracePeriodMS = windowDays * 24 * 60 * 60 * 1000;
     let activationTS = persistentStats.activationTimestamp;
@@ -44,16 +43,35 @@ const RadarService = {
 
     const elapsedMS = now - (activationTS || now);
 
+    // --- 🛠️ DATA MIGRATION (V2.2 - Legacy Cleanup) ---
+    // Safely migrate old array-based siteActivity to the new incremental counter.
+    if (persistentStats.siteActivity && Array.isArray(persistentStats.siteActivity)) {
+      persistentStats.siteActivityCount = persistentStats.siteActivity.length;
+      delete persistentStats.siteActivity; // This removes the field from the object
+      isDirty = true;
+      logger.info(`[RadarService] 🧹 MIGRATION: Converted legacy siteActivity array to counter for ${username}`);
+    }
+
+    // --- 🎯 INCREMENTAL ACTIVITY SYSTEM (Budget Friendly) ---
+    // Instead of querying 30 days of history, we increment a counter daily during the Cron.
+    // 1. Check if user was active in today's telemetry set
+    const todayStr = new Date().toISOString().split('T')[0];
+    const isActiveToday = await statsService.checkPlayerActivity(username, todayStr);
+
+    if (isActiveToday && source === 'cron') {
+      persistentStats.siteActivityCount = (persistentStats.siteActivityCount || 0) + 1;
+      isDirty = true;
+      logger.debug(`[RadarService] 📈 Activity recorded for ${username}. Total: ${persistentStats.siteActivityCount}`);
+    }
+
     // 2. Evaluation & Renewal (Cron Only)
-    // We only perform the heavy evaluation during Cron runs to ensure a stable 30-day checkpoint.
     if (source === 'cron' && elapsedMS >= gracePeriodMS) {
-      // Rule: 15 days of SITE ACTIVITY (Dashboard visits) required to stay on Radar.
-      const siteActivityDays = (persistentStats.siteActivity || []).length;
+      const siteActivityDays = persistentStats.siteActivityCount || 0;
 
       if (siteActivityDays >= 15) {
-        logger.info(`[RadarService] 🏆 RENEWAL: ${username} passed evaluation (${siteActivityDays}/15 site days). New window starts.`);
-        persistentStats.activationTimestamp = now; // RESET window for next 30 days
-        persistentStats.siteActivity = [];        // RESET activity counter for the new window
+        logger.info(`[RadarService] 🏆 RENEWAL: ${username} passed evaluation (${siteActivityDays}/15 days). New window starts.`);
+        persistentStats.activationTimestamp = now; 
+        persistentStats.siteActivityCount = 0; // RESET for next month
         isDirty = true;
       } else {
         logger.info(`[RadarService] 🧹 PRUNING: ${username} failed evaluation (${siteActivityDays}/15 site days). Removing from Radar.`);
