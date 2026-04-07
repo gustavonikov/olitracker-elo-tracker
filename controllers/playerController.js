@@ -77,7 +77,8 @@ class PlayerController {
 
       // 4. FETCH OR SCRAPE DATA (Now only if not hibernating)
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
-      const result = await playerService.getPlayerData(username, source, previousElo);
+      const hintTracked = req.query.tracked; // Can be 'true', 'false', or undefined
+      const result = await playerService.getPlayerData(username, source, previousElo, hintTracked);
 
       // 5. DYNAMIC SCALING (For non-hibernating overlays)
       let dynamicConfig = { ...overlayConfig };
