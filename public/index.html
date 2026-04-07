@@ -8,15 +8,15 @@
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <title>Nikov Tracker | Fortnite Daily ELO</title>
+  <title>Nikov Tracker | Fortnite BR Daily ELO</title>
   <meta name="description"
-    content="Level up your tracking. Monitor your daily Fortnite rank and ELO progress with precision." />
+    content="Level up your tracking. Monitor your daily Fortnite BR rank and ELO progress with precision." />
   <link rel="icon" type="image/png" href="/favicon.png">
 
   <!-- Open Graph / Meta -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Nikov Tracker | Fortnite Daily ELO">
-  <meta property="og:description" content="Track your daily Fortnite Ranked ELO and performance with precision.">
+  <meta property="og:description" content="Track your daily Fortnite BR Ranked ELO and performance with precision.">
   <meta property="og:image" content="/banner.png">
 
   <!-- Google Search Console -->
@@ -26,7 +26,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Nikov Tracker | Fortnite Daily ELO">
-  <meta name="twitter:description" content="Track your daily Fortnite Ranked ELO and performance with precision.">
+  <meta name="twitter:description" content="Track your daily Fortnite BR Ranked ELO and performance with precision.">
   <meta name="twitter:image" content="/banner.png">
 
   <!-- Browser Theme Color -->
@@ -156,7 +156,8 @@
       <!-- Header -->
       <div class="header">
         <h1>Nikov Daily <span>Tracker</span></h1>
-        <p class="subtitle">Track your daily ranked BR progress. Matches extracted from Oli Tracker history.</p>
+        <p class="subtitle">Track your daily Fortnite BR ranked progress. Matches extracted from Oli Tracker history.
+        </p>
       </div>
 
       <!-- Tabs -->
@@ -542,13 +543,13 @@
       isSyncing = true;
 
       // Analytics: Track search event
-        if (window.trackTrackerEvent && !isBackground) {
-          window.trackTrackerEvent('search_player', {
-            username: username,
-            tab: currentTab,
-            trigger: finalTrigger
-          });
-        }
+      if (window.trackTrackerEvent && !isBackground) {
+        window.trackTrackerEvent('search_player', {
+          username: username,
+          tab: currentTab,
+          trigger: finalTrigger
+        });
+      }
 
       const originalBtnText = btn ? btn.innerText : 'Track';
       if (btn && !isBackground) {
@@ -1054,11 +1055,27 @@
     async function checkTrackingStatus(playerName, trigger = 'unknown') {
       const key = playerName.toLowerCase();
       if (_radarCache[key] !== undefined) return _radarCache[key];
+
+      // 1. Check Local Persistence first (Redis Tax Reduction)
+      const localStatus = localStorage.getItem(`radar_active_${key}`);
+      if (localStatus === 'true') {
+        _radarCache[key] = true;
+        return true;
+      }
+
       try {
         const res = await fetch(`/api/tracking/status?name=${encodeURIComponent(key)}&trigger=${trigger}`);
         const data = await res.json();
-        _radarCache[key] = !!data.tracked;
-        return _radarCache[key];
+        const isTracked = !!data.tracked;
+
+        _radarCache[key] = isTracked;
+
+        // 2. Persist success to LocalStorage for future sessions
+        if (isTracked) {
+          localStorage.setItem(`radar_active_${key}`, 'true');
+        }
+
+        return isTracked;
       } catch {
         return false;
       }
@@ -1076,7 +1093,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: key, trigger: 'radar_click_activate' })
         });
+
         _radarCache[key] = true;
+
+        // Persist to LocalStorage immediately
+        localStorage.setItem(`radar_active_${key}`, 'true');
 
         // CRITICAL: Clear the local StorageService cache immediately!
         // This ensures the following 'silent refresh' doesn't hit a stale localStorage entry.
