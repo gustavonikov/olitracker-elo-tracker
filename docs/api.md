@@ -15,11 +15,10 @@ The main data pipeline for ELO progression.
 - `key` (Query): **Required** if `source=overlay`. Must match the HMAC signature.
 - `trigger` (Query): Identifies the event (see [Events & Triggers](events.md)).
 
-**Returns:** `JSON` object containing:
 - `days`: Array of session objects (Net Gain, Wins/WR, Kills, Match Detail).
 - `progression`: Time-series data for Chart.js.
 - `nextRank` & `leadRank`: Predictive ELO milestones.
-- `seasonal`: Persistent stats (Peak, Avg Gain, 30d History).
+- `seasonal`: Persistent stats (Peak, Avg Gain, 30d History). **Note:** Returned as `null` if `source=overlay` for performance and privacy.
 
 ---
 
