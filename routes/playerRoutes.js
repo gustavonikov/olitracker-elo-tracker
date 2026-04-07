@@ -5,6 +5,7 @@ const router = express.Router();
 const playerController = require('../controllers/playerController');
 const playerService = require('../services/playerService');
 const { isPlayerTracked, recordTrackedPlayer } = require('../services/statsService');
+const logger = require('../utils/logger');
 
 /**
  * Main endpoint for player ELO and next rank info.
@@ -27,6 +28,8 @@ router.get('/tracking/status', async (req, res) => {
     const tracked = await isPlayerTracked(name);
     res.json({ name: name.toLowerCase(), tracked });
   } catch (err) {
+    const { name } = req.query;
+    logger.error(`[Tracking] Status check failed for ${name}: ${err.message}`);
     res.status(500).json({ error: err.message });
   }
 });
@@ -38,21 +41,34 @@ router.get('/tracking/status', async (req, res) => {
 router.post('/tracking/activate', async (req, res) => {
   const { name } = req.body;
   if (!name) return res.status(400).json({ error: 'Name is required' });
+
   try {
+    // 🛡️ SECURITY GUARD: If player is already tracked, DO NOT overwrite the timestamp!
+    // This prevents "ghost" activations or redundant clicks from resetting the 30-day window.
+    const alreadyTracked = await isPlayerTracked(name);
+    if (alreadyTracked) {
+      return res.json({ success: true, name: name.toLowerCase(), tracked: true, status: 'already_active' });
+    }
+
     await recordTrackedPlayer(name);
     
-    // Initialize/Reset the 30-day discrete window in persistent stats
-    const playerStatsService = require('../services/playerStatsService');
+    // Initialize the 30-day discrete window in persistent stats
     const stats = await playerStatsService.getPlayerStats(name);
-    stats.activationTimestamp = Date.now();
-    stats.activationDate = new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit' });
-    await playerStatsService.saveStats(name, stats);
+    
+    // Only set these if they don't exist yet to protect the original start date
+    if (!stats.activationTimestamp) {
+      stats.activationTimestamp = Date.now();
+      stats.activationDate = new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit' });
+      await playerStatsService.saveStats(name, stats);
+    }
 
     // CRITICAL: Clear the RAM cache immediately after activation.
     await playerService.clearPlayerCache(name);
 
     res.json({ success: true, name: name.toLowerCase(), tracked: true });
   } catch (err) {
+    const { name } = req.body;
+    logger.error(`[Tracking] Activation failed for ${name}: ${err.message}`);
     res.status(500).json({ error: err.message });
   }
 });
@@ -66,6 +82,8 @@ router.post('/tracking/visit', async (req, res) => {
     const recorded = await playerStatsService.recordSiteVisit(name);
     res.json({ success: true, newVisit: recorded });
   } catch (err) {
+    const { name } = req.body;
+    logger.error(`[Tracking] Site visit recording failed for ${name}: ${err.message}`);
     res.status(500).json({ error: err.message });
   }
 });
