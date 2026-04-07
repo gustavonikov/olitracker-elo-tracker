@@ -291,6 +291,16 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
     const streaming = await isStreamingActive();
     const isInitial = trigger === 'initial_overlay_load';
 
+    // 🛰️ REMOTE TELEMETRY: Log status on initial load or if we detect a change
+    if (isInitial || streaming !== window._lastStreamState) {
+      window._lastStreamState = streaming;
+      EnvironmentService.sendRemoteLog('INFO', `Stream Status Update: ${streaming ? 'LIVE' : 'IDLE/RECORDING'}`, {
+        trigger,
+        isInitial,
+        url: window.location.href
+      });
+    }
+
     // Force at least one sync on initial load to ensure overlay isn't empty, otherwise pause.
     if (!streaming && !isInitial) {
       console.log(`[OBS Overlay] 📹 Recording (not streaming) — Pausing API sync for 60s to save resources. [Trigger: ${trigger.toUpperCase()}]`);

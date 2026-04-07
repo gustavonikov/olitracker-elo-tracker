@@ -88,4 +88,25 @@ router.post('/tracking/visit', async (req, res) => {
   }
 });
 
+/**
+ * TELEMETRY: Capture browser-side logs and sync them to the server console.
+ * POST /api/telemetry/log
+ */
+router.post('/telemetry/log', (req, res) => {
+  const { level, message, context, platform, username } = req.body;
+  const userLabel = username ? ` [${username}]` : '';
+  const platformLabel = platform ? ` [${platform}]` : '';
+  const logMessage = `[BROWSER-${level || 'INFO'}]${platformLabel}${userLabel} ${message}`;
+
+  if (level === 'ERROR') {
+    logger.error(logMessage, context);
+  } else if (level === 'WARN') {
+    logger.warn(logMessage, context);
+  } else {
+    logger.info(logMessage, context);
+  }
+
+  res.json({ success: true });
+});
+
 module.exports = router;

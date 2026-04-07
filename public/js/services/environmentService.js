@@ -55,24 +55,65 @@ class EnvironmentService {
 
   /**
    * Runs diagnostic logs for TikTok Live Studio to identify Proton/Electron bridged objects.
+   * Syncs these logs with the backend for server-side visibility.
    */
-  static runTikTokDiagnostics() {
+  static async runTikTokDiagnostics() {
     if (!this.isTikTokStudio()) return;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const context = {
+      username: urlParams.get('name'),
+      platform: urlParams.get('platform') || 'tiktok',
+      userAgent: navigator.userAgent
+    };
+
+    const log = (msg, level = 'INFO', data = null) => {
+      console[level.toLowerCase()](`[TikTok Debug] ${msg}`, data || '');
+      this.sendRemoteLog(level, msg, { ...context, data });
+    };
 
     const keys = Object.keys(window).filter(k => 
       /tik|live|stream|tt|byte/i.test(k)
     );
     
-    console.log('[TikTok Debug] Relevant Keys:', keys);
-    console.log('[TikTok Debug] window.electron:', window.electron);
-    console.log('[TikTok Debug] window.__tiktok__:', window.__tiktok__);
-    console.log('[TikTok Debug] window.TTLiveStudio:', window.TTLiveStudio);
+    log(`Relevant Keys: ${keys.join(', ')}`, 'INFO', { keys });
+    log(`window.electron: ${!!window.electron}`, 'INFO', { hasElectron: !!window.electron });
+    log(`window.__tiktok__: ${!!window.__tiktok__}`, 'INFO', { hasTiktok: !!window.__tiktok__ });
+    log(`window.TTLiveStudio: ${!!window.TTLiveStudio}`, 'INFO', { hasTTStudio: !!window.TTLiveStudio });
     
     try {
       const allKeys = Object.getOwnPropertyNames(window);
-      console.log('[TikTok Debug] All Property Names:', JSON.stringify(allKeys));
+      log('Enumerated All Property Names', 'INFO', { keyCount: allKeys.length });
     } catch (e) {
-      console.warn('[TikTok Debug] Failed to stringify keys:', e);
+      log(`Failed to stringify keys: ${e.message}`, 'WARN');
+    }
+  }
+
+  /**
+   * Sends a log message to the backend telemetry endpoint.
+   * @param {string} level - 'INFO', 'WARN', 'ERROR'
+   * @param {string} message - The message to log
+   * @param {object} context - Additional metadata (username, platform, etc.)
+   */
+  static async sendRemoteLog(level, message, context = {}) {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const payload = {
+        level,
+        message,
+        context,
+        username: context.username || urlParams.get('name'),
+        platform: context.platform || urlParams.get('platform')
+      };
+
+      fetch('/api/telemetry/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true // Ensure it sends even if page is closing
+      }).catch(() => {}); // Silent fail to avoid disrupting the UI
+    } catch {
+      // Ignore errors in the logger itself
     }
   }
 }
