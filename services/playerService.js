@@ -174,7 +174,7 @@ const PlayerService = {
         persistentStats = await playerStatsService.getPlayerStats(username);
         
         if (source !== 'cron') {
-          const { isDirty: radarDirty, isTracked: updatedIsTracked } = await RadarService.handleSync(username, persistentStats, source);
+          const { isDirty: radarDirty, isTracked: updatedIsTracked } = await RadarService.handleSync(username, persistentStats, source, isTracked);
           if (radarDirty) isDirty = true;
           isTracked = updatedIsTracked;
         }

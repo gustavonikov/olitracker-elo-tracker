@@ -18,9 +18,9 @@ const RadarService = {
    * @param {string} source - The source of the request (e.g., 'cron', 'web').
    * @returns {Promise<{isDirty: boolean, isTracked: boolean}>}
    */
-  async handleSync(username, persistentStats, source) {
+  async handleSync(username, persistentStats, source, isAlreadyTracked = true) {
     const now = Date.now();
-    let isTracked = await statsService.isPlayerTracked(username);
+    let isTracked = isAlreadyTracked;
     let isDirty = false;
 
     if (!isTracked) return { isDirty, isTracked: false };
