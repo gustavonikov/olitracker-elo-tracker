@@ -26,8 +26,8 @@ async function getOverlayConfig() {
       for (let i = 0; i < raw.length; i += 2) {
         const key = raw[i];
         const val = raw[i + 1];
-        // Parse as number if it looks like one, otherwise keep as string
-        kvSettings[key] = /^\d+$/.test(val) ? parseInt(val) : val;
+        // Parse as number if it looks like one (including decimals), otherwise keep as string
+        kvSettings[key] = /^-?\d+(\.\d+)?$/.test(val) ? parseFloat(val) : val;
       }
     }
 

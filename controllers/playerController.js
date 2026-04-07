@@ -149,7 +149,7 @@ class PlayerController {
     let throttleMsg = ' | ✅ 1.0x (No Throttle)';
 
     if (activePlayers > 1) {
-      const step = dynamicConfig.scalingStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
+      const step = dynamicConfig.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
       multiplier = 1 + (activePlayers - 1) * step;
       throttleMsg = ` | 🚦 Throttling: ${multiplier.toFixed(2)}x (${activePlayers} Users)`;
     }
