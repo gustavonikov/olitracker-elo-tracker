@@ -53,7 +53,7 @@ async function pipeline(commands, retries = 0) {
   // Upstash Pipeline endpoint is /pipeline
   const pipelineUrl = `${KV_URL}/pipeline`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 2000); // Slightly longer for pipelines
+  const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s Timeout (V4.2 Optimized)
 
   try {
     const res = await fetch(pipelineUrl, {
@@ -167,6 +167,15 @@ async function del(key) {
 }
 
 // --- Specific Command Helpers (Consistent with V4.2 Protocol) ---
+function redisArrayToObject(arr) {
+  if (!Array.isArray(arr)) return arr;
+  const obj = {};
+  for (let i = 0; i < arr.length; i += 2) {
+    obj[arr[i]] = arr[i + 1];
+  }
+  return obj;
+}
+
 async function zadd(key, score, member) { return run(['ZADD', key, score.toString(), member]); }
 async function zscore(key, member) { return run(['ZSCORE', key, member]); }
 async function zrem(key, member) { return run(['ZREM', key, member]); }
@@ -176,8 +185,20 @@ async function zremrangebyscore(key, min, max) { return run(['ZREMRANGEBYSCORE',
 async function sismember(key, member) { return run(['SISMEMBER', key, member]); }
 async function sadd(key, member) { return run(['SADD', key, member]); }
 async function smembers(key) { return run(['SMEMBERS', key]); }
-async function hgetall(key) { return run(['HGETALL', key]); }
+async function hgetall(key) { 
+  const res = await run(['HGETALL', key]);
+  return redisArrayToObject(res);
+}
 async function hincrby(key, field, increment) { return run(['HINCRBY', key, field, increment.toString()]); }
 async function hset(key, field, val) { return run(['HSET', key, field, val.toString()]); }
 
-module.exports = { isConfigured, run, get, set, del, pipeline, zadd, zscore, zrem, zcount, zrange, zremrangebyscore, sismember, sadd, smembers, hgetall, hincrby, hset };
+function redisArrayToObject(arr) {
+  if (!Array.isArray(arr)) return arr;
+  const obj = {};
+  for (let i = 0; i < arr.length; i += 2) {
+    obj[arr[i]] = arr[i + 1];
+  }
+  return obj;
+}
+
+module.exports = { isConfigured, run, get, set, del, pipeline, zadd, zscore, zrem, zcount, zrange, zremrangebyscore, sismember, sadd, smembers, hgetall, hincrby, hset, redisArrayToObject };

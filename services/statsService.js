@@ -99,9 +99,9 @@ async function getAllStats() {
       ['zremrangebyscore', 'stats:v2:activeOverlays', '-inf', now - concurrencyWindow] // PIGGYBACKED CLEANUP
     ]);
 
-    const dailyScrapes = results[0]?.result || {};
-    const playerScrapes = results[1]?.result || {};
-    const totals = results[2]?.result || {};
+    const dailyScrapes = kvStore.redisArrayToObject(results[0]?.result) || {};
+    const playerScrapes = kvStore.redisArrayToObject(results[1]?.result) || {};
+    const totals = kvStore.redisArrayToObject(results[2]?.result) || {};
     const activeOverlaysRaw = results[3]?.result || [];
     const errorLogRaw = results[4]?.result || [];
 
