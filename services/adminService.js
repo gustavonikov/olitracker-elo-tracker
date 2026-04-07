@@ -12,7 +12,7 @@ let lastCacheUpdate = 0;
  */
 async function getOverlayConfig() {
   const now = Date.now();
-  if (localSettingsCache && (now - lastCacheUpdate < 5000)) { // 5 seconds cache
+  if (localSettingsCache && (now - lastCacheUpdate < 60000)) { // 60 seconds cache (V4.1 Redis Tax Reduction)
     return localSettingsCache;
   }
 
@@ -37,6 +37,7 @@ async function getOverlayConfig() {
       concurrencyStep: kvSettings.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP,
       allowedPlayers: kvSettings.allowedPlayers ? kvSettings.allowedPlayers.split(',') : []
     };
+    lastCacheUpdate = Date.now();
     return localSettingsCache;
   } catch {
     return {
