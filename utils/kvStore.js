@@ -86,12 +86,12 @@ async function pipeline(commands, retries = 0) {
 
 /**
  * Executes a raw Redis command against Vercel KV REST API.
- * Returns the fetch Response object. Throws on network or API error.
+ * Returns the "result" property from the Upstash response body directly.
+ * Throws on network or API error.
  *
  * @param {Array} cmd - Redis command array, e.g. ['GET', 'mykey'].
  * @param {number} [retries=0] - Number of retries on failure.
- * @returns {Promise<Response>}
- * @throws {Error} If credentials missing, request fails, or status not 2xx.
+ * @returns {Promise<any>} The "result" field from the response.
  */
 async function run(cmd, retries = 0) {
   if (!isConfigured()) {
@@ -99,7 +99,7 @@ async function run(cmd, retries = 0) {
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 1500);
+  const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s Timeout for reliability (V4.2 Optimized)
 
   try {
     const res = await fetch(KV_URL, {
@@ -124,84 +124,49 @@ async function run(cmd, retries = 0) {
       throw new Error(`KV API Error: ${errorMsg}`);
     }
 
-    return res;
+    const { result } = await res.json();
+    return result;
   } catch (err) {
     clearTimeout(timeoutId);
     if (retries > 0) {
-      logger.warn(`[KVStore] ${cmd[0]} network error/timeout. Retrying...`);
+      logger.warn(`[KVStore] ${cmd[0]} network error/timeout (${err.message}). Retrying...`);
       return run(cmd, retries - 1);
     }
-    if (err.name === 'AbortError') throw new Error('KV Request Timeout (1.5s exceeded)');
+    if (err.name === 'AbortError') throw new Error('KV Request Timeout (5s exceeded)');
     throw new Error(`KV Network Failure: ${err.message}`);
   }
 }
 
 /**
  * Gets a value from KV by key.
- * Returns the raw `result` from the Upstash response body, or null if key does not exist.
- *
  * @param {string} key
- * @param {number} [retries=0] - Number of retries on failure.
- * @returns {Promise<string|Object|null>}
+ * @param {number} [retries=0]
+ * @returns {Promise<any>}
  */
 async function get(key, retries = 0) {
-  try {
-    const res = await run(['GET', key], retries);
-    const json = await res.json();
-    const { result } = json;
-
-    const resultType = typeof result;
-    const preview = result == null
-      ? 'null'
-      : resultType === 'string'
-        ? result.slice(0, 120)
-        : JSON.stringify(result).slice(0, 120);
-
-    logger.info(`[KVStore] GET '${key}' → HTTP 200 | type: ${resultType} | preview: ${preview}`);
-
-    return result ?? null;
-  } catch (err) {
-    logger.error(`[KVStore] GET '${key}' FAILED: ${err.message}`);
-    throw err; // Propagate to caller so they know it's a technical failure
-  }
+  const result = await run(['GET', key], retries);
+  const resultType = typeof result;
+  const preview = result == null ? 'null' : resultType === 'string' ? result.slice(0, 80) : JSON.stringify(result).slice(0, 80);
+  logger.info(`[KVStore] GET '${key}' ÔåÆ type: ${resultType} | preview: ${preview}`);
+  return result ?? null;
 }
 
 /**
  * Sets a value in KV. Objects are JSON-serialized automatically.
- * Returns the result string from Upstash (e.g. 'OK').
- *
- * @param {string} key
- * @param {string|Object} value
- * @returns {Promise<string>}
  */
 async function set(key, value) {
-  try {
-    const serialized = typeof value === 'string' ? value : JSON.stringify(value);
-    const res = await run(['SET', key, serialized]);
-    const json = await res.json();
-    return json.result ?? 'OK';
-  } catch (err) {
-    logger.error(`[KVStore] SET '${key}' FAILED: ${err.message}`);
-    throw err;
-  }
+  const serialized = typeof value === 'string' ? value : JSON.stringify(value);
+  return run(['SET', key, serialized]);
 }
 
 /**
  * Deletes a value from KV by key.
- * @param {string} key 
- * @returns {Promise<number>} Number of keys deleted (usually 1 or 0).
  */
 async function del(key) {
-  try {
-    const res = await run(['DEL', key]);
-    const json = await res.json();
-    return json.result ?? 0;
-  } catch (err) {
-    logger.error(`[KVStore] DEL '${key}' FAILED: ${err.message}`);
-    throw err; 
-  }
+  return run(['DEL', key]);
 }
 
+// --- Specific Command Helpers (Consistent with V4.2 Protocol) ---
 async function zadd(key, score, member) { return run(['ZADD', key, score.toString(), member]); }
 async function zscore(key, member) { return run(['ZSCORE', key, member]); }
 async function zrem(key, member) { return run(['ZREM', key, member]); }
@@ -211,7 +176,8 @@ async function zremrangebyscore(key, min, max) { return run(['ZREMRANGEBYSCORE',
 async function sismember(key, member) { return run(['SISMEMBER', key, member]); }
 async function sadd(key, member) { return run(['SADD', key, member]); }
 async function smembers(key) { return run(['SMEMBERS', key]); }
+async function hgetall(key) { return run(['HGETALL', key]); }
 async function hincrby(key, field, increment) { return run(['HINCRBY', key, field, increment.toString()]); }
 async function hset(key, field, val) { return run(['HSET', key, field, val.toString()]); }
 
-module.exports = { isConfigured, run, get, set, del, pipeline, zadd, zscore, zrem, zcount, zrange, zremrangebyscore, sismember, sadd, smembers, hincrby, hset };
+module.exports = { isConfigured, run, get, set, del, pipeline, zadd, zscore, zrem, zcount, zrange, zremrangebyscore, sismember, sadd, smembers, hgetall, hincrby, hset };

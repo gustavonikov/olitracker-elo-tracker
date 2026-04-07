@@ -133,7 +133,7 @@ async function resetAllSeasonalStats() {
     const res = await kv.run(['SCAN', cursor, 'MATCH', 'player:stats:*', 'COUNT', '100']);
     if (!res) break;
 
-    const [nextCursor, keys] = await res.json().then(j => j.result);
+    const [nextCursor, keys] = res;
     cursor = nextCursor;
 
     if (keys && keys.length > 0) {
@@ -158,7 +158,7 @@ async function resetTelemetry() {
   do {
     const res = await kv.run(['SCAN', cursor, 'MATCH', 'stats:v2:*', 'COUNT', '100']);
     if (!res) break;
-    const [nextCursor, keys] = await res.json().then(j => j.result);
+    const [nextCursor, keys] = res;
     cursor = nextCursor;
     if (keys && keys.length > 0) {
       await kv.run(['UNLINK', ...keys]);
@@ -202,7 +202,7 @@ async function migratePlayerData(oldName, newName) {
 
   // 3. Migrate VIP / Radar Tracking
   const vipKey = 'stats:v2:tracked_players';
-  const score = await kv.run(['ZSCORE', vipKey, oldLower]).then(r => r?.json()).then(j => j?.result);
+  const score = await kv.run(['ZSCORE', vipKey, oldLower]);
 
   if (score !== null && score !== undefined) {
     await kv.run(['ZADD', vipKey, score, newLower]);

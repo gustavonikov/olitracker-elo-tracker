@@ -165,8 +165,7 @@ async function getActiveConcurrencyCount(windowSeconds = 300) {
   }
 
   try {
-    const res = await kvStore.run(['ZCOUNT', 'stats:v2:activeOverlays', now - windowMs, '+inf']);
-    const count = parseInt(res || 0, 10);
+    const count = await kvStore.zcount('stats:v2:activeOverlays', now - windowMs, '+inf');
     
     localActiveCount = count;
     lastConcurrencyUpdate = now;

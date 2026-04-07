@@ -1,6 +1,7 @@
 const CONFIG = require('../config/config');
 const kvStore = require('../utils/kvStore');
 const { renderDashboard } = require('../views/adminDashboard');
+const logger = require('../utils/logger');
 
 // Local memory cache for settings to avoid hitting Redis on every single request
 let localSettingsCache = null;
@@ -17,8 +18,7 @@ async function getOverlayConfig() {
   }
 
   try {
-    const res = await kvStore.run(['HGETALL', 'config:overlay']);
-    const raw = res || [];
+    const raw = await kvStore.hgetall('config:overlay') || [];
 
     // Convert Redis HGETALL array to object
     const kvSettings = {};
