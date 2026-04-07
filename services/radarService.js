@@ -46,16 +46,16 @@ const RadarService = {
     // 2. Evaluation & Renewal (Cron Only)
     // We only perform the heavy evaluation during Cron runs to ensure a stable 30-day checkpoint.
     if (source === 'cron' && elapsedMS >= gracePeriodMS) {
-      // Rule: 10 days of SITE ACTIVITY (Dashboard visits) required to stay on Radar.
+      // Rule: 15 days of SITE ACTIVITY (Dashboard visits) required to stay on Radar.
       const siteActivityDays = (persistentStats.siteActivity || []).length;
 
-      if (siteActivityDays >= 10) {
-        logger.info(`[RadarService] 🏆 RENEWAL: ${username} passed evaluation (${siteActivityDays}/10 site days). New window starts.`);
+      if (siteActivityDays >= 15) {
+        logger.info(`[RadarService] 🏆 RENEWAL: ${username} passed evaluation (${siteActivityDays}/15 site days). New window starts.`);
         persistentStats.activationTimestamp = now; // RESET window for next 30 days
         persistentStats.siteActivity = [];        // RESET activity counter for the new window
         isDirty = true;
       } else {
-        logger.info(`[RadarService] 🧹 PRUNING: ${username} failed evaluation (${siteActivityDays}/10 site days). Removing from Radar.`);
+        logger.info(`[RadarService] 🧹 PRUNING: ${username} failed evaluation (${siteActivityDays}/15 site days). Removing from Radar.`);
         await statsService.untrackPlayer(username);
         isTracked = false; 
       }
