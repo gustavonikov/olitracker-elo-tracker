@@ -4,6 +4,7 @@ const CONFIG = require('../config/config');
 const statsService = require('./statsService');
 const securityService = require('./securityService');
 const playerStatsService = require('./playerStatsService');
+const RadarService = require('./radarService');
 const kvStore = require('../utils/kvStore');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
@@ -165,66 +166,30 @@ const PlayerService = {
     let persistentStats = await playerStatsService.getPlayerStats(username);
 
     if (result.days && result.days.length > 0) {
-      if (isTracked) {
-        // --- 1. Lease Renewal (Site Usage) ---
-        // If this is an organic user action (search/overlay), renew their radar 30-day lease
-        if (source !== 'cron' && source !== 'admin') {
-          await statsService.recordTrackedPlayer(username);
+      let isDirty = false;
+
+      // --- 1. Lease Renewal (Site Usage) ---
+      // If this is an organic user action (search/history lookup), renew their radar presence.
+      // RADAR EXCLUSION: Overlays and Admin do NOT trigger/renew radar status to save Redis tax.
+      if (source !== 'cron' && source !== 'admin' && source !== 'overlay') {
+        await statsService.recordTrackedPlayer(username);
+      }
+
+      // --- 2. Smart Sync, Checkpoint & Pruning ---
+      const { isDirty: radarDirty, isTracked: updatedIsTracked } = await RadarService.handleSync(username, persistentStats, source);
+      if (radarDirty) isDirty = true;
+      isTracked = updatedIsTracked;
+
+      // Normal sync flow: update history if scrapers found new/changed days
+      for (const day of result.days) {
+        if (playerStatsService.applyDayUpdate(persistentStats, day)) {
+          isDirty = true;
         }
+      }
 
-        // --- 2. Smart Sync & Pruning (Cron Only) ---
-        // We only perform the heavy history synchronization during Cron runs to save Redis tax.
-        if (source === 'cron') {
-          // --- Grace Period Check ---
-          // New players (activated < 30 days ago) are exempt from 10-day rule
-          // This ensures we have a full window to evaluate their activity before pruning.
-          const gracePeriodMS = 30 * 24 * 60 * 60 * 1000;
-          const activationTimestamp = persistentStats.activationTimestamp || 
-                                     (persistentStats.activationDate ? new Date(persistentStats.activationDate).getTime() : now);
-          const isNewUser = (now - activationTimestamp < gracePeriodMS);
-
-          // Count active days in the last 30 days
-          const thirtyDaysAgo = now - (30 * 24 * 60 * 60 * 1000);
-          const recentDaysCount = (persistentStats.history || []).filter(h => {
-            // 1. High-precision timestamp check (for new records)
-            if (h.timestamp) return h.timestamp >= thirtyDaysAgo;
-
-            // 2. Robust fallback for legacy records (labels like "April 05")
-            try {
-              const currentYear = new Date().getFullYear();
-              const d = new Date(`${h.date} ${currentYear}`);
-              if (d.getTime() > now) d.setFullYear(currentYear - 1);
-              return d.getTime() >= thirtyDaysAgo;
-            } catch { return true; }
-          }).length;
-
-          // Prune if: Not new AND has low activity AND has enough history to judge
-          if (!isNewUser && recentDaysCount < 10 && (persistentStats.history || []).length >= 5) {
-            logger.info(`[PlayerService] 🧹 PRUNING: ${username} has < 10 activity days in last 30. Removing from Radar.`);
-            await statsService.untrackPlayer(username);
-            isTracked = false; // Mark as untracked for the response
-          } else {
-            // Normal sync flow
-            let isDirty = false;
-
-            // 🧠 AUTO-BACKFILL: Migrate legacy players to numeric timestamps for precise carrency check
-            if (!persistentStats.activationTimestamp && persistentStats.activationDate) {
-              persistentStats.activationTimestamp = activationTimestamp;
-              isDirty = true;
-            }
-
-            for (const day of result.days) {
-              if (playerStatsService.applyDayUpdate(persistentStats, day)) {
-                isDirty = true;
-              }
-            }
-
-            if (isDirty) {
-              logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
-              await playerStatsService.saveStats(username, persistentStats);
-            }
-          }
-        }
+      if (isDirty) {
+        logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
+        await playerStatsService.saveStats(username, persistentStats);
       }
     }
 
