@@ -1099,6 +1099,14 @@
      */
     async function activateTracking(playerName, btnEl) {
       const key = playerName.toLowerCase();
+      
+      // 🛡️ UI GUARD: Disable all radar buttons for this player immediately to prevent double-clicks
+      document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
+        b.classList.add('active'); // Visual feedback
+        b.onclick = null; // Kill the event
+        b.style.pointerEvents = 'none'; // Extra safety
+      });
+
       try {
         await fetch('/api/tracking/activate', {
           method: 'POST',
@@ -1107,27 +1115,26 @@
         });
 
         _radarCache[key] = true;
-
-        // Persist to LocalStorage immediately
         localStorage.setItem(`radar_active_${key}`, 'true');
 
-        // CRITICAL: Clear the local StorageService cache immediately!
-        // This ensures the following 'silent refresh' doesn't hit a stale localStorage entry.
         if (typeof window.clearCache === 'function') window.clearCache(key);
-
-        // Update all radar buttons for this player on screen
+        
+        // Finalize UI state
         document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
-          b.classList.add('active');
           b.setAttribute('data-tooltip', 'Daily tracking active ✓');
-          b.onclick = null; // Prevent re-clicking
         });
+        
         if (window.showToast) window.showToast('📡 Radar activated! History will sync nightly.', 'success');
-
-        // UX Enhancement: Force immediate lookup to build and display the Seasonal data on screen NOW!
         if (typeof window.lookup === 'function') {
-          setTimeout(() => window.lookup(true, 'radar_activation'), 800); // Silent background refresh!
+          setTimeout(() => window.lookup(true, 'radar_activation'), 800);
         }
       } catch {
+        // Rollback on failure
+        document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
+           b.classList.remove('active');
+           b.onclick = (e) => window.activateTracking(playerName, b);
+           b.style.pointerEvents = 'auto';
+        });
         if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');
       }
     }
