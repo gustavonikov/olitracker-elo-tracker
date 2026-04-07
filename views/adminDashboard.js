@@ -451,12 +451,15 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                 </div>
                 <button onclick="triggerSync('sync')" class="btn btn-success btn-md btn-list">Push Force Sync</button>
               </div>
-              <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                  <div style="font-weight:700; font-size:1rem; color:var(--text)">Migrate Active Users to VIP</div>
-                  <div style="color:var(--sub); font-size:0.8rem">Finds users who played today and forcibly adds them to tracking list.</div>
+              <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px;">
+                <div style="flex: 1;">
+                  <div style="font-weight:700; font-size:1rem; color:var(--text)">Activate Player Tracking (Radar)</div>
+                  <div style="color:var(--sub); font-size:0.8rem">Manually add a player to the permanent radar tracking list.</div>
                 </div>
-                <button onclick="triggerSync('bootstrap')" class="btn btn-success btn-md btn-list">Run Bootstrap</button>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                  <input type="text" id="vipPlayerName" placeholder="Player nickname..." style="width: 200px;">
+                  <button onclick="handleAddToVip()" class="btn btn-success btn-md btn-list">Add to Radar</button>
+                </div>
               </div>
             </div>
           </div>
@@ -549,6 +552,29 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           <script>
             const adminKey = new URLSearchParams(window.location.search).get('key') || '';
 
+            async function handleAddToVip() {
+              const username = document.getElementById('vipPlayerName').value.trim();
+              if (!username) {
+                if (window.Toast) return Toast.error('Nickname is required.');
+                return alert('Nickname is required.');
+              }
+
+              const res = await fetch('/api/admin/track-player', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminKey },
+                body: JSON.stringify({ username })
+              });
+
+              if (res.ok) {
+                if (window.trackTrackerEvent) window.trackTrackerEvent('admin_track_player', { player: username.toLowerCase(), is_admin: true });
+                if (window.Toast) Toast.success('Player "' + username + '" added to Radar!');
+                document.getElementById('vipPlayerName').value = '';
+                setTimeout(() => location.reload(), 1500);
+              } else {
+                if (window.Toast) Toast.error('Failed to add player. Unauthorized or Server error.');
+              }
+            }
+
             async function handleMigrate() {
               const oldName = document.getElementById('migrateOld').value.trim();
               const newName = document.getElementById('migrateNew').value.trim();
@@ -632,18 +658,6 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             async function triggerSync(type) {
               const params = new URLSearchParams(window.location.search);
               const key = params.get('key') || '';
-              
-              if (type === 'bootstrap') {
-                if (window.Toast) Toast.success('Starting Bootstrap...', 2000);
-                const res = await fetch('/api/admin/bootstrap-vips?key=' + encodeURIComponent(key), { method: 'POST' });
-                if (res.ok) {
-                   if (window.Toast) Toast.success('Bootstrap Complete! Reloading...', 4000);
-                   setTimeout(() => location.reload(), 1500);
-                } else {
-                   if (window.Toast) Toast.error('Bootstrap failed.', 4000);
-                }
-                return;
-              }
               
               if (type === 'sync') {
                 if (window.Toast) Toast.success('Retrieving VIP list...', 2000);

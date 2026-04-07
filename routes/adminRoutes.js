@@ -5,7 +5,7 @@ const leaderboardService = require('../services/leaderboardService');
 const adminService = require('../services/adminService');
 const statsService = require('../services/statsService');
 const securityService = require('../services/securityService');
-const { bootstrapVIPs, getTrackedPlayersList } = require('../services/statsService');
+const { recordTrackedPlayer, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey } = require('../middlewares/auth');
 const logger = require('../utils/logger');
 
@@ -49,14 +49,37 @@ router.get('/refresh-leaderboard', async (req, res) => {
 });
 
 /**
- * ADMIN ENDPOINT: Bootstrap VIPs from today's active players.
- * POST /api/admin/bootstrap-vips
+ * ADMIN ENDPOINT: Add a player to Radar tracking list (VIP).
+ * POST /api/admin/track-player
+ * Body: { username }
  */
-router.post('/bootstrap-vips', requireAdminKey, async (req, res) => {
+router.post('/track-player', requireAdminKey, async (req, res) => {
+  const { username } = req.body;
+  if (!username) return res.status(400).json({ error: 'Username is required' });
+
   try {
-    const result = await bootstrapVIPs();
-    res.json({ status: 'Success', ...result });
+    const name = username.toLowerCase();
+    
+    // 1. Add to the VIP sorted set
+    await recordTrackedPlayer(name);
+
+    // 2. Initialize/Update stats with activation metadata
+    const stats = await playerStatsService.getPlayerStats(name);
+    if (!stats.activationTimestamp) {
+      stats.activationTimestamp = Date.now();
+      stats.activationDate = new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit' });
+      stats.activationSource = 'admin'; // Track that it was manual!
+      await playerStatsService.saveStats(name, stats);
+    } else if (!stats.activationSource) {
+      // If already active but no source, backfill it
+      stats.activationSource = 'admin';
+      await playerStatsService.saveStats(name, stats);
+    }
+
+    logger.info(`[ADMIN] 🎯 Player manually added to Radar: ${name}`);
+    res.json({ success: true, username: name, tracked: true });
   } catch (err) {
+    logger.error(`[ADMIN] Failed to track player ${username}: ${err.message}`);
     res.status(500).json({ error: err.message });
   }
 });

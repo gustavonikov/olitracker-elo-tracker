@@ -59,6 +59,11 @@ router.post('/tracking/activate', async (req, res) => {
     if (!stats.activationTimestamp) {
       stats.activationTimestamp = Date.now();
       stats.activationDate = new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit' });
+      stats.activationSource = 'radar';
+      await playerStatsService.saveStats(name, stats);
+    } else if (!stats.activationSource) {
+      // Backfill with radar if already tracked but source is unknown
+      stats.activationSource = 'radar';
       await playerStatsService.saveStats(name, stats);
     }
 
