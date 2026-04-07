@@ -20,22 +20,16 @@ async function getOverlayConfig() {
   try {
     const raw = await kvStore.hgetall('config:overlay') || [];
 
-    // Convert Redis HGETALL array to object
-    const kvSettings = {};
-    if (Array.isArray(raw)) {
-      for (let i = 0; i < raw.length; i += 2) {
-        const key = raw[i];
-        const val = raw[i + 1];
-        // Parse as number if it looks like one (including decimals), otherwise keep as string
-        kvSettings[key] = /^-?\d+(\.\d+)?$/.test(val) ? parseFloat(val) : val;
-      }
-    }
+    const kvSettings = raw || {};
+    const rawAllowed = kvSettings.allowedPlayers;
 
     localSettingsCache = {
       min: kvSettings.min ?? CONFIG.OVERLAY.MIN_REFRESH,
       max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH,
       concurrencyStep: kvSettings.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP,
-      allowedPlayers: kvSettings.allowedPlayers ? kvSettings.allowedPlayers.split(',') : []
+      allowedPlayers: typeof rawAllowed === 'string'
+        ? rawAllowed.split(',').map(n => n.trim().toLowerCase()).filter(Boolean)
+        : Array.isArray(rawAllowed) ? rawAllowed.map(n => n.toLowerCase()) : []
     };
     lastCacheUpdate = Date.now();
     return localSettingsCache;
