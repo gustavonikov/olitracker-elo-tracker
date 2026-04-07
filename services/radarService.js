@@ -38,6 +38,7 @@ const RadarService = {
       if (d.getTime() > now) d.setFullYear(currentYear - 1);
       activationTS = d.getTime();
       persistentStats.activationTimestamp = activationTS;
+      logger.info(`[RadarService] 🛠️ MIGRATION: Auto-repaired activationTS for ${username} from legacy date: ${persistentStats.activationDate}`);
       isDirty = true;
     }
 

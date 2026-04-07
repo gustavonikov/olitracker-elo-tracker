@@ -168,28 +168,32 @@ const PlayerService = {
     if (result.days && result.days.length > 0) {
       let isDirty = false;
 
-      // --- 1. Lease Renewal (Site Usage) ---
-      // If this is an organic user action (search/history lookup), renew their radar presence.
-      // RADAR EXCLUSION: Overlays and Admin do NOT trigger/renew radar status to save Redis tax.
-      if (source !== 'cron' && source !== 'admin' && source !== 'overlay') {
-        await statsService.recordTrackedPlayer(username);
-      }
-
       // --- 2. Smart Sync, Checkpoint & Pruning ---
-      const { isDirty: radarDirty, isTracked: updatedIsTracked } = await RadarService.handleSync(username, persistentStats, source);
-      if (radarDirty) isDirty = true;
-      isTracked = updatedIsTracked;
-
-      // Normal sync flow: update history if scrapers found new/changed days
-      for (const day of result.days) {
-        if (playerStatsService.applyDayUpdate(persistentStats, day)) {
-          isDirty = true;
-        }
+      // NINJA OVERLAY (V4.0): Overlays don't care about Radar. Skip entirely.
+      if (source !== 'overlay') {
+        const { isDirty: radarDirty, isTracked: updatedIsTracked } = await RadarService.handleSync(username, persistentStats, source);
+        if (radarDirty) isDirty = true;
+        isTracked = updatedIsTracked;
       }
 
-      if (isDirty) {
-        logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
-        await playerStatsService.saveStats(username, persistentStats);
+      // Persistence Guard (V4.0): Only the CRON (or Admin manual actions) can write to Redis history.
+      // Lookups and Overlays are strictly Read-Only for match history archiving.
+      const shouldSkipPersistence = (source !== 'cron');
+
+      if (!shouldSkipPersistence) {
+        // Normal sync flow: update history if scrapers found new/changed days
+        for (const day of result.days) {
+          if (playerStatsService.applyDayUpdate(persistentStats, day)) {
+            isDirty = true;
+          }
+        }
+
+        if (isDirty) {
+          logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
+          await playerStatsService.saveStats(username, persistentStats);
+        }
+      } else {
+        logger.debug(`[PlayerService] 🛡️ Persistence Guard: Skipping Redis archive for non-tracked player ${username}.`);
       }
     }
 
@@ -204,7 +208,8 @@ const PlayerService = {
       nextRank,
       leadRank,
       _lastSync: lastEloSyncTime,
-      seasonal: {
+      // NINJA OVERLAY (V4.0): Do not leak seasonal/radar data to the overlay for performance and privacy.
+      seasonal: (source === 'overlay') ? null : {
         isTracked: isTracked,
         totalGain: isTracked ? persistentStats.totalGain : 0,
         activeDays: isTracked ? persistentStats.activeDays : 0,
