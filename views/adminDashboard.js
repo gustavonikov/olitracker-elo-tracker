@@ -664,7 +664,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                     const p = players[i];
                     if (window.Toast) Toast.success(\`[\${i+1}/\${players.length}] Syncing \${p}...\`, 2000);
                     
-                    const fetchRes = await fetch('/api/elo/' + encodeURIComponent(p) + '?source=admin', {
+                    const fetchRes = await fetch('/api/elo/' + encodeURIComponent(p) + '?source=admin&trigger=admin_manual_sync', {
                        headers: { 'Authorization': 'Bearer ' + key }
                     });
                     

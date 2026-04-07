@@ -542,12 +542,13 @@
       isSyncing = true;
 
       // Analytics: Track search event
-      if (window.trackTrackerEvent && !isBackground) {
-        window.trackTrackerEvent('search_player', {
-          username: username,
-          tab: currentTab
-        });
-      }
+        if (window.trackTrackerEvent && !isBackground) {
+          window.trackTrackerEvent('search_player', {
+            username: username,
+            tab: currentTab,
+            trigger: finalTrigger
+          });
+        }
 
       const originalBtnText = btn ? btn.innerText : 'Track';
       if (btn && !isBackground) {

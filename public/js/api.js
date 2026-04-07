@@ -7,11 +7,9 @@ const LOCK_TTL = 15000; // 15s safety timeout
 
 /**
  * Fetches the TOP 100 players for search suggestions.
- * Uses a multi-tab strategy: 
- * 1. Shares an in-memory promise for the current tab.
- * 2. Uses a localStorage LOCK to prevent multiple tabs from hitting the server at once.
+ * @param {string} [trigger='leaderboard_suggestions'] - The trigger for this fetch.
  */
-async function getTopPlayers() {
+async function getTopPlayers(trigger = 'leaderboard_suggestions') {
   // 1. Check in-memory promise (for this session/tab)
   if (_topPlayersPromise) return _topPlayersPromise;
 
@@ -63,8 +61,8 @@ async function getTopPlayers() {
 
       if (isCacheValid()) return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
 
-      console.log(`%c[API] 🌐 Fetching fresh Top 100 list... (Wait: ${jitter}ms)`, 'color: #8b5cf6; font-weight: bold;');
-      const r = await fetch('/api/top-players?source=web');
+      console.log(`%c[API] 🌐 Fetching fresh Top 100 list... (Wait: ${jitter}ms) [Trigger: ${trigger.toUpperCase()}]`, 'color: #8b5cf6; font-weight: bold;');
+      const r = await fetch(`/api/top-players?source=web&trigger=${trigger}`);
       if (r.ok) {
         const data = await r.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -106,14 +104,15 @@ async function fetchPlayerData(username, source = 'lookup', trigger = 'unknown')
 /**
  * Fetches comparison data for multiple players.
  * @param {string[]} usernames - Array of usernames to compare.
+ * @param {string} [trigger='compare_lookup'] - The trigger for this fetch.
  * @returns {Promise<Object>} A promise that resolves to the comparison data object.
  */
-async function fetchComparison(usernames) {
+async function fetchComparison(usernames, trigger = 'compare_lookup') {
   if (!usernames || usernames.length < 2) {
     throw new Error('Comparison requires at least 2 players');
   }
 
-  const url = `/api/compare?names=${encodeURIComponent(usernames.join(','))}`;
+  const url = `/api/compare?names=${encodeURIComponent(usernames.join(','))}&trigger=${trigger}`;
   const res = await fetch(url);
   const data = await res.json();
 
