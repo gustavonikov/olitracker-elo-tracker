@@ -72,7 +72,7 @@ function requireAuth(req, res, next) {
   }
 
   // 3. Fallback to Login
-  if (isHtmlRequest) return res.redirect('/login');
+  if (isHtmlRequest) return res.redirect(`/login?redirect=${encodeURIComponent(req.originalUrl || req.url)}`);
   return res.status(401).json({ error: 'Unauthorized: Access Token or Master Key required.' });
 }
 
@@ -130,7 +130,7 @@ function requireAdminKey(req, res, next) {
   }
 
   // 3. Fallback to Login
-  if (isHtmlRequest) return res.redirect('/login');
+  if (isHtmlRequest) return res.redirect(`/login?redirect=${encodeURIComponent(req.originalUrl || req.url)}`);
   return res.status(401).json({ error: 'Unauthorized: Master Key or Admin Session required.' });
 }
 
