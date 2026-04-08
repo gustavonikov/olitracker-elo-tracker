@@ -72,7 +72,6 @@ body#overlay-body {
   background: rgba(10, 12, 18, 0.96); 
   backdrop-filter: blur(12px);
   
-  /* 🌟 V4.5.1 Dynamic HUD: Grid-Aligned (Multiple of 8/4) */
   min-width: fit-content;
   max-width: 600px;
   min-height: 80px; 
@@ -245,6 +244,7 @@ body#overlay-body {
   color: #4ade80;
   display: flex;
   align-items: center;
+  line-height: 1; /* Forcing vertical baseline parity */
   text-shadow: 0 0 12px rgba(74, 222, 128, 0.4);
 }
 

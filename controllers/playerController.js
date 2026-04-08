@@ -45,19 +45,44 @@ class PlayerController {
       const validKey = Utils.generateOverlaySignature(username);
 
       if (source === 'overlay') {
-        // A. Permission Check (Allowlist) - Authorized players must pass first
+        // 🛡️ HYBRID AUTHORIZATION GATE
+        const user = req.user;
+        const isLegacyAllowed = CONFIG.AUTH.ALLOW_LEGACY_SIGNATURES;
+        const hasPassedLegacy = isLegacyAllowed && providedKey && providedKey === validKey;
+        
+        let isAuthorized = false;
+
+        // 1. Check Global Allowed List (Is the player even trackable?)
         if (!isAllowed) {
-          logger.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username} | ${location}`);
-          return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
+          logger.warn(`[Blocked] 🛡️ Attempt to track unauthorized player: ${username} | ${location}`);
+          return res.status(403).json({ error: 'Player not authorized for overlay tracking.', hibernation: true });
         }
 
-        // B. Security Signature Check - Protects the specific player URL
-        if (!providedKey || providedKey !== validKey) {
-          logger.warn(`[Security] 🚫 Invalid signature for ${username} overlay! | ${location}`);
-          return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
+        // 2. Authorization Logic
+        // Case A: Root Owner (Admin) or Automation (Internal)
+        if (user && (user.role === 'admin' || user.username === 'internal_service')) {
+          isAuthorized = true;
+        } 
+        // Case B: Viewer (Self-access only)
+        else if (user && user.role === 'viewer') {
+          if (user.playerName?.toLowerCase() === username.toLowerCase()) {
+            isAuthorized = true;
+          } else {
+            logger.warn(`[Security] 🚫 Viewer ${user.username} tried to hop into ${username}'s overlay! | ${location}`);
+            return res.status(403).json({ error: 'Access Denied: You only have permission to view your own specialized overlay.' });
+          }
+        }
+        // Case C: Legacy Signature (for old OBS links)
+        else if (hasPassedLegacy) {
+          isAuthorized = true;
         }
 
-        // C. Global Valve Control (Hibernation Mode)
+        if (!isAuthorized) {
+          logger.warn(`[Security] 🚫 Unauthorized access attempt for ${username} stats! | ${location}`);
+          return res.status(401).json({ error: 'Authentication required. Please login or use a valid authenticated link.' });
+        }
+
+        // D. Global Valve Control (Hibernation Mode)
         // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
         if (isManualHibernation) {
           logger.info(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
