@@ -203,11 +203,11 @@ router.post('/users', requireAdminKey, async (req, res) => {
   if (!username || !password) return res.status(400).json({ error: 'Username and password are required' });
   
   try {
-    const success = await UserService.upsertUser(username, password, playerName || '', role || 'player');
-    if (success) {
+    const result = await UserService.upsertUser(username, password, playerName || '', role || 'player');
+    if (result.success) {
       res.json({ success: true, message: `User '${username}' created/updated.` });
     } else {
-      res.status(500).json({ error: 'Failed to upsert user.' });
+      res.status(400).json({ error: result.error || 'Failed to upsert user.' });
     }
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -222,11 +222,11 @@ router.patch('/users/:username/player', requireAdminKey, async (req, res) => {
   const { playerName } = req.body;
   
   try {
-    const success = await UserService.updateUserPlayerName(username, playerName);
-    if (success) {
+    const result = await UserService.updateUserPlayerName(username, playerName);
+    if (result.success) {
       res.json({ success: true, message: `Updated linked player for '${username}'.` });
     } else {
-      res.status(404).json({ error: 'User not found.' });
+      res.status(400).json({ error: result.error || 'Failed to update user.' });
     }
   } catch (err) {
     res.status(500).json({ error: err.message });
