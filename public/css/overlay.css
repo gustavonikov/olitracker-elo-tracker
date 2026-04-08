@@ -127,7 +127,7 @@ body#overlay-body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 0 20px; /* Reduced from 25px to 20px (Multiple of 4) */
+  padding: 0 16px; /* Reduced from 25px to 20px (Multiple of 4) */
   white-space: nowrap;
 }
 
