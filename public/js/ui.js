@@ -151,9 +151,117 @@ window.setError = (msg) => UIController.setError(msg);
 window.updateClearBtn = updateClearBtn;
 window.clearInput = clearInput;
 window.showRefreshedAt = showRefreshedAt;
-// window.buildDayCard is managed by the restoration bridge in cardRenderer.js
 window.setResult = (data, tab) => UIController.setResult(data, tab);
 window.renderSearchDropdown = (inp, tops) => SearchComponent.renderDropdown(inp, tops);
 window.renderCompareInput = renderCompareInput;
 window.updateCompareInputsState = updateCompareInputsState;
 window.setCompareResult = (data, errs) => UIController.setCompareResult(data, errs);
+
+/* --- Profile & Security Logic --- */
+
+/**
+ * Toggles the profile dropdown menu visibility.
+ */
+function toggleProfileMenu(e) {
+  if (e) e.stopPropagation();
+  const dropdown = document.getElementById('profile-dropdown');
+  if (!dropdown) return;
+  dropdown.classList.toggle('active');
+}
+
+/**
+ * Closes dropdown when clicking outside.
+ */
+window.addEventListener('click', (e) => {
+  const dropdown = document.getElementById('profile-dropdown');
+  const trigger = document.querySelector('.profile-trigger');
+  if (dropdown && dropdown.classList.contains('active')) {
+    if (!dropdown.contains(e.target) && (!trigger || !trigger.contains(e.target))) {
+      dropdown.classList.remove('active');
+    }
+  }
+});
+
+/**
+ * Security Modal Management
+ */
+function openPasswordModal() {
+  const modal = document.getElementById('security-modal');
+  const dropdown = document.getElementById('profile-dropdown');
+  if (dropdown) dropdown.classList.remove('active');
+  if (modal) modal.classList.add('active');
+  
+  // Clear inputs
+  document.getElementById('old-pass').value = '';
+  document.getElementById('new-pass').value = '';
+  document.getElementById('confirm-pass').value = '';
+}
+
+function closePasswordModal() {
+  const modal = document.getElementById('security-modal');
+  if (modal) modal.classList.remove('active');
+}
+
+/**
+ * Handles the password change API request.
+ */
+async function handlePasswordChange() {
+  const oldPassword = document.getElementById('old-pass').value;
+  const newPassword = document.getElementById('new-pass').value;
+  const confirmPassword = document.getElementById('confirm-pass').value;
+  const btn = document.getElementById('save-password-btn');
+
+  if (!oldPassword || !newPassword) {
+    if (window.showToast) window.showToast('Please fill all fields.', 'error');
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    if (window.showToast) window.showToast('New passwords do not match.', 'error');
+    return;
+  }
+
+  if (newPassword.length < 6) {
+    if (window.showToast) window.showToast('Password must be at least 6 characters.', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Updating...';
+
+  try {
+    const response = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oldPassword, newPassword })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      if (window.showToast) window.showToast('Password updated successfully!', 'success');
+      closePasswordModal();
+    } else {
+      if (window.showToast) window.showToast(data.error || 'Update failed', 'error');
+    }
+  } catch (_) {
+    if (window.showToast) window.showToast('Network error, try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Update Password';
+  }
+}
+
+// Expose new functions globally
+window.toggleProfileMenu = toggleProfileMenu;
+window.openPasswordModal = openPasswordModal;
+window.closePasswordModal = closePasswordModal;
+window.handlePasswordChange = handlePasswordChange;
+window.handleLogout = async () => {
+  try {
+    const res = await fetch('/api/logout', { method: 'POST' });
+    if (res.ok) window.location.href = '/login';
+  } catch (_) {
+    window.location.href = '/login';
+  }
+};

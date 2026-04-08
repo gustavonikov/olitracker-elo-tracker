@@ -98,9 +98,10 @@ function renderSecurityRadar(stats) {
  * @param {string} key - Key from the current request query string.
  * @param {Object} currentConfig - Overlay config from adminService.getOverlayConfig().
  * @param {number} [lockdownRemaining=0] - Remaining lockdown time in ms.
+ * @param {Array} [users=[]] - List of registered users.
  * @returns {string} Full HTML page as a string.
  */
-function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 0) {
+function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRemaining = 0, users = []) {
   const summary = stats.summary || {};
   const config = currentConfig || { min: 35000, max: 75000 };
 
@@ -209,11 +210,14 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               <div style="display: flex; justify-content: space-between; align-items: flex-end;">
                 <div>
                   <h1>Nikov Tracker Admin</h1>
-                  <p class="subtitle">Scraper usage telemetry for Oli Tracker. Data persistent via Vercel KV.</p>
+                  <p class="subtitle">Logged in as <b>${currentUser}</b>. Data persistent via Vercel KV.</p>
               </div>
-              <div style="text-align: right">
-                <span class="status-dot dot-success"></span>
-                <span style="font-size: 0.8rem; color: var(--sub); font-weight: 600;">SERVER LIVE</span>
+              <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="status-dot dot-success"></span>
+                  <span style="font-size: 0.8rem; color: var(--sub); font-weight: 600;">SERVER LIVE</span>
+                </div>
+                <button onclick="handleLogout()" class="btn btn-danger btn-sm" style="padding: 4px 12px; font-size: 0.75rem;">Logout</button>
               </div>
             </div>
           </header>
@@ -289,6 +293,55 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                   </tr>
                 </tfoot>
               </table>
+            </div>
+          </section>
+
+          </section>
+
+          <section>
+            <h2>Security & User Management</h2>
+            <div class="box">
+              <div class="box-header">
+                <div>
+                  <div class="box-title">Registered Access Accounts</div>
+                  <div class="box-desc">Manage colleagues and partners. Root account <b>nikov</b> cannot be deleted.</div>
+                </div>
+                <button onclick="showCreateUserModal()" class="btn btn-primary btn-md">+ Create User</button>
+              </div>
+
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Username</th>
+                      <th>Linked Player</th>
+                      <th>Role</th>
+                      <th>Created</th>
+                      <th style="text-align: right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${users.map(u => `
+                      <tr>
+                        <td style="font-weight: 700;">${u.username}</td>
+                        <td style="color: var(--p); font-weight: 600;">${u.playerName || '-'}</td>
+                        <td>
+                          <span style="padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; background: ${u.role === 'admin' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(163, 163, 163, 0.1)'}; color: ${u.role === 'admin' ? 'var(--p)' : 'var(--sub)'}">
+                            ${u.role.toUpperCase()}
+                          </span>
+                        </td>
+                        <td style="color: var(--sub); font-size: 0.8rem;">${new Date(u.createdAt).toLocaleDateString()}</td>
+                        <td style="text-align: right; display: flex; justify-content: flex-end; gap: 8px;">
+                          <button onclick="handleEditUserPlayer('${u.username}', '${u.playerName || ''}')" class="btn btn-secondary btn-sm" style="padding: 4px 10px;">Edit</button>
+                          ${u.username !== 'nikov' ? `
+                            <button onclick="handleDeleteUser('${u.username}')" class="btn btn-danger btn-sm">Delete</button>
+                          ` : '<span style="color: var(--sub); font-style: italic; font-size: 0.75rem; align-items: center; display: flex;">Protected</span>'}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
 
@@ -417,8 +470,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           <section>
             <h2>Searched Players Today <span style="color: var(--p);">(${stats.activeToday?.length || 0})</span></h2>
             <div class="user-grid">
-              ${(stats.activeToday || []).sort().map(nick => `
-                <div class="user-badge">${nick}</div>
+              ${(stats.activeToday || []).sort().map(username => `
+                <div class="user-badge">${username}</div>
               `).join('')}
             </div>
           </section>
@@ -426,8 +479,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
           <section>
             <h2>Radar Active Players (Permanent VIPs) <span style="color: #10b981;">(${stats.trackedPlayers?.length || 0})</span></h2>
             <div class="user-grid">
-              ${(stats.trackedPlayers || []).sort().map(nick => `
-                <div class="user-badge radar">${nick}</div>
+              ${(stats.trackedPlayers || []).sort().map(username => `
+                <div class="user-badge radar">${username}</div>
               `).join('')}
             </div>
           </section>
@@ -457,7 +510,7 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
                   <div style="color:var(--sub); font-size:0.8rem">Manually add a player to the permanent radar tracking list.</div>
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center;">
-                  <input type="text" id="vipPlayerName" placeholder="Player nickname..." style="width: 200px;">
+                  <input type="text" id="vipPlayerName" placeholder="Player username..." style="width: 200px;">
                   <button onclick="handleAddToVip()" class="btn btn-success btn-md btn-list">Add to Radar</button>
                 </div>
               </div>
@@ -485,15 +538,15 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               <!-- 1. Identity Transfer (MIGRATION) -->
               <div class="box" style="margin-bottom:0; border-color: rgba(139, 92, 246, 0.3); border-style: dashed;">
                 <div class="box-title" style="color:var(--p); margin-bottom: 4px;">Player Identity Hub</div>
-                <div class="box-desc" style="margin-bottom: 20px;">Safe migration: Transfers ELO history, record, and radar status to a new nickname. <b style="color:var(--text)">Deletes old rastro.</b></div>
+                <div class="box-desc" style="margin-bottom: 20px;">Safe migration: Transfers ELO history, record, and radar status to a new username. <b style="color:var(--text)">Deletes old rastro.</b></div>
                 
                 <div class="input-group" style="margin-bottom:12px;">
-                  <label>OLD NICKNAME</label>
-                  <input type="text" id="migrateOld" placeholder="Current nick...">
+                  <label>OLD USERNAME</label>
+                  <input type="text" id="migrateOld" placeholder="Current username...">
                 </div>
                 <div class="input-group" style="margin-bottom:20px;">
-                  <label>NEW NICKNAME</label>
-                  <input type="text" id="migrateNew" placeholder="New nick to assume identity...">
+                  <label>NEW USERNAME</label>
+                  <input type="text" id="migrateNew" placeholder="New username to assume identity...">
                 </div>
                 <button onclick="handleMigrate()" class="btn btn-primary btn-md btn-fill">Transfer Identity ➔</button>
               </div>
@@ -501,11 +554,11 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               <!-- 2. Individual Wipe -->
               <div class="box" style="margin-bottom:0; border: 1px solid rgba(248, 113, 113, 0.2); background: rgba(248, 113, 113, 0.02);">
                 <div class="box-title" style="color:var(--danger); margin-bottom: 4px;">Wipe Player Data</div>
-                <div class="box-desc" style="margin-bottom: 20px;">Permanently deletes history and Radar status for one nick. This action is irreversible.</div>
+                <div class="box-desc" style="margin-bottom: 20px;">Permanently deletes history and Radar status for one username. This action is irreversible.</div>
                 
                 <div class="input-group" style="margin-bottom:20px;">
-                  <label>TARGET NICKNAME</label>
-                  <input type="text" id="deleteNick" placeholder="Player nick..." style="border-color: rgba(248, 113, 113, 0.3);">
+                  <label>TARGET USERNAME</label>
+                  <input type="text" id="deleteUsername" placeholder="Player username..." style="border-color: rgba(248, 113, 113, 0.3);">
                 </div>
                 <div style="margin-top: auto;">
                   <button onclick="handleDelete()" class="btn btn-danger btn-md btn-fill">Permanent Wipe</button>
@@ -555,8 +608,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             async function handleAddToVip() {
               const username = document.getElementById('vipPlayerName').value.trim();
               if (!username) {
-                if (window.Toast) return Toast.error('Nickname is required.');
-                return alert('Nickname is required.');
+                if (window.Toast) return Toast.error('Username is required.');
+                return alert('Username is required.');
               }
 
               const res = await fetch('/api/admin/track-player', {
@@ -579,8 +632,8 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
               const oldName = document.getElementById('migrateOld').value.trim();
               const newName = document.getElementById('migrateNew').value.trim();
               if (!oldName || !newName) {
-                if (window.Toast) return Toast.error('Both nicknames are required.');
-                return alert('Both nicknames are required.');
+                if (window.Toast) return Toast.error('Both usernames are required.');
+                return alert('Both usernames are required.');
               }
 
               Modal.show(
@@ -603,10 +656,10 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
             }
 
             async function handleDelete() {
-              const username = document.getElementById('deleteNick').value.trim();
+              const username = document.getElementById('deleteUsername').value.trim();
               if (!username) {
-                if (window.Toast) return Toast.error('Nickname required for wipe.');
-                return alert('Nickname required for wipe.');
+                if (window.Toast) return Toast.error('Username required for wipe.');
+                return alert('Username required for wipe.');
               }
 
               Modal.show(
@@ -724,6 +777,95 @@ function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 
 
             // Trigger success toast if updated
             const params = new URLSearchParams(window.location.search);
+            
+            async function handleLogout() {
+              const res = await fetch('/api/logout', { method: 'POST' });
+              if (res.ok) {
+                window.location.href = '/login';
+              }
+            }
+
+            async function showCreateUserModal() {
+              Modal.show(
+                'Create New Access Account',
+                \`<div style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
+                  <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="newUsername" placeholder="e.g. colleague_name">
+                  </div>
+                  <div class="input-group">
+                    <label>Fortnite Player Name</label>
+                    <input type="text" id="newPlayerName" placeholder="e.g. Nicov 晓">
+                  </div>
+                  <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="newPass" placeholder="••••••••">
+                  </div>
+                  <div class="input-group">
+                    <label>Role</label>
+                    <select id="newRole" style="background: var(--input); border: 1px solid var(--border); color: white; padding: 10px; border-radius: 6px; font-family: inherit;">
+                      <option value="viewer">Viewer</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </div>
+                </div>\`,
+                async () => {
+                  const username = document.getElementById('newUsername').value.trim();
+                  const playerName = document.getElementById('newPlayerName').value.trim();
+                  const password = document.getElementById('newPass').value.trim();
+                  const role = document.getElementById('newRole').value;
+
+                  if (!username || !password) return alert('Fill all fields');
+
+                  const res = await fetch('/api/admin/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, playerName, password, role })
+                  });
+
+                  if (res.ok) {
+                    location.reload();
+                  } else {
+                    const data = await res.json();
+                    alert(data.error || 'Failed to create user');
+                  }
+                }
+              );
+            }
+
+            async function handleDeleteUser(username) {
+              if (!confirm('Are you sure you want to revoke access for ' + username + '?')) return;
+
+              const res = await fetch('/api/admin/users/' + username, {
+                method: 'DELETE'
+              });
+
+              if (res.ok) {
+                location.reload();
+              } else {
+                const data = await res.json();
+                alert(data.error || 'Failed to delete user');
+              }
+            }
+
+            async function handleEditUserPlayer(username, currentName) {
+              const newName = prompt('Enter new Fortnite Player Name for ' + username + ':', currentName);
+              if (newName === null) return; // Cancelled
+
+              const res = await fetch('/api/admin/users/' + username + '/player', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerName: newName.trim() })
+              });
+
+              if (res.ok) {
+                if (window.Toast) Toast.success('Linked player updated!');
+                setTimeout(() => location.reload(), 500);
+              } else {
+                const data = await res.json();
+                alert(data.error || 'Failed to update player');
+              }
+            }
             if (params.get('updated') === '1') {
               if (window.Toast) Toast.success("Overlay configuration updated successfully!", 4000);
             } else if (params.get('refreshed') === '1') {

@@ -51,7 +51,8 @@ function getRandomInterval() {
 async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
-  const key = urlParams.get('key'); // Read the security key from URL
+  const key = urlParams.get('key'); // Read the legacy security key/master bypass
+  const token = urlParams.get('token'); // Read the modern JWT token
 
   if (!username) {
     console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
@@ -76,7 +77,10 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
   try {
     const previousElo = eloMemory[username] || null;
     const platformParam = urlParams.get('platform');
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
+    
+    // Auth Chain: Prioritize JWT Token, fallback to Key/Master Secret
+    const authParams = token ? `&token=${encodeURIComponent(token)}` : (key ? `&key=${key}` : '');
+    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${authParams}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)

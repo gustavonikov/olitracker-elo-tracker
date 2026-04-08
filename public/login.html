@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | Nikov Tracker</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/login.css">
+  <link rel="stylesheet" href="/css/toast.css">
+</head>
+
+<body>
+  <div class="login-container">
+    <div class="login-box" id="login-box">
+      <div class="login-header">
+        <h1>Tracker <span>Auth</span></h1>
+      </div>
+
+      <form id="login-form">
+        <div class="input-block">
+          <label class="input-label" for="username">Username</label>
+          <input type="text" id="username" class="login-input" placeholder="Enter username" required
+            autocomplete="username">
+        </div>
+
+        <div class="input-block">
+          <label class="input-label" for="password">Password</label>
+          <input type="password" id="password" class="login-input" placeholder="••••••••" required
+            autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn-action btn-primary btn-full" id="login-btn">
+          Sign In
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p>Private tool. Authorized access only.</p>
+      </div>
+    </div>
+
+    <div id="footer-container"></div>
+  </div>
+
+  <script src="/js/components/toast.js"></script>
+  <script src="/js/components/footer.js"></script>
+  <script>
+    const loginForm = document.getElementById('login-form');
+    const loginBtn = document.getElementById('login-btn');
+    const loginBox = document.getElementById('login-box');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+
+      localStorage.setItem('last_username', username);
+
+      loginBtn.disabled = true;
+      loginBtn.innerText = 'Authenticating...';
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          if (window.showToast) window.showToast('Welcome back!', 'success');
+
+          loginBox.style.opacity = '0';
+          loginBox.style.transform = 'scale(0.95)';
+          loginBox.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+
+          setTimeout(() => {
+            const params = new URLSearchParams(window.location.search);
+            const redirect = params.get('redirect') || '/admin';
+            window.location.href = redirect;
+          }, 400);
+        } else {
+          loginBox.classList.add('error-shake');
+          if (window.showToast) window.showToast(data.error || 'Login failed', 'error');
+          setTimeout(() => loginBox.classList.remove('error-shake'), 400);
+          loginBtn.disabled = false;
+          loginBtn.innerText = 'Sign In';
+        }
+      } catch (err) {
+        if (window.showToast) window.showToast('Network error', 'error');
+        loginBtn.disabled = false;
+        loginBtn.innerText = 'Sign In';
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const lastUser = localStorage.getItem('last_username');
+      if (lastUser) {
+        document.getElementById('username').value = lastUser;
+        setTimeout(() => document.getElementById('password').focus(), 100);
+      } else {
+        document.getElementById('username').focus();
+      }
+    });
+  </script>
+</body>
+
+</html>
