@@ -1,0 +1,111 @@
+const jwt = require('jsonwebtoken');
+const UserService = require('../services/userService');
+const logger = require('../utils/logger');
+const CONFIG = require('../config/config');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-for-dev-only'; // User should set this in Vercel
+
+/**
+ * Handles Authentication requests.
+ */
+class AuthController {
+  /**
+   * POST /api/login
+   * Validates credentials and issues a JWT cookie.
+   */
+  static async login(req, res) {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required.' });
+    }
+
+    try {
+      const user = await UserService.authenticate(username, password);
+
+      if (!user) {
+        return res.status(401).json({ error: 'Invalid credentials.' });
+      }
+
+      // Create JWT (Valid for 1 year for Overlay stability)
+      const token = jwt.sign(
+        { username: user.username, role: user.role, playerName: user.playerName },
+        JWT_SECRET,
+        { expiresIn: '365d' }
+      );
+
+      // Set cookie (Browser only, shorter window)
+      res.cookie('token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: CONFIG.AUTH.SESSION_BROWSER
+      });
+
+      logger.info(`[Auth] User '${user.username}' logged in successfully.`);
+      res.json({
+        message: 'Login successful',
+        user: { username: user.username, role: user.role, playerName: user.playerName }
+      });
+    } catch (err) {
+      logger.error(`[Auth] Login error: ${err.message}`);
+      res.status(500).json({ error: 'Internal server error during login.' });
+    }
+  }
+
+  /**
+   * POST /api/logout
+   * Clears the authentication cookie.
+   */
+  static async logout(req, res) {
+    res.clearCookie('token');
+    logger.info('[Auth] User logged out.');
+    res.json({ message: 'Logged out successfully.' });
+  }
+
+  /**
+   * GET /api/auth/me
+   * Returns information about the currently logged in user.
+   */
+  static async me(req, res) {
+    // This assumes the auth middleware has already run and attached user to req
+    if (!req.user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    // For overlay generation, we provide the token back to the dashboard
+    const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim() || req.query.token;
+
+    res.json({
+      user: req.user,
+      token: token // This allows the front-end to build authenticated OBS links
+    });
+  }
+  /**
+   * POST /api/auth/change-password
+   * Securely changes password for the currently authenticated user.
+   */
+  static async changePassword(req, res) {
+    if (!req.user) return res.status(401).json({ error: 'Not authenticated' });
+    const { oldPassword, newPassword } = req.body;
+
+    if (!oldPassword || !newPassword) {
+      return res.status(400).json({ error: 'Both current and new passwords are required.' });
+    }
+
+    try {
+      const result = await UserService.changePassword(req.user.username, oldPassword, newPassword);
+      if (result.success) {
+        logger.info(`[Auth] User '${req.user.username}' changed password successfully.`);
+        res.json({ message: 'Password changed successfully.' });
+      } else {
+        res.status(400).json({ error: result.error });
+      }
+    } catch (err) {
+      logger.error(`[Auth] Change password error: ${err.message}`);
+      res.status(500).json({ error: 'Internal server error.' });
+    }
+  }
+}
+
+module.exports = AuthController;

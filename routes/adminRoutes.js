@@ -5,6 +5,7 @@ const leaderboardService = require('../services/leaderboardService');
 const adminService = require('../services/adminService');
 const statsService = require('../services/statsService');
 const securityService = require('../services/securityService');
+const UserService = require('../services/userService');
 const { recordTrackedPlayer, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey } = require('../middlewares/auth');
 const logger = require('../utils/logger');
@@ -167,7 +168,7 @@ router.post('/reset-telemetry', requireAdminKey, async (req, res) => {
 });
 
 /**
- * ADMIN ENDPOINT: Migrate player data (old nick to new nick)
+ * ADMIN ENDPOINT: Migrate player data (old username to new username)
  */
 router.post('/migrate-player', requireAdminKey, async (req, res) => {
   const { oldName, newName } = req.body;
@@ -195,16 +196,74 @@ router.post('/delete-player', requireAdminKey, async (req, res) => {
 });
 
 /**
+ * ADMIN ENDPOINT: Create/Update User
+ */
+router.post('/users', requireAdminKey, async (req, res) => {
+  const { username, password, playerName, role } = req.body;
+  if (!username || !password) return res.status(400).json({ error: 'Username and password are required' });
+  
+  try {
+    const success = await UserService.upsertUser(username, password, playerName || '', role || 'viewer');
+    if (success) {
+      res.json({ success: true, message: `User '${username}' created/updated.` });
+    } else {
+      res.status(500).json({ error: 'Failed to upsert user.' });
+    }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Update User Player Name
+ */
+router.patch('/users/:username/player', requireAdminKey, async (req, res) => {
+  const { username } = req.params;
+  const { playerName } = req.body;
+  
+  try {
+    const success = await UserService.updateUserPlayerName(username, playerName);
+    if (success) {
+      res.json({ success: true, message: `Updated linked player for '${username}'.` });
+    } else {
+      res.status(404).json({ error: 'User not found.' });
+    }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * ADMIN ENDPOINT: Delete User
+ */
+router.delete('/users/:username', requireAdminKey, async (req, res) => {
+  const { username } = req.params;
+  if (username.toLowerCase() === 'nikov') return res.status(400).json({ error: 'Cannot delete root admin.' });
+  
+  try {
+    const success = await UserService.deleteUser(username);
+    if (success) {
+      res.json({ success: true, message: `User '${username}' deleted.` });
+    } else {
+      res.status(500).json({ error: 'Failed to delete user.' });
+    }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
  * ADMIN VIEW: Visual Dashboard
  */
 router.get('/', requireAdminKey, async (req, res) => {
   try {
-    const [stats, config] = await Promise.all([
+    const [stats, config, users] = await Promise.all([
       statsService.getAllStats(),
-      adminService.getOverlayConfig()
+      adminService.getOverlayConfig(),
+      UserService.listUsers()
     ]);
     const lockdownRemaining = securityService.getLockdownRemaining();
-    res.send(adminService.renderDashboard(stats, MASTER_KEY, req.query.key, config, lockdownRemaining));
+    res.send(adminService.renderDashboard(stats, MASTER_KEY, req.user.username, config, lockdownRemaining, users));
   } catch (err) {
     res.status(500).send(`<h1>Error</h1><p>${err.message}</p>`);
   }
