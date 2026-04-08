@@ -84,7 +84,19 @@
 
           setTimeout(() => {
             const params = new URLSearchParams(window.location.search);
-            const redirect = params.get('redirect') || '/admin';
+            let redirect = params.get('redirect');
+            
+            // If no explicit redirect is requested, route based on role
+            if (!redirect) {
+              const isAdmin = data.user && data.user.role === 'admin';
+              if (isAdmin) {
+                redirect = '/admin';
+              } else {
+                const playerName = data.user && data.user.playerName;
+                redirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
+              }
+            }
+            
             window.location.href = redirect;
           }, 400);
         } else {
