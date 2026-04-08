@@ -11,6 +11,7 @@ const { requireAdminKey } = require('../middlewares/auth');
 const logger = require('../utils/logger');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
+const INTERNAL_KEY = process.env.INTERNAL_KEY;
 
 /**
  * CRON ENDPOINT: Triggered by Vercel Cron
@@ -18,11 +19,15 @@ const MASTER_KEY = process.env.ADMIN_SECRET;
  * Has its own auth logic because it uses Bearer token from cron (not standard admin key).
  */
 router.get('/refresh-leaderboard', async (req, res) => {
-  // Cron uses Bearer token; admin uses ?key= query param
-  if (MASTER_KEY) {
+  // Cron/Automation support: Accept MASTER_KEY or INTERNAL_KEY
+  if (MASTER_KEY || INTERNAL_KEY) {
     const authHeader = req.headers['authorization']
       || (req.query.key ? `Bearer ${req.query.key}` : null);
-    if (authHeader !== `Bearer ${MASTER_KEY}`) {
+    
+    const isValid = authHeader === `Bearer ${MASTER_KEY}` || 
+                    (INTERNAL_KEY && authHeader === `Bearer ${INTERNAL_KEY}`);
+
+    if (!isValid) {
       logger.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
       return res.status(401).json({ error: 'Unauthorized' });
     }
