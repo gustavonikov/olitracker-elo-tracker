@@ -1,42 +1,54 @@
 # Identity & Access Architecture (Senior Framework V3.0)
 
-This document outlines the architectural implementation of the Nikov Tracker authentication system, which replaces legacy IP-blocking with a professional, dual-layer access model.
+This document outlines the architectural implementation of the Nikov Tracker authentication system, which replaces legacy IP-blocking with a professional, multi-layered access model.
 
 ## 1. Overview
-The system provides two symbiotic access methods:
-1.  **Modern Auth**: JWT-based session management for team members and colleagues.
-2.  **God Mode (Master Bypass)**: A persistent, emergency access route for the owner.
+The system provides a symbiotic authorization ecosystem designed for high security and streamer reliability:
+1.  **Modern Auth**: JWT-based session management for Team Admins and registered Players.
+2.  **God Mode (Master Bypass)**: A persistent, emergency access route via `ADMIN_SECRET`.
+3.  **Legacy HMAC Layer**: Specialized signature-based access for OBS overlays.
 
 ## 2. Authentication Layers
 
-### A. Modern JWT Layer
+### A. Modern JWT (Session) Layer
 - **Standard**: JSON Web Tokens (JWT) signed with `JWT_SECRET`.
-- **Session Duration**: 30 days (`SESSION_DURATION` in `AuthController`).
+- **Session Duration**:
+    - **Browser**: 30 days (`SESSION_DURATION` in `AuthController`).
+    - **Overlays/API**: 365 days (Tokens are signed for **one year** in `AuthController.login` to ensure OBS overlays do not log out mid-stream).
 - **Security**: 
-    - Cookies are flagged as `httpOnly` (prevents XSS theft).
-    - `secure: true` in production (requires HTTPS).
-    - `sameSite: strict` (mitigates CSRF).
-- **Hashing**: Passwords are secure via `bcryptjs` using **12 rounds** of salting (Hardened).
+    - Cookies are `httpOnly`, `secure`, and `sameSite: strict`.
+- **Hashing**: Passwords use **bcryptjs** with 12 salt rounds.
 
 ### B. God Mode (Master Key)
 - **Mechanism**: The `ADMIN_SECRET` environment variable acts as a "Golden Key".
-- **Bypass**: Any administrative route can be accessed by appending `?key=YOUR_SECRET` to the URL.
-- **Identity**: Users authenticated via this method are identified as `root_admin` with the player name `Nikov (GodMode)`.
-- **Purpose**: Ensures the owner never loses access if Redis is unavailable or if a password is forgotten.
+- **Bypass**: Access any administrative route by appending `?key=YOUR_SECRET` to the URL.
+- **Identity**: Users are identified as `root_admin` with the name `Nikov (GodMode)`.
 
-## 3. Persistence Model
-User data is stored in **Vercel KV (Redis)** under the `auth:users` hash.
-- **Format**: JSON-serialized objects containing hashed passwords, roles, and linked player names.
-- **Efficiency**: Lookups are O(1), ensuring zero performance impact (Redis Tax reduction).
+## 3. Redirection & Identity Flow
+Each access account is linked to a `playerName` (Fortnite nickname) to enable "Smart Landing".
 
-## 4. User-Player Linking
-Each access account (`username`) is linked to a `playerName` (Fortnite nickname).
-- **Mapping**: Allows for personalized administrative views and future "Profile" features.
-- **Editability**: Admins can update the linked player name via the Dashboard without deleting and recreating accounts.
+1.  **Linked Player**: Accounts with role `player` have a designated nickname.
+2.  **Login Sync**: After a successful login, the system detects the role:
+    *   **Admin**: Redirects directly to `/admin`.
+    *   **Player**: Redirects to `/?name=PlayerName`.
+3.  **Auto-Tracking**: The Home page picks up the `name` parameter, populates the search, and triggers an immediate lookup.
 
-## 5. Security Protocols
-- **IP Protection**: The legacy IP-blocking is preserved in the codebase but deactivated in favor of identity-based security.
-- **Environment**: Sensitive secrets (`JWT_SECRET`, `ADMIN_SECRET`) must be managed via Vercel Environment Variables.
+## 4. Overlay Authorization Model (OBS Security)
+Overlays are sensitive; the tracking controller enforces a **3-Layer Gate** to prevent unauthorized data snooping:
+
+| Layer | Identification | Access Scope |
+| :--- | :--- | :--- |
+| **Admin** | `role: 'admin'` | **Full Access**: Can track any player in any overlay. |
+| **Player** | `role: 'player'` | **Self-Only**: Access is blocked if the URL name doesn't match their `playerName`. |
+| **Legacy** | `HMAC Signature` | **Authorized Link**: Access granted via valid `?key=` (for old OBS links). |
+
+### Security Guard (URL Hopping)
+If a regular user (`player`) attempts to access another player's overlay, the `PlayerController` logs a `[Security] 🚫 Unauthorized access attempt` and blocks the request.
+
+## 5. Persistence & Performance
+- **Storage**: User data lives in **Vercel KV (Redis)** under the `auth:users` hash.
+- **Efficiency**: All authorization checks are O(1), ensuring zero performance impact on scrape latency.
+- **IP Protection**: Legacy IP-blocking remains available as a secondary fallback if needed.
 
 ---
 *Elevating system resilience through architectural excellence.*
