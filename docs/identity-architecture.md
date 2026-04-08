@@ -1,4 +1,4 @@
-# Identity & Access Architecture (Senior Framework V3.0)
+# Identity & Access Architecture (Senior Framework V4.0)
 
 This document outlines the architectural implementation of the Nikov Tracker authentication system, which replaces legacy IP-blocking with a professional, multi-layered access model.
 
@@ -45,10 +45,19 @@ Overlays are sensitive; the tracking controller enforces a **3-Layer Gate** to p
 ### Security Guard (URL Hopping)
 If a regular user (`player`) attempts to access another player's overlay, the `PlayerController` logs a `[Security] 🚫 Unauthorized access attempt` and blocks the request.
 
-## 5. Persistence & Performance
+## 5. Uniqueness Guard (Fortnite Identity)
+To prevent fragmented tracking and account dual-linkage, the system enforces a strict **Uniqueness Policy** for the `playerName` field.
+
+- **Global Uniqueness**: No two user accounts can share the same Fortnite Name (case-insensitive).
+- **Validation Sequence**:
+    1.  `_isPlayerNameTaken` scans all active accounts in the `auth:users` KV Store.
+    2.  If a match is found, the operation returns a `400 Bad Request`.
+- **Self-Update Protection**: Users (or admins) can update their own account data without being blocked by their own existing `playerName`.
+
+## 6. Persistence & Performance
 - **Storage**: User data lives in **Vercel KV (Redis)** under the `auth:users` hash.
-- **Efficiency**: All authorization checks are O(1), ensuring zero performance impact on scrape latency.
+- **Efficiency**: All authorization checks are O(1) for sessions and O(N) for uniqueness checks (N = total users), ensuring high performance.
 - **IP Protection**: Legacy IP-blocking remains available as a secondary fallback if needed.
 
 ---
-*Elevating system resilience through architectural excellence.*
+*Elevating system resilience through architectural excellence. | Resilience Patch V4.0*
