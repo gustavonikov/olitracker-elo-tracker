@@ -54,10 +54,20 @@ class UserService {
    * @returns {Promise<boolean>}
    */
   static async upsertUser(usernameIn, password, playerName, role = 'player') {
-    if (!usernameIn || !password) return false;
+    if (!usernameIn || !password) return { success: false, error: 'Username and password required' };
     const username = usernameIn.toLowerCase().trim();
 
     try {
+      // 1. Uniqueness Guard: Ensure non-admin players have unique names
+      if (playerName) {
+        const isTaken = await this._isPlayerNameTaken(playerName, username);
+        if (isTaken) {
+          const msg = `Player nick '${playerName}' is already linked to another account.`;
+          logger.warn(`[UserService] Upsert failed: ${msg}`);
+          return { success: false, error: msg };
+        }
+      }
+
       const passwordHash = await bcrypt.hash(password, 12); // Hardened: 12 rounds
       const userData = JSON.stringify({
         passwordHash,
@@ -69,10 +79,10 @@ class UserService {
 
       await kvStore.hset(USERS_KEY, username, userData);
       logger.info(`[UserService] User '${username}' upserted successfully as '${role}'.`);
-      return true;
+      return { success: true };
     } catch (err) {
       logger.error(`[UserService] Failed to upsert user: ${err.message}`);
-      return false;
+      return { success: false, error: 'Internal server error' };
     }
   }
 
@@ -102,23 +112,35 @@ class UserService {
    * @returns {Promise<boolean>}
    */
   static async updateUserPlayerName(usernameProvided, newPlayerName) {
-    if (!usernameProvided) return false;
+    if (!usernameProvided) return { success: false, error: 'Username required' };
     const username = usernameProvided.toLowerCase().trim();
 
     try {
       const users = await kvStore.hgetall(USERS_KEY);
       const userDataRaw = users[username];
-      if (!userDataRaw) return false;
+      if (!userDataRaw) return { success: false, error: 'User not found' };
 
       const user = JSON.parse(userDataRaw);
-      user.playerName = newPlayerName.trim();
+      const cleanedNewName = newPlayerName.trim();
+
+      // 1. Uniqueness Guard
+      if (cleanedNewName) {
+        const isTaken = await this._isPlayerNameTaken(cleanedNewName, username);
+        if (isTaken) {
+          const msg = `Player nick '${cleanedNewName}' is already linked to another account.`;
+          logger.warn(`[UserService] Update failed: ${msg}`);
+          return { success: false, error: msg };
+        }
+      }
+
+      user.playerName = cleanedNewName;
       
       await kvStore.hset(USERS_KEY, username, JSON.stringify(user));
       logger.info(`[UserService] PlayerName updated for '${username}' -> '${user.playerName}'.`);
-      return true;
+      return { success: true };
     } catch (err) {
       logger.error(`[UserService] Failed to update playerName: ${err.message}`);
-      return false;
+      return { success: false, error: 'Internal server error' };
     }
   }
 
@@ -197,6 +219,30 @@ class UserService {
     } catch (err) {
       logger.error(`[UserService] Password change error: ${err.message}`);
       return { success: false, error: 'Internal server error' };
+    }
+  }
+
+  /**
+   * Internal helper to verify if a playerName is already in use.
+   * @param {string} playerName 
+   * @param {string} [excludeUsername] Exclude this user from the check (for updates).
+   * @returns {Promise<boolean>}
+   * @private
+   */
+  static async _isPlayerNameTaken(playerName, excludeUsername = null) {
+    if (!playerName) return false;
+    const target = playerName.toLowerCase().trim();
+
+    try {
+      const users = await this.listUsers();
+      return users.some(u => 
+        u.username !== excludeUsername && 
+        u.playerName && 
+        u.playerName.toLowerCase().trim() === target
+      );
+    } catch (err) {
+      logger.error(`[UserService] Error checking playerName uniqueness: ${err.message}`);
+      return true; // Safety default: assume taken if check fails
     }
   }
 }
