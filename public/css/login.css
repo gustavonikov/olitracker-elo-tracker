@@ -27,6 +27,7 @@ body {
 }
 
 .login-box {
+  margin-top: 132px;
   width: 100%;
   background: var(--surface);
   backdrop-filter: blur(12px);
