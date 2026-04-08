@@ -1,4 +1,4 @@
-# Identity & Access Architecture (Senior Framework V4.0)
+# Identity & Access Architecture (Senior Framework V4.1)
 
 This document outlines the architectural implementation of the Nikov Tracker authentication system, which replaces legacy IP-blocking with a professional, multi-layered access model.
 
@@ -19,10 +19,11 @@ The system provides a symbiotic authorization ecosystem designed for high securi
     - Cookies are `httpOnly`, `secure`, and `sameSite: strict`.
 - **Hashing**: Passwords use **bcryptjs** with 12 salt rounds.
 
-### B. God Mode (Master Key)
-- **Mechanism**: The `ADMIN_SECRET` environment variable acts as a "Golden Key".
-- **Bypass**: Access any administrative route by appending `?key=YOUR_SECRET` to the URL.
-- **Identity**: Users are identified as `root_admin` with the name `Nikov (GodMode)`.
+### B. God Mode & Automation Keys
+- **Master Key**: The `ADMIN_SECRET` environment variable acts as a "Golden Key". Appending `?key=YOUR_SECRET` identifies the user as `root_admin`.
+- **Internal Key**: The `INTERNAL_KEY` is specifically authorized for **System-to-System** automations (e.g., Cron-Jobs.org, GitHub Actions).
+    - **Authorized Path**: `/api/admin/refresh-leaderboard` accepts the `INTERNAL_KEY` as a valid authorization fallback.
+    - **Benefit**: Decouples human admin passwords from machine automations.
 
 ## 3. Redirection & Identity Flow
 Each access account is linked to a `playerName` (Fortnite nickname) to enable "Smart Landing".
@@ -59,5 +60,11 @@ To prevent fragmented tracking and account dual-linkage, the system enforces a s
 - **Efficiency**: All authorization checks are O(1) for sessions and O(N) for uniqueness checks (N = total users), ensuring high performance.
 - **IP Protection**: Legacy IP-blocking remains available as a secondary fallback if needed.
 
+## 7. Security UI (Standardization)
+The "Change Access Password" modal has been modernized and unified with the project's glassmorphism design system:
+- **Unified Styles**: Uses `modal.css` instead of legacy inline rules.
+- **Accessibility**: Includes a dedicated "Close" [x] button and proper ARIA-like structural semantics.
+- **Atomic Components**: Leverages `btn-action`, `modal-input`, and `input-block` for a consistent premium feel.
+
 ---
-*Elevating system resilience through architectural excellence. | Resilience Patch V4.0*
+*Elevating system resilience through architectural excellence. | Resilience Patch V4.1*
