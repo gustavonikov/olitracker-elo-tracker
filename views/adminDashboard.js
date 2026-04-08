@@ -153,15 +153,31 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           }
           
           .admin-header { 
-            display: flex !important; 
-            justify-content: space-between !important; 
-            align-items: flex-start !important; 
+            display: grid !important; 
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center !important; 
             margin-bottom: 40px; 
             width: 100%;
+            gap: 20px;
           }
           
-          .admin-header h1 { color: var(--p); font-size: 2rem; margin: 0 0 8px; font-weight: 800; background: none; -webkit-text-fill-color: initial; }
-          .admin-header .subtitle { color: var(--sub); font-size: 0.95rem; margin: 0; }
+          .header-left { display: flex; flex-direction: column; }
+          .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 24px; }
+          .header-center { display: flex; justify-content: center; align-items: center; }
+          
+          .admin-logo {
+            max-height: 48px;
+            width: auto;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), filter 0.3s ease;
+            filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.2));
+          }
+          .admin-logo:hover {
+            transform: scale(1.08);
+            filter: drop-shadow(0 0 20px rgba(139, 92, 246, 0.4));
+          }
+
+          .admin-header h1 { color: var(--p); font-size: 1.8rem; margin: 0 0 4px; font-weight: 800; background: none; -webkit-text-fill-color: initial; }
+          .admin-header .subtitle { color: var(--sub); font-size: 0.85rem; margin: 0; }
 
           .admin-stats-grid { 
             display: grid !important; 
@@ -256,11 +272,18 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
       <body>
         <div class="admin-viewport">
             <header class="admin-header">
-              <div>
-                <h1>Nikov Tracker Admin</h1>
-                <p class="subtitle">Logged in as <b>${currentUser}</b>. Data persistent via Vercel KV.</p>
+              <div class="header-left">
+                <h1>Tracker Admin</h1>
+                <p class="subtitle">Logged as <b>${currentUser}</b>.</p>
               </div>
-              <div style="display: flex; align-items: center; gap: 24px;">
+
+              <div class="header-center">
+                <a href="/" title="Back to Home" style="display: flex; align-items: center;">
+                  <img src="/logo.png" alt="Nikov Tracker Logo" class="admin-logo">
+                </a>
+              </div>
+
+              <div class="header-right">
                 <div style="display: flex; align-items: center; gap: 8px; background: rgba(16, 185, 129, 0.05); padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(16, 185, 129, 0.15);">
                   <span class="status-dot dot-success" style="animation: pulse 2s infinite"></span>
                   <span style="font-size: 0.75rem; color: var(--success); font-weight: 800; letter-spacing: 0.05em;">SERVER LIVE</span>
@@ -374,7 +397,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                         <td style="color: var(--p); font-weight: 600;">${u.playerName || '-'}</td>
                         <td>
                           <span style="padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; background: ${u.role === 'admin' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(163, 163, 163, 0.1)'}; color: ${u.role === 'admin' ? 'var(--p)' : 'var(--sub)'}">
-                            ${u.role.toUpperCase()}
+                            ${u.role.toUpperCase() === 'VIEWER' ? 'PLAYER' : u.role.toUpperCase()}
                           </span>
                         </td>
                         <td style="color: var(--sub); font-size: 0.8rem;">${new Date(u.createdAt).toLocaleDateString()}</td>
@@ -852,7 +875,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                   <div class="input-block" style="margin-bottom: 0;">
                     <label class="input-label">Role</label>
                     <select id="newRole" class="modal-input">
-                      <option value="viewer">Viewer</option>
+                      <option value="player">Player</option>
                       <option value="admin">Admin</option>
                     </select>
                   </div>
