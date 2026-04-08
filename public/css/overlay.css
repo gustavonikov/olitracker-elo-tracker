@@ -72,10 +72,10 @@ body#overlay-body {
   background: rgba(10, 12, 18, 0.96); 
   backdrop-filter: blur(12px);
   
-  /* 🌟 V4.5 Dynamic HUD: Restored Aesthetic Fidelity */
+  /* 🌟 V4.5.1 Dynamic HUD: Grid-Aligned (Multiple of 8/4) */
   min-width: fit-content;
   max-width: 600px;
-  min-height: 85px; 
+  min-height: 80px; 
   
   /* ── Original Premium Borders ── */
   border: 1px solid rgba(139, 92, 246, 0.18);
@@ -83,7 +83,7 @@ body#overlay-body {
   border-right: 3px solid rgba(139, 92, 246, 0.6); 
   border-top: 1px solid rgba(255, 255, 255, 0.08); 
   border-radius: 0;
-  padding: 14px 0;
+  padding: 16px 0; /* Vertical padding aligned to 8pt grid */
   overflow: hidden; 
   
   box-shadow: 
@@ -127,7 +127,7 @@ body#overlay-body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 0 25px; 
+  padding: 0 20px; /* Reduced from 25px to 20px (Multiple of 4) */
   white-space: nowrap;
 }
 

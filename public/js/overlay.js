@@ -205,7 +205,7 @@ function updateOverlay(data) {
   if (nextRankInfo && nextRankInfo.eloNeeded > 0) {
     currentRankHtml = `<div class="o-next-rank"><strong>${nextRankInfo.eloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
   } else if (leadRankInfo && isNumberOne) {
-    currentRankHtml = `<div class="o-next-rank"><strong>${leadRankInfo.leadElo}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">lead over</span> <span class="o-next-rank-target">${leadRankInfo.targetRank}</span></div>`;
+    currentRankHtml = `<div class="o-next-rank"><strong>${leadRankInfo.leadElo}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">OVER</span> <span class="o-next-rank-target">${leadRankInfo.targetRank}</span></div>`;
   }
 
   // If we have new rank info, save it. Otherwise, reuse the last valid one.
