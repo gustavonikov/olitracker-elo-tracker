@@ -259,8 +259,9 @@ window.closePasswordModal = closePasswordModal;
 window.handlePasswordChange = handlePasswordChange;
 window.handleLogout = async () => {
   try {
-    const res = await fetch('/api/logout', { method: 'POST' });
-    if (res.ok) window.location.href = '/login';
+    await fetch('/api/logout', { method: 'POST' });
+    // Clean Slate: Always redirect to pure login, no parameters.
+    window.location.href = '/login';
   } catch {
     window.location.href = '/login';
   }

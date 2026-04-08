@@ -1,142 +1,140 @@
 const jwt = require('jsonwebtoken');
 const logger = require('../utils/logger');
+const CONFIG = require('../config/config');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-for-dev-only';
 const INTERNAL_KEY = process.env.INTERNAL_KEY;
+const SESSION_BROWSER = CONFIG.AUTH?.SESSION_BROWSER || 2592000000;
+
+// --- 🛡️ Auth Strategy Engine (Senior Architecture) ---
+
+/** @typedef {Object} AuthUser */
 
 /**
- * Middleware: Verify JWT from cookie.
- * Injects req.user if valid.
+ * Strategy Registry for various authentication methods.
+ * Each strategy must return a User object if successful, or null.
  */
-function optionalAuth(req, res, next) {
-  const MASTER_KEY = process.env.ADMIN_SECRET;
-  const tokenFromQuery = req.query.key || req.query.token;
-  const tokenFromHeader = (req.headers['authorization'] || '').replace('Bearer ', '').trim();
-  const tokenFromCookie = req.cookies?.token;
+const AuthStrategies = {
+  /**
+   * God Mode: Master Secret Bypass.
+   */
+  masterKey: (req) => {
+    const MASTER_KEY = process.env.ADMIN_SECRET;
+    const provided = req.query.key || req.query.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim();
+    if (MASTER_KEY && provided === MASTER_KEY) {
+      return { username: 'root_admin', playerName: 'Nikov (GodMode)', role: 'admin' };
+    }
+    return null;
+  },
 
-  // 1. Try Legacy 'God Mode' Bypass
-  if (MASTER_KEY && (tokenFromQuery === MASTER_KEY || tokenFromHeader === MASTER_KEY)) {
-    req.user = { username: 'root_admin', playerName: 'Nikov (GodMode)', role: 'admin' };
-    return next();
-  }
+  /**
+   * Service Bypass: Internal Automation.
+   */
+  internalKey: (req) => {
+    const provided = req.query.key || req.query.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim();
+    if (INTERNAL_KEY && provided === INTERNAL_KEY) {
+      return { username: 'internal_service', role: 'admin' };
+    }
+    return null;
+  },
 
-  // 2. Try Modern JWT
-  const effectiveToken = tokenFromCookie || tokenFromHeader || (req.query.token ? req.query.token : null);
-  if (effectiveToken) {
+  /**
+   * Session: JWT Verification & Rolling Renewal.
+   */
+  jwt: (req, res) => {
+    const tokenFromCookie = req.cookies?.token;
+    const effectiveToken = tokenFromCookie || (req.headers['authorization'] || '').replace('Bearer ', '').trim() || req.query.token;
+
+    if (!effectiveToken) return null;
+
     try {
       const decoded = jwt.verify(effectiveToken, JWT_SECRET);
-      req.user = decoded;
+
+      // Rolling Session Logic: Renew cookie if active browser session
+      if (tokenFromCookie) {
+        const renewedToken = jwt.sign(
+          { username: decoded.username, role: decoded.role, playerName: decoded.playerName },
+          JWT_SECRET,
+          { expiresIn: '365d' }
+        );
+        res.cookie('token', renewedToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'strict',
+          maxAge: SESSION_BROWSER
+        });
+      }
+      return decoded;
     } catch (err) {
-      logger.warn(`[AuthMiddleware] Optional auth failed: ${err.message}`);
+      logger.warn(`[AuthStrategy] JWT failed: ${err.message}`);
       if (tokenFromCookie) res.clearCookie('token');
+      return null;
     }
   }
+};
+
+/**
+ * Unified Pipeline Executor.
+ * Iterates through strategies until one provides an identity.
+ */
+function attemptAuthentication(req, res) {
+  for (const strategy of Object.values(AuthStrategies)) {
+    const user = strategy(req, res);
+    if (user) return user;
+  }
+  return null;
+}
+
+// --- 🛂 Standard Middlewares ---
+
+/**
+ * Middleware: Verify identity but do not block.
+ */
+function optionalAuth(req, res, next) {
+  req.user = attemptAuthentication(req, res);
   next();
 }
 
 /**
- * Middleware: Enforce authentication.
- * Redirects HTML requests to /login, returns 401 for others.
+ * Middleware: Enforce identity.
  */
 function requireAuth(req, res, next) {
-  const MASTER_KEY = process.env.ADMIN_SECRET;
-  const tokenFromQuery = req.query.key || req.query.token;
-  const tokenFromHeader = (req.headers['authorization'] || '').replace('Bearer ', '').trim();
-  const tokenFromCookie = req.cookies?.token;
+  req.user = attemptAuthentication(req, res);
 
-  const isHtmlRequest = (req.headers['accept'] || '').includes('text/html');
+  if (req.user) return next();
 
-  // 1. Try Legacy 'God Mode' Bypass (Query or Header)
-  if (MASTER_KEY && (tokenFromQuery === MASTER_KEY || tokenFromHeader === MASTER_KEY)) {
-    req.user = { username: 'root_admin', playerName: 'Nikov (GodMode)', role: 'admin' };
-    return next();
+  // Failure: Redirect HTML or Error JSON
+  const isHtml = (req.headers['accept'] || '').includes('text/html');
+  if (isHtml) {
+    const target = encodeURIComponent(req.originalUrl || req.url);
+    return res.redirect(`/login?redirect=${target}`);
   }
-
-  // 1.1 Try Automation Bypass (INTERNAL_KEY)
-  if (INTERNAL_KEY && (tokenFromQuery === INTERNAL_KEY || tokenFromHeader === INTERNAL_KEY)) {
-    req.user = { username: 'internal_service', role: 'admin' };
-    return next();
-  }
-
-  // 2. Try Modern JWT (Cookie, Header, or Query)
-  const effectiveToken = tokenFromCookie || tokenFromHeader || (req.query.token ? req.query.token : null);
-  if (effectiveToken) {
-    try {
-      const decoded = jwt.verify(effectiveToken, JWT_SECRET);
-      req.user = decoded;
-      return next();
-    } catch (err) {
-      logger.warn(`[AuthMiddleware] Auth failed: ${err.message}`);
-      if (tokenFromCookie) res.clearCookie('token');
-    }
-  }
-
-  // 3. Fallback to Login
-  if (isHtmlRequest) return res.redirect(`/login?redirect=${encodeURIComponent(req.originalUrl || req.url)}`);
-  return res.status(401).json({ error: 'Unauthorized: Access Token or Master Key required.' });
+  return res.status(401).json({ error: 'Unauthorized: Valid Session or Master Key required.' });
 }
 
 /**
- * Middleware: Enforce Admin role.
+ * Middleware: Enforce Administrative role.
  */
 function requireAdmin(req, res, next) {
   requireAuth(req, res, () => {
-    if (req.user?.role !== 'admin') {
-      const isHtmlRequest = (req.headers['accept'] || '').includes('text/html');
-      if (isHtmlRequest) return res.status(403).send('<h1>403 Forbidden</h1><p>Admin access required.</p>');
-      return res.status(403).json({ error: 'Forbidden: Admin access only.' });
-    }
-    next();
+    if (req.user?.role === 'admin') return next();
+
+    const isHtml = (req.headers['accept'] || '').includes('text/html');
+    if (isHtml) return res.status(403).send('<h1>403 Forbidden</h1><p>Admin access required.</p>');
+    return res.status(403).json({ error: 'Forbidden: Admin access only.' });
   });
 }
 
 /**
- * Legacy Support: For existing routes using requireAdminKey.
- * Validates either JWT or the legacy MASTER_KEY (for backward compatibility during migration).
+ * Legacy Support Proxy: Maps to requireAdmin for backward compatibility.
  */
 function requireAdminKey(req, res, next) {
-  const MASTER_KEY = process.env.ADMIN_SECRET;
-  const tokenFromQuery = req.query.key || req.query.token;
-  const tokenFromHeader = (req.headers['authorization'] || '').replace('Bearer ', '').trim();
-  const tokenFromCookie = req.cookies?.token;
-
-  const isHtmlRequest = (req.headers['accept'] || '').includes('text/html');
-
-  // 1. Try Legacy 'God Mode' Bypass (Query or Header)
-  if (MASTER_KEY && (tokenFromQuery === MASTER_KEY || tokenFromHeader === MASTER_KEY)) {
-    req.user = { username: 'root_admin', playerName: 'Nikov (GodMode)', role: 'admin' };
-    return next();
-  }
-
-  // 1.1 Try Automation Bypass (INTERNAL_KEY)
-  if (INTERNAL_KEY && (tokenFromQuery === INTERNAL_KEY || tokenFromHeader === INTERNAL_KEY)) {
-    req.user = { username: 'internal_service', role: 'admin' };
-    return next();
-  }
-
-  // 2. Try Modern JWT (Cookie, Header, or Query)
-  const effectiveToken = tokenFromCookie || tokenFromHeader || (req.query.token ? req.query.token : null);
-  if (effectiveToken) {
-    try {
-      const decoded = jwt.verify(effectiveToken, JWT_SECRET);
-      if (decoded.role === 'admin') {
-        req.user = decoded;
-        return next();
-      }
-    } catch (err) {
-      logger.warn(`[AuthMiddleware] AdminKey check failed: ${err.message}`);
-      if (tokenFromCookie) res.clearCookie('token');
-    }
-  }
-
-  // 3. Fallback to Login
-  if (isHtmlRequest) return res.redirect(`/login?redirect=${encodeURIComponent(req.originalUrl || req.url)}`);
-  return res.status(401).json({ error: 'Unauthorized: Master Key or Admin Session required.' });
+  requireAdmin(req, res, next);
 }
 
-module.exports = { 
+module.exports = {
   optionalAuth,
-  requireAuth, 
+  requireAuth,
   requireAdmin,
-  requireAdminKey 
+  requireAdminKey
 };
