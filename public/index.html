@@ -37,6 +37,7 @@
     rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/components/modal.css">
   <link rel="stylesheet" href="/css/season.css">
   <link rel="stylesheet" href="/css/toast.css">
   <style>
@@ -299,16 +300,14 @@
     </div>
     <!-- /top-section -->
 
-    <!-- Security Modal -->
+    <!-- Security Modal (Modernized) -->
     <div id="security-modal" class="modal-overlay">
-      <div class="modal-card security-card">
-        <div class="modal-header">
-          <h3>Change Access Password</h3>
-          <button class="modal-close" onclick="closePasswordModal()">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="modal-desc">Securely update your auto-generated password.</p>
-          
+      <div class="modal-content">
+        <button class="modal-close" onclick="closePasswordModal()">&times;</button>
+        <h3 class="modal-title">Change Access Password</h3>
+        <p class="modal-desc">Securely update your auto-generated password.</p>
+        
+        <div class="modal-body" style="padding: 0;">
           <div class="input-block">
             <label class="input-label">Current Password</label>
             <input type="password" id="old-pass" class="modal-input" placeholder="••••••••">
@@ -319,14 +318,14 @@
             <input type="password" id="new-pass" class="modal-input" placeholder="••••••••">
           </div>
 
-          <div class="input-block">
+          <div class="input-block" style="margin-bottom: 0;">
             <label class="input-label">Confirm New Password</label>
             <input type="password" id="confirm-pass" class="modal-input" placeholder="••••••••">
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" onclick="closePasswordModal()">Cancel</button>
-          <button id="save-password-btn" class="btn btn-primary" onclick="handlePasswordChange()">Update Password</button>
+          <button class="btn-action btn-secondary" onclick="closePasswordModal()">Cancel</button>
+          <button id="save-password-btn" class="btn-action btn-primary" onclick="handlePasswordChange()">Update Password</button>
         </div>
       </div>
     </div>
