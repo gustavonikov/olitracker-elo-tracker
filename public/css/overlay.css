@@ -72,11 +72,12 @@ body#overlay-body {
   background: rgba(10, 12, 18, 0.96); 
   backdrop-filter: blur(12px);
   
-  /* 🌟 V4.2 Hardened Dimensions: Prevents OBS resizing */
-  min-width: 380px; 
+  /* 🌟 V4.5 Dynamic HUD: Restored Aesthetic Fidelity */
+  min-width: fit-content;
+  max-width: 600px;
   min-height: 85px; 
   
-  /* 🌟 V3 Profile: Glass-Frosted Square */
+  /* ── Original Premium Borders ── */
   border: 1px solid rgba(139, 92, 246, 0.18);
   border-left: 3px solid rgba(139, 92, 246, 0.6); 
   border-right: 3px solid rgba(139, 92, 246, 0.6); 
@@ -91,6 +92,11 @@ body#overlay-body {
   
   transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   animation: glow-pulse 6s infinite ease-in-out; 
+}
+
+/* 🏆 Symmetrical Balance Variant */
+.overlay-container.is-number-one {
+  padding: 10px 0; /* Padding is handled by sections for perfect symmetry */
 }
 
 /* 🧊 V3 Noise Texture */
@@ -121,10 +127,8 @@ body#overlay-body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  /* 🛡️ Robust Section Widths */
-  flex: 1;
-  min-width: 170px; 
-  padding: 0 25px;
+  padding: 0 25px; 
+  white-space: nowrap;
 }
 
 .o-divider {
@@ -203,10 +207,10 @@ body#overlay-body {
 }
 
 .o-rank-icon {
-  font-size: 16px; /* Refined for a balanced, premium look */
+  font-size: 16px; 
   line-height: 1;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4));
-  transform: translateY(-2.5px); /* Vertical nudge for optical centering with Cap-Height */
+  transform: translateY(-2.5px); 
   margin-top: 0;
   display: inline-flex;
 }
@@ -259,12 +263,14 @@ body#overlay-body {
 .o-next-rank {
   display: flex;
   align-items: center;
+  justify-content: center;
   font-family: 'Outfit', sans-serif;
   font-size: 12px;
   color: rgba(255, 255, 255, 0.9);
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .o-next-rank strong {

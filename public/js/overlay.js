@@ -241,8 +241,16 @@ function updateOverlay(data) {
   `;
 
   // Update containers
-  if (containerInd) containerInd.innerHTML = contentInd;
-  if (containerFloat) containerFloat.innerHTML = contentInd;
+  if (containerInd) {
+    containerInd.innerHTML = contentInd;
+    if (isNumberOne) containerInd.classList.add('is-number-one');
+    else containerInd.classList.remove('is-number-one');
+  }
+  if (containerFloat) {
+    containerFloat.innerHTML = contentInd;
+    if (isNumberOne) containerFloat.classList.add('is-number-one');
+    else containerFloat.classList.remove('is-number-one');
+  }
 
   // Reveal smoothly
   if (containerInd) containerInd.classList.remove('hidden');
