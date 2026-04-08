@@ -63,12 +63,12 @@ class PlayerController {
         if (user && (user.role === 'admin' || user.username === 'internal_service')) {
           isAuthorized = true;
         } 
-        // Case B: Viewer (Self-access only)
-        else if (user && user.role === 'viewer') {
+        // Case B: Player (Self-access only)
+        else if (user && user.role === 'player') {
           if (user.playerName?.toLowerCase() === username.toLowerCase()) {
             isAuthorized = true;
           } else {
-            logger.warn(`[Security] 🚫 Viewer ${user.username} tried to hop into ${username}'s overlay! | ${location}`);
+            logger.warn(`[Security] 🚫 Player ${user.username} tried to hop into ${username}'s overlay! | ${location}`);
             return res.status(403).json({ error: 'Access Denied: You only have permission to view your own specialized overlay.' });
           }
         }

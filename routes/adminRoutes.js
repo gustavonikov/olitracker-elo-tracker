@@ -203,7 +203,7 @@ router.post('/users', requireAdminKey, async (req, res) => {
   if (!username || !password) return res.status(400).json({ error: 'Username and password are required' });
   
   try {
-    const success = await UserService.upsertUser(username, password, playerName || '', role || 'viewer');
+    const success = await UserService.upsertUser(username, password, playerName || '', role || 'player');
     if (success) {
       res.json({ success: true, message: `User '${username}' created/updated.` });
     } else {

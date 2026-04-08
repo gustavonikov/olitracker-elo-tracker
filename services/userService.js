@@ -50,10 +50,10 @@ class UserService {
    * @param {string} usernameIn 
    * @param {string} password 
    * @param {string} playerName
-   * @param {string} [role='viewer']
+   * @param {string} [role='player']
    * @returns {Promise<boolean>}
    */
-  static async upsertUser(usernameIn, password, playerName, role = 'viewer') {
+  static async upsertUser(usernameIn, password, playerName, role = 'player') {
     if (!usernameIn || !password) return false;
     const username = usernameIn.toLowerCase().trim();
 
