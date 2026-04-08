@@ -76,7 +76,7 @@
         const data = await response.json();
 
         if (response.ok) {
-          if (window.showToast) window.showToast('Welcome back!', 'success');
+          if (window.showToast) window.showToast('Successfully authenticated!', 'success');
 
           loginBox.style.opacity = '0';
           loginBox.style.transform = 'scale(0.95)';
