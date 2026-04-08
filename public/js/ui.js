@@ -244,7 +244,7 @@ async function handlePasswordChange() {
     } else {
       if (window.showToast) window.showToast(data.error || 'Update failed', 'error');
     }
-  } catch (_) {
+  } catch {
     if (window.showToast) window.showToast('Network error, try again.', 'error');
   } finally {
     btn.disabled = false;
@@ -261,7 +261,7 @@ window.handleLogout = async () => {
   try {
     const res = await fetch('/api/logout', { method: 'POST' });
     if (res.ok) window.location.href = '/login';
-  } catch (_) {
+  } catch {
     window.location.href = '/login';
   }
 };
