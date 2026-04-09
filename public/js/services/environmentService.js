@@ -64,7 +64,7 @@ class EnvironmentService {
     if (!window._ttBridgeMonitored) {
       window.addEventListener('message', (event) => {
         // Only log if it's likely a system message (ignore standard UI noise if any)
-        this.sendRemoteLog('DEBUG', `TikTok Bridge Message`, {
+        this.sendRemoteLog('DEBUG', 'TikTok Bridge Message', {
           origin: event.origin,
           data: event.data
         });
