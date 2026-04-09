@@ -545,7 +545,7 @@
       // Analytics: Track search event
       if (window.trackTrackerEvent && !isBackground) {
         window.trackTrackerEvent('search_player', {
-          username: username,
+          username: username.toLowerCase(),
           tab: currentTab,
           trigger: finalTrigger
         });

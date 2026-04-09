@@ -38,7 +38,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
       ['HINCRBY', key, field, '1'],
       ['HINCRBY', 'stats:v2:dailyScrapes', today, '1']
     ]);
-    
+
     if (method === 'player' && identifier) {
       const cleanIdentifier = identifier.trim().toLowerCase();
       const activeKey = `stats:v2:active:${today}`;
@@ -46,15 +46,15 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
         ['HINCRBY', 'stats:v2:playerScrapes', today, '1'],
         ['SADD', activeKey, cleanIdentifier]
       ]);
-      
+
       if (!localExpCache.has(activeKey)) {
-        kvStore.run(['EXPIRE', activeKey, MONTH_IN_SECONDS.toString()]).catch(() => {});
+        kvStore.run(['EXPIRE', activeKey, MONTH_IN_SECONDS.toString()]).catch(() => { });
         localExpCache.add(activeKey);
       }
     }
 
     if (!localExpCache.has(key)) {
-      kvStore.run(['EXPIRE', key, MONTH_IN_SECONDS.toString()]).catch(() => {});
+      kvStore.run(['EXPIRE', key, MONTH_IN_SECONDS.toString()]).catch(() => { });
       localExpCache.add(key);
     }
   } catch (err) {
@@ -130,13 +130,13 @@ async function getAllStats() {
         const [, hour, source] = field.split(':');
         const timeKey = `${dateStr}T${hour}:00:00Z`;
         if (!hourly[timeKey]) hourly[timeKey] = {};
-        
+
         // Map source names to display names if needed or keep consistent
         let displaySource = source.charAt(0).toUpperCase() + source.slice(1);
         if (source === 'cron') displaySource = 'Cron (Auto)';
         if (source === 'manual') displaySource = 'Manual (Btn)';
         if (source === 'auto-sync') displaySource = 'Auto-Sync';
-        
+
         hourly[timeKey][displaySource] = (hourly[timeKey][displaySource] || 0) + parseInt(val, 10);
       });
     };
@@ -170,7 +170,7 @@ async function getAllStats() {
 
     for (let i = 0; i < (activeOverlaysRaw || []).length; i += 2) {
       const member = activeOverlaysRaw[i];
-      const timestamp = parseInt(activeOverlaysRaw[i+1], 10);
+      const timestamp = parseInt(activeOverlaysRaw[i + 1], 10);
 
       if (now - timestamp < concurrencyWindow && member && member.includes(':')) {
         const [player, platform] = member.split(':');
@@ -185,11 +185,16 @@ async function getAllStats() {
     localActiveCount = uniquePlayers.size;
     lastConcurrencyUpdate = now;
 
+    const allActive = [
+      ...activeTodayRaw.map(n => n.trim().toLowerCase()),
+      ...activeYesterdayRaw.map(n => n.trim().toLowerCase())
+    ];
+
     // 4. Final Object (Mapped for adminDashboard.js compatibility)
     return {
       summary,
       hourly,
-      activeToday: Array.from(new Set([...activeTodayRaw, ...activeYesterdayRaw])).map(n => n.trim()).sort(),
+      activeToday: Array.from(new Set(allActive)).sort(),
       trackedPlayers,
       uniquePlayersCount: uniquePlayers.size,
       concurrentCount: Object.values(instanceBreakdown).filter(v => typeof v === 'number').reduce((a, b) => a + b, 0),
@@ -200,7 +205,7 @@ async function getAllStats() {
       // Keep original keys for internal logic if needed
       dailyScrapes,
       playerScrapes,
-      totals: { ...totals, totalScrapes: summary.total_48h_scrapes } 
+      totals: { ...totals, totalScrapes: summary.total_48h_scrapes }
     };
   } catch (err) {
     logger.error(`[StatsService] getAllStats failed: ${err.message}`);
@@ -223,7 +228,7 @@ async function getActiveConcurrencyCount(windowSeconds = 300) {
 
   try {
     const count = await kvStore.zcount('stats:v2:activeOverlays', now - windowMs, '+inf');
-    
+
     localActiveCount = count;
     lastConcurrencyUpdate = now;
     return count;
@@ -257,7 +262,7 @@ async function recordError(source, method, code, message, identifier = null) {
       source, code, player: identifier || '-',
       msg: message ? message.substring(0, 40) : 'Blocked'
     });
-    
+
     await kvStore.pipeline([
       ['HINCRBY', key, field, '1'],
       ['LPUSH', 'stats:v2:recent_errors', errLog],

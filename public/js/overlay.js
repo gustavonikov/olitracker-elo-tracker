@@ -106,7 +106,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
       // Analytics: Track lockdown incident (503)
       if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username, status: 503, cooldown, trigger });
+        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: username.toLowerCase(), status: 503, cooldown, trigger });
       }
 
       // Let the main loop handle the next check when lockdown ends
@@ -146,7 +146,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     console.error('[OBS Overlay] Fetch error:', error);
     // Analytics: Track sync error
     if (window.trackTrackerEvent) {
-      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: urlParams.get('name'), message: error.message, trigger });
+      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: (urlParams.get('name') || 'unknown').toLowerCase(), message: error.message, trigger });
     }
   }
 }
@@ -398,7 +398,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
     window.trackTrackerEvent('overlay_open', {
-      username: urlParams.get('name'),
+      username: (urlParams.get('name') || 'unknown').toLowerCase(),
       platform: urlParams.get('platform') || 'unknown',
       is_preview: urlParams.get('preview') === 'true',
       trigger: 'initial_handshake'
