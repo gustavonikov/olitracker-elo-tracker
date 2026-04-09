@@ -192,7 +192,7 @@ class CardRenderer {
         <div class="result-player-header">
           <button id="${radarId}" class="radar-btn ${isTracked ? 'active' : ''}" data-player="${safeUser.toLowerCase()}"
             ${isTracked ? '' : `onclick="window.activateTracking('${safeUser}', this)"`}
-            data-tooltip="${isTracked ? 'Radar Active ✓' : 'Activate Radar. Requires 15 active searches per month to stay active.'}">
+            data-tooltip="${isTracked ? 'Daily ELO history active ✓' : 'Activate Daily ELO History. Requires 15 active searches per month to stay active.'}">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" style="vertical-align:middle;">
               <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
               <circle cx="12" cy="12" r="6.5" stroke-width="1.5"/>
