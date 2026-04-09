@@ -431,9 +431,28 @@
 
           // [ADMIN BYPASS] If admin, authorize overlay access globally
           if (data.user.role === 'admin') {
-            isOverlayAuthorized = true;
-            const overlayTab = document.getElementById('tab-overlay');
-            if (overlayTab) overlayTab.style.display = 'block';
+             isOverlayAuthorized = true;
+             const overlayTab = document.getElementById('tab-overlay');
+             if (overlayTab) overlayTab.style.display = 'block';
+
+             // UX REFINERY: Dynamic Admin Dashboard link injection
+             const dropdown = document.getElementById('profile-dropdown');
+             if (dropdown && !dropdown.querySelector('.admin-link')) {
+                const adminLink = document.createElement('a');
+                adminLink.href = '/admin';
+                adminLink.className = 'dropdown-item admin-link';
+                adminLink.innerHTML = `
+                  <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+                  Admin Panel
+                `;
+                // Insert before the divider + logout
+                const divider = dropdown.querySelector('.dropdown-divider');
+                if (divider) {
+                  dropdown.insertBefore(adminLink, divider);
+                } else {
+                  dropdown.appendChild(adminLink);
+                }
+             }
           }
         }
       } catch (err) {

@@ -1,4 +1,4 @@
-# Identity & Access Architecture (Senior Framework V4.5)
+# Identity & Access Architecture (Senior Framework V4.6)
 
 This document outlines the architectural implementation of the Nikov Tracker authentication system, detailing the multi-layered security model and the professional "Always-Logged-In" UX.
 
@@ -78,4 +78,18 @@ Overlays are gated by the `PlayerController`. Standard players are strictly limi
 Account-to-Nick mapping is 1:1. Once a nick is claimed by an account, it cannot be claimed by another, preventing identity hijacking.
 
 ---
-*Elevating system resilience through architectural excellence. | Resilience Patch V4.5*
+## 7. Professional Navigation (UX Refinery)
+
+### A. Clean Slate Logout
+Implemented in `public/index.html`, logout now performs a hard redirect to `/login` without parameters. This ensures a neutral state for the next session, preventing URL pollution.
+
+### B. Admin-First Redirection
+- **Login**: Admins are directed to the root `/` (Home) with a clean URL. Normal players are directed to `/?name=...`.
+- **View Router**: The server-side router (`viewRoutes.js`) allows Admins to stay on the root `/` page, whereas it auto-redirects standard players to their personalized stats.
+
+### C. Discrete Administrative Access
+- **Injection**: A dedicated "Admin Dashboard" link is dynamically injected into the profile dropdown for authenticated admins.
+- **Optical Alignment**: The dropdown uses responsive alignment (`left: 0` on Desktop) to ensure the administrative menu does not obscure the user's display name.
+
+---
+*Elevating system resilience through architectural excellence. | Resilience Patch V4.6*
