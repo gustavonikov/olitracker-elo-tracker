@@ -47,22 +47,24 @@ class PlayerController {
       if (source === 'overlay') {
         // 🛡️ HYBRID AUTHORIZATION GATE
         const user = req.user;
+        const isAdmin = user && (user.role === 'admin' || user.username === 'internal_service');
         const isLegacyAllowed = CONFIG.AUTH.ALLOW_LEGACY_SIGNATURES;
         const hasPassedLegacy = isLegacyAllowed && providedKey && providedKey === validKey;
-        
+
         let isAuthorized = false;
 
         // 1. Check Global Allowed List (Is the player even trackable?)
-        if (!isAllowed) {
+        // [ADMIN BYPASS] Admins can view ANY player overlay. Standard users are gated.
+        if (!isAllowed && !isAdmin) {
           logger.warn(`[Blocked] 🛡️ Attempt to track unauthorized player: ${username} | ${location}`);
           return res.status(403).json({ error: 'Player not authorized for overlay tracking.', hibernation: true });
         }
 
         // 2. Authorization Logic
         // Case A: Root Owner (Admin) or Automation (Internal)
-        if (user && (user.role === 'admin' || user.username === 'internal_service')) {
+        if (isAdmin) {
           isAuthorized = true;
-        } 
+        }
         // Case B: Player (Self-access only)
         else if (user && user.role === 'player') {
           if (user.playerName?.toLowerCase() === username.toLowerCase()) {

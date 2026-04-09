@@ -151,7 +151,10 @@
         <div class="profile-trigger" onclick="toggleProfileMenu(event)" data-tooltip="Account Settings">
           <span id="user-display"></span>
           <div class="user-avatar-mini">
-            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+            </svg>
           </div>
         </div>
 
@@ -159,12 +162,18 @@
         <div id="profile-dropdown" class="profile-dropdown">
           <div class="dropdown-header">Account</div>
           <a href="javascript:void(0)" onclick="openPasswordModal()" class="dropdown-item">
-            <svg viewBox="0 0 24 24"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
+            </svg>
             Security (Password)
           </a>
           <div class="dropdown-divider"></div>
           <a href="javascript:void(0)" onclick="handleLogout()" class="dropdown-item logout">
-            <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+            </svg>
             Logout
           </a>
         </div>
@@ -306,13 +315,13 @@
         <button class="modal-close" onclick="closePasswordModal()">&times;</button>
         <h3 class="modal-title">Change Access Password</h3>
         <p class="modal-desc">Securely update your auto-generated password.</p>
-        
+
         <div class="modal-body" style="padding: 0;">
           <div class="input-block">
             <label class="input-label">Current Password</label>
             <input type="password" id="old-pass" class="modal-input" placeholder="••••••••">
           </div>
-          
+
           <div class="input-block">
             <label class="input-label">New Password</label>
             <input type="password" id="new-pass" class="modal-input" placeholder="••••••••">
@@ -325,7 +334,8 @@
         </div>
         <div class="modal-footer">
           <button class="btn-action btn-secondary" onclick="closePasswordModal()">Cancel</button>
-          <button id="save-password-btn" class="btn-action btn-primary" onclick="handlePasswordChange()">Update Password</button>
+          <button id="save-password-btn" class="btn-action btn-primary" onclick="handlePasswordChange()">Update
+            Password</button>
         </div>
       </div>
     </div>
@@ -410,7 +420,7 @@
         if (res.ok) {
           const data = await res.json();
           SESSION_TOKEN = data.token;
-          
+
           const authUtil = document.getElementById('auth-utility');
           const userDisp = document.getElementById('user-display');
           if (authUtil && userDisp) {
@@ -418,10 +428,12 @@
             authUtil.style.display = 'flex';
             authUtil.style.alignItems = 'center';
           }
-          // If admin, show overlay tab
+
+          // [ADMIN BYPASS] If admin, authorize overlay access globally
           if (data.user.role === 'admin') {
-             const overlayTab = document.getElementById('tab-overlay');
-             if (overlayTab) overlayTab.style.display = 'block';
+            isOverlayAuthorized = true;
+            const overlayTab = document.getElementById('tab-overlay');
+            if (overlayTab) overlayTab.style.display = 'block';
           }
         }
       } catch (err) {
@@ -495,9 +507,12 @@
       const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
       const isAllowed = allowedPlayers.includes(safeName.toLowerCase());
 
-      if (isAllowed) {
+      // [FIX] Do NOT hide the tab if user is admin, even if current search isn't in allowed list
+      const isAdmin = document.getElementById('user-display')?.innerText === 'admin' || isOverlayAuthorized;
+
+      if (isAllowed || isOverlayAuthorized) {
         overlayTab.style.display = 'block';
-        isOverlayAuthorized = true;
+        // Only set authorized to true if actually allowed, but admins are handled globally
       } else {
         overlayTab.style.display = 'none';
         isOverlayAuthorized = false;
@@ -604,7 +619,7 @@
         // --- RADAR STATUS (LocalStorage Authority) ---
         const userKey = username.toLowerCase();
         const hintTracked = localStorage.getItem(`radar_active_${userKey}`);
-        
+
         const data = await fetchPlayerData(username, 'lookup', finalTrigger, hintTracked);
         window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
@@ -624,10 +639,10 @@
         if (data.seasonal && data.seasonal.isTracked !== undefined) {
           const officialKey = officialName.toLowerCase();
           const newStatus = data.seasonal.isTracked ? 'true' : 'false';
-          
+
           // Smart Sync: Only update Persistent Status if it changed
           if (hintTracked !== newStatus) {
-             localStorage.setItem(`radar_active_${officialKey}`, newStatus);
+            localStorage.setItem(`radar_active_${officialKey}`, newStatus);
           }
         }
 
@@ -862,7 +877,9 @@
 
     function switchTab(tabId) {
       // 🛡️ SECURITY GUARD: Block unauthorized access even if CSS is manipulated
-      if (tabId === 'overlay' && !isOverlayAuthorized) {
+      // [FIX] Always allow admins to switch to Overlay tab
+      const isAdmin = isOverlayAuthorized;
+      if (tabId === 'overlay' && !isAdmin) {
         console.warn('[Security] Unauthorized attempt to access Overlay tab blocked.');
         tabId = 'lookup';
       }
@@ -963,7 +980,7 @@
 
       const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
       const signature = window.LAST_PLAYER_DATA?.overlayConfig?.signature;
-      
+
       // 🛡️ Authentication Injection: 
       // Use the Session Token (Valid for 365 days)
       let authParams = '';
@@ -1131,7 +1148,7 @@
         const isTracked = !!data.tracked;
 
         _radarCache[key] = isTracked;
-        
+
         // 2. Persist both TRUE or FALSE to avoid redundant API hits!
         localStorage.setItem(`radar_active_${key}`, isTracked ? 'true' : 'false');
 
@@ -1147,7 +1164,7 @@
      */
     async function activateTracking(playerName, btnEl) {
       const key = playerName.toLowerCase();
-      
+
       // 🛡️ UI GUARD: Disable all radar buttons for this player immediately to prevent double-clicks
       document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
         b.classList.add('active'); // Visual feedback
@@ -1166,12 +1183,12 @@
         localStorage.setItem(`radar_active_${key}`, 'true');
 
         if (typeof window.clearCache === 'function') window.clearCache(key);
-        
+
         // Finalize UI state
         document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
           b.setAttribute('data-tooltip', 'Daily tracking active ✓');
         });
-        
+
         if (window.showToast) window.showToast('📡 Radar activated! History will sync nightly.', 'success');
         if (typeof window.lookup === 'function') {
           setTimeout(() => window.lookup(true, 'radar_activation'), 800);
@@ -1179,9 +1196,9 @@
       } catch {
         // Rollback on failure
         document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
-           b.classList.remove('active');
-           b.onclick = (e) => window.activateTracking(playerName, b);
-           b.style.pointerEvents = 'auto';
+          b.classList.remove('active');
+          b.onclick = (e) => window.activateTracking(playerName, b);
+          b.style.pointerEvents = 'auto';
         });
         if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');
       }
