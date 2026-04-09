@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const path = require('path');
 const logger = require('../utils/logger');
 const CONFIG = require('../config/config');
 
@@ -116,7 +117,20 @@ function requireAuth(req, res, next) {
 
   if (req.user) return next();
 
-  // Failure: Redirect HTML or Error JSON
+  // [GHOST PROTOCOL] If the path is sensitive (Admin), we return 404 to hide its existence
+  const sensitivePaths = ['/admin', '/api/admin'];
+  const isSensitive = sensitivePaths.some(path => (req.originalUrl || req.url).startsWith(path));
+
+  if (isSensitive) {
+    // If it's a sensitive route, act like it doesn't exist (Stealth Mode)
+    const isHtml = (req.headers['accept'] || '').includes('text/html');
+    if (isHtml) {
+      return res.status(404).sendFile(path.join(__dirname, '../public/404.html'));
+    }
+    return res.status(404).json({ error: 'Not Found' });
+  }
+
+  // Failure: Redirect HTML or Error JSON for standard pages
   const isHtml = (req.headers['accept'] || '').includes('text/html');
   if (isHtml) {
     const target = encodeURIComponent(req.originalUrl || req.url);
@@ -129,6 +143,8 @@ function requireAuth(req, res, next) {
  * Middleware: Enforce Administrative role.
  */
 function requireAdmin(req, res, next) {
+  // GHOST PROTOCOL: If unauthenticated person tries to access /admin, give them a 404 (total stealth)
+  // We use requireAuth internally
   requireAuth(req, res, () => {
     if (req.user?.role === 'admin') return next();
 
