@@ -64,7 +64,7 @@ const CONFIG = {
   AUTH: {
     SESSION_BROWSER: 30 * 24 * 60 * 60 * 1000, // 30 days
     SESSION_OVERLAY: 365 * 24 * 60 * 60 * 1000, // 365 days
-    ALLOW_LEGACY_SIGNATURES: true             // 🔄 Option A: Smooth Transition
+    ALLOW_LEGACY_SIGNATURES: process.env.ALLOW_LEGACY_SIGNATURES === 'true' // 🛡️ Killswitch: Default False
   }
 };
 
