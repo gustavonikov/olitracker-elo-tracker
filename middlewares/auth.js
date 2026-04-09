@@ -43,15 +43,15 @@ const AuthStrategies = {
    */
   jwt: (req, res) => {
     const tokenFromCookie = req.cookies?.token;
-    const effectiveToken = tokenFromCookie || (req.headers['authorization'] || '').replace('Bearer ', '').trim() || req.query.token;
+    const tokenFromHeader = (req.headers['authorization'] || '').replace('Bearer ', '').trim();
+    const tokenFromQuery = req.query.token;
 
-    if (!effectiveToken) return null;
+    // 1. Try Cookie First (Browser Flow)
+    if (tokenFromCookie) {
+      try {
+        const decoded = jwt.verify(tokenFromCookie, JWT_SECRET);
 
-    try {
-      const decoded = jwt.verify(effectiveToken, JWT_SECRET);
-
-      // Rolling Session Logic: Renew cookie if active browser session
-      if (tokenFromCookie) {
+        // Rolling Session: Renew browser cookie
         const renewedToken = jwt.sign(
           { username: decoded.username, role: decoded.role, playerName: decoded.playerName },
           JWT_SECRET,
@@ -63,13 +63,26 @@ const AuthStrategies = {
           sameSite: 'strict',
           maxAge: SESSION_BROWSER
         });
+        return decoded;
+      } catch (err) {
+        logger.warn(`[AuthStrategy] Cookie JWT failed, clearing and falling back: ${err.message}`);
+        res.clearCookie('token');
+        // Fall through to check other sources
       }
-      return decoded;
-    } catch (err) {
-      logger.warn(`[AuthStrategy] JWT failed: ${err.message}`);
-      if (tokenFromCookie) res.clearCookie('token');
-      return null;
     }
+
+    // 2. Try Header or Query (OBS / API Flow)
+    const externalToken = tokenFromHeader || tokenFromQuery;
+    if (externalToken) {
+      try {
+        return jwt.verify(externalToken, JWT_SECRET);
+      } catch (err) {
+        logger.warn(`[AuthStrategy] External JWT failed: ${err.message}`);
+        return null;
+      }
+    }
+
+    return null;
   }
 };
 
