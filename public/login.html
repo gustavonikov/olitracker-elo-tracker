@@ -84,20 +84,22 @@
 
           setTimeout(() => {
             const params = new URLSearchParams(window.location.search);
-            let redirect = params.get('redirect');
+            const reqRedirect = params.get('redirect');
+            let finalRedirect = reqRedirect;
             
-            // If no explicit redirect is requested, route based on role
-            if (!redirect) {
+            // ROLE-BASED LANDING: 
+            // If No redirect OR it was just the home page ('/'), let the role decide the best dashboard
+            if (!reqRedirect || reqRedirect === '/') {
               const isAdmin = data.user && data.user.role === 'admin';
               if (isAdmin) {
-                redirect = '/admin';
+                finalRedirect = '/admin';
               } else {
                 const playerName = data.user && data.user.playerName;
-                redirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
+                finalRedirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
               }
             }
             
-            window.location.href = redirect;
+            window.location.href = finalRedirect;
           }, 400);
         } else {
           loginBox.classList.add('error-shake');

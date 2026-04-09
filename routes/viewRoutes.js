@@ -9,8 +9,12 @@ const adminRoutes = require('./adminRoutes');
  * Manages all HTML page delivery and view-level access control.
  */
 
-// Root Page (Private Dashboard)
+// Root Page (Private Dashboard) - Smart Redirect for Logged-In Users
 router.get('/', requireAuth, (req, res) => {
+  // UX REFINERY: If user is logged in but no 'name' is in URL, auto-redirect to their playerName
+  if (!req.query.name && req.user?.playerName) {
+    return res.redirect(`/?name=${encodeURIComponent(req.user.playerName)}`);
+  }
   res.sendFile(path.join(__dirname, '../public', 'index.html'));
 });
 
