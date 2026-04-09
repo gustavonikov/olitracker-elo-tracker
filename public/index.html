@@ -413,7 +413,8 @@
         const res = await fetch('/api/auth/me');
         if (res.ok) {
           const data = await res.json();
-          SESSION_TOKEN = data.token;
+          // [UX REFINERY] Store user session in storage for robust state retrieval
+          sessionStorage.setItem('user_session', JSON.stringify(data.user));
 
           const authUtil = document.getElementById('auth-utility');
           const userDisp = document.getElementById('user-display');
@@ -448,22 +449,33 @@
               }
             }
           }
+        } else {
+          // [FIX] Proactive Cleanup: Wipe stale session if server rejects us
+          sessionStorage.removeItem('user_session');
         }
       } catch (err) {
         console.error('[Auth] Status check failed', err);
+        sessionStorage.removeItem('user_session'); // Safety wipe
       }
     }
 
     async function handleLogout() {
       const res = await fetch('/api/logout', { method: 'POST' });
       if (res.ok) {
+        // [UX REFINERY] Clear session storage on logout
+        sessionStorage.removeItem('user_session');
         // [FIX] Clean Slate: Hard redirect to /login to strip any active URL params
         window.location.href = '/login';
       }
     }
 
-    // Call check on load
-    document.addEventListener('DOMContentLoaded', checkAuthStatus);
+    // Call check and cleanup on load
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuthStatus();
+      if (typeof StorageService !== 'undefined') {
+        StorageService.pruneStaleCache();
+      }
+    });
 
     // --- Core Logic ---
     let lastLookupTime = 0;
@@ -472,9 +484,17 @@
     let isSyncing = false;
 
     /**
-     * Smart Polling Helper - Handles visibility and tab-aware refresh logic.
-     * Prevents wasted requests while tab is hidden or user is in other tabs.
+     * Centralized Browser URL state management. (DRY Principle)
+     * Ensures Address Bar stays in sync with UI search state.
      */
+    function syncUrlToPlayer(officialName) {
+      if (!officialName) return;
+      const newUrl = new URL(window.location);
+      if (newUrl.searchParams.get('name') !== officialName) {
+        newUrl.searchParams.set('name', officialName);
+        window.history.replaceState({}, '', newUrl);
+      }
+    }
     function handleAutoRefresh(triggerSource = 'auto_refresh_timer') {
       if (autoRefreshTimer) {
         clearTimeout(autoRefreshTimer);
@@ -511,26 +531,27 @@
       }
     }
 
-    /**
-     * Unified Logic: Handles Overlay authorization tab visibility.
-     */
     function updateOverlayTabPermission(data, safeName) {
       const overlayTab = document.getElementById('tab-overlay');
       if (!overlayTab) return;
 
-      const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
-      const isAllowed = allowedPlayers.includes(safeName.toLowerCase());
+      const officialName = data.username || safeName;
+      
+      // [UX REFINERY] Unified Identity Logic
+      const currentUser = StorageService.getCurrentUser();
+      const loggedInName = currentUser ? currentUser.username : '';
+      
+      // [REFINERY] Strict Identity Check: The tab is personal.
+      const isOwner = officialName.toLowerCase() === loggedInName.toLowerCase();
+      const isAdmin = currentUser && currentUser.role === 'admin';
 
-      // [FIX] Do NOT hide the tab if user is admin, even if current search isn't in allowed list
-      const isAdmin = document.getElementById('user-display')?.innerText === 'admin' || isOverlayAuthorized;
-
-      if (isAllowed || isOverlayAuthorized) {
+      if (isOwner || isAdmin) {
         overlayTab.style.display = 'block';
-        // Only set authorized to true if actually allowed, but admins are handled globally
+        isOverlayAuthorized = true; // 🔓 Grant access to the view
       } else {
         overlayTab.style.display = 'none';
-        isOverlayAuthorized = false;
-        // Force switch if user was on the tab and permission revoked
+        isOverlayAuthorized = false; // 🔒 Revoke access
+        
         if (currentTab === 'overlay') switchTab('lookup');
       }
     }
@@ -587,6 +608,9 @@
             window.LAST_PLAYER_DATA = cachedData;
             lastLookupTime = Date.now();
             updateClearBtn();
+
+            // [FIX] URL Sync: Centralized call
+            syncUrlToPlayer(cachedData.username || username);
           }, 300);
         } else {
           updateOverlayTabPermission(cachedData, username);
@@ -594,6 +618,9 @@
           window.LAST_PLAYER_DATA = cachedData;
           lastLookupTime = Date.now();
           updateClearBtn();
+
+          // [FIX] URL Sync: Centralized call
+          syncUrlToPlayer(cachedData.username || username);
         }
         return;
       }
@@ -645,9 +672,8 @@
         // Unified Rank/Overlay Auth Logic
         updateOverlayTabPermission(data, officialName);
 
-        const newUrl = new URL(window.location);
-        newUrl.searchParams.set('name', officialName);
-        window.history.replaceState({}, '', newUrl);
+        // [FIX] URL Sync: Centralized call
+        syncUrlToPlayer(officialName);
 
         // --- Radar Status Sync (Auto-Correction) ---
         if (data.seasonal && data.seasonal.isTracked !== undefined) {
@@ -891,10 +917,14 @@
 
     function switchTab(tabId) {
       // 🛡️ SECURITY GUARD: Block unauthorized access even if CSS is manipulated
-      // [FIX] Always allow admins to switch to Overlay tab
-      const isAdmin = isOverlayAuthorized;
-      if (tabId === 'overlay' && !isAdmin) {
+      if (tabId === 'overlay' && !isOverlayAuthorized) {
         console.warn('[Security] Unauthorized attempt to access Overlay tab blocked.');
+
+        if (window.showToast) {
+          const targetName = window.LAST_PLAYER_DATA?.username || input.value.trim() || 'the player';
+          window.showToast(`Only player ${targetName} can see their own overlay`, 'error');
+        }
+
         tabId = 'lookup';
       }
 

@@ -121,10 +121,35 @@ class StorageService {
       const { timestamp, data } = JSON.parse(cached);
       const age = Date.now() - timestamp;
       if (age < ttlMs) return data; 
+
+      // [FIX] Prune stale entry immediately to prevent storage pollution
+      localStorage.removeItem(cacheKey);
     } catch {
       localStorage.removeItem(cacheKey);
     }
     return null;
+  }
+
+  /**
+   * Client-Side Cache Layer: Proactively removes ALL expired cache entries.
+   */
+  static pruneStaleCache(ttlMs = 30000) {
+    const now = Date.now();
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('cache_')) {
+        try {
+          const { timestamp } = JSON.parse(localStorage.getItem(key));
+          if (now - timestamp >= ttlMs) {
+            localStorage.removeItem(key);
+            i--; // Adjust index after removal
+          }
+        } catch {
+          localStorage.removeItem(key);
+          i--;
+        }
+      }
+    }
   }
 
   /**
@@ -133,6 +158,19 @@ class StorageService {
   static clearCache(username) {
     if (!username) return;
     localStorage.removeItem(`cache_${username.toLowerCase()}`);
+  }
+  /**
+   * Session Management: Gets current logged in user object from storage.
+   */
+  static getCurrentUser() {
+    const sessionStr = sessionStorage.getItem('user_session');
+    if (!sessionStr) return null;
+    try {
+      return JSON.parse(sessionStr);
+    } catch {
+      sessionStorage.removeItem('user_session');
+      return null;
+    }
   }
 }
 
@@ -146,5 +184,7 @@ window.toggleFavoriteStorage = (name) => StorageService.toggleFavorite(name);
 window.getCache = (name, ttl) => StorageService.getCache(name, ttl);
 window.saveCache = (name, data) => StorageService.saveCache(name, data);
 window.clearCache = (name) => StorageService.clearCache(name);
+window.pruneStaleCache = (ttl) => StorageService.pruneStaleCache(ttl);
+window.getCurrentUser = () => StorageService.getCurrentUser();
 
 window.StorageService = StorageService;
