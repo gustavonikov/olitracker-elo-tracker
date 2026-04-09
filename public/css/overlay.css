@@ -75,7 +75,7 @@ body#overlay-body {
   /* 🌟 V4.5.1 Dynamic HUD: Grid-Aligned (Multiple of 8/4) */
   min-width: fit-content;
   max-width: 600px;
-  min-height: 80px; 
+  min-height: 56px; 
   
   /* ── Original Premium Borders ── */
   border: 1px solid rgba(139, 92, 246, 0.18);
