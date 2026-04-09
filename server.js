@@ -49,6 +49,11 @@ async function boot() {
 
 boot();
 
+// Global 404 Handler - The Void Experience
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+});
+
 // Start server (local environment only)
 if (require.main === module) {
   app.listen(PORT, () => {
