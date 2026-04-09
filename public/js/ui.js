@@ -46,7 +46,7 @@ function showRefreshedAt(currentTab) {
   const now = new Date();
   const hhmm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const timeEl = updatedAtBadge.querySelector('.refresh-time');
-  if (timeEl) timeEl.textContent = `updated at ${hhmm}`;
+  if (timeEl) timeEl.textContent = `synced at ${hhmm}`;
   updatedAtBadge.classList.add('visible');
 }
 

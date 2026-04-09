@@ -86,7 +86,7 @@ class SeasonRenderer {
                         <span class="value" style="color: #4ade80">${avgMatchesPerDay}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; font-weight: 800; letter-spacing: 0.05em;">/&nbsp;DAY</span></span>
                     </div>
                     <div class="stat-box">
-                        <span class="label">🏆 SEASON PEAK <span class="peak-label-date">(${peakDateFormatted})</span></span>
+                        <span class="label">🏆 PEAK ELO <span class="peak-label-date">(${peakDateFormatted})</span></span>
                         <span class="value gain" style="color: #4ade80">${peak.value >= 0 ? '+' : ''}${peak.value}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
                     </div>
                 </div>
@@ -101,7 +101,7 @@ class SeasonRenderer {
                             <div class="month-section">
                                 <h3 class="month-title">
                                     <span>${monthKey}</span>
-                                    <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain} TOTAL ELO</span>
+                                    <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain} TOTAL GAIN</span>
                                     <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} AVG ELO</span>
                                     ${sortedMonthKeys.length > 1 ? `<span class="month-perf ${perfClass}">${perfSign}${data.perf}% PERF</span>` : ''}
                                 </h3>

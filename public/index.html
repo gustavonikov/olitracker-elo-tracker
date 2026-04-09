@@ -131,10 +131,7 @@
   <!-- === Announcement Bar === -->
   <div id="announcement-bar">
     <span class="ann-icon">📡</span>
-    <strong>New: History Radar</strong> — Activate the radar icon on your player card to guarantee automatic daily ELO
-    history in the <strong>Season</strong> tab.<br>
-    <span style="opacity: 0.8; font-size: 0.8rem;">If you checked stats recently, your radar might already be active.
-      Tracking pauses after 30 days of inactivity.</span>
+    <!-- Content cleared: Ready for next announcement -->
     <button class="ann-close" onclick="closeAnnouncementBar()" title="Dismiss warning">Dismiss</button>
   </div>
 
@@ -143,8 +140,8 @@
     <!-- Balanced Top Utility Bar (Resources) -->
     <div class="top-utility">
       <a href="https://olitracker.com/ranked/battle-royale" target="_blank" class="utility-link"
-        data-tooltip="View Official Oli Tracker Leaderboard">
-        Oli Tracker Leaderboard
+        data-tooltip="View Official Global Rankings">
+        Global Rankings
       </a>
       <div id="auth-utility" style="display: none; margin-left: auto; position: relative;">
         <!-- Profile Badge Trigger -->
@@ -221,7 +218,7 @@
       <!-- Compare -->
       <div id="compare-view" class="search-card" style="display: none;">
         <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
-          Compare today's rank progress for up to 5 players (UTC Reset).
+          Daily Battle: Compare rank progress for up to 5 players.
         </p>
         <div id="all-compare-inputs-container" class="compare-inputs"></div>
 
@@ -236,7 +233,7 @@
       <!-- Overlay Generator -->
       <div id="overlay-view" class="search-card" style="display: none;">
         <p class="overlay-intro">
-          Generate a beautiful live browser source for your stream.
+          Live stream overlay. Copy the URL and add it to OBS as a Browser Source.
         </p>
 
         <div class="overlay-gen-container">
@@ -300,8 +297,7 @@
           </div>
 
           <div id="overlay-status-tip" class="search-tip">
-            <strong class="tip-label">Instructions:</strong> In OBS, add a <strong>Browser Source</strong> with this
-            URL. Recommended width: 500px, height: 150px.
+            <strong class="tip-label">Setup:</strong> Add this URL as a Browser Source in OBS. Recommended: 500x150px.
           </div>
         </div>
       </div>
@@ -312,8 +308,8 @@
     <div id="security-modal" class="modal-overlay">
       <div class="modal-content">
         <button class="modal-close" onclick="closePasswordModal()">&times;</button>
-        <h3 class="modal-title">Change Access Password</h3>
-        <p class="modal-desc">Securely update your auto-generated password.</p>
+        <h3 class="modal-title">Account Security</h3>
+        <p class="modal-desc">Update your access password.</p>
 
         <div class="modal-body" style="padding: 0;">
           <div class="input-block">
@@ -344,7 +340,7 @@
 
     <!-- Chart Section -->
     <div id="chart-section" class="chart-container">
-      <div class="chart-title">ELO Evolution</div>
+      <div class="chart-title">Elo History</div>
       <canvas id="elo-chart"></canvas>
     </div>
 
