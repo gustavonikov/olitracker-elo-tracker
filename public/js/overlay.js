@@ -85,11 +85,32 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
-      console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Hiding UI...');
-      // Total Wipe: Clear HTML and stop the browser from rendering anything
-      document.body.innerHTML = '';
+      console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Showing Error...');
+      
+      const errHtml = `
+        <div style="
+          color: white; 
+          font-family: 'Outfit', sans-serif; 
+          display: flex; 
+          flex-direction: column; 
+          align-items: center; 
+          justify-content: center; 
+          height: 100vh;
+          text-align: center;
+          padding: 20px;
+        ">
+          <h1 style="font-size: 2.5rem; margin: 0; color: #ef4444;">403 Forbidden</h1>
+          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">Admin access required or unauthorized player.</p>
+          <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
+            Nikov Tracker Security System
+          </div>
+        </div>
+      `;
+      
+      document.body.innerHTML = errHtml;
       if (document.body.style) {
-        document.body.style.display = 'none';
+        document.body.style.display = 'block';
+        document.body.style.background = 'rgba(0,0,0,0.8)';
       }
       return null; // Signal to STOP the loop entirely
     }
