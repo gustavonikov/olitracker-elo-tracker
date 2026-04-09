@@ -7,8 +7,8 @@ const logger = require('./utils/logger');
 
 const leaderboardService = require('./services/leaderboardService');
 const UserService = require('./services/userService');
-const leaderboardService = require('./services/leaderboardService');
-const UserService = require('./services/userService');
+const apiRoutes = require('./routes/apiRoutes');
+const viewRoutes = require('./routes/viewRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,9 +25,6 @@ app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
-const apiRoutes = require('./routes/apiRoutes');
-const viewRoutes = require('./routes/viewRoutes');
-
 // --- ROUTES ---
 
 // 1. API Layer
