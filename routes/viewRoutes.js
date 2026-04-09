@@ -11,10 +11,19 @@ const adminRoutes = require('./adminRoutes');
 
 // Root Page (Private Dashboard) - Smart Redirect for Logged-In Users
 router.get('/', requireAuth, (req, res) => {
-  // UX REFINERY: If user is logged in but no 'name' is in URL, auto-redirect to their playerName
-  if (!req.query.name && req.user?.playerName) {
-    return res.redirect(`/?name=${encodeURIComponent(req.user.playerName)}`);
+  const isAdmin = req.user?.role === 'admin';
+  const hasNameParam = !!req.query.name;
+
+  // UX REFINERY: Admins belong in the /admin area by default.
+  // Players belong in the tracker /?name=...
+  if (!hasNameParam) {
+    if (isAdmin) {
+      return res.redirect('/admin');
+    } else if (req.user?.playerName) {
+      return res.redirect(`/?name=${encodeURIComponent(req.user.playerName)}`);
+    }
   }
+
   res.sendFile(path.join(__dirname, '../public', 'index.html'));
 });
 

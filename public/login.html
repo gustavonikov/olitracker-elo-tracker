@@ -86,17 +86,18 @@
             const params = new URLSearchParams(window.location.search);
             const reqRedirect = params.get('redirect');
             let finalRedirect = reqRedirect;
+
+            // [SECURITY & UX] Admin Priority Check
+            const isAdmin = data.user && data.user.role === 'admin';
             
-            // ROLE-BASED LANDING: 
-            // If No redirect OR it was just the home page ('/'), let the role decide the best dashboard
-            if (!reqRedirect || reqRedirect === '/') {
-              const isAdmin = data.user && data.user.role === 'admin';
-              if (isAdmin) {
-                finalRedirect = '/admin';
-              } else {
-                const playerName = data.user && data.user.playerName;
-                finalRedirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
-              }
+            // If user is Admin, we ALWAYS ignore previous redirects unless they are specifically to admin sub-routes
+            if (isAdmin) {
+              finalRedirect = (reqRedirect && reqRedirect.startsWith('/admin')) ? reqRedirect : '/admin';
+            } 
+            // Player Logic: Only auto-route to dashboard if no specific redirect exists or it's the home page
+            else if (!reqRedirect || reqRedirect === '/') {
+              const playerName = data.user && data.user.playerName;
+              finalRedirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
             }
             
             window.location.href = finalRedirect;

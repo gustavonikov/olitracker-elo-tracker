@@ -444,7 +444,8 @@
     async function handleLogout() {
       const res = await fetch('/api/logout', { method: 'POST' });
       if (res.ok) {
-        window.location.reload();
+        // [FIX] Clean Slate: Hard redirect to /login to strip any active URL params
+        window.location.href = '/login';
       }
     }
 
