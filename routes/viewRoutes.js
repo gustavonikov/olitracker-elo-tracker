@@ -14,14 +14,11 @@ router.get('/', requireAuth, (req, res) => {
   const isAdmin = req.user?.role === 'admin';
   const hasNameParam = !!req.query.name;
 
-  // UX REFINERY: Admins belong in the /admin area by default.
-  // Players belong in the tracker /?name=...
-  if (!hasNameParam) {
-    if (isAdmin) {
-      return res.redirect('/admin');
-    } else if (req.user?.playerName) {
-      return res.redirect(`/?name=${encodeURIComponent(req.user.playerName)}`);
-    }
+  // UX REFINERY: 
+  // If user is Admin, they get a CLEAN LANDING on '/' (as requested).
+  // If user is Player, they get the AUTO-STATS redirect '/?name=...'.
+  if (!hasNameParam && !isAdmin && req.user?.playerName) {
+    return res.redirect(`/?name=${encodeURIComponent(req.user.playerName)}`);
   }
 
   res.sendFile(path.join(__dirname, '../public', 'index.html'));
