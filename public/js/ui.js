@@ -39,10 +39,10 @@ function clearInput() {
 function showRefreshedAt(currentTab) {
   const updatedAtBadge = document.getElementById('refresh-badge');
   if (!updatedAtBadge || (currentTab !== 'lookup' && currentTab !== 'today')) return;
-  
+
   // Ensure the badge is displayed if we're in lookup mode
   updatedAtBadge.style.display = 'inline-flex';
-  
+
   const now = new Date();
   const hhmm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const timeEl = updatedAtBadge.querySelector('.refresh-time');
@@ -190,7 +190,7 @@ function openPasswordModal() {
   const dropdown = document.getElementById('profile-dropdown');
   if (dropdown) dropdown.classList.remove('active');
   if (modal) modal.classList.add('active');
-  
+
   // Clear inputs
   document.getElementById('old-pass').value = '';
   document.getElementById('new-pass').value = '';
