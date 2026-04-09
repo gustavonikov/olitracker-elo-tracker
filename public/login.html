@@ -19,7 +19,9 @@
   <div class="login-container">
     <div class="login-box" id="login-box">
       <div class="login-header">
-        <h1>Tracker <span>Auth</span></h1>
+        <h1>Nikov <span>Tracker</span></h1>
+        <p class="subtitle">A tool for real grinders aiming for the top 100. <br> Track your Fortnite BR ranked
+          progress.</p>
       </div>
 
       <form id="login-form">
@@ -41,7 +43,11 @@
       </form>
 
       <div class="login-footer">
-        <p>Private tool. Authorized access only.</p>
+        <p class="void-msg">
+          <span class="highlight">Nikov Tracker</span> is currently a <span class="highlight">private tool</span>. <br>
+          Public access <span class="highlight">may be evaluated</span> in the future. <br>
+          Only <span class="highlight">authorized accounts</span> can <span class="highlight">enter the void</span>.
+        </p>
       </div>
     </div>
 
@@ -89,7 +95,7 @@
 
             // [SECURITY & UX] Role-Based Landing Logic
             const isAdmin = data.user && data.user.role === 'admin';
-            
+
             // If No specific internal redirect exists OR it was just the home page ('/')
             if (!reqRedirect || reqRedirect === '/') {
               if (isAdmin) {
@@ -101,7 +107,7 @@
                 finalRedirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
               }
             }
-            
+
             window.location.href = finalRedirect;
           }, 400);
         } else {
