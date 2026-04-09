@@ -538,7 +538,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           </section>
 
           <section>
-            <h2>Searched Players Today <span style="color: var(--p);">(${stats.activeToday?.length || 0})</span></h2>
+            <h2>Searched Players (Last 48h) <span style="color: var(--p);">(${stats.activeToday?.length || 0})</span></h2>
             <div class="user-grid">
               ${(stats.activeToday || []).sort().map(username => `
                 <div class="user-badge">${username}</div>

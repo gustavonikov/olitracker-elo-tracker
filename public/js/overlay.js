@@ -131,7 +131,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
       // Analytics: Track lockdown incident (503)
       if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username, status: 503, cooldown, trigger });
+        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: username.toLowerCase(), status: 503, cooldown, trigger });
       }
 
       // Let the main loop handle the next check when lockdown ends
@@ -171,7 +171,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     console.error('[OBS Overlay] Fetch error:', error);
     // Analytics: Track sync error
     if (window.trackTrackerEvent) {
-      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: urlParams.get('name'), message: error.message, trigger });
+      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: (urlParams.get('name') || 'unknown').toLowerCase(), message: error.message, trigger });
     }
   }
 }
@@ -187,11 +187,11 @@ function updateOverlay(data) {
 
   const today = data.days[0];
   const username = data.username || 'unknown';
-  
+
   // --- PERSISTENCE FAIL-SAFE (V4.2.1) ---
   // If the server returns 0 ELO or missing rank, but we have a valid history, we FREEZE the UI.
   const prevData = JSON.parse(localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`) || '{}');
-  
+
   const currentElo = (today.currentElo > 0) ? today.currentElo : (prevData.elo || 0);
   const rank = (today.rank && today.rank.includes('#')) ? today.rank : (prevData.rank || today.rank || 'Unreal');
 
@@ -294,7 +294,7 @@ function restoreLastValidState() {
   if (saved) {
     const data = JSON.parse(saved);
     console.log('[OBS Overlay] 🛡️ Fail-Safe: Restoring last valid UI state from localStorage...');
-    
+
     // Create a mock day object compatible with updateOverlay
     const mockData = {
       username: username,
@@ -342,10 +342,14 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
     }
 
     // 🛡️ REDUNDANCY GUARD: Avoid double-tapping on startup (Visibility Wake vs Initial Load)
+    // Only applied in WEB environments to prevent redundant tabs from hammering Redis.
+    // In STREAMING environments (OBS), we always want to process the wake/load to ensure freshness.
     const now = Date.now();
     const isAuto = trigger.includes('wake') || trigger.includes('initial');
-    if (isAuto && (now - lastFetchTime) < 5000) {
-      console.log(`[OBS Overlay] 🛡️ Guard: Ignoring redundant sync... [Trigger: ${trigger.toUpperCase()}]`);
+    const isStreamingEnv = EnvironmentService.isStreamingEnv();
+    
+    if (isAuto && !isStreamingEnv && (now - lastFetchTime) < 5000) {
+      console.log(`[OBS Overlay] 🛡️ Guard (Web): Ignoring redundant sync... [Trigger: ${trigger.toUpperCase()}]`);
       return;
     }
 
@@ -419,7 +423,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
     window.trackTrackerEvent('overlay_open', {
-      username: urlParams.get('name'),
+      username: (urlParams.get('name') || 'unknown').toLowerCase(),
       platform: urlParams.get('platform') || 'unknown',
       is_preview: urlParams.get('preview') === 'true',
       trigger: 'initial_handshake'

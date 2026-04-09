@@ -214,8 +214,23 @@ const PlayerService = {
       }
     };
 
-    searchCache.set(cacheKey, { data: processedData, timestamp: now, lastEloSyncTime: now, eloChanged: result.eloChanged });
-    return { ...processedData, idleTime: 0, eloChanged: result.eloChanged };
+    // --- MATCH DETECTION ENGINE (V4.2 RESTORED) ---
+    // Detect if ELO changed from the last known state (either from Client hint or Server memory)
+    let eloChanged = false;
+    let lastEloSyncTime = cachedEntry ? (cachedEntry.lastEloSyncTime || now) : now;
+
+    const previousElo = previousEloOverride ? parseInt(previousEloOverride, 10) : (cachedEntry?.data?.days?.[0]?.currentElo || 0);
+
+    if (previousElo > 0 && currentElo > 0 && currentElo !== previousElo) {
+      logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: [${previousElo}] -> [${currentElo}]`);
+      eloChanged = true;
+      lastEloSyncTime = now; // Reset the idle/stagnation clock
+    }
+
+    const cacheState = { data: processedData, timestamp: now, lastEloSyncTime, eloChanged };
+    searchCache.set(cacheKey, cacheState);
+
+    return { ...processedData, idleTime: now - lastEloSyncTime, eloChanged };
   },
 
   __clearCache() {
