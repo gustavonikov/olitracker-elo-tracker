@@ -29,7 +29,7 @@ class EnvironmentService {
    * Checks for a "Chromeless" window (no browser UI), typical in streaming software overlays.
    */
   static isChromeless() {
-    return window.outerHeight > 0 && window.outerHeight === window.innerHeight;
+    return (window.outerHeight > 0 && window.outerHeight === window.innerHeight) || window.outerHeight === 0;
   }
 
   /**
@@ -72,15 +72,15 @@ class EnvironmentService {
       this.sendRemoteLog(level, msg, { ...context, data });
     };
 
-    const keys = Object.keys(window).filter(k => 
+    const keys = Object.keys(window).filter(k =>
       /tik|live|stream|tt|byte/i.test(k)
     );
-    
+
     log(`Relevant Keys: ${keys.join(', ')}`, 'INFO', { keys });
     log(`window.electron: ${!!window.electron}`, 'INFO', { hasElectron: !!window.electron });
     log(`window.__tiktok__: ${!!window.__tiktok__}`, 'INFO', { hasTiktok: !!window.__tiktok__ });
     log(`window.TTLiveStudio: ${!!window.TTLiveStudio}`, 'INFO', { hasTTStudio: !!window.TTLiveStudio });
-    
+
     try {
       const allKeys = Object.getOwnPropertyNames(window);
       log('Enumerated All Property Names', 'INFO', { keyCount: allKeys.length });
@@ -111,7 +111,7 @@ class EnvironmentService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
         keepalive: true // Ensure it sends even if page is closing
-      }).catch(() => {}); // Silent fail to avoid disrupting the UI
+      }).catch(() => { }); // Silent fail to avoid disrupting the UI
     } catch {
       // Ignore errors in the logger itself
     }
