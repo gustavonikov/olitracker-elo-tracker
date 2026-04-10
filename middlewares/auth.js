@@ -89,7 +89,11 @@ const AuthStrategies = {
 
 /**
  * Unified Pipeline Executor.
- * Iterates through strategies until one provides an identity.
+ * Iterates through available strategies until one provides an identity.
+ * 
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {AuthUser|null} The authenticated user object or null.
  */
 function attemptAuthentication(req, res) {
   for (const strategy of Object.values(AuthStrategies)) {
@@ -102,7 +106,13 @@ function attemptAuthentication(req, res) {
 // --- 🛂 Standard Middlewares ---
 
 /**
- * Middleware: Verify identity but do not block.
+ * Middleware: Verify identity but do not block a guest visitor.
+ * Attaches req.user if authentication succeeds.
+ * 
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next function.
+ * @returns {void}
  */
 function optionalAuth(req, res, next) {
   req.user = attemptAuthentication(req, res);
@@ -110,7 +120,13 @@ function optionalAuth(req, res, next) {
 }
 
 /**
- * Middleware: Enforce identity.
+ * Middleware: Enforce identity. Blocks unauthorized access.
+ * Implements [GHOST PROTOCOL] returns 404 for sensitive paths to unauthenticated users.
+ * 
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next function.
+ * @returns {void}
  */
 function requireAuth(req, res, next) {
   req.user = attemptAuthentication(req, res);
@@ -141,6 +157,12 @@ function requireAuth(req, res, next) {
 
 /**
  * Middleware: Enforce Administrative role.
+ * Wraps requireAuth and additionally checks user role.
+ * 
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next function.
+ * @returns {void}
  */
 function requireAdmin(req, res, next) {
   // GHOST PROTOCOL: If unauthenticated person tries to access /admin, give them a 404 (total stealth)
@@ -156,6 +178,11 @@ function requireAdmin(req, res, next) {
 
 /**
  * Legacy Support Proxy: Maps to requireAdmin for backward compatibility.
+ * 
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next function.
+ * @returns {void}
  */
 function requireAdminKey(req, res, next) {
   requireAdmin(req, res, next);

@@ -23,11 +23,14 @@ const PlayerService = {
 
   /**
    * Fetches and processes player data including ELO history and next rank info.
-   * @param {string} username 
-   * @param {string} source
-   * @param {number|null} previousEloOverride
-   * @param {string|null} hintTracked
-   * @returns {Promise<Object>}
+   * 
+   * @param {string} username - Player username.
+   * @param {string} [source='web'] - Request origin (e.g., 'overlay', 'admin', 'lookup').
+   * @param {number|null} [previousEloOverride=null] - Last known ELO to detect changes.
+   * @param {string|null} [hintTracked=null] - Force tracked status ('true' or 'false').
+   * @returns {Promise<Object>} The processed player data object.
+   * @throws {AppError} If username is missing or server is in lockdown.
+   * @async
    */
   async getPlayerData(username, source = 'web', previousEloOverride = null, hintTracked = null) {
     if (!username) throw new AppError(400, 'Username required');
@@ -233,10 +236,21 @@ const PlayerService = {
     return { ...processedData, idleTime: now - lastEloSyncTime, eloChanged };
   },
 
+  /**
+   * Clears the in-memory search cache.
+   * @private
+   */
   __clearCache() {
     searchCache.clear();
   },
 
+  /**
+   * Clears all cache (Memory + Redis) for a specific user.
+   * 
+   * @param {string} username - Player username.
+   * @returns {Promise<void>}
+   * @async
+   */
   async clearPlayerCache(username) {
     if (!username) return;
     const cacheKey = username.toLowerCase();

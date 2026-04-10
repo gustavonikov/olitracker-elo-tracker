@@ -93,11 +93,11 @@ class SeasonRenderer {
 
                 <div class="history-groups">
                     ${sortedMonthKeys.map(monthKey => {
-      const data = monthlyGroups[monthKey];
-      const perfClass = data.perf >= 0 ? 'perf-up' : 'perf-down';
-      const perfSign = data.perf >= 0 ? '+' : '';
+    const data = monthlyGroups[monthKey];
+    const perfClass = data.perf >= 0 ? 'perf-up' : 'perf-down';
+    const perfSign = data.perf >= 0 ? '+' : '';
 
-      return `
+    return `
                             <div class="month-section">
                                 <h3 class="month-title">
                                     <span>${monthKey}</span>
@@ -110,7 +110,7 @@ class SeasonRenderer {
                                 </div>
                             </div>
                         `;
-    }).join('')}
+  }).join('')}
                 </div>
 
                 <div class="season-notice" style="margin-top: 48px; padding: 16px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; border: 1px dotted var(--border); text-align: center; font-size: 0.75rem; color: var(--muted); line-height: 1.5;">

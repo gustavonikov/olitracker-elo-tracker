@@ -10,9 +10,11 @@ const USERS_KEY = 'auth:users';
 class UserService {
   /**
    * Authenticates a user by username and password.
-   * @param {string} usernameProvided 
-   * @param {string} password 
-   * @returns {Promise<Object|null>} User object (without password) or null.
+   * 
+   * @param {string} usernameProvided - The username to authenticate.
+   * @param {string} password - The raw password provided.
+   * @returns {Promise<Object|null>} User object (without password hash) or null if authentication fails.
+   * @async
    */
   static async authenticate(usernameProvided, password) {
     if (!usernameProvided || !password) return null;
@@ -46,12 +48,14 @@ class UserService {
   }
 
   /**
-   * Creates a new user or updates existing one.
-   * @param {string} usernameIn 
-   * @param {string} password 
-   * @param {string} playerName
-   * @param {string} [role='player']
-   * @returns {Promise<boolean>}
+   * Creates a new user or updates an existing one (Upsert).
+   * 
+   * @param {string} usernameIn - Desired username.
+   * @param {string} password - Raw password (will be hashed).
+   * @param {string} playerName - Fortnite player name to link.
+   * @param {string} [role='player'] - User role.
+   * @returns {Promise<{success: boolean, error?: string}>} Object indicating success status.
+   * @async
    */
   static async upsertUser(usernameIn, password, playerName, role = 'player') {
     if (!usernameIn || !password) return { success: false, error: 'Username and password required' };
@@ -87,9 +91,11 @@ class UserService {
   }
 
   /**
-   * Deletes a user.
-   * @param {string} usernameProvided 
-   * @returns {Promise<boolean>}
+   * Deletes a user account from storage.
+   * 
+   * @param {string} usernameProvided - The username to delete.
+   * @returns {Promise<boolean>} True if deletion was successful.
+   * @async
    */
   static async deleteUser(usernameProvided) {
     if (!usernameProvided) return false;
@@ -106,10 +112,12 @@ class UserService {
   }
 
   /**
-   * Updates only the playerName for a specific user.
-   * @param {string} usernameProvided 
-   * @param {string} newPlayerName 
-   * @returns {Promise<boolean>}
+   * Updates only the linked playerName for a specific user.
+   * 
+   * @param {string} usernameProvided - The username to update.
+   * @param {string} newPlayerName - The new Fortnite name to link.
+   * @returns {Promise<{success: boolean, error?: string}>} Object indicating success status.
+   * @async
    */
   static async updateUserPlayerName(usernameProvided, newPlayerName) {
     if (!usernameProvided) return { success: false, error: 'Username required' };
@@ -145,8 +153,10 @@ class UserService {
   }
 
   /**
-   * Lists all users (without password hashes).
-   * @returns {Promise<Array>}
+   * Lists all registered users.
+   * 
+   * @returns {Promise<Object[]>} Array of user objects (without password hashes).
+   * @async
    */
   static async listUsers() {
     try {
@@ -164,8 +174,11 @@ class UserService {
   }
 
   /**
-   * Seeds the initial admin if no users exist.
-   * Special logic: Uses existing ADMIN_SECRET as temp password.
+   * Seeds the initial administrative account if no users exist in the system.
+   * Special logic: Uses existing ADMIN_SECRET (if available) as the initial password.
+   * 
+   * @returns {Promise<void>}
+   * @async
    */
   static async seedAdmin() {
     const adminSecret = process.env.ADMIN_SECRET;
@@ -188,10 +201,12 @@ class UserService {
 
   /**
    * Securely changes a user's password.
-   * @param {string} usernameProvided 
-   * @param {string} oldPassword 
-   * @param {string} newPassword 
-   * @returns {Promise<{success:boolean, error?:string}>}
+   * 
+   * @param {string} usernameProvided - The username.
+   * @param {string} oldPassword - The current password for verification.
+   * @param {string} newPassword - The new password to be set.
+   * @returns {Promise<{success: boolean, error?: string}>} Result status.
+   * @async
    */
   static async changePassword(usernameProvided, oldPassword, newPassword) {
     if (!usernameProvided || !oldPassword || !newPassword) return { success: false, error: 'All fields required' };
@@ -223,10 +238,12 @@ class UserService {
   }
 
   /**
-   * Internal helper to verify if a playerName is already in use.
-   * @param {string} playerName 
-   * @param {string} [excludeUsername] Exclude this user from the check (for updates).
-   * @returns {Promise<boolean>}
+   * Internal helper to verify if a playerName is already in use by another account.
+   * 
+   * @param {string} playerName - The name to check.
+   * @param {string|null} [excludeUsername=null] - Exclude this user from the check (for updates).
+   * @returns {Promise<boolean>} True if the name is already taken.
+   * @async
    * @private
    */
   static async _isPlayerNameTaken(playerName, excludeUsername = null) {

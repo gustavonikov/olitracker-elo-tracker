@@ -15,7 +15,9 @@ const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 /**
  * Checks if the OBS stream is currently live.
  * Returns true in non-OBS environments (browser/preview) to avoid false pauses.
- * @returns {Promise<boolean>}
+ * 
+ * @returns {Promise<boolean>} True if streaming is active.
+ * @async
  */
 async function isStreamingActive() {
   if (!window.obsstudio || typeof window.obsstudio.getStatus !== 'function') {
@@ -35,6 +37,8 @@ async function isStreamingActive() {
 
 /**
  * Calculates a randomized interval based on server rules (or failsafe).
+ * 
+ * @returns {number} Delay in milliseconds.
  */
 function getRandomInterval() {
   // 0 means maintenance mode: poll very slowly (every 10 minutes)
@@ -48,6 +52,14 @@ function getRandomInterval() {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+/**
+ * Fetches player data from the API.
+ * Handles diverse status codes (403, 503) and configures local polling.
+ * 
+ * @param {string} [trigger='scheduled_refresh'] - Reason for the fetch.
+ * @returns {Promise<number|null>} Forced next poll interval or null.
+ * @async
+ */
 async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
@@ -179,6 +191,13 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 // --- UI PERSISTENCE CACHE ---
 const UI_CACHE_KEY = 'overlay_last_valid_state';
 
+/**
+ * Updates the physical DOM of the overlay with new player data.
+ * Implements persistent fallback for ELO and rank.
+ * 
+ * @param {Object} data - Processed player data from the API.
+ * @returns {void}
+ */
 function updateOverlay(data) {
   const containerInd = document.getElementById('overlay-industrial');
   const containerFloat = document.getElementById('overlay-floating');
@@ -285,6 +304,8 @@ function updateOverlay(data) {
 
 /**
  * Tries to restore the UI from the last known state to avoid 'Zero Jitter' on load.
+ * 
+ * @returns {void}
  */
 function restoreLastValidState() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -323,6 +344,14 @@ let lastFetchTime = 0;
 let refreshTimeoutId = null;
 let isRefreshing = false;
 
+/**
+ * The main recursive state machine for the overlay refresh cycle.
+ * Handles OBS pauses, visibility changes, and jitter windows.
+ * 
+ * @param {string} [trigger='scheduled_refresh'] - The internal event triggering this cycle.
+ * @returns {Promise<void>}
+ * @async
+ */
 async function runRefreshLoop(trigger = 'scheduled_refresh') {
   if (isRefreshing) return;
   isRefreshing = true;

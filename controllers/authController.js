@@ -10,8 +10,12 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-for-dev-only'; // 
  */
 class AuthController {
   /**
-   * POST /api/login
    * Validates credentials and issues a JWT cookie.
+   * 
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
    */
   static async login(req, res) {
     const { username, password } = req.body;
@@ -54,8 +58,12 @@ class AuthController {
   }
 
   /**
-   * POST /api/logout
    * Clears the authentication cookie.
+   * 
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
    */
   static async logout(req, res) {
     res.clearCookie('token');
@@ -64,8 +72,12 @@ class AuthController {
   }
 
   /**
-   * GET /api/auth/me
    * Returns information about the currently logged in user.
+   * 
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
    */
   static async me(req, res) {
     // This assumes the auth middleware has already run and attached user to req
@@ -82,8 +94,12 @@ class AuthController {
     });
   }
   /**
-   * POST /api/auth/change-password
    * Securely changes password for the currently authenticated user.
+   * 
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
    */
   static async changePassword(req, res) {
     if (!req.user) return res.status(401).json({ error: 'Not authenticated' });

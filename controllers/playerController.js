@@ -18,6 +18,11 @@ class PlayerController {
   /**
    * Main API handler for fetching ELO data.
    * Handles caching, security signatures, and dynamic hibernation.
+   * 
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
    */
   async getPlayerElo(req, res) {
     const username = req.params.username;
@@ -147,7 +152,12 @@ class PlayerController {
 
   /**
    * Fetch top players leaderboard suggestions.
-   * This is a light wrapper for the leaderboardService.
+   * Light wrapper for the leaderboardService.
+   * 
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
    */
   async getTopPlayers(req, res) {
     logger.info('[API] /top-players hit');
@@ -164,6 +174,14 @@ class PlayerController {
 
   /**
    * Applies concurrency throttling and updates the overlay connection interval.
+   * 
+   * @param {string} username - Player username.
+   * @param {string} platform - Platform (e.g., TWITCH, YOUTUBE).
+   * @param {Object} result - Scraped/Cached player data.
+   * @param {Object} overlayConfig - Current overlay configuration.
+   * @returns {Promise<Object>} - Updated overlay configuration.
+   * @async
+   * @private
    */
   async _applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig) {
     const dynamicConfig = { ...overlayConfig };
@@ -207,6 +225,13 @@ class PlayerController {
 
   /**
    * Calculates the interval for multi-platform sync and handles sticky caching.
+   * 
+   * @param {string} username - Player username.
+   * @param {string} platform - Current platform.
+   * @param {Object} dynamicConfig - Configuration object to be updated.
+   * @param {boolean} isSpecialStatus - Flag if there is a special status (match finish/stagnation).
+   * @returns {string} - Log message for synchronization status.
+   * @private
    */
   _predictiveSyncAlignment(username, platform, dynamicConfig, isSpecialStatus) {
     const now = Date.now();
