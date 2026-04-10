@@ -121,10 +121,37 @@ class StorageService {
       const { timestamp, data } = JSON.parse(cached);
       const age = Date.now() - timestamp;
       if (age < ttlMs) return data; 
+
+      // [FIX] Prune stale entry immediately to prevent storage pollution
+      localStorage.removeItem(cacheKey);
     } catch {
       localStorage.removeItem(cacheKey);
     }
     return null;
+  }
+
+  /**
+   * Client-Side Cache Layer: Proactively removes ALL expired cache entries.
+   */
+  static pruneStaleCache(ttlMs = 30000) {
+    const now = Date.now();
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('cache_')) {
+        try {
+          const cachedValue = localStorage.getItem(key);
+          if (!cachedValue) continue;
+          const { timestamp } = JSON.parse(cachedValue);
+          if (now - timestamp >= ttlMs) {
+            localStorage.removeItem(key);
+            i--; // Adjust index after removal
+          }
+        } catch {
+          localStorage.removeItem(key);
+          i--;
+        }
+      }
+    }
   }
 
   /**
@@ -146,5 +173,6 @@ window.toggleFavoriteStorage = (name) => StorageService.toggleFavorite(name);
 window.getCache = (name, ttl) => StorageService.getCache(name, ttl);
 window.saveCache = (name, data) => StorageService.saveCache(name, data);
 window.clearCache = (name) => StorageService.clearCache(name);
+window.pruneStaleCache = (ttl) => StorageService.pruneStaleCache(ttl);
 
 window.StorageService = StorageService;

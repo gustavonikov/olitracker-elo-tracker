@@ -219,7 +219,6 @@ async function getAllStats() {
  */
 async function getActiveConcurrencyCount(windowSeconds = 300) {
   const now = Date.now();
-  const windowMs = windowSeconds * 1000;
 
   // Use cache if fresh (< 30s)
   if (now - lastConcurrencyUpdate < 30000) {
