@@ -247,6 +247,7 @@ function updateOverlay(data) {
       rank: rank,
       rankHtml: lastRankHtml,
       gain: dailyGainStr,
+      date: new Date().toISOString().split('T')[0], // YYYY-MM-DD
       timestamp: Date.now()
     }));
   }
@@ -292,19 +293,28 @@ function restoreLastValidState() {
 
   const saved = localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`);
   if (saved) {
-    const data = JSON.parse(saved);
-    console.log('[OBS Overlay] 🛡️ Fail-Safe: Restoring last valid UI state from localStorage...');
+    try {
+      const data = JSON.parse(saved);
+      const todayStr = new Date().toISOString().split('T')[0];
+      const isNewDay = data.date && data.date !== todayStr;
 
-    // Create a mock day object compatible with updateOverlay
-    const mockData = {
-      username: username,
-      days: [{
-        currentElo: data.elo,
-        rank: data.rank,
-        netChange: data.gain
-      }]
-    };
-    updateOverlay(mockData);
+      if (isNewDay) {
+        console.log(`[OBS Overlay] 🌅 New Day Detected (${todayStr}): Resetting Net Gain to +0 for the fresh start.`);
+      }
+
+      // Create a mock day object compatible with updateOverlay
+      const mockData = {
+        username: username,
+        days: [{
+          currentElo: data.elo,
+          rank: data.rank,
+          netChange: isNewDay ? '+0' : data.gain
+        }]
+      };
+      updateOverlay(mockData);
+    } catch (e) {
+      console.warn('[OBS Overlay] Failed to restore state:', e.message);
+    }
   }
 }
 

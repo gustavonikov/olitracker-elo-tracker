@@ -18,18 +18,18 @@ class StorageService {
   static getHistory() {
     const raw = JSON.parse(localStorage.getItem('search_history') || '[]');
     const now = Date.now();
-    
+
     // Filter out expired items
     const filtered = raw.filter(item => {
-      if (typeof item === 'string') return true; 
+      if (typeof item === 'string') return true;
       return item.expiry > now;
     });
-    
+
     // Update storage if items were pruned
     if (filtered.length !== raw.length) {
       localStorage.setItem('search_history', JSON.stringify(filtered));
     }
-    
+
     return filtered.map(item => (typeof item === 'string' ? item : item.name));
   }
 
@@ -82,7 +82,7 @@ class StorageService {
     let favs = this.getFavorites();
     const idx = favs.indexOf(name);
     let isFav = false;
-    
+
     if (idx >= 0) {
       favs.splice(idx, 1);
       isFav = false;
@@ -90,7 +90,7 @@ class StorageService {
       favs.push(name);
       isFav = true;
     }
-    
+
     localStorage.setItem('fav_players', JSON.stringify(favs));
     return isFav;
   }
@@ -120,7 +120,7 @@ class StorageService {
     try {
       const { timestamp, data } = JSON.parse(cached);
       const age = Date.now() - timestamp;
-      if (age < ttlMs) return data; 
+      if (age < ttlMs) return data;
 
       // [FIX] Prune stale entry immediately to prevent storage pollution
       localStorage.removeItem(cacheKey);
@@ -139,7 +139,9 @@ class StorageService {
       const key = localStorage.key(i);
       if (key && key.startsWith('cache_')) {
         try {
-          const { timestamp } = JSON.parse(localStorage.getItem(key));
+          const cachedValue = localStorage.getItem(key);
+          if (!cachedValue) continue;
+          const { timestamp } = JSON.parse(cachedValue);
           if (now - timestamp >= ttlMs) {
             localStorage.removeItem(key);
             i--; // Adjust index after removal

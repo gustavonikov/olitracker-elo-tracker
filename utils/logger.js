@@ -10,10 +10,10 @@ if (isVercel) {
   // This removes all JSON noise (pid, level, time) and shows only the message,
   // making it much easier to read at a glance in the Vercel dashboard.
   logger = {
-    info: (msg) => console.log(typeof msg === 'object' ? JSON.stringify(msg) : msg),
-    warn: (msg) => console.warn(typeof msg === 'object' ? JSON.stringify(msg) : msg),
-    error: (msg) => console.error(typeof msg === 'object' ? JSON.stringify(msg) : msg),
-    debug: (msg) => console.debug(typeof msg === 'object' ? JSON.stringify(msg) : msg)
+    info: (msg, meta) => console.log(msg, meta || ''),
+    warn: (msg, meta) => console.warn(msg, meta || ''),
+    error: (msg, meta) => console.error(msg, meta || ''),
+    debug: (msg, meta) => console.debug(msg, meta || '')
   };
 } else {
   logger = pino({

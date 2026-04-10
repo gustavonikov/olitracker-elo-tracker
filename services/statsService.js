@@ -219,7 +219,6 @@ async function getAllStats() {
  */
 async function getActiveConcurrencyCount(windowSeconds = 300) {
   const now = Date.now();
-  const windowMs = windowSeconds * 1000;
 
   // Use cache if fresh (< 30s)
   if (now - lastConcurrencyUpdate < 30000) {
@@ -227,11 +226,8 @@ async function getActiveConcurrencyCount(windowSeconds = 300) {
   }
 
   try {
-    const count = await kvStore.zcount('stats:v2:activeOverlays', now - windowMs, '+inf');
-
-    localActiveCount = count;
-    lastConcurrencyUpdate = now;
-    return count;
+    // Fallback behavior: Use unique count as it's more stable for all logic
+    return getActiveUniquePlayersCount(windowSeconds);
   } catch {
     return localActiveCount;
   }
@@ -241,7 +237,42 @@ async function getActiveConcurrencyCount(windowSeconds = 300) {
  * Returns the number of UNIQUE players active (Legacy compatibility).
  */
 async function getActiveUniquePlayersCount(windowSeconds = 300) {
-  return getActiveConcurrencyCount(windowSeconds);
+  const now = Date.now();
+  const windowMs = windowSeconds * 1000;
+
+  // Use cache if fresh (< 30s)
+  if (now - lastConcurrencyUpdate < 30000) {
+    return localActiveCount;
+  }
+
+  try {
+    // Fetch all sessions in the window to extract unique players
+    // We use raw run command for ZRANGE with BYSCORE (Upstash/Vercel KV compatible)
+    const members = await kvStore.run(['ZRANGE', 'stats:v2:activeOverlays', (now - windowMs).toString(), '+inf', 'BYSCORE']);
+
+    if (!members || !Array.isArray(members)) {
+      localActiveCount = 0;
+      lastConcurrencyUpdate = now;
+      return 0;
+    }
+
+    const uniquePlayers = new Set();
+    members.forEach(member => {
+      if (typeof member !== 'string') return;
+      if (member.includes(':')) {
+        uniquePlayers.add(member.split(':')[0].toLowerCase());
+      } else {
+        uniquePlayers.add(member.toLowerCase());
+      }
+    });
+
+    localActiveCount = uniquePlayers.size;
+    lastConcurrencyUpdate = now;
+    return uniquePlayers.size;
+  } catch (err) {
+    logger.warn(`[StatsService] getActiveUniquePlayersCount failed: ${err.message}`);
+    return localActiveCount;
+  }
 }
 
 /**

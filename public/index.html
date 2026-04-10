@@ -1010,7 +1010,10 @@
     }
 
     function updateOverlayView() {
-      const username = input.value.trim();
+      // Priorities: 1. URL Parameter | 2. Last Sync Data | 3. Input Field (Brittle fallback)
+      const urlParams = new URL(window.location).searchParams;
+      const username = urlParams.get('name') || window.LAST_PLAYER_DATA?.username || input.value.trim();
+
       const displayTwitch = document.getElementById('overlay-url-twitch');
       const displayTiktok = document.getElementById('overlay-url-tiktok');
       const iframe = document.getElementById('overlay-preview-iframe');
@@ -1056,8 +1059,11 @@
 
       // Analytics: Track link copy
       if (window.trackTrackerEvent) {
+        const urlParams = new URL(window.location).searchParams;
+        const username = urlParams.get('name') || window.LAST_PLAYER_DATA?.username || input.value.trim();
+
         window.trackTrackerEvent('copy_overlay_link', {
-          username: document.getElementById('username-input').value,
+          username: username,
           platform: platform
         });
       }
