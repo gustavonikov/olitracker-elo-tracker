@@ -24,17 +24,23 @@
           progress.</p>
       </div>
 
-      <form id="login-form">
+      <div class="error-wrapper">
+        <div id="error-banner" class="error-banner"></div>
+      </div>
+
+      <form id="login-form" novalidate>
         <div class="input-block">
           <label class="input-label" for="username">Username</label>
           <input type="text" id="username" class="login-input" placeholder="Enter username" required
             autocomplete="username">
+          <div class="field-error" id="username-error"></div>
         </div>
 
         <div class="input-block">
           <label class="input-label" for="password">Password</label>
           <input type="password" id="password" class="login-input" placeholder="••••••••" required
             autocomplete="current-password">
+          <div class="field-error" id="password-error"></div>
         </div>
 
         <button type="submit" class="btn-action btn-primary btn-full" id="login-btn">
@@ -60,17 +66,74 @@
     const loginForm = document.getElementById('login-form');
     const loginBtn = document.getElementById('login-btn');
     const loginBox = document.getElementById('login-box');
+    const errorBanner = document.getElementById('error-banner');
+
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+
+    // --- 🛠️ UI Feedback Logic ---
+
+    function showFieldError(fieldId, message) {
+      const field = document.getElementById(fieldId);
+      const errorEl = document.getElementById(`${fieldId}-error`);
+      if (field && errorEl) {
+        field.parentElement.classList.add('has-error');
+        errorEl.textContent = message;
+        errorEl.classList.add('visible');
+      }
+    }
+
+    function hideFieldError(fieldId) {
+      const field = document.getElementById(fieldId);
+      const errorEl = document.getElementById(`${fieldId}-error`);
+      if (field && errorEl) {
+        field.parentElement.classList.remove('has-error');
+        errorEl.classList.remove('visible');
+        // Hide banner too when user starts fixing things
+        errorBanner.classList.remove('visible');
+      }
+    }
+
+    function showBannerError(message) {
+      errorBanner.textContent = message;
+      errorBanner.classList.add('visible');
+      loginBox.classList.add('error-shake');
+      setTimeout(() => loginBox.classList.remove('error-shake'), 450);
+    }
+
+    // Clear errors as soon as user types (On-Input Relevancy)
+    usernameInput.addEventListener('input', () => hideFieldError('username'));
+    passwordInput.addEventListener('input', () => hideFieldError('password'));
 
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const username = document.getElementById('username').value;
-      const password = document.getElementById('password').value;
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      // 1. Manual Validation (Bypassing native bubbles)
+      let hasError = false;
+      if (!username) {
+        showFieldError('username', 'Identification is required.');
+        hasError = true;
+      }
+      if (!password) {
+        showFieldError('password', 'Password is required to enter the void.');
+        hasError = true;
+      }
+
+      if (hasError) {
+        loginBox.classList.add('error-shake');
+        setTimeout(() => loginBox.classList.remove('error-shake'), 450);
+        return;
+      }
 
       localStorage.setItem('last_username', username);
 
       loginBtn.disabled = true;
+      const originalBtnText = loginBtn.innerText;
       loginBtn.innerText = 'Authenticating...';
+      errorBanner.classList.remove('visible');
 
       try {
         const response = await fetch('/api/login', {
@@ -82,8 +145,6 @@
         const data = await response.json();
 
         if (response.ok) {
-          if (window.showToast) window.showToast('Successfully authenticated!', 'success');
-
           loginBox.style.opacity = '0';
           loginBox.style.transform = 'scale(0.95)';
           loginBox.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
@@ -93,16 +154,12 @@
             const reqRedirect = params.get('redirect');
             let finalRedirect = reqRedirect;
 
-            // [SECURITY & UX] Role-Based Landing Logic
             const isAdmin = data.user && data.user.role === 'admin';
 
-            // If No specific internal redirect exists OR it was just the home page ('/')
             if (!reqRedirect || reqRedirect === '/') {
               if (isAdmin) {
-                // Admin: Clean landing on home
                 finalRedirect = '/';
               } else {
-                // Player: Auto-stats landing
                 const playerName = data.user && data.user.playerName;
                 finalRedirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
               }
@@ -111,16 +168,17 @@
             window.location.href = finalRedirect;
           }, 400);
         } else {
-          loginBox.classList.add('error-shake');
-          if (window.showToast) window.showToast(data.error || 'Login failed', 'error');
-          setTimeout(() => loginBox.classList.remove('error-shake'), 400);
+          showBannerError(data.error || 'The credentials provided do not match our records.');
+          // Hostinger Logic: Clear password on failure
+          passwordInput.value = '';
+          passwordInput.focus();
           loginBtn.disabled = false;
-          loginBtn.innerText = 'Sign In';
+          loginBtn.innerText = originalBtnText;
         }
       } catch (err) {
-        if (window.showToast) window.showToast('Network error', 'error');
+        showBannerError('Connection lost. Please check your internet and try again.');
         loginBtn.disabled = false;
-        loginBtn.innerText = 'Sign In';
+        loginBtn.innerText = originalBtnText;
       }
     });
 
