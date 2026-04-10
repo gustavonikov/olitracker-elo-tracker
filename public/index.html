@@ -566,7 +566,7 @@
         // --- RADAR STATUS (LocalStorage Authority) ---
         const userKey = username.toLowerCase();
         const hintTracked = localStorage.getItem(`radar_active_${userKey}`);
-        
+
         const data = await fetchPlayerData(username, 'lookup', finalTrigger, hintTracked);
         window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
@@ -586,10 +586,10 @@
         if (data.seasonal && data.seasonal.isTracked !== undefined) {
           const officialKey = officialName.toLowerCase();
           const newStatus = data.seasonal.isTracked ? 'true' : 'false';
-          
+
           // Smart Sync: Only update Persistent Status if it changed
           if (hintTracked !== newStatus) {
-             localStorage.setItem(`radar_active_${officialKey}`, newStatus);
+            localStorage.setItem(`radar_active_${officialKey}`, newStatus);
           }
         }
 
@@ -911,7 +911,10 @@
     }
 
     function updateOverlayView() {
-      const username = input.value.trim();
+      // Priorities: 1. URL Parameter | 2. Last Sync Data | 3. Input Field (Brittle fallback)
+      const urlParams = new URL(window.location).searchParams;
+      const username = urlParams.get('name') || window.LAST_PLAYER_DATA?.username || input.value.trim();
+
       const displayTwitch = document.getElementById('overlay-url-twitch');
       const displayTiktok = document.getElementById('overlay-url-tiktok');
       const iframe = document.getElementById('overlay-preview-iframe');
@@ -947,8 +950,11 @@
 
       // Analytics: Track link copy
       if (window.trackTrackerEvent) {
+        const urlParams = new URL(window.location).searchParams;
+        const username = urlParams.get('name') || window.LAST_PLAYER_DATA?.username || input.value.trim();
+
         window.trackTrackerEvent('copy_overlay_link', {
-          username: document.getElementById('username-input').value,
+          username: username,
           platform: platform
         });
       }
@@ -1083,7 +1089,7 @@
         const isTracked = !!data.tracked;
 
         _radarCache[key] = isTracked;
-        
+
         // 2. Persist both TRUE or FALSE to avoid redundant API hits!
         localStorage.setItem(`radar_active_${key}`, isTracked ? 'true' : 'false');
 
@@ -1099,7 +1105,7 @@
      */
     async function activateTracking(playerName, btnEl) {
       const key = playerName.toLowerCase();
-      
+
       // 🛡️ UI GUARD: Disable all radar buttons for this player immediately to prevent double-clicks
       document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
         b.classList.add('active'); // Visual feedback
@@ -1118,12 +1124,12 @@
         localStorage.setItem(`radar_active_${key}`, 'true');
 
         if (typeof window.clearCache === 'function') window.clearCache(key);
-        
+
         // Finalize UI state
         document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
           b.setAttribute('data-tooltip', 'Daily tracking active ✓');
         });
-        
+
         if (window.showToast) window.showToast('📡 Radar activated! History will sync nightly.', 'success');
         if (typeof window.lookup === 'function') {
           setTimeout(() => window.lookup(true, 'radar_activation'), 800);
@@ -1131,9 +1137,9 @@
       } catch {
         // Rollback on failure
         document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
-           b.classList.remove('active');
-           b.onclick = (e) => window.activateTracking(playerName, b);
-           b.style.pointerEvents = 'auto';
+          b.classList.remove('active');
+          b.onclick = (e) => window.activateTracking(playerName, b);
+          b.style.pointerEvents = 'auto';
         });
         if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');
       }
