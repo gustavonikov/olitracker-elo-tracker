@@ -103,12 +103,22 @@ router.post('/telemetry/log', (req, res) => {
   const platformLabel = platform ? ` [${platform}]` : '';
   const logMessage = `[BROWSER-${level || 'INFO'}]${platformLabel}${userLabel} ${message}`;
 
+  // Ensure context is readable if it's an object (like ttwebview props)
+  let logContext = context;
+  if (context && typeof context === 'object' && Object.keys(context).length > 0) {
+    try {
+      logContext = JSON.stringify(context);
+    } catch {
+      logContext = '[Complex Object]';
+    }
+  }
+
   if (level === 'ERROR') {
-    logger.error(logMessage, context);
+    logger.error(logMessage, logContext || '');
   } else if (level === 'WARN') {
-    logger.warn(logMessage, context);
+    logger.warn(logMessage, logContext || '');
   } else {
-    logger.info(logMessage, context);
+    logger.info(logMessage, logContext || '');
   }
 
   res.json({ success: true });
