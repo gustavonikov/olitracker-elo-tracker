@@ -466,9 +466,14 @@
     async function handleLogout() {
       const res = await fetch('/api/logout', { method: 'POST' });
       if (res.ok) {
-        // [UX REFINERY] Clear session storage on logout
+        // [V5.5] Strict Identity Isolation: Wipe session AND persistent player cache
         sessionStorage.removeItem('user_session');
-        // [FIX] Clean Slate: Hard redirect to /login to strip any active URL params
+        
+        // Wipe local player cache to prevent leakage to next session
+        Object.keys(localStorage).forEach(key => {
+          if (key.startsWith('player:')) localStorage.removeItem(key);
+        });
+
         window.location.href = '/login';
       }
     }
@@ -539,10 +544,14 @@
       const currentUser = StorageService.getCurrentUser();
       const loggedInName = currentUser ? currentUser.username : '';
 
-      // [V5.3] Intersection Logic: Account Permission + Player Whitelist
+      // [V5.5] Multi-Tenant Intersection: Account Permission + Ownership + Whitelist
       const hasPermission = currentUser && currentUser.hasOverlayPermission;
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      
+      // [V5.5] Double-Guard: Trust server-side isOwner BUT verify against current session for cache safety
+      const isOwner = !!data.isOwner && (officialName.toLowerCase() === (currentUser.playerName || '').toLowerCase());
 
-      if (hasPermission && data.isWhitelisted) {
+      if (hasPermission && (isAdmin || isOwner) && data.isWhitelisted) {
         overlayTab.style.display = 'block';
         isOverlayAuthorized = true; // 🔓 Grant access to the view
       } else {
@@ -1142,10 +1151,12 @@
       }
 
       // 3. Specialized Overlay Tab Logic:
-      // If we are looking at a player, and we have auth info, check permission
       if (urlName && user) {
-        // [RESILIENCE] Use account-level permission flag from the authenticated user object
-        if (user.hasOverlayPermission) {
+        const isAdmin = user.role === 'admin';
+        const isOwner = urlName.toLowerCase() === (user.playerName || '').toLowerCase();
+
+        // [V5.4] Strict Optimistic Boot: Only Admins or the Account Owner get the tab
+        if (user.hasOverlayPermission && (isAdmin || isOwner)) {
           isOverlayAuthorized = true;
           const overlayTab = document.getElementById('tab-overlay');
           if (overlayTab) overlayTab.style.display = 'block';
