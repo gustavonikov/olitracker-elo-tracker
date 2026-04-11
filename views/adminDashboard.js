@@ -391,7 +391,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                   <tbody>
                     ${users.map(u => `
                       <tr>
-                        <td style="font-weight: 700;">${u.username}</td>
+                        <td style="font-weight: 700;">${u.displayUsername || u.username}</td>
                         <td style="color: var(--p); font-weight: 600;">${u.playerName || '-'}</td>
                         <td>
                           <span style="padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; background: ${u.role === 'admin' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(163, 163, 163, 0.1)'}; color: ${u.role === 'admin' ? 'var(--p)' : 'var(--sub)'}">

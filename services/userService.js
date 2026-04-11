@@ -53,8 +53,9 @@ class UserService {
    * @param {string} usernameIn - Desired username.
    * @param {string} password - Raw password (will be hashed).
    * @param {string} playerName - Fortnite player name to link.
-   * @param {string} [role='player'] - User role.
-   * @returns {Promise<{success: boolean, error?: string}>} Object indicating success status.
+   * @param {string} role - Access level ('admin' or 'player').
+   * @returns {Promise<{success: boolean, error?: string}>}
+   * @version 5.4 - Added displayUsername preservation
    * @async
    */
   static async upsertUser(usernameIn, password, playerName, role = 'player') {
@@ -76,6 +77,7 @@ class UserService {
       const userData = JSON.stringify({
         passwordHash,
         playerName: playerName || '',
+        displayUsername: (usernameIn || username).trim(), // [V5.4] Preserve original casing
         role,
         createdAt: new Date().toISOString(),
         createdBy: 'system'
@@ -142,7 +144,7 @@ class UserService {
       }
 
       user.playerName = cleanedNewName;
-      
+
       await kvStore.hset(USERS_KEY, username, JSON.stringify(user));
       logger.info(`[UserService] PlayerName updated for '${username}' -> '${user.playerName}'.`);
       return { success: true };
@@ -155,7 +157,8 @@ class UserService {
   /**
    * Lists all registered users.
    * 
-   * @returns {Promise<Object[]>} Array of user objects (without password hashes).
+   * @returns {Promise<Array<Object>>} List of user objects (sanitized, excluding hashes).
+   * @version 5.4 - Injected displayUsername fallback logic
    * @async
    */
   static async listUsers() {
@@ -165,7 +168,7 @@ class UserService {
         const parsed = JSON.parse(data);
         const safeUser = { ...parsed };
         delete safeUser.passwordHash;
-        return { username, ...safeUser };
+        return { username, ...safeUser, displayUsername: safeUser.displayUsername || username };
       });
     } catch (err) {
       logger.error(`[UserService] Failed to list users: ${err.message}`);
@@ -228,7 +231,7 @@ class UserService {
       // Hash and save new password
       user.passwordHash = await bcrypt.hash(newPassword, 12);
       await kvStore.hset(USERS_KEY, username, JSON.stringify(user));
-      
+
       logger.info(`[UserService] Password changed successfully for '${username}'.`);
       return { success: true };
     } catch (err) {
@@ -252,9 +255,9 @@ class UserService {
 
     try {
       const users = await this.listUsers();
-      return users.some(u => 
-        u.username !== excludeUsername && 
-        u.playerName && 
+      return users.some(u =>
+        u.username !== excludeUsername &&
+        u.playerName &&
         u.playerName.toLowerCase().trim() === target
       );
     } catch (err) {

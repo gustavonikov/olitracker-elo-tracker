@@ -52,16 +52,17 @@ async function getOverlayConfig() {
  * 
  * @param {number|string} min - Minimum refresh interval in ms.
  * @param {number|string} max - Maximum refresh interval in ms.
- * @param {string} allowedPlayers - Comma-separated list of trackable players.
+ * @param {string} allowedPlayers - Comma-separated list of trackable players (preserves casing).
  * @param {number|string} concurrencyStep - Scaling factor for concurrent users.
  * @returns {Promise<boolean>} True if update was successful.
+ * @version 5.4 - Removed forced lowercase for better UI consistency
  * @async
  */
 async function updateOverlayConfig(min, max, allowedPlayers, concurrencyStep) {
   if (typeof min === 'undefined' || typeof max === 'undefined') return false;
 
-  // Normalize allowed players
-  const list = allowedPlayers ? allowedPlayers.split(',').map(p => p.trim().toLowerCase()).filter(p => p).join(',') : '';
+  // [V5.4] Preserve original casing for visual UI (comparison still case-insensitive)
+  const list = allowedPlayers ? allowedPlayers.split(',').map(p => p.trim()).filter(p => p).join(',') : '';
   const step = parseFloat(concurrencyStep) || CONFIG.OVERLAY.CONCURRENCY_STEP;
 
   try {
