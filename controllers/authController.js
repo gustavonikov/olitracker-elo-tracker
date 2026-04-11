@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const UserService = require('../services/userService');
+const adminService = require('../services/adminService');
 const logger = require('../utils/logger');
 const CONFIG = require('../config/config');
 
@@ -46,11 +47,13 @@ class AuthController {
         maxAge: CONFIG.AUTH.SESSION_BROWSER
       });
 
-      // [V5.3] Account-level permission check
-      const allowedPlayers = (CONFIG.OVERLAY.ALLOWED_PLAYERS || []).map(p => p.trim().toLowerCase());
+      // [V5.3] Account-level permission check (Live Redis Sync)
+      const overlayConfig = await adminService.getOverlayConfig();
+      const allowedPlayers = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
       const hasOverlayPermission = user.role === 'admin' || (user.playerName && allowedPlayers.includes(user.playerName.toLowerCase()));
 
-      logger.info(`[Auth] User '${user.username}' logged in successfully (Overlay: ${hasOverlayPermission}).`);
+      const display = user.displayUsername || user.username;
+      logger.info(`[Auth] User '${display}' logged in successfully (Overlay: ${hasOverlayPermission}).`);
       res.json({
         message: 'Login successful',
         user: { username: user.username, role: user.role, playerName: user.playerName, hasOverlayPermission }
@@ -92,11 +95,13 @@ class AuthController {
     const { username, role, playerName } = req.user;
     const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim();
 
-    // [V5.3] Account-level permission check
-    const allowedPlayers = (CONFIG.OVERLAY.ALLOWED_PLAYERS || []).map(p => p.trim().toLowerCase());
+    // [V5.3] Account-level permission check (Live Redis Sync)
+    const overlayConfig = await adminService.getOverlayConfig();
+    const allowedPlayers = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
     const hasOverlayPermission = role === 'admin' || (playerName && allowedPlayers.includes(playerName.toLowerCase()));
 
-    logger.info(`[Auth] Identifying user '${username}' (Role: ${role}, Overlay: ${hasOverlayPermission}) via /auth/me`);
+    const display = req.user.displayUsername || username;
+    logger.info(`[Auth] Identifying user '${display}' (Role: ${role}, Overlay: ${hasOverlayPermission}) via /auth/me`);
 
     res.json({
       user: { username, role, playerName, hasOverlayPermission },
