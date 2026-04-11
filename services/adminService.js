@@ -24,9 +24,9 @@ async function getOverlayConfig() {
     const rawAllowed = kvSettings.allowedPlayers;
 
     localSettingsCache = {
-      min: kvSettings.min ?? CONFIG.OVERLAY.MIN_REFRESH,
-      max: kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH,
-      concurrencyStep: kvSettings.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP,
+      min: parseInt(kvSettings.min ?? CONFIG.OVERLAY.MIN_REFRESH, 10),
+      max: parseInt(kvSettings.max ?? CONFIG.OVERLAY.MAX_REFRESH, 10),
+      concurrencyStep: parseFloat(kvSettings.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP),
       allowedPlayers: typeof rawAllowed === 'string'
         ? rawAllowed.split(',').map(n => n.trim().toLowerCase()).filter(Boolean)
         : Array.isArray(rawAllowed) ? rawAllowed.map(n => n.toLowerCase()) : []

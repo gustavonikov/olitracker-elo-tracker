@@ -155,8 +155,8 @@ class PlayerController {
       throttleMsg = ` | 🚦 Throttling: ${multiplier.toFixed(2)}x (${activePlayers} Users)`;
     }
 
-    dynamicConfig.min = Math.round(dynamicConfig.min * multiplier);
-    dynamicConfig.max = Math.round(dynamicConfig.max * multiplier);
+    dynamicConfig.min = Math.max(8000, Math.round(dynamicConfig.min * multiplier));
+    dynamicConfig.max = Math.max(10000, Math.round(dynamicConfig.max * multiplier));
 
     let statusMsg = '';
     if (result.eloChanged) {

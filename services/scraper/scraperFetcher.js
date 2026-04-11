@@ -35,7 +35,7 @@ function __injectMockInstance(instance) {
  */
 function getRandomBrowserProfile() {
   const pool = CONFIG.SCRAPER.BROWSER_POOL || [];
-  return pool[Math.floor(Math.random() * pool.length)] || { name: 'chrome', minVersion: 118 };
+  return pool[Math.floor(Math.random() * pool.length)] || { name: 'chrome', minVersion: 140 };
 }
 
 /**
@@ -56,7 +56,7 @@ function getJitteredDelay() {
  * @param {string} username - The player's username.
  * @returns {Promise<{ html: string, finalUrl: string }>}
  * @throws Error with `status: 403` on anti-bot challenge.
- * @throws Error with `status: 404` on redirect (player not found / blocked).
+ * @throws Error with `status: 403` on redirect (player not found / blocked).
  */
 async function fetchPlayerPage(username) {
   const url = `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(username)}${CONFIG.URLS.PLAYER_QUERY}`;
@@ -94,10 +94,16 @@ async function fetchPlayerPage(username) {
   const isRedirected = !finalUrl.toLowerCase().includes('/stats/');
   if (isRedirected) {
     logger.warn(`[ScraperFetcher] 🛡️ Redirect detected for ${username}. Final URL: ${finalUrl}`);
-    throw new AppError(404, `Account "${username}" not found or request blocked.`);
+    throw new AppError(403, `Account "${username}" not found or request blocked.`);
   }
 
   const html = response.body;
+  const $ = require('cheerio').load(html);
+  const pageTitle = $('title').text().trim();
+  
+  if (pageTitle.toLowerCase().includes('moment') || pageTitle.toLowerCase().includes('cloudflare') || pageTitle.toLowerCase().includes('momento')) {
+    logger.warn(`[ScraperFetcher] 🚨 CLOUDFLARE CHALLENGE DETECTED: ${pageTitle}`);
+  }
 
   // Detect Cloudflare / Access Denied challenges
   const isCloudflare = html.includes('cf-browser-verification')
