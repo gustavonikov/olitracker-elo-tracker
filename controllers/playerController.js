@@ -75,23 +75,34 @@ class PlayerController {
 
       // 5. SCRAPER SUCCESS: Prepare Response
       const isWhitelisted = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase()).includes(username.toLowerCase());
+      const isAdmin = req.user && req.user.role === 'admin';
+      const isOwner = req.user && req.user.playerName && req.user.playerName.toLowerCase() === username.toLowerCase();
 
       // A. Specialized logic for Overlay Source
       if (source === 'overlay') {
         const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
         const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
         
-        // Pass signature ONLY if needed for legacy compatibility
-        if (isWhitelisted) sanitized.signature = validKey;
+        // [V5.4] Strict Multi-Tenant Security: Signature ONLY for Admin or Owner
+        if (isWhitelisted && (isAdmin || isOwner)) {
+          sanitized.signature = validKey;
+        } else if (!isAdmin && !isOwner) {
+          logger.warn(`[Security] Unauthorized signature request for ${username} by ${req.user?.username || 'unknown'}`);
+        }
         
         return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
       }
 
-      // B. Standard logic for Web/Lookup (Authorized via Middleware)
+      // B. Standard logic for Web/Lookup
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;
       
-      return res.json({ ...result, isWhitelisted, overlayConfig });
+      return res.json({ 
+        ...result, 
+        isWhitelisted, 
+        isOwner, // Inform UI if context is personal
+        overlayConfig 
+      });
 
     } catch (err) {
       // 1. Emergency Lockdown (Circuit Breaker) Handling
