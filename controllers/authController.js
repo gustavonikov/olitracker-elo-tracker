@@ -66,8 +66,9 @@ class AuthController {
    * @async
    */
   static async logout(req, res) {
+    const username = req.user?.username || 'unknown';
     res.clearCookie('token');
-    logger.info('[Auth] User logged out.');
+    logger.info(`[Auth] User ${username} logged out.`);
     res.json({ message: 'Logged out successfully.' });
   }
 
@@ -80,17 +81,18 @@ class AuthController {
    * @async
    */
   static async me(req, res) {
-    // This assumes the auth middleware has already run and attached user to req
     if (!req.user) {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    // For overlay generation, we provide the token back to the dashboard
-    const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim() || req.query.token;
+    const { username, role, playerName } = req.user;
+    const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim();
+
+    logger.info(`[Auth] Identifying user '${username}' (Role: ${role}) via /auth/me`);
 
     res.json({
-      user: req.user,
-      token: token // This allows the front-end to build authenticated OBS links
+      user: { username, role, playerName },
+      token // Exposed for overlay link generation
     });
   }
   /**
