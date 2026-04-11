@@ -207,9 +207,10 @@ function updateOverlay(data) {
   const today = data.days[0];
   const username = data.username || 'unknown';
 
-  // --- PERSISTENCE FAIL-SAFE (V4.2.1) ---
+  // --- PERSISTENCE FAIL-SAFE (V4.3) ---
   // If the server returns 0 ELO or missing rank, but we have a valid history, we FREEZE the UI.
-  const prevData = JSON.parse(localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`) || '{}');
+  const savedState = localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`);
+  const prevData = JSON.parse(savedState || '{}');
 
   const currentElo = (today.currentElo > 0) ? today.currentElo : (prevData.elo || 0);
   const rank = (today.rank && today.rank.includes('#')) ? today.rank : (prevData.rank || today.rank || 'Unreal');
@@ -217,7 +218,21 @@ function updateOverlay(data) {
   const nextRankInfo = data.nextRank;
   const leadRankInfo = data.leadRank;
 
-  const dailyGainStr = String(today.netChange || '+0');
+  // --- UTC DATE ALIGNMENT (Fix for "Yesterday's Gain" appearing today) ---
+  const todayStr = new Date().toISOString().split('T')[0];
+  const isActualToday = data.days[0] && (
+    data.days[0].label.toLowerCase().includes('today') || 
+    data.days[0].label.includes(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }))
+  );
+
+  let dailyGainStr = String(today.netChange || '+0');
+  
+  // If the API top bucket is NOT today (UTC), force 0 gain display
+  if (!isActualToday) {
+    console.log(`[OBS Overlay] 🛡️ Day Mismatch: Top bucket matches are from [${data.days[0].label}]. Enforcing +0 for Today [${todayStr}].`);
+    dailyGainStr = '+0';
+  }
+
   const isNegative = dailyGainStr.includes('-');
   const isPositive = dailyGainStr.includes('+');
 
@@ -238,9 +253,9 @@ function updateOverlay(data) {
   } else if (isNegative) {
     gainHtml = `<div class="o-elo-daily negative">${dailyGainStr} <span>TODAY</span></div>`;
   } else {
-    // If we have a previous gain but current is zero, we might be in an error state. 
-    // However, gain can actually be 0 naturally. We'll only freeze it if ELO also failed.
-    const displayGain = (today.currentElo === 0 && prevData.gain) ? prevData.gain : dailyGainStr;
+    // FALLBACK: If API failed but we are in the same day, keep the cached gain
+    const sameDay = prevData.date === todayStr;
+    const displayGain = (today.currentElo === 0 && sameDay && prevData.gain) ? prevData.gain : dailyGainStr;
     gainHtml = `<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">${displayGain} <span>TODAY</span></div>`;
   }
 
@@ -252,12 +267,8 @@ function updateOverlay(data) {
     currentRankHtml = `<div class="o-next-rank"><strong>${leadRankInfo.leadElo}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">OVER</span> <span class="o-next-rank-target">${leadRankInfo.targetRank}</span></div>`;
   }
 
-  // If we have new rank info, save it. Otherwise, reuse the last valid one.
-  if (currentRankHtml) {
-    lastRankHtml = currentRankHtml;
-  } else if (prevData.rankHtml) {
-    lastRankHtml = prevData.rankHtml;
-  }
+  // Determine which rank HTML to use (Fresh vs Cached)
+  let lastRankHtml = currentRankHtml || ( (prevData.date === todayStr) ? prevData.rankHtml : '');
 
   // SAVE TO PERSISTENT CACHE
   if (currentElo > 0) {
@@ -266,7 +277,7 @@ function updateOverlay(data) {
       rank: rank,
       rankHtml: lastRankHtml,
       gain: dailyGainStr,
-      date: new Date().toISOString().split('T')[0], // YYYY-MM-DD
+      date: todayStr,
       timestamp: Date.now()
     }));
   }
