@@ -36,7 +36,7 @@ class AuthController {
       const token = jwt.sign(
         { username: user.username, role: user.role, playerName: user.playerName },
         JWT_SECRET,
-        { expiresIn: '365d' }
+        { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
       );
 
       // Set cookie (Browser only, shorter window)

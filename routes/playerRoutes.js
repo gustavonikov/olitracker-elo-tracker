@@ -7,13 +7,19 @@ const playerService = require('../services/playerService');
 const { isPlayerTracked, recordTrackedPlayer } = require('../services/statsService');
 const logger = require('../utils/logger');
 
-const { validateEloAccess, requireAuth, optionalAuth } = require('../middlewares/auth');
+const { requireAuth, optionalAuth } = require('../middlewares/auth');
 
 /**
- * Main endpoint for player ELO and next rank info.
- * Specialized: Supports legacy signatures for overlays and strict JWT for web.
+ * Overlay endpoint: serves interval-aware ELO data with two-valve concurrency control.
+ * Requires JWT auth (owner or admin).
  */
-router.get('/elo/:username', validateEloAccess, (req, res) => playerController.getPlayerElo(req, res));
+router.get('/overlay/:username', requireAuth, (req, res) => playerController.getOverlayStats(req, res));
+
+/**
+ * Search endpoint: returns full ELO data for authenticated web lookups.
+ * Requires JWT auth (any logged-in user).
+ */
+router.get('/search/:username', requireAuth, (req, res) => playerController.getSearchStats(req, res));
 
 /**
  * Endpoint for top 100 leaderboard suggestions.
@@ -31,7 +37,6 @@ router.get('/tracking/status', requireAuth, async (req, res) => {
     const tracked = await isPlayerTracked(name);
     res.json({ name: name.toLowerCase(), tracked });
   } catch (err) {
-    const { name } = req.query;
     logger.error(`[Tracking] Status check failed for ${name}: ${err.message}`);
     res.status(500).json({ error: err.message });
   }
@@ -75,7 +80,6 @@ router.post('/tracking/activate', requireAuth, async (req, res) => {
 
     res.json({ success: true, name: name.toLowerCase(), tracked: true });
   } catch (err) {
-    const { name } = req.body;
     logger.error(`[Tracking] Activation failed for ${name}: ${err.message}`);
     res.status(500).json({ error: err.message });
   }
@@ -90,7 +94,6 @@ router.post('/tracking/visit', requireAuth, async (req, res) => {
     const recorded = await playerStatsService.recordSiteVisit(name);
     res.json({ success: true, newVisit: recorded });
   } catch (err) {
-    const { name } = req.body;
     logger.error(`[Tracking] Site visit recording failed for ${name}: ${err.message}`);
     res.status(500).json({ error: err.message });
   }

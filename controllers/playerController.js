@@ -16,17 +16,17 @@ const stickyCache = {};
 class PlayerController {
 
   /**
-   * Main API handler for fetching ELO data.
-   * Handles caching, security signatures, and dynamic hibernation.
-   * 
+   * Overlay-specific handler for GET /api/overlay/:username.
+   * Requires JWT auth (owner or admin). Handles hibernation, two-valve selection,
+   * concurrency throttling, and platform sync.
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}
    * @async
    */
-  async getPlayerElo(req, res) {
+  async getOverlayStats(req, res) {
     const username = req.params.username;
-    const source = req.query.source || 'web';
     const platform = (req.query.platform || 'TWITCH').trim().toUpperCase();
 
     if (!username?.trim()) {
@@ -35,108 +35,97 @@ class PlayerController {
 
     const location = Utils.formatLocation(req.headers);
     const trigger = req.query.trigger || 'unknown';
-    const displaySource = source === 'overlay' ? (platform || 'OVERLAY') : source.toUpperCase();
-    logger.info(`[🔍 ${displaySource}] Player: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
+    logger.info(`[🔍 ${platform}] Overlay: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
 
     try {
-      // 1. Fetch current settings (Dynamic Valve)
+      // 1. Fetch two-valve configuration
       const overlayConfig = await adminService.getOverlayConfig();
 
-      // 2. VALVE / HIBERNATION CONTROL (GLOBAL KILL-SWITCH)
-      const isManualHibernation = overlayConfig.min === 0;
-      const validKey = Utils.generateOverlaySignature(username);
-
-      if (source === 'overlay') {
-        // D. Global Valve Control (Hibernation Mode)
-        // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
-        if (isManualHibernation) {
-          logger.info(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
-          return res.json({
-            error: 'Hibernation active.',
-            hibernation: true,
-            status: 'hibernating',
-            overlayConfig: {
-              ...overlayConfig,
-              min: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
-              max: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
-              forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL
-            }
-          });
-        }
+      // 2. GLOBAL KILL-SWITCH: api.min=0 activates hibernation mode for ALL players.
+      //    Allowed players continue pinging but at the slow hibernation interval.
+      if (overlayConfig.api.min === 0) {
+        logger.info(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
+        return res.json({
+          error: 'Hibernation active.',
+          hibernation: true,
+          status: 'hibernating',
+          overlayConfig: {
+            min: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+            max: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+            forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL
+          }
+        });
       }
 
-      // 4. FETCH OR SCRAPE DATA
+      // 3. Fetch player data (Strategy: API primary → Scraper fallback)
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
-      const hintTracked = req.query.tracked; // Can be 'true', 'false', or undefined
-      const result = await playerService.getPlayerData(username, source, previousElo, hintTracked);
+      const hintTracked = req.query.tracked;
+      const result = await playerService.getPlayerData(username, 'overlay', previousElo, hintTracked);
 
-      // 5. SCRAPER SUCCESS: Prepare Response
-      const isWhitelisted = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase()).includes(username.toLowerCase());
-      const isAdmin = req.user && req.user.role === 'admin';
-      const isOwner = req.user && req.user.playerName && req.user.playerName.toLowerCase() === username.toLowerCase();
+      // 4. TWO-VALVE SELECTION: choose intervals based on which data path was used.
+      //    API path → faster valve (api). Scraper fallback → slower valve (scraper).
+      const valveConfig = result._usedFallback ? overlayConfig.scraper : overlayConfig.api;
 
-      // A. Specialized logic for Overlay Source
-      if (source === 'overlay') {
-        const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
-        const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
-        
-        // [V5.4] Strict Multi-Tenant Security: Signature ONLY for Admin or Owner
-        if (isWhitelisted && (isAdmin || isOwner)) {
-          sanitized.signature = validKey;
-        } else if (!isAdmin && !isOwner) {
-          logger.warn(`[Security] Unauthorized signature request for ${username} by ${req.user?.username || 'unknown'}`);
-        }
-        
-        return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
-      }
+      const isWhitelisted = (overlayConfig.allowedPlayers || [])
+        .map(p => p.trim().toLowerCase())
+        .includes(username.toLowerCase());
 
-      // B. Standard logic for Web/Lookup
-      res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
-      delete result._cached;
-      
-      return res.json({ 
-        ...result, 
-        isWhitelisted, 
-        isOwner, // Inform UI if context is personal
-        overlayConfig 
-      });
+      // 5. Apply concurrency throttling and predictive sync alignment
+      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, valveConfig);
+      const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
+
+      return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
 
     } catch (err) {
-      // 1. Emergency Lockdown (Circuit Breaker) Handling
-      if (err.isLockdown) {
-        return res.status(503).json({
-          error: 'Scraping Paused: Anti-Bot Protection Active.',
-          hibernation: true,
-          cooldown: err.retryAfter || 1800000,
-          message: 'The system detected a high block rate. Pausing to safeguard the server IP.'
-        });
-      }
+      return this._handleFetchError(err, username, res);
+    }
+  }
 
-      // 2. Not Found - Specific Player Doesn't Exist
-      if (err.status === 404 || err.response?.status === 404) {
-        return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.` });
-      }
+  /**
+   * Web search handler for GET /api/search/:username.
+   * Requires JWT auth (any authenticated user). Returns standard ELO data
+   * without overlay-specific fields (intervals, sync, concurrency).
+   *
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
+   */
+  async getSearchStats(req, res) {
+    const username = req.params.username;
 
-      // 3. Source Blocked (Cloudflare) Handling
-      if (err.status === 403) {
-        return res.status(403).json({
-          success: false,
-          status: 'blocked',
-          error: 'Connection limited by Oli Tracker.',
-          message: 'The source website (Oli Tracker) is currently restricting automated access. Please try again after a short wait.'
-        });
-      }
+    if (!username?.trim()) {
+      return res.status(400).json({ error: 'Username is required' });
+    }
 
-      // 4. Generic Failures
-      logger.error(`[API] Scrape failed for ${username}: ${err.message}`);
-      return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
+    const location = Utils.formatLocation(req.headers);
+    logger.info(`[🔍 WEB] Search: ${username} | ${location}`);
+
+    try {
+      const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
+      const hintTracked = req.query.tracked;
+      const result = await playerService.getPlayerData(username, 'web', previousElo, hintTracked);
+
+      const overlayConfig = await adminService.getOverlayConfig();
+      const isWhitelisted = (overlayConfig.allowedPlayers || [])
+        .map(p => p.trim().toLowerCase())
+        .includes(username.toLowerCase());
+      const isOwner = req.user?.playerName?.toLowerCase() === username.toLowerCase();
+
+      res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
+      delete result._cached;
+
+      return res.json({ ...result, isWhitelisted, isOwner });
+
+    } catch (err) {
+      return this._handleFetchError(err, username, res);
     }
   }
 
   /**
    * Fetch top players leaderboard suggestions.
    * Light wrapper for the leaderboardService.
-   * 
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}
@@ -156,11 +145,48 @@ class PlayerController {
   }
 
   /**
+   * Shared error handler for both getOverlayStats and getSearchStats.
+   * Normalizes Lockdown, 404, 403, and generic errors into clean HTTP responses.
+   *
+   * @param {Error} err - The caught error.
+   * @param {string} username - Player username (for user-facing messages).
+   * @param {import('express').Response} res - Express response object.
+   * @returns {import('express').Response}
+   * @private
+   */
+  _handleFetchError(err, username, res) {
+    if (err.isLockdown) {
+      return res.status(503).json({
+        error: 'Scraping Paused: Anti-Bot Protection Active.',
+        hibernation: true,
+        cooldown: err.retryAfter || 1800000,
+        message: 'The system detected a high block rate. Pausing to safeguard the server IP.'
+      });
+    }
+
+    if (err.status === 404 || err.response?.status === 404) {
+      return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.` });
+    }
+
+    if (err.status === 403) {
+      return res.status(403).json({
+        success: false,
+        status: 'blocked',
+        error: 'Connection limited by Oli Tracker.',
+        message: 'The source website (Oli Tracker) is currently restricting automated access. Please try again after a short wait.'
+      });
+    }
+
+    logger.error(`[API] Fetch failed for ${username}: ${err.message}`);
+    return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
+  }
+
+  /**
    * Filters the overlay configuration to expose only non-sensitive fields
    * required by the overlay client. Prevents leakage of admin lists and secrets.
-   * 
-   * @param {Object} config - The raw overlay configuration.
-   * @returns {Object} - Sanitized configuration.
+   *
+   * @param {Object} config - The dynamic valve configuration (post-throttling).
+   * @returns {Object} Sanitized configuration safe for client consumption.
    * @private
    */
   _sanitizeOverlayConfig(config) {
@@ -173,20 +199,25 @@ class PlayerController {
   }
 
   /**
-   * Applies concurrency throttling and updates the overlay connection interval.
-   * 
+   * Applies concurrency throttling and updates the overlay poll interval.
+   * Works with a pre-selected valve config (api or scraper), NOT the full overlayConfig.
+   *
+   * Floor values (8000ms/10000ms) are hard-coded safety nets against misconfiguration.
+   * Values below these are silently clamped. The exception is min=0, which is the
+   * global hibernation kill-switch and is handled upstream in getOverlayStats.
+   *
    * @param {string} username - Player username.
    * @param {string} platform - Platform (e.g., TWITCH, YOUTUBE).
-   * @param {Object} result - Scraped/Cached player data.
-   * @param {Object} overlayConfig - Current overlay configuration.
-   * @returns {Promise<Object>} - Updated overlay configuration.
+   * @param {Object} result - Player data with _usedFallback flag.
+   * @param {{ min: number, max: number, step: number }} valveConfig - Selected valve.
+   * @returns {Promise<Object>} Updated valve configuration with forceNextPoll set.
    * @async
    * @private
    */
-  async _applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig) {
-    const dynamicConfig = { ...overlayConfig };
+  async _applyOverlayConcurrencyAndSync(username, platform, result, valveConfig) {
+    const dynamicConfig = { ...valveConfig };
 
-    // Register activity with platform
+    // Register activity for concurrency tracking
     await statsService.recordOverlayActivity(username, platform);
 
     // Adaptive Poll Interval (Congestion Control)
@@ -195,11 +226,13 @@ class PlayerController {
     let throttleMsg = ' | ✅ 1.0x (No Throttle)';
 
     if (activePlayers > 1) {
-      const step = dynamicConfig.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
+      const step = valveConfig.step ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
       multiplier = 1 + (activePlayers - 1) * step;
       throttleMsg = ` | 🚦 Throttling: ${multiplier.toFixed(2)}x (${activePlayers} Users)`;
     }
 
+    // Floor: 8s/10s safety net — silently clamp values below threshold.
+    // Note: min=0 is the kill-switch (hibernation), handled before reaching this point.
     dynamicConfig.min = Math.max(8000, Math.round(dynamicConfig.min * multiplier));
     dynamicConfig.max = Math.max(10000, Math.round(dynamicConfig.max * multiplier));
 
@@ -225,12 +258,12 @@ class PlayerController {
 
   /**
    * Calculates the interval for multi-platform sync and handles sticky caching.
-   * 
+   *
    * @param {string} username - Player username.
    * @param {string} platform - Current platform.
    * @param {Object} dynamicConfig - Configuration object to be updated.
    * @param {boolean} isSpecialStatus - Flag if there is a special status (match finish/stagnation).
-   * @returns {string} - Log message for synchronization status.
+   * @returns {string} Log message for synchronization status.
    * @private
    */
   _predictiveSyncAlignment(username, platform, dynamicConfig, isSpecialStatus) {
