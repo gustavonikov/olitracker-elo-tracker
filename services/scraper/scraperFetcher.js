@@ -108,6 +108,7 @@ async function fetchPlayerPage(username) {
 
   if (pageTitle.toLowerCase().includes('moment') || pageTitle.toLowerCase().includes('cloudflare') || pageTitle.toLowerCase().includes('momento')) {
     logger.warn(`[ScraperFetcher] 🚨 CLOUDFLARE CHALLENGE DETECTED: ${pageTitle}`);
+    throw new AppError(403, 'Cloudflare challenge detected.');
   }
 
   // Detect Cloudflare / Access Denied challenges

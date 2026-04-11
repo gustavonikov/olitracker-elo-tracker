@@ -127,6 +127,16 @@ class UIController {
       return;
     }
 
+    // 1. Service Blocked (Cloudflare) Handling
+    if (data.status === 'blocked') {
+      if (chartSection) chartSection.style.display = 'none';
+      if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
+      if (area) {
+        area.innerHTML = AlertRenderer.renderServiceBlock(data.username || 'System', data.error, data.message);
+      }
+      return;
+    }
+
     if (!data.days || data.days.length === 0) {
       if (chartSection) chartSection.style.display = 'none';
       if (updatedAtBadge) updatedAtBadge.classList.remove('visible');
