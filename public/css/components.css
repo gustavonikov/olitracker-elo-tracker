@@ -429,6 +429,48 @@
       user-select: none;
     }
 
+    .footer-powered {
+      display: flex;
+      align-items: center;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      
+      /* ✨ Premium Purple Shine Sweep (V4.5.2) */
+      background: linear-gradient(135deg, 
+        rgba(255, 255, 255, 0.7) 0%, 
+        rgba(255, 255, 255, 0.7) 35%, 
+        #a855f7 50%, 
+        rgba(255, 255, 255, 0.7) 65%, 
+        rgba(255, 255, 255, 0.7) 100%
+      );
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: footer-shine-sweep 7s linear infinite;
+      filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.15));
+    }
+
+    .footer-powered a {
+      color: inherit;
+      text-decoration: none;
+      font-weight: 900;
+      margin-left: 5px;
+      transition: all 0.3s ease;
+    }
+
+    .footer-powered a:hover {
+      -webkit-text-fill-color: #fff;
+      filter: drop-shadow(0 0 15px rgba(168, 85, 247, 0.5));
+    }
+
+    @keyframes footer-shine-sweep {
+      0%   { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
     .discord-link {
       display: inline-flex;
       align-items: center;
