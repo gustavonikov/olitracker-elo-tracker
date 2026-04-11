@@ -405,7 +405,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                           <button onclick="handleEditUserPlayer('${u.username}', '${u.playerName || ''}')" class="btn-action btn-secondary" style="height: 28px; padding: 0 12px; font-size: 0.75rem;">Edit</button>
                           ${u.username !== 'nikov' ? `
                             <button onclick="handleDeleteUser('${u.username}')" class="btn-action btn-danger" style="height: 28px; padding: 0 12px; font-size: 0.75rem;">Delete</button>
-                          ` : '<span style="color: var(--sub); font-style: italic; font-size: 0.75rem; align-items: center; display: flex;">Protected</span>'}
+                          ` : '<span style="color: var(--sub); font-style: italic; font-size: 0.75rem; height: 28px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center;">Protected</span>'}
                         </td>
                       </tr>
                     `).join('')}
