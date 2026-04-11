@@ -22,6 +22,7 @@ async function getPlayerStats(username) {
 
   if (!data) {
     return {
+      epicId: null,
       totalGain: 0,
       activeDays: 0,
       peak: { value: 0, date: null },

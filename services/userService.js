@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const kvStore = require('../utils/kvStore');
 const logger = require('../utils/logger');
+const { fetchAndPersistEpicId } = require('./scraper/apiResolver');
 
 const USERS_KEY = 'auth:users';
 
@@ -85,6 +86,17 @@ class UserService {
 
       await kvStore.hset(USERS_KEY, username, userData);
       logger.info(`[UserService] User '${username}' upserted successfully as '${role}'.`);
+
+      // Blocking epicId resolution (~200ms): pre-seeds player:stats for instant API lookups.
+      // Fails gracefully — user creation is not rolled back if resolution fails.
+      if (playerName) {
+        try {
+          await fetchAndPersistEpicId(playerName);
+        } catch (epicErr) {
+          logger.warn(`[UserService] epicId resolution failed for '${playerName}': ${epicErr.message}. User created without epicId.`);
+        }
+      }
+
       return { success: true };
     } catch (err) {
       logger.error(`[UserService] Failed to upsert user: ${err.message}`);
