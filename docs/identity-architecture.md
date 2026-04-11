@@ -1,13 +1,14 @@
-# Identity & Access Architecture (Senior Framework V5.1 - UI Hardening)
+# Identity & Access Architecture (Senior Framework V5.3 - Global Auth Context)
 
 This document outlines the architectural implementation of the Nikov Tracker authentication system, detailing the multi-layered security model, the hybrid selective gateway, and the professional "Always-Logged-In" UX.
 
 ## 1. Overview
 The system provides a symbiotic authorization ecosystem designed for high security and streamer reliability:
 1.  **Modern Auth**: JWT-based session management with **Rolling Sessions**.
-2.  **Selective Gateway (V5.1)**: Specialized middleware and UI logic that applies context-aware security rules.
-3.  **Whitelist Enforcement**: Overlay interface (tabs and links) is strictly limited to officially authorized players (`isWhitelisted`), ensuring UI consistency even for administrators.
-4.  **Boot Phase Synchronization**: Frontend-backend handshake that prevents UI race conditions during page load.
+2.  **Global Auth Context (V5.3)**: Unified feature authorization where account-level rights (`hasOverlayPermission`) are delivered via the identity handshake.
+3.  **Selective Gateway**: Specialized middleware and UI logic that applies context-aware security rules.
+4.  **Optimistic Boot Sync**: Frontend handshake that grants immediate access based on account-level rights during page load.
+5.  **Whitelist Enforcement**: Overlay interface (tabs and links) is strictly limited to officially authorized players (`isWhitelisted`) combined with account permissions.
 4.  **Modular CORS**: Specialized policy for external platform compatibility (OBS/TikTok/Streamlabs).
 5.  **God Mode (Admin Bypass)**: High-privilege role bypass for observability and management.
 
