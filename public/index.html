@@ -543,7 +543,8 @@
       const isOwner = officialName.toLowerCase() === loggedInName.toLowerCase();
       const isAdmin = currentUser && currentUser.role === 'admin';
 
-      if (isOwner || isAdmin) {
+      // [V5.1] Whitelist Enforcement: Only show overlay UI for allowed players, period.
+      if ((isOwner || isAdmin) && data.isWhitelisted) {
         overlayTab.style.display = 'block';
         isOverlayAuthorized = true; // 🔓 Grant access to the view
       } else {
