@@ -28,7 +28,6 @@ class PlayerController {
     const username = req.params.username;
     const source = req.query.source || 'web';
     const platform = (req.query.platform || 'TWITCH').trim().toUpperCase();
-    const providedKey = (req.query.key || '').trim();
 
     if (!username?.trim()) {
       return res.status(400).json({ error: 'Username is required' });
@@ -45,8 +44,6 @@ class PlayerController {
 
       // 2. VALVE / HIBERNATION CONTROL (GLOBAL KILL-SWITCH)
       const isManualHibernation = overlayConfig.min === 0;
-      const allowedClean = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
-      const isAllowed = allowedClean.includes(username.toLowerCase());
       const validKey = Utils.generateOverlaySignature(username);
 
       if (source === 'overlay') {
