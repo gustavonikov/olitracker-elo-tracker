@@ -14,7 +14,9 @@ const searchCache = new Map();
 
 // Map to track ongoing scrapes to avoid redundant concurrent requests for the same player
 const activeScrapePromises = new Map();
-let lastScrapeTimestamp = 0;
+// Two-source rate limiting: API (aggressive) and Scraper (conservative anti-bot)
+let lastApiCallTimestamp = 0;
+let lastScraperCallTimestamp = 0;
 
 /**
  * Service to handle specific player data operations.
@@ -97,20 +99,32 @@ const PlayerService = {
           throw new AppError(503, 'Server in Emergency Lockdown.', { isLockdown: true, retryAfter: remainingMS });
         }
 
-        const baseGapMs = (CONFIG.OVERLAY.STEALTH_GAP || 25) * 1000;
-        const minGap = isOverlay ? Math.floor(Math.random() * ((baseGapMs + 10000) - (baseGapMs - 10000) + 1)) + (baseGapMs - 10000) : 0;
-        const nowAtWait = Date.now();
-        const timeSinceLast = nowAtWait - lastScrapeTimestamp;
-
-        if (timeSinceLast < minGap) {
-          const waitTime = Math.ceil(minGap - timeSinceLast);
-          logger.info(`[PlayerService] 🛡️ Stealth Gap: Waiting ${Math.ceil(waitTime / 1000)}s before starting ${username}...`);
-          await new Promise(r => setTimeout(r, waitTime));
+        // Dual rate-limit gate: respect independent gaps for API vs Scraper paths.
+        // API_MIN_GAP: 1-2s (their own endpoint, minimal courtesy delay)
+        // SCRAPER_MIN_GAP: 25s (external site, Cloudflare anti-ban)
+        if (isOverlay) {
+          const now = Date.now();
+          const apiGapMs = (CONFIG.SCRAPER.API_MIN_GAP || 1) * 1000;
+          const scraperGapMs = (CONFIG.SCRAPER.SCRAPER_MIN_GAP || 25) * 1000;
+          const apiWait = Math.max(0, apiGapMs - (now - lastApiCallTimestamp));
+          const scraperWait = Math.max(0, scraperGapMs - (now - lastScraperCallTimestamp));
+          const waitTime = Math.max(apiWait, scraperWait);
+          if (waitTime > 0) {
+            logger.info(`[PlayerService] 🛡️ Rate Gate: Waiting ${Math.ceil(waitTime / 1000)}s before fetch for ${username}...`);
+            await new Promise(r => setTimeout(r, waitTime));
+          }
         }
 
-        logger.info(`[PlayerService] 🧪 SCRAPING: Fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
-        const data = await scraper.scrapePlayerElo(username, source);
-        lastScrapeTimestamp = Date.now();
+        logger.info(`[PlayerService] 🧪 FETCHING: Fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+        const data = await scraper.fetchPlayerData(username, source);
+
+        // Update the appropriate timestamp based on which strategy path was used
+        if (data._usedFallback) {
+          lastScraperCallTimestamp = Date.now();
+        } else {
+          lastApiCallTimestamp = Date.now();
+        }
+
         return data;
       } finally {
         activeScrapePromises.delete(cacheKey);
@@ -124,7 +138,7 @@ const PlayerService = {
       result = await scrapePromise;
     } catch (err) {
       if (!err.isLockdown) {
-        lastScrapeTimestamp = Date.now();
+        lastScraperCallTimestamp = Date.now();
         statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => { });
       }
       throw err;

@@ -1,24 +1,35 @@
 /**
- * Scraper — Facade / Orchestrator
+ * Scraper — Strategy Orchestrator
  *
- * Coordinates the three specialized modules:
- *   1. ScraperFetcher    → HTTP requests (got-scraping, retries, anti-bot detection)
- *   2. ScraperParser     → DOM parsing (Cheerio, regex extraction)
- *   3. ScraperTransformer → ELO calculations (deltas, chips, progression)
+ * Coordinates data fetching using a two-path Strategy Pattern:
+ *   1. PRIMARY:  Oli Tracker JSON API (apiResolver → apiClient → apiAdapter)
+ *   2. FALLBACK: HTML Scraping (scraperFetcher → scraperParser)
  *
- * Importable via require('./scraper') or require('./services/scraper').
+ * Both paths feed into the same immutable scraperTransformer,
+ * which produces the single canonical DayBuckets → Final DTO shape.
+ *
+ * Exposes:
+ *   - fetchPlayerData(username, source) — renamed from scrapePlayerElo
+ *   - scrapeTopPlayers(source)          — unchanged (leaderboard via scraping only)
+ *   - __injectMockInstance()            — test compatibility shim
  */
 
-const fetcher     = require('./scraperFetcher');
-const parser      = require('./scraperParser');
-const transformer = require('./scraperTransformer');
+const fetcher      = require('./scraperFetcher');
+const parser       = require('./scraperParser');
+const transformer  = require('./scraperTransformer');
+const apiResolver  = require('./apiResolver');
+const apiClient    = require('./apiClient');
+const apiAdapter   = require('./apiAdapter');
 const statsService = require('../statsService');
-const logger = require('../../utils/logger');
+const kvStore      = require('../../utils/kvStore');
+const AppError     = require('../../utils/AppError');
+const logger       = require('../../utils/logger');
+const CONFIG       = require('../../config/config');
 
 /**
  * INTERNAL USE ONLY (Testing): Forwards mock injection to the fetcher.
  * Keeps backward-compatibility with the existing test suite.
- * 
+ *
  * @param {Function} instance - The mock instance to inject.
  * @returns {void}
  */
@@ -28,15 +39,16 @@ function __injectMockInstance(instance) {
 
 /**
  * Scrapes the leaderboard for top players names.
- * 
+ * Oli Tracker does not expose a listing API — scraping is the only viable path.
+ *
  * @param {string} [source='cron'] - The origin of the request (e.g., 'cron', 'boot', 'manual').
- * @returns {Promise<Array<{ rank: number, name: string, elo: number }>>} Array of top 100 players.
+ * @returns {Promise<Array<{ rank: number, name: string, elo: number }>>} Array of top players.
  * @async
  */
 async function scrapeTopPlayers(source = 'cron') {
   try {
     const { html } = await fetcher.fetchLeaderboardPage();
-    await statsService.recordScrape(source, 'leaderboard');
+    await statsService.recordDataFetch(source, 'leaderboard');
     return parser.parseLeaderboardPage(html);
   } catch (err) {
     if (err.response) {
@@ -50,22 +62,115 @@ async function scrapeTopPlayers(source = 'cron') {
 }
 
 /**
- * Scrapes a specific player's ELO data and match history.
- * 
- * @param {string} username - The epic username of the player.
- * @param {string} [source='web'] - The origin of the request (e.g., 'overlay', 'lookup', 'admin').
- * @returns {Promise<Object>} Transformed player data object.
- * @async
+ * Retrieves the pre-seeded epicId for a registered player from Redis.
+ * Returns null if the player is anonymous or hasn't been seeded yet.
+ *
+ * @param {string} username - Lowercase Epic username.
+ * @returns {Promise<string|null>} The epicId or null.
+ * @private
  */
-async function scrapePlayerElo(username, source = 'web') {
+async function _getPersistedEpicId(username) {
+  try {
+    const key = `player:stats:${username.toLowerCase()}`;
+    const stats = await kvStore.get(key);
+    if (!stats) return null;
+    const parsed = typeof stats === 'string' ? JSON.parse(stats) : stats;
+    return parsed.epicId || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Executes the HTML scraper fallback path.
+ *
+ * @param {string} username - Epic username to scrape.
+ * @param {string} source - Request origin.
+ * @returns {Promise<Object>} Transformed player data.
+ * @private
+ */
+async function _useScraper(username, source) {
+  logger.info(`[Scraper] 🔄 Fallback path for '${username}'`);
   const { html, finalUrl } = await fetcher.fetchPlayerPage(username);
-  await statsService.recordScrape(source, 'player', username);
+  await statsService.recordDataFetch(source, 'player', username);
   const parsed = parser.parsePlayerPage(html, username);
   return transformer.transformPlayerData({ ...parsed, url: finalUrl });
 }
 
+/**
+ * Fetches player ELO data and match history using a two-path Strategy Pattern.
+ *
+ * Strategy resolution order:
+ *   1. Registered players: epicId read from player:stats (pre-seeded at registration)
+ *   2. Anonymous players: epicId resolved via /api/search?name= (ephemeral, not persisted)
+ *   3. API success → result._usedFallback = false
+ *   4. API failure (429/5xx) → silent fallback to scraper → result._usedFallback = true
+ *   5. Both paths fail → throws normalized AppError
+ *
+ * @param {string} username - The Epic Games username.
+ * @param {string} [source='web'] - The request origin ('overlay', 'web', 'cron', etc.).
+ * @returns {Promise<Object>} Transformed player DTO with _usedFallback flag.
+ * @throws {AppError} If both API and scraper paths are unavailable.
+ * @async
+ */
+async function fetchPlayerData(username, source = 'web') {
+  // Step 1: Attempt to read pre-seeded epicId (registered players only)
+  let epicId = await _getPersistedEpicId(username);
+
+  // Step 2: Anonymous players — resolve epicId ephemerally via search
+  if (!epicId) {
+    try {
+      epicId = await apiResolver.fetchEpicId(username);
+    } catch (searchErr) {
+      // Search itself failed (404 or network error) — use scraper as last resort
+      logger.warn(`[Strategy] Search failed for '${username}' (${searchErr.status || searchErr.message}), routing to scraper.`);
+      try {
+        const data = await _useScraper(username, source);
+        data._usedFallback = true;
+        return data;
+      } catch (scraperErr) {
+        throw new AppError(scraperErr.status || 503, scraperErr.message);
+      }
+    }
+  }
+
+  // Step 3: Try the API path (primary strategy)
+  try {
+    const payload = await apiClient.fetchPlayerStats(epicId);
+    await statsService.recordDataFetch(source, 'player', username);
+    logger.info(`[API] ✅ Hit for '${username}' (epicId: ${epicId})`);
+
+    const adapted = apiAdapter.adaptToDayBuckets(
+      payload,
+      `${CONFIG.URLS.OLI_API_BASE}/stats/${epicId}`
+    );
+    const result = transformer.transformPlayerData(adapted);
+    result._usedFallback = false;
+    return result;
+
+  } catch (apiErr) {
+    // Step 4: Retriable API errors → silent fallback to scraper
+    const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
+
+    if (isRetriable) {
+      logger.warn(`[Strategy] API failed (${apiErr.status}) for '${username}', falling back to scraper.`);
+      try {
+        const data = await _useScraper(username, source);
+        data._usedFallback = true;
+        return data;
+      } catch (scraperErr) {
+        // Both paths failed
+        throw new AppError(scraperErr.status || 503, `Both API and scraper failed for '${username}'.`);
+      }
+    }
+
+    // Non-retriable errors (404, 400) — normalize and rethrow
+    throw new AppError(apiErr.status || 500, apiErr.message || `API error for '${username}'`);
+  }
+}
+
 module.exports = {
+  fetchPlayerData,
   scrapeTopPlayers,
-  scrapePlayerElo,
   __injectMockInstance
 };

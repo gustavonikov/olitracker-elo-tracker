@@ -20,15 +20,16 @@ const getTodayStr = () => {
 };
 
 /**
- * Records a scrape attempt and updates daily counters.
- * 
+ * Records a data fetch attempt and updates daily counters.
+ * Source-agnostic: covers both API and scraper fetch paths.
+ *
  * @param {string} [source='unknown'] - Request origin (e.g., 'overlay', 'web', 'cron').
- * @param {string} [method='player'] - Scrape type ('player' or 'leaderboard').
- * @param {string|null} [identifier=null] - Optional player username being scraped.
+ * @param {string} [method='player'] - Fetch type ('player' or 'leaderboard').
+ * @param {string|null} [identifier=null] - Optional player username being fetched.
  * @returns {Promise<void>}
  * @async
  */
-async function recordScrape(source = 'unknown', method = 'player', identifier = null) {
+async function recordDataFetch(source = 'unknown', method = 'player', identifier = null) {
   if (!kvStore.isConfigured()) return;
 
   const today = getTodayStr();
@@ -62,7 +63,7 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
       localExpCache.add(key);
     }
   } catch (err) {
-    logger.warn(`[StatsService] recordScrape failed: ${err.message}`);
+    logger.warn(`[StatsService] recordDataFetch failed: ${err.message}`);
   }
 }
 
@@ -431,7 +432,7 @@ async function untrackPlayer(identifier) {
 }
 
 module.exports = {
-  recordScrape,
+  recordDataFetch,
   recordOverlayActivity,
   recordError,
   getAllStats,
