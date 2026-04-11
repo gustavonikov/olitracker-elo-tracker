@@ -270,8 +270,9 @@ function updateOverlay(data) {
   // Determine which rank HTML to use (Fresh vs Cached)
   let lastRankHtml = currentRankHtml || ( (prevData.date === todayStr) ? prevData.rankHtml : '');
 
-  // SAVE TO PERSISTENT CACHE
-  if (currentElo > 0) {
+  // [V5.6] PERSISTENCE FAIL-SAFE: ONLY for real streaming environments (OBS/Streamlabs/TikTok)
+  // This prevents 'localStorage pollution' when viewing overlays in a regular web browser.
+  if (currentElo > 0 && EnvironmentService.isStreamingEnv()) {
     localStorage.setItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`, JSON.stringify({
       elo: currentElo,
       rank: rank,
@@ -319,6 +320,9 @@ function updateOverlay(data) {
  * @returns {void}
  */
 function restoreLastValidState() {
+  // [V5.6] Only restore state in streaming environments
+  if (!EnvironmentService.isStreamingEnv()) return;
+
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
   if (!username) return;
