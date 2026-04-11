@@ -232,7 +232,7 @@
       <!-- Overlay Generator -->
       <div id="overlay-view" class="search-card" style="display: none;">
         <p class="overlay-intro">
-          Live stream overlay. Copy the URL and add it to OBS as a Browser Source.
+          Live stream overlay. Copy the URL and add it to your Streaming Software as a Browser Source.
         </p>
 
         <div class="overlay-gen-container">
@@ -534,11 +534,11 @@
       if (!overlayTab) return;
 
       const officialName = data.username || safeName;
-      
+
       // [UX REFINERY] Unified Identity Logic
       const currentUser = StorageService.getCurrentUser();
       const loggedInName = currentUser ? currentUser.username : '';
-      
+
       // [REFINERY] Strict Identity Check: The tab is personal.
       const isOwner = officialName.toLowerCase() === loggedInName.toLowerCase();
       const isAdmin = currentUser && currentUser.role === 'admin';
@@ -549,7 +549,7 @@
       } else {
         overlayTab.style.display = 'none';
         isOverlayAuthorized = false; // 🔒 Revoke access
-        
+
         if (currentTab === 'overlay') switchTab('lookup');
       }
     }
@@ -1131,7 +1131,7 @@
     async function initApp() {
       // 1. Wait for Auth first to prevent Race Conditions (F5 Bug)
       const user = await checkAuthStatus();
-      
+
       const urlParams = new URLSearchParams(window.location.search);
       const urlName = urlParams.get('name');
       const urlTab = urlParams.get('tab');
@@ -1160,7 +1160,7 @@
         updateClearBtn();
         lastLookupName = urlName;
         lastFetchAttemptTime = 0;
-        
+
         if (currentTab === 'lookup' || currentTab === 'season') {
           lookup(false, 'initial_page_load');
         }
