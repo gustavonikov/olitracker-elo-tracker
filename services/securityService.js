@@ -15,6 +15,9 @@ const SecurityService = {
   /**
    * Checks if the system is currently in Lockdown mode.
    * Periodically verifies with Redis if any critical error bursts occurred.
+   * 
+   * @returns {Promise<boolean>} True if lockdown is active.
+   * @async
    */
   async isLockdownActive() {
     const now = Date.now();
@@ -59,6 +62,8 @@ const SecurityService = {
 
   /**
    * Returns how many milliseconds are left for the current lockdown.
+   * 
+   * @returns {number} Remaining time in milliseconds.
    */
   getLockdownRemaining() {
     return Math.max(0, lockdownUntil - Date.now());
@@ -66,6 +71,8 @@ const SecurityService = {
 
   /**
    * Manually clears the lockdown. Called from the Admin Dashboard.
+   * 
+   * @returns {void}
    */
   resetLockdown() {
     lockdownUntil = 0;

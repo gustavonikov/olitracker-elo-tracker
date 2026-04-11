@@ -15,7 +15,9 @@ const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 /**
  * Checks if the OBS stream is currently live.
  * Returns true in non-OBS environments (browser/preview) to avoid false pauses.
- * @returns {Promise<boolean>}
+ * 
+ * @returns {Promise<boolean>} True if streaming is active.
+ * @async
  */
 async function isStreamingActive() {
   if (!window.obsstudio || typeof window.obsstudio.getStatus !== 'function') {
@@ -35,6 +37,8 @@ async function isStreamingActive() {
 
 /**
  * Calculates a randomized interval based on server rules (or failsafe).
+ * 
+ * @returns {number} Delay in milliseconds.
  */
 function getRandomInterval() {
   // 0 means maintenance mode: poll very slowly (every 10 minutes)
@@ -48,10 +52,19 @@ function getRandomInterval() {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+/**
+ * Fetches player data from the API.
+ * Handles diverse status codes (403, 503) and configures local polling.
+ * 
+ * @param {string} [trigger='scheduled_refresh'] - Reason for the fetch.
+ * @returns {Promise<number|null>} Forced next poll interval or null.
+ * @async
+ */
 async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
-  const key = urlParams.get('key'); // Read the security key from URL
+  const key = urlParams.get('key'); // Read the legacy security key/master bypass
+  const token = urlParams.get('token'); // Read the modern JWT token
 
   if (!username) {
     console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
@@ -76,16 +89,40 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
   try {
     const previousElo = eloMemory[username] || null;
     const platformParam = urlParams.get('platform');
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${key ? `&key=${key}` : ''}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
+    
+    // Auth Chain: Prioritize JWT Token, fallback to Key/Master Secret
+    const authParams = token ? `&token=${encodeURIComponent(token)}` : (key ? `&key=${key}` : '');
+    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${authParams}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
-      console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Hiding UI...');
-      // Total Wipe: Clear HTML and stop the browser from rendering anything
-      document.body.innerHTML = '';
+      console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Showing Error...');
+      
+      const errHtml = `
+        <div style="
+          color: white; 
+          font-family: 'Outfit', sans-serif; 
+          display: flex; 
+          flex-direction: column; 
+          align-items: center; 
+          justify-content: center; 
+          height: 100vh;
+          text-align: center;
+          padding: 20px;
+        ">
+          <h1 style="font-size: 2.5rem; margin: 0; color: #ef4444;">403 Forbidden</h1>
+          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">Admin access required or unauthorized player.</p>
+          <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
+            Nikov Tracker Security System
+          </div>
+        </div>
+      `;
+      
+      document.body.innerHTML = errHtml;
       if (document.body.style) {
-        document.body.style.display = 'none';
+        document.body.style.display = 'block';
+        document.body.style.background = 'rgba(0,0,0,0.8)';
       }
       return null; // Signal to STOP the loop entirely
     }
@@ -154,6 +191,13 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 // --- UI PERSISTENCE CACHE ---
 const UI_CACHE_KEY = 'overlay_last_valid_state';
 
+/**
+ * Updates the physical DOM of the overlay with new player data.
+ * Implements persistent fallback for ELO and rank.
+ * 
+ * @param {Object} data - Processed player data from the API.
+ * @returns {void}
+ */
 function updateOverlay(data) {
   const containerInd = document.getElementById('overlay-industrial');
   const containerFloat = document.getElementById('overlay-floating');
@@ -271,6 +315,8 @@ function updateOverlay(data) {
 
 /**
  * Tries to restore the UI from the last known state to avoid 'Zero Jitter' on load.
+ * 
+ * @returns {void}
  */
 function restoreLastValidState() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -309,6 +355,14 @@ let lastFetchTime = 0;
 let refreshTimeoutId = null;
 let isRefreshing = false;
 
+/**
+ * The main recursive state machine for the overlay refresh cycle.
+ * Handles OBS pauses, visibility changes, and jitter windows.
+ * 
+ * @param {string} [trigger='scheduled_refresh'] - The internal event triggering this cycle.
+ * @returns {Promise<void>}
+ * @async
+ */
 async function runRefreshLoop(trigger = 'scheduled_refresh') {
   if (isRefreshing) return;
   isRefreshing = true;

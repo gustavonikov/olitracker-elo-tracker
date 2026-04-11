@@ -9,6 +9,9 @@ const Utils = {
   /**
    * Generates a unique, server-side signature for a player's overlay.
    * Matches the original server.js logic for 100% compatibility.
+   * 
+   * @param {string} username - Player username.
+   * @returns {string} The 16-character HMAC signature or error string.
    */
   generateOverlaySignature: (username) => {
     if (!username) return '';
@@ -23,15 +26,19 @@ const Utils = {
   },
 
   /**
-   * Asynchronous wait/sleep.
+   * Asynchronous wait/sleep helper.
+   * 
    * @param {number} ms - Milliseconds to wait.
+   * @returns {Promise<void>}
+   * @async
    */
   sleep: (ms) => new Promise(r => setTimeout(r, ms)),
 
   /**
    * Formats location information from Vercel edge headers.
-   * @param {Object} headers - Request headers.
-   * @returns {string} - Formatted city, country or Localhost.
+   * 
+   * @param {Object} headers - Request headers object.
+   * @returns {string} Formatted city, country and IP string.
    */
   formatLocation: (headers) => {
     const city = headers['x-vercel-ip-city'] ? decodeURIComponent(headers['x-vercel-ip-city']) : null;
@@ -41,7 +48,12 @@ const Utils = {
   },
 
   /**
-   * Extends basic error logging with timestamps or specific prefixes.
+   * Extends basic error logging with module prefixes.
+   * 
+   * @param {string} module - The name of the module reporting the error.
+   * @param {string} message - Contextual message.
+   * @param {Error|string} err - The error object or message.
+   * @returns {void}
    */
   logError: (module, message, err) => {
     logger.error(`[${module}] ❌ ${message}: ${err?.message || err}`);
