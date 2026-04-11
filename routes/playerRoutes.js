@@ -7,21 +7,24 @@ const playerService = require('../services/playerService');
 const { isPlayerTracked, recordTrackedPlayer } = require('../services/statsService');
 const logger = require('../utils/logger');
 
+const { validateEloAccess, requireAuth, optionalAuth } = require('../middlewares/auth');
+
 /**
  * Main endpoint for player ELO and next rank info.
+ * Specialized: Supports legacy signatures for overlays and strict JWT for web.
  */
-router.get('/elo/:username', (req, res) => playerController.getPlayerElo(req, res));
+router.get('/elo/:username', validateEloAccess, (req, res) => playerController.getPlayerElo(req, res));
 
 /**
  * Endpoint for top 100 leaderboard suggestions.
  */
-router.get('/top-players', (req, res) => playerController.getTopPlayers(req, res));
+router.get('/top-players', requireAuth, (req, res) => playerController.getTopPlayers(req, res));
 
 /**
  * VIP TRACKING: Check if a player's radar is active.
  * GET /api/tracking/status?name=emip
  */
-router.get('/tracking/status', async (req, res) => {
+router.get('/tracking/status', requireAuth, async (req, res) => {
   const { name } = req.query;
   if (!name) return res.status(400).json({ error: 'Name is required' });
   try {
@@ -38,7 +41,7 @@ router.get('/tracking/status', async (req, res) => {
  * VIP TRACKING: Activate radar for a player (permanent until 30-day inactivity).
  * POST /api/tracking/activate  { name: "emip" }
  */
-router.post('/tracking/activate', async (req, res) => {
+router.post('/tracking/activate', requireAuth, async (req, res) => {
   const { name } = req.body;
   if (!name) return res.status(400).json({ error: 'Name is required' });
 
@@ -79,7 +82,7 @@ router.post('/tracking/activate', async (req, res) => {
 });
 
 // Radar Tracking: Record a site visit for a tracked player
-router.post('/tracking/visit', async (req, res) => {
+router.post('/tracking/visit', requireAuth, async (req, res) => {
   const { name } = req.body;
   if (!name) return res.status(400).json({ error: 'Username is required' });
   
@@ -95,9 +98,9 @@ router.post('/tracking/visit', async (req, res) => {
 
 /**
  * TELEMETRY: Capture browser-side logs and sync them to the server console.
- * POST /api/telemetry/log
+ * POST /api/telemetry/log (Supports legacy overlays via optional auth)
  */
-router.post('/telemetry/log', (req, res) => {
+router.post('/telemetry/log', optionalAuth, (req, res) => {
   const { level, message, context, platform, username } = req.body;
   const userLabel = username ? ` [${username}]` : '';
   const platformLabel = platform ? ` [${platform}]` : '';
