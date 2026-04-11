@@ -12,7 +12,7 @@ const { requireAdminKey, requireAuth, optionalAuth } = require('../middlewares/a
 
 // --- 🔐 Auth Protection Layer ---
 router.post('/login', AuthController.login);
-router.post('/logout', AuthController.logout);
+router.post('/logout', requireAuth, AuthController.logout);
 router.post('/auth/change-password', requireAuth, AuthController.changePassword);
 router.get('/auth/me', optionalAuth, AuthController.me);
 
@@ -21,7 +21,7 @@ router.get('/auth/me', optionalAuth, AuthController.me);
 // but mounted here for logical grouping.
 router.use('/admin', requireAdminKey, adminRoutes);
 
-// Player specific lookup/stats
-router.use('/', requireAuth, playerRoutes);
+// Player specific lookup/stats (Base identity detection)
+router.use('/', optionalAuth, playerRoutes);
 
 module.exports = router;

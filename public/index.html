@@ -232,7 +232,7 @@
       <!-- Overlay Generator -->
       <div id="overlay-view" class="search-card" style="display: none;">
         <p class="overlay-intro">
-          Live stream overlay. Copy the URL and add it to OBS as a Browser Source.
+          Live stream overlay. Copy the URL and add it to your Streaming Software as a Browser Source.
         </p>
 
         <div class="overlay-gen-container">
@@ -415,6 +415,7 @@
           const data = await res.json();
           // [UX REFINERY] Store user session in storage for robust state retrieval
           sessionStorage.setItem('user_session', JSON.stringify(data.user));
+          SESSION_TOKEN = data.token; // Store token for dynamic link generation
 
           const authUtil = document.getElementById('auth-utility');
           const userDisp = document.getElementById('user-display');
@@ -449,33 +450,35 @@
               }
             }
           }
+          return data.user;
         } else {
           // [FIX] Proactive Cleanup: Wipe stale session if server rejects us
           sessionStorage.removeItem('user_session');
+          return null;
         }
       } catch (err) {
         console.error('[Auth] Status check failed', err);
         sessionStorage.removeItem('user_session'); // Safety wipe
+        return null;
       }
     }
 
     async function handleLogout() {
       const res = await fetch('/api/logout', { method: 'POST' });
       if (res.ok) {
-        // [UX REFINERY] Clear session storage on logout
+        // [V5.5] Strict Identity Isolation: Wipe session AND persistent player cache
         sessionStorage.removeItem('user_session');
-        // [FIX] Clean Slate: Hard redirect to /login to strip any active URL params
+        
+        // Wipe local player cache to prevent leakage to next session
+        Object.keys(localStorage).forEach(key => {
+          if (key.startsWith('player:')) localStorage.removeItem(key);
+        });
+
         window.location.href = '/login';
       }
     }
 
-    // Call check and cleanup on load
-    document.addEventListener('DOMContentLoaded', () => {
-      checkAuthStatus();
-      if (typeof StorageService !== 'undefined') {
-        StorageService.pruneStaleCache();
-      }
-    });
+
 
     // --- Core Logic ---
     let lastLookupTime = 0;
@@ -536,22 +539,25 @@
       if (!overlayTab) return;
 
       const officialName = data.username || safeName;
-      
+
       // [UX REFINERY] Unified Identity Logic
       const currentUser = StorageService.getCurrentUser();
       const loggedInName = currentUser ? currentUser.username : '';
-      
-      // [REFINERY] Strict Identity Check: The tab is personal.
-      const isOwner = officialName.toLowerCase() === loggedInName.toLowerCase();
-      const isAdmin = currentUser && currentUser.role === 'admin';
 
-      if (isOwner || isAdmin) {
+      // [V5.5] Multi-Tenant Intersection: Account Permission + Ownership + Whitelist
+      const hasPermission = currentUser && currentUser.hasOverlayPermission;
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      
+      // [V5.5] Double-Guard: Trust server-side isOwner BUT verify against current session for cache safety
+      const isOwner = !!data.isOwner && (officialName.toLowerCase() === (currentUser.playerName || '').toLowerCase());
+
+      if (hasPermission && (isAdmin || isOwner) && data.isWhitelisted) {
         overlayTab.style.display = 'block';
         isOverlayAuthorized = true; // 🔓 Grant access to the view
       } else {
         overlayTab.style.display = 'none';
         isOverlayAuthorized = false; // 🔒 Revoke access
-        
+
         if (currentTab === 'overlay') switchTab('lookup');
       }
     }
@@ -922,7 +928,7 @@
 
         if (window.showToast) {
           const targetName = window.LAST_PLAYER_DATA?.username || input.value.trim() || 'the player';
-          window.showToast(`Only player ${targetName} can see their own overlay`, 'error');
+          window.showToast(`Only ${targetName} can see their own overlay`, 'error');
         }
 
         tabId = 'lookup';
@@ -1129,33 +1135,62 @@
       }
     });
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlName = urlParams.get('name');
-    const urlTab = urlParams.get('tab');
+    // --- Boot Synchronization (Senior Resilience) ---
+    async function initApp() {
+      // 1. Wait for Auth first to prevent Race Conditions (F5 Bug)
+      const user = await checkAuthStatus();
 
-    if (urlTab === 'compare') {
-      switchTab('compare');
-    } else if (urlTab === 'overlay') {
-      switchTab('overlay');
-    } else if (urlTab === 'season') {
-      switchTab('season');
-    } else {
-      switchTab('lookup');
-    }
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlName = urlParams.get('name');
+      const urlTab = urlParams.get('tab');
 
-    if (urlName) {
-      input.value = urlName;
-      updateClearBtn();
+      // 2. Pre-fill name before tab switching for context
+      if (urlName) {
+        input.value = urlName;
+        updateClearBtn();
+      }
 
-      // State Initialization: Mark the name immediately but keep time at 0 to
-      // ensure the very FIRST 'auto' sync to arrive actually passes.
-      lastLookupName = urlName;
-      lastFetchAttemptTime = 0;
+      // 3. Specialized Overlay Tab Logic:
+      if (urlName && user) {
+        const isAdmin = user.role === 'admin';
+        const isOwner = urlName.toLowerCase() === (user.playerName || '').toLowerCase();
 
-      if (currentTab === 'lookup' || currentTab === 'season') {
-        window.addEventListener('load', () => lookup(false, 'initial_page_load'));
+        // [V5.4] Strict Optimistic Boot: Only Admins or the Account Owner get the tab
+        if (user.hasOverlayPermission && (isAdmin || isOwner)) {
+          isOverlayAuthorized = true;
+          const overlayTab = document.getElementById('tab-overlay');
+          if (overlayTab) overlayTab.style.display = 'block';
+        }
+      }
+
+      // 4. Handle Tab State
+      if (urlTab === 'compare') {
+        switchTab('compare');
+      } else if (urlTab === 'overlay') {
+        switchTab('overlay');
+      } else if (urlTab === 'season') {
+        switchTab('season');
+      } else {
+        switchTab('lookup');
+      }
+
+      // 5. Trigger initial lookup
+      if (urlName) {
+        lastLookupName = urlName;
+        lastFetchAttemptTime = 0;
+
+        if (currentTab === 'lookup' || currentTab === 'season') {
+          lookup(false, 'initial_page_load');
+        }
+      }
+
+      if (typeof StorageService !== 'undefined') {
+        StorageService.pruneStaleCache();
       }
     }
+
+    // Call init on load
+    document.addEventListener('DOMContentLoaded', initApp);
 
     // Global Exposure for UI Handlers
     window.switchTab = switchTab;

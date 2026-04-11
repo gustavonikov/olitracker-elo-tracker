@@ -50,45 +50,6 @@ class PlayerController {
       const validKey = Utils.generateOverlaySignature(username);
 
       if (source === 'overlay') {
-        // 🛡️ HYBRID AUTHORIZATION GATE
-        const user = req.user;
-        const isAdmin = user && (user.role === 'admin' || user.username === 'internal_service');
-        const isLegacyAllowed = CONFIG.AUTH.ALLOW_LEGACY_SIGNATURES;
-        const hasPassedLegacy = isLegacyAllowed && providedKey && providedKey === validKey;
-
-        let isAuthorized = false;
-
-        // 1. Check Global Allowed List (Is the player even trackable?)
-        // [ADMIN BYPASS] Admins can view ANY player overlay. Standard users are gated.
-        if (!isAllowed && !isAdmin) {
-          logger.warn(`[Blocked] 🛡️ Attempt to track unauthorized player: ${username} | ${location}`);
-          return res.status(403).json({ error: 'Player not authorized for overlay tracking.', hibernation: true });
-        }
-
-        // 2. Authorization Logic
-        // Case A: Root Owner (Admin) or Automation (Internal)
-        if (isAdmin) {
-          isAuthorized = true;
-        }
-        // Case B: Player (Self-access only)
-        else if (user && user.role === 'player') {
-          if (user.playerName?.toLowerCase() === username.toLowerCase()) {
-            isAuthorized = true;
-          } else {
-            logger.warn(`[Security] 🚫 Player ${user.username} tried to hop into ${username}'s overlay! | ${location}`);
-            return res.status(403).json({ error: 'Access Denied: You only have permission to view your own specialized overlay.' });
-          }
-        }
-        // Case C: Legacy Signature (for old OBS links)
-        else if (hasPassedLegacy) {
-          isAuthorized = true;
-        }
-
-        if (!isAuthorized) {
-          logger.warn(`[Security] 🚫 Unauthorized access attempt for ${username} stats! | ${location}`);
-          return res.status(401).json({ error: 'Authentication required. Please login or use a valid authenticated link.' });
-        }
-
         // D. Global Valve Control (Hibernation Mode)
         // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
         if (isManualHibernation) {
@@ -107,26 +68,41 @@ class PlayerController {
         }
       }
 
-      // 4. FETCH OR SCRAPE DATA (Now only if not hibernating)
+      // 4. FETCH OR SCRAPE DATA
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
       const hintTracked = req.query.tracked; // Can be 'true', 'false', or undefined
       const result = await playerService.getPlayerData(username, source, previousElo, hintTracked);
 
-      // 5. DYNAMIC SCALING (For non-hibernating overlays)
-      let dynamicConfig = { ...overlayConfig };
+      // 5. SCRAPER SUCCESS: Prepare Response
+      const isWhitelisted = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase()).includes(username.toLowerCase());
+      const isAdmin = req.user && req.user.role === 'admin';
+      const isOwner = req.user && req.user.playerName && req.user.playerName.toLowerCase() === username.toLowerCase();
+
+      // A. Specialized logic for Overlay Source
       if (source === 'overlay') {
-        dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
+        const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
+        const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
+        
+        // [V5.4] Strict Multi-Tenant Security: Signature ONLY for Admin or Owner
+        if (isWhitelisted && (isAdmin || isOwner)) {
+          sanitized.signature = validKey;
+        } else if (!isAdmin && !isOwner) {
+          logger.warn(`[Security] Unauthorized signature request for ${username} by ${req.user?.username || 'unknown'}`);
+        }
+        
+        return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
       }
 
-      // 6. RESPONSE HEADERS
+      // B. Standard logic for Web/Lookup
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;
-      delete result.idleTime;
-
-      if (isAllowed) dynamicConfig.signature = validKey;
-
-      const responseData = { ...result, overlayConfig: dynamicConfig };
-      return res.json(responseData);
+      
+      return res.json({ 
+        ...result, 
+        isWhitelisted, 
+        isOwner, // Inform UI if context is personal
+        overlayConfig 
+      });
 
     } catch (err) {
       // 1. Emergency Lockdown (Circuit Breaker) Handling
@@ -170,6 +146,23 @@ class PlayerController {
       logger.error(`[API] /top-players error: ${err.message}`);
       res.status(500).json([]);
     }
+  }
+
+  /**
+   * Filters the overlay configuration to expose only non-sensitive fields
+   * required by the overlay client. Prevents leakage of admin lists and secrets.
+   * 
+   * @param {Object} config - The raw overlay configuration.
+   * @returns {Object} - Sanitized configuration.
+   * @private
+   */
+  _sanitizeOverlayConfig(config) {
+    return {
+      min: config.min,
+      max: config.max,
+      forceNextPoll: config.forceNextPoll,
+      cooldown: config.cooldown
+    };
   }
 
   /**

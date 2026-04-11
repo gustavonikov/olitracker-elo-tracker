@@ -177,6 +177,58 @@ function requireAdmin(req, res, next) {
 }
 
 /**
+ * Specialized Middleware: Selective Identity & Access for ELO Statistics.
+ * Handles different rules for 'web' (strict JWT) and 'overlay' (hybrid JWT + Key).
+ * 
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next function.
+ * @returns {void}
+ */
+function validateEloAccess(req, res, next) {
+  const user = attemptAuthentication(req, res);
+  req.user = user;
+
+  const source = req.query.source || 'web';
+  const username = req.params.username;
+
+  // 🛡️ [GHOST PROTOCOL] Safety Location formatting
+  const Utils = require('../utils/utils');
+  const location = Utils.formatLocation(req.headers);
+
+  // A. WEB ACCESS: Strictly Private. Requires JWT/Session.
+  if (source === 'web') {
+    if (user) return next();
+
+    logger.warn(`[Security] 🚫 Anonymous WEB lookup attempt for '${username}' blocked | ${location}`);
+    return res.status(401).json({ error: 'Personal search requires login. Please authenticate on the dashboard.' });
+  }
+
+  // B. OVERLAY ACCESS: Hybrid Compatibility Strategy
+  if (source === 'overlay') {
+    if (user) return next(); // Logged-in owners/admins pass
+
+    // Check Legacy Signature (OBS Compatibility)
+    const providedKey = req.query.key;
+    const isLegacyEnabled = CONFIG.AUTH.ALLOW_LEGACY_SIGNATURES;
+    
+    if (isLegacyEnabled && providedKey && username) {
+      const validKey = Utils.generateOverlaySignature(username);
+      if (providedKey === validKey) {
+        return next(); // Legacy bypass authorized for OBS
+      }
+    }
+    
+    logger.warn(`[Security] 🚫 Unauthorized OVERLAY access attempt for '${username}' | Key: ${providedKey ? 'Invalid' : 'Missing'} | ${location}`);
+    return res.status(401).json({ error: 'Overlay unauthorized. Please use a valid authenticated link or token.' });
+  }
+
+  // Fallback for unknown sources
+  if (!user) return res.status(401).json({ error: 'Access Denied.' });
+  next();
+}
+
+/**
  * Legacy Support Proxy: Maps to requireAdmin for backward compatibility.
  * 
  * @param {import('express').Request} req - Express request object.
@@ -192,5 +244,6 @@ module.exports = {
   optionalAuth,
   requireAuth,
   requireAdmin,
-  requireAdminKey
+  requireAdminKey,
+  validateEloAccess
 };

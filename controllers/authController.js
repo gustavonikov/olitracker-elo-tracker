@@ -46,10 +46,14 @@ class AuthController {
         maxAge: CONFIG.AUTH.SESSION_BROWSER
       });
 
-      logger.info(`[Auth] User '${user.username}' logged in successfully.`);
+      // [V5.3] Account-level permission check
+      const allowedPlayers = (CONFIG.OVERLAY.ALLOWED_PLAYERS || []).map(p => p.trim().toLowerCase());
+      const hasOverlayPermission = user.role === 'admin' || (user.playerName && allowedPlayers.includes(user.playerName.toLowerCase()));
+
+      logger.info(`[Auth] User '${user.username}' logged in successfully (Overlay: ${hasOverlayPermission}).`);
       res.json({
         message: 'Login successful',
-        user: { username: user.username, role: user.role, playerName: user.playerName }
+        user: { username: user.username, role: user.role, playerName: user.playerName, hasOverlayPermission }
       });
     } catch (err) {
       logger.error(`[Auth] Login error: ${err.message}`);
@@ -66,8 +70,9 @@ class AuthController {
    * @async
    */
   static async logout(req, res) {
+    const username = req.user?.username || 'unknown';
     res.clearCookie('token');
-    logger.info('[Auth] User logged out.');
+    logger.info(`[Auth] User ${username} logged out.`);
     res.json({ message: 'Logged out successfully.' });
   }
 
@@ -80,17 +85,22 @@ class AuthController {
    * @async
    */
   static async me(req, res) {
-    // This assumes the auth middleware has already run and attached user to req
     if (!req.user) {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    // For overlay generation, we provide the token back to the dashboard
-    const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim() || req.query.token;
+    const { username, role, playerName } = req.user;
+    const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim();
+
+    // [V5.3] Account-level permission check
+    const allowedPlayers = (CONFIG.OVERLAY.ALLOWED_PLAYERS || []).map(p => p.trim().toLowerCase());
+    const hasOverlayPermission = role === 'admin' || (playerName && allowedPlayers.includes(playerName.toLowerCase()));
+
+    logger.info(`[Auth] Identifying user '${username}' (Role: ${role}, Overlay: ${hasOverlayPermission}) via /auth/me`);
 
     res.json({
-      user: req.user,
-      token: token // This allows the front-end to build authenticated OBS links
+      user: { username, role, playerName, hasOverlayPermission },
+      token // Exposed for overlay link generation
     });
   }
   /**

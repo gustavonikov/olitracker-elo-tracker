@@ -366,8 +366,6 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
             </div>
           </section>
 
-          </section>
-
           <section>
             <h2>Security & User Management</h2>
             <div class="box">
