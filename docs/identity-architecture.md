@@ -1,14 +1,15 @@
-# Identity & Access Architecture (Senior Framework V5.3 - Global Auth Context)
+# Identity & Access Architecture (Senior Framework V5.5 - Identity Isolation)
 
 This document outlines the architectural implementation of the Nikov Tracker authentication system, detailing the multi-layered security model, the hybrid selective gateway, and the professional "Always-Logged-In" UX.
 
 ## 1. Overview
 The system provides a symbiotic authorization ecosystem designed for high security and streamer reliability:
 1.  **Modern Auth**: JWT-based session management with **Rolling Sessions**.
-2.  **Global Auth Context (V5.3)**: Unified feature authorization where account-level rights (`hasOverlayPermission`) are delivered via the identity handshake.
-3.  **Selective Gateway**: Specialized middleware and UI logic that applies context-aware security rules.
-4.  **Optimistic Boot Sync**: Frontend handshake that grants immediate access based on account-level rights during page load.
-5.  **Whitelist Enforcement**: Overlay interface (tabs and links) is strictly limited to officially authorized players (`isWhitelisted`) combined with account permissions.
+2.  **Identity Isolation (V5.5)**: Proactive cache hygiene. The system explicitly wipes persistent player data from `localStorage` during logout to prevent cross-user state leakage on shared devices.
+3.  **Strict Multi-Tenant (V5.4)**: Ownership-based security gating. Overlay signatures and UI tools are restricted to the **Profile Owner** or **Administrator**.
+4.  **Double-Guard Validation**: Frontend re-validates server-provided ownership flags against the current active session before rendering sensitive UI components.
+5.  **Global Auth Context**: Unified feature authorization (`hasOverlayPermission`) delivered via the identity handshake.
+6.  **Optimistic Boot Sync**: Frontend handshake that grants immediate access based on account-level rights during page load.
 4.  **Modular CORS**: Specialized policy for external platform compatibility (OBS/TikTok/Streamlabs).
 5.  **God Mode (Admin Bypass)**: High-privilege role bypass for observability and management.
 
