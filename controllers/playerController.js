@@ -73,23 +73,25 @@ class PlayerController {
       const hintTracked = req.query.tracked; // Can be 'true', 'false', or undefined
       const result = await playerService.getPlayerData(username, source, previousElo, hintTracked);
 
-      // 5. DYNAMIC SCALING & SANITIZATION
+      // 5. SCRAPER SUCCESS: Prepare Response
+      const isWhitelisted = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase()).includes(username.toLowerCase());
+
+      // A. Specialized logic for Overlay Source
       if (source === 'overlay') {
         const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
         const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
         
         // Pass signature ONLY if needed for legacy compatibility
-        const isAllowed = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase()).includes(username.toLowerCase());
-        if (isAllowed) sanitized.signature = validKey;
+        if (isWhitelisted) sanitized.signature = validKey;
         
-        return res.json({ ...result, overlayConfig: sanitized });
+        return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
       }
 
-      // 6. RESPONSE FOR WEB/LOOKUP (Authorized via Middleware)
+      // B. Standard logic for Web/Lookup (Authorized via Middleware)
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;
       
-      return res.json(result);
+      return res.json({ ...result, isWhitelisted, overlayConfig });
 
     } catch (err) {
       // 1. Emergency Lockdown (Circuit Breaker) Handling
