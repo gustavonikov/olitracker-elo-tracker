@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | Nikov Tracker</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/login.css">
+  <link rel="stylesheet" href="/css/toast.css">
+</head>
+
+<body>
+  <div class="login-container">
+    <div class="login-box" id="login-box">
+      <div class="login-header">
+        <h1>Nikov <span>Tracker</span></h1>
+        <p class="subtitle">A tool for real grinders aiming for the top. <br> Track your Fortnite BR ranked
+          progress.</p>
+      </div>
+
+      <div class="error-wrapper">
+        <div id="error-banner" class="error-banner"></div>
+      </div>
+
+      <form id="login-form" novalidate>
+        <div class="input-block">
+          <label class="input-label" for="username">Username</label>
+          <input type="text" id="username" class="login-input" placeholder="Enter username" required
+            autocomplete="username">
+          <div class="field-error" id="username-error"></div>
+        </div>
+
+        <div class="input-block">
+          <label class="input-label" for="password">Password</label>
+          <input type="password" id="password" class="login-input" placeholder="••••••••" required
+            autocomplete="current-password">
+          <div class="field-error" id="password-error"></div>
+        </div>
+
+        <button type="submit" class="btn-action btn-primary btn-full" id="login-btn">
+          Sign In
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p class="void-msg">
+          <span class="highlight">Nikov Tracker</span> is currently a <span class="highlight">private tool</span>. <br>
+          Public access <span class="highlight">may be evaluated</span> in the future. <br>
+          Only <span class="highlight">authorized accounts</span> can <span class="highlight">enter the void</span>.
+        </p>
+      </div>
+    </div>
+
+    <div id="footer-container"></div>
+  </div>
+
+  <script src="/js/components/toast.js"></script>
+  <script src="/js/components/footer.js"></script>
+  <script>
+    const loginForm = document.getElementById('login-form');
+    const loginBtn = document.getElementById('login-btn');
+    const loginBox = document.getElementById('login-box');
+    const errorBanner = document.getElementById('error-banner');
+
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+
+    // --- 🛠️ UI Feedback Logic ---
+
+    function showFieldError(fieldId, message) {
+      const field = document.getElementById(fieldId);
+      const errorEl = document.getElementById(`${fieldId}-error`);
+      if (field && errorEl) {
+        field.parentElement.classList.add('has-error');
+        errorEl.textContent = message;
+        errorEl.classList.add('visible');
+      }
+    }
+
+    function hideFieldError(fieldId) {
+      const field = document.getElementById(fieldId);
+      const errorEl = document.getElementById(`${fieldId}-error`);
+      if (field && errorEl) {
+        field.parentElement.classList.remove('has-error');
+        errorEl.classList.remove('visible');
+        // Hide banner too when user starts fixing things
+        errorBanner.classList.remove('visible');
+      }
+    }
+
+    function showBannerError(message) {
+      errorBanner.textContent = message;
+      errorBanner.classList.add('visible');
+      loginBox.classList.add('error-shake');
+      setTimeout(() => loginBox.classList.remove('error-shake'), 450);
+    }
+
+    // Clear errors as soon as user types (On-Input Relevancy)
+    usernameInput.addEventListener('input', () => hideFieldError('username'));
+    passwordInput.addEventListener('input', () => hideFieldError('password'));
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      // 1. Manual Validation (Bypassing native bubbles)
+      let hasError = false;
+      if (!username) {
+        showFieldError('username', 'Identification is required.');
+        hasError = true;
+      }
+      if (!password) {
+        showFieldError('password', 'Password is required to enter the void.');
+        hasError = true;
+      }
+
+      if (hasError) {
+        loginBox.classList.add('error-shake');
+        setTimeout(() => loginBox.classList.remove('error-shake'), 450);
+        return;
+      }
+
+      localStorage.setItem('last_username', username);
+
+      loginBtn.disabled = true;
+      const originalBtnText = loginBtn.innerText;
+      loginBtn.innerText = 'Authenticating...';
+      errorBanner.classList.remove('visible');
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          loginBox.style.opacity = '0';
+          loginBox.style.transform = 'scale(0.95)';
+          loginBox.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+
+          setTimeout(() => {
+            const params = new URLSearchParams(window.location.search);
+            const reqRedirect = params.get('redirect');
+            let finalRedirect = reqRedirect;
+
+            const isAdmin = data.user && data.user.role === 'admin';
+
+            if (!reqRedirect || reqRedirect === '/') {
+              if (isAdmin) {
+                finalRedirect = '/';
+              } else {
+                const playerName = data.user && data.user.playerName;
+                finalRedirect = playerName ? `/?name=${encodeURIComponent(playerName)}` : '/';
+              }
+            }
+
+            window.location.href = finalRedirect;
+          }, 400);
+        } else {
+          showBannerError(data.error || 'The credentials provided do not match our records.');
+          // Hostinger Logic: Clear password on failure
+          passwordInput.value = '';
+          passwordInput.focus();
+          loginBtn.disabled = false;
+          loginBtn.innerText = originalBtnText;
+        }
+      } catch (err) {
+        showBannerError('Connection lost. Please check your internet and try again.');
+        loginBtn.disabled = false;
+        loginBtn.innerText = originalBtnText;
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const lastUser = localStorage.getItem('last_username');
+      if (lastUser) {
+        document.getElementById('username').value = lastUser;
+        setTimeout(() => document.getElementById('password').focus(), 100);
+      } else {
+        document.getElementById('username').focus();
+      }
+    });
+  </script>
+</body>
+
+</html>
