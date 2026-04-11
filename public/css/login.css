@@ -172,12 +172,19 @@ body {
   font-size: 2.2rem;
   font-weight: 800;
   margin: 0;
-  color: #fff;
   letter-spacing: -0.025em;
-  background: linear-gradient(135deg, #fff 30%, #a78bfa 100%);
+  background: linear-gradient(135deg, 
+    #fff 0%, 
+    #a78bfa 40%, 
+    rgba(255, 255, 255, 0.9) 50%, 
+    #a78bfa 60%, 
+    #fff 100%
+  );
+  background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  animation: title-shine-sweep 12s linear infinite;
 }
 
 .login-header p {

@@ -166,3 +166,8 @@
         font-size: clamp(2rem, 8vw, 2.5rem);
       }
     }
+
+    @keyframes title-shine-sweep {
+      0%   { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
