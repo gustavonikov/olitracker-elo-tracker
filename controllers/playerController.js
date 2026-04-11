@@ -117,7 +117,17 @@ class PlayerController {
         return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.` });
       }
 
-      // 3. Generic Failures
+      // 3. Source Blocked (Cloudflare) Handling
+      if (err.status === 403) {
+        return res.status(403).json({
+          success: false,
+          status: 'blocked',
+          error: 'Connection limited by Oli Tracker.',
+          message: 'The source website (Oli Tracker) is currently restricting automated access. Please try again after a short wait.'
+        });
+      }
+
+      // 4. Generic Failures
       logger.error(`[API] Scrape failed for ${username}: ${err.message}`);
       return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
     }
