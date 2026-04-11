@@ -539,12 +539,10 @@
       const currentUser = StorageService.getCurrentUser();
       const loggedInName = currentUser ? currentUser.username : '';
 
-      // [REFINERY] Strict Identity Check: The tab is personal.
-      const isOwner = officialName.toLowerCase() === loggedInName.toLowerCase();
-      const isAdmin = currentUser && currentUser.role === 'admin';
+      // [V5.3] Intersection Logic: Account Permission + Player Whitelist
+      const hasPermission = currentUser && currentUser.hasOverlayPermission;
 
-      // [V5.1] Whitelist Enforcement: Only show overlay UI for allowed players, period.
-      if ((isOwner || isAdmin) && data.isWhitelisted) {
+      if (hasPermission && data.isWhitelisted) {
         overlayTab.style.display = 'block';
         isOverlayAuthorized = true; // 🔓 Grant access to the view
       } else {
@@ -921,7 +919,7 @@
 
         if (window.showToast) {
           const targetName = window.LAST_PLAYER_DATA?.username || input.value.trim() || 'the player';
-          window.showToast(`Only player ${targetName} can see their own overlay`, 'error');
+          window.showToast(`Only ${targetName} can see their own overlay`, 'error');
         }
 
         tabId = 'lookup';
@@ -1137,14 +1135,24 @@
       const urlName = urlParams.get('name');
       const urlTab = urlParams.get('tab');
 
-      // 2. Specialized Overlay Tab Logic:
-      // If we are looking at a player, and we have auth info, check permission
-      if (urlName && user) {
-        // Mock a data object for permission check
-        updateOverlayTabPermission({ username: urlName }, urlName);
+      // 2. Pre-fill name before tab switching for context
+      if (urlName) {
+        input.value = urlName;
+        updateClearBtn();
       }
 
-      // 3. Handle Tab State
+      // 3. Specialized Overlay Tab Logic:
+      // If we are looking at a player, and we have auth info, check permission
+      if (urlName && user) {
+        // [RESILIENCE] Use account-level permission flag from the authenticated user object
+        if (user.hasOverlayPermission) {
+          isOverlayAuthorized = true;
+          const overlayTab = document.getElementById('tab-overlay');
+          if (overlayTab) overlayTab.style.display = 'block';
+        }
+      }
+
+      // 4. Handle Tab State
       if (urlTab === 'compare') {
         switchTab('compare');
       } else if (urlTab === 'overlay') {
@@ -1155,10 +1163,8 @@
         switchTab('lookup');
       }
 
-      // 4. Trigger initial lookup
+      // 5. Trigger initial lookup
       if (urlName) {
-        input.value = urlName;
-        updateClearBtn();
         lastLookupName = urlName;
         lastFetchAttemptTime = 0;
 
