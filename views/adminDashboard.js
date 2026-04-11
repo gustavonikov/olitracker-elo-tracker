@@ -313,13 +313,13 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               <div style="font-size:0.7rem; color:var(--sub); margin-top:5px;">
                 Total instances: <b>${stats.concurrentCount || 0}</b> 
                 ${(() => {
-    const p = [];
-    if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
-    if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
-    if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
-    return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
-  })()
-}
+      const p = [];
+      if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
+      if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
+      if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
+      return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
+    })()
+    }
               </div>
               ${(stats.uniquePlayersCount || 0) > 1 ? `<div style="font-size:0.7rem; color:var(--text); margin-top:8px; background: rgba(139, 92, 246, 0.1); padding: 4px 8px; border-radius: 4px; display: inline-block;">🚦 Multiplier: <b>${(1 + (stats.uniquePlayersCount - 1) * (config.concurrencyStep || 0.3)).toFixed(2)}x</b></div>` : ''}
             </div>
@@ -399,11 +399,15 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                           </span>
                         </td>
                         <td style="color: var(--sub); font-size: 0.8rem;">${new Date(u.createdAt).toLocaleDateString()}</td>
-                        <td style="text-align: right; display: flex; justify-content: flex-end; gap: 8px;">
-                          <button onclick="handleEditUserPlayer('${u.username}', '${u.playerName || ''}')" class="btn-action btn-secondary" style="height: 28px; padding: 0 12px; font-size: 0.75rem;">Edit</button>
-                          ${u.username !== 'nikov' ? `
-                            <button onclick="handleDeleteUser('${u.username}')" class="btn-action btn-danger" style="height: 28px; padding: 0 12px; font-size: 0.75rem;">Delete</button>
-                          ` : '<span style="color: var(--sub); font-style: italic; font-size: 0.75rem; height: 28px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center;">Protected</span>'}
+                        <td style="text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
+                          <div style="min-width: 70px; display: flex; justify-content: flex-end;">
+                            <button onclick="handleEditUserPlayer('${u.username}', '${u.playerName || ''}')" class="btn-action btn-secondary" style="height: 28px; padding: 0 12px; font-size: 0.75rem; width: 100%;">Edit</button>
+                          </div>
+                          <div style="min-width: 82px; display: flex; justify-content: flex-end;">
+                            ${u.username !== 'nikov' ? `
+                              <button onclick="handleDeleteUser('${u.username}')" class="btn-action btn-danger" style="height: 28px; padding: 0 12px; font-size: 0.75rem; width: 100%;">Delete</button>
+                            ` : '<span style="color: var(--sub); font-style: italic; font-size: 0.75rem; height: 28px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; width: 100%;">Protected</span>'}
+                          </div>
                         </td>
                       </tr>
                     `).join('')}
@@ -424,19 +428,19 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               </div>
               <div class="user-grid">
                 ${(() => {
-    const sessions = stats.concurrentBreakdown?.members || [];
-    if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
+      const sessions = stats.concurrentBreakdown?.members || [];
+      if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
 
-    const playerMap = {};
-    sessions.forEach(s => {
-      const [name, platform] = s.split(':');
-      if (!name) return;
-      const lowerName = name.toLowerCase();
-      if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
-      playerMap[lowerName].platforms.add(platform.toLowerCase());
-    });
+      const playerMap = {};
+      sessions.forEach(s => {
+        const [name, platform] = s.split(':');
+        if (!name) return;
+        const lowerName = name.toLowerCase();
+        if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
+        playerMap[lowerName].platforms.add(platform.toLowerCase());
+      });
 
-    return Object.values(playerMap).map(player => `
+      return Object.values(playerMap).map(player => `
                   <div class="user-badge" style="padding: 6px 14px; font-size: 0.75rem;">
                     ${player.displayName}
                     <div style="display: flex; gap: 4px;">
@@ -446,7 +450,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                     </div>
                   </div>
                 `).join('');
-  })()}
+    })()}
               </div>
             </div>
 
@@ -490,20 +494,20 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                 <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
                 
                 ${(() => {
-    const N = stats.uniquePlayersCount || 0;
-    const totalSessions = stats.concurrentCount || 0;
-    const minB = Math.round(config.min / 1000);
-    const maxB = Math.round(config.max / 1000);
-    const step = config.concurrencyStep || 0.3;
-    const mult = N > 1 ? (1 + (N - 1) * step) : 1;
-    const effMin = Math.round(minB * mult);
-    const effMax = Math.round(maxB * mult);
-    const jitter = effMax - effMin;
+      const N = stats.uniquePlayersCount || 0;
+      const totalSessions = stats.concurrentCount || 0;
+      const minB = Math.round(config.min / 1000);
+      const maxB = Math.round(config.max / 1000);
+      const step = config.concurrencyStep || 0.3;
+      const mult = N > 1 ? (1 + (N - 1) * step) : 1;
+      const effMin = Math.round(minB * mult);
+      const effMax = Math.round(maxB * mult);
+      const jitter = effMax - effMin;
 
-    const stealthGap = config.stealthGap || 25;
-    const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (jitter || 1)), N - 1)) * 100 : 0;
+      const stealthGap = config.stealthGap || 25;
+      const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (jitter || 1)), N - 1)) * 100 : 0;
 
-    return `
+      return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                       <div style="display:flex; justify-content:space-between">
                         <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
@@ -530,7 +534,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                         <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
-  })()}
+    })()}
               </div>
             </div>
           </section>
