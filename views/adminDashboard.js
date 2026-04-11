@@ -103,7 +103,7 @@ function renderSecurityRadar(stats) {
  */
 function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRemaining = 0, users = []) {
   const summary = stats.summary || {};
-  const config = currentConfig || { min: 35000, max: 75000 };
+  const config = currentConfig || { api: { min: 35000, max: 75000, step: 0.3 }, scraper: { min: 30000, max: 110000, step: 0.3 }, allowedPlayers: [], concurrencyStep: 0.3 };
 
   return `
     <!DOCTYPE html>
@@ -456,35 +456,51 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
 
             <div style="display: grid; grid-template-columns: 2fr 1.2fr; gap: 20px;">
               
-              <!-- 1. Configuration Form -->
+              <!-- 1. Two-Valve Configuration Form -->
               <div class="box">
                 <form action="/api/admin/update-config" method="POST">
                   <input type="hidden" name="key" value="${secret || key}">
                   <div class="box-header">
                     <div>
-                      <div class="box-title">Dynamic Control Valve</div>
-                      <div class="box-desc">Adjust the base randomized range and scaling sensitivity.</div>
+                      <div class="box-title">Two-Valve Control System</div>
+                      <div class="box-desc">Configure API and Scraper polling valves independently.</div>
                     </div>
                     <button type="submit" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Apply Rules</button>
                   </div>
+                  <div style="font-size: 0.7rem; color: var(--p); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">🚀 API Valve (Oli Tracker JSON)</div>
                   <div class="config-row">
                     <div class="input-group">
-                      <label>MIN INTERVAL (SEC)</label>
-                      <input type="number" name="min" value="${Math.round(config.min / 1000)}" min="0" max="300">
+                      <label>API MIN (SEC)</label>
+                      <input type="number" name="apiMin" value="${Math.round((config.api?.min ?? 8000) / 1000)}" min="0" max="120">
                     </div>
                     <div class="input-group">
-                      <label>MAX INTERVAL (SEC)</label>
-                      <input type="number" name="max" value="${Math.round(config.max / 1000)}" min="10" max="600">
+                      <label>API MAX (SEC)</label>
+                      <input type="number" name="apiMax" value="${Math.round((config.api?.max ?? 30000) / 1000)}" min="8" max="300">
                     </div>
                     <div class="input-group">
-                      <label>SCALING STEP (MULTIPLIER)</label>
-                      <input type="text" name="step" value="${config.concurrencyStep || 0.3}" inputmode="decimal" placeholder="0.3">
+                      <label>API STEP</label>
+                      <input type="text" name="apiStep" value="${config.api?.step ?? 0.3}" inputmode="decimal" placeholder="0.3">
+                    </div>
+                  </div>
+                  <div style="font-size: 0.7rem; color: #f87171; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin: 12px 0 8px;">🛡️ Scraper Valve (HTML Fallback)</div>
+                  <div class="config-row">
+                    <div class="input-group">
+                      <label>SCRAPER MIN (SEC)</label>
+                      <input type="number" name="scraperMin" value="${Math.round((config.scraper?.min ?? 30000) / 1000)}" min="8" max="300">
+                    </div>
+                    <div class="input-group">
+                      <label>SCRAPER MAX (SEC)</label>
+                      <input type="number" name="scraperMax" value="${Math.round((config.scraper?.max ?? 110000) / 1000)}" min="10" max="600">
+                    </div>
+                    <div class="input-group">
+                      <label>SCRAPER STEP</label>
+                      <input type="text" name="scraperStep" value="${config.scraper?.step ?? 0.3}" inputmode="decimal" placeholder="0.3">
                     </div>
                   </div>
                   <div class="input-group" style="margin-top: 10px;">
                     <label>Allowed Players (Overlay Access) - comma separated</label>
                     <input type="text" name="allowed" value="${(config.allowedPlayers || []).join(', ')}" placeholder="e.g. player1, player2">
-                    <div class="box-desc" style="margin-top: 5px;">Names NOT in this list will be forced to hibernate (0 requests).</div>
+                    <div class="box-desc" style="margin-top: 5px;">Names NOT in this list will be forced to hibernate (0 requests). Set API Min=0 to activate global kill-switch.</div>
                   </div>
                 </form>
               </div>
@@ -496,16 +512,16 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                 ${(() => {
     const N = stats.uniquePlayersCount || 0;
     const totalSessions = stats.concurrentCount || 0;
-    const minB = Math.round(config.min / 1000);
-    const maxB = Math.round(config.max / 1000);
+    const apiMin = Math.round((config.api?.min ?? 8000) / 1000);
+    const apiMax = Math.round((config.api?.max ?? 30000) / 1000);
+    const scraperMin = Math.round((config.scraper?.min ?? 30000) / 1000);
+    const scraperMax = Math.round((config.scraper?.max ?? 110000) / 1000);
     const step = config.concurrencyStep || 0.3;
     const mult = N > 1 ? (1 + (N - 1) * step) : 1;
-    const effMin = Math.round(minB * mult);
-    const effMax = Math.round(maxB * mult);
-    const jitter = effMax - effMin;
-
-    const stealthGap = config.stealthGap || 25;
-    const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (jitter || 1)), N - 1)) * 100 : 0;
+    const effApiMin = Math.round(apiMin * mult);
+    const effApiMax = Math.round(apiMax * mult);
+    const effScraperMin = Math.round(scraperMin * mult);
+    const effScraperMax = Math.round(scraperMax * mult);
 
     return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -522,16 +538,12 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                         <span style="font-weight:700; color:${N > 1 ? 'var(--p)' : 'var(--text)'}">${mult.toFixed(2)}x</span>
                       </div>
                       <div style="display:flex; justify-content:space-between">
-                        <span style="font-size:0.8rem; color:var(--sub)">Effective Range:</span>
-                        <span style="font-weight:700; color:var(--text)">${effMin}s - ${effMax}s</span>
+                        <span style="font-size:0.8rem; color:var(--p)">🚀 API Valve:</span>
+                        <span style="font-weight:700; color:var(--text)">${effApiMin}s – ${effApiMax}s</span>
                       </div>
                       <div style="display:flex; justify-content:space-between">
-                        <span style="font-size:0.8rem; color:var(--sub)">Window (Jitter):</span>
-                        <span style="font-weight:700; color:var(--text)">${jitter}s</span>
-                      </div>
-                      <div style="display:flex; justify-content:space-between">
-                        <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of triggering the Stealth Sequencer gap (${config.stealthGap}s safety buffer) based on current randomization window.">Collision Risk (?):</span>
-                        <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
+                        <span style="font-size:0.8rem; color:#f87171">🛡️ Scraper Valve:</span>
+                        <span style="font-weight:700; color:var(--text)">${effScraperMin}s – ${effScraperMax}s</span>
                       </div>
                     </div>`;
   })()}
@@ -803,7 +815,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                     const p = players[i];
                     if (window.Toast) Toast.success(\`[\${i+1}/\${players.length}] Syncing \${p}...\`, 2000);
                     
-                    const fetchRes = await fetch('/api/elo/' + encodeURIComponent(p) + '?source=admin&trigger=admin_manual_sync', {
+                    const fetchRes = await fetch('/api/search/' + encodeURIComponent(p) + '?trigger=admin_manual_sync', {
                        headers: { 'Authorization': 'Bearer ' + key }
                     });
                     
