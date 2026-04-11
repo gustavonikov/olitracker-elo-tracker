@@ -215,6 +215,12 @@ function validateEloAccess(req, res, next) {
     if (isLegacyEnabled && providedKey && username) {
       const validKey = Utils.generateOverlaySignature(username);
       if (providedKey === validKey) {
+        // [V5.4.1] Identify Legacy requests to avoid confusing security logs in controllers
+        req.user = { 
+          username: 'legacy_overlay', 
+          role: 'overlay', 
+          playerName: username 
+        };
         return next(); // Legacy bypass authorized for OBS
       }
     }
