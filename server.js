@@ -1,57 +1,38 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
-const cookieParser = require('cookie-parser');
-const cors = require('cors');
 const logger = require('./utils/logger');
 
 const leaderboardService = require('./services/leaderboardService');
-const UserService = require('./services/userService');
-const apiRoutes = require('./routes/apiRoutes');
-const viewRoutes = require('./routes/viewRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const playerRoutes = require('./routes/playerRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const corsOptions = require('./config/cors');
-
-app.use(cors(corsOptions));
-
 // --- GLOBAL MIDDLEWARE ---
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
 app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
-// --- ROUTES ---
-
-// 1. API Layer
-app.use('/api', apiRoutes);
-
-// 2. View Layer (HTML)
-app.use('/', viewRoutes);
-
-// 3. Static Assets (Failsafe)
 app.use(express.static(path.join(__dirname, 'public')));
 
+// --- ROUTES ---
+app.use('/api/admin', adminRoutes);
+app.use('/api', playerRoutes);
+
+// Visual dashboard: /admin → adminRoutes handles GET /
+// (Express strips the prefix, so router.get('/') matches /admin)
+app.get('/admin', (req, res, next) => {
+  req.url = '/';
+  adminRoutes(req, res, next);
+});
+
 // --- BOOT ---
-async function boot() {
-  await leaderboardService.initialize().catch(err => {
-    logger.error(`[LeaderboardService] Boot failed: ${err.message}`);
-  });
-
-  await UserService.seedAdmin().catch(err => {
-    logger.error(`[UserService] Admin seeding failed: ${err.message}`);
-  });
-}
-
-boot();
-
-// Global 404 Handler - The Void Experience
-app.use((req, res) => {
-  res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+leaderboardService.initialize().catch(err => {
+  logger.error(`[LeaderboardService] Boot failed: ${err.message}`);
 });
 
 // Start server (local environment only)

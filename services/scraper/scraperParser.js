@@ -11,8 +11,7 @@ const BRAND_RE = /oli\s?tracker/i;
  *
  * @param {import('cheerio').CheerioAPI} $ - Cheerio instance.
  * @param {string} fallback - Original username used in the request.
- * @returns {string} The resolved canonical username.
- * @private
+ * @returns {string}
  */
 function extractCanonicalUsername($, fallback) {
   const pageTitle = $('title').text() || '';
@@ -36,9 +35,8 @@ function extractCanonicalUsername($, fallback) {
  * Extracts the current rank and ELO from the page header section.
  * Skips match rows to avoid reading stale in-game data.
  *
- * @param {import('cheerio').CheerioAPI} $ - Cheerio instance.
- * @returns {{ headerRank: string|null, headerElo: number|null }} Object containing rank string and ELO number.
- * @private
+ * @param {import('cheerio').CheerioAPI} $
+ * @returns {{ headerRank: string|null, headerElo: number|null }}
  */
 function extractHeaderInfo($) {
   let headerRank = null;
@@ -65,11 +63,10 @@ function extractHeaderInfo($) {
 /**
  * Normalizes the match status string, appending the game mode when available.
  *
- * @param {string|null} rawStatus - The raw text from the status element.
+ * @param {string|null} rawStatus
  * @param {string|null} matchType - CSS class-derived type (win/top/loss).
- * @param {string} fullText - Full text of the match row element for mode extraction.
- * @returns {string|null} Normalized status string (e.g., "Victory (Duos)").
- * @private
+ * @param {string} fullText - Full text of the match row element.
+ * @returns {string|null}
  */
 function resolveMatchStatus(rawStatus, matchType, fullText) {
   let finalStatus = (rawStatus && !rawStatus.toLowerCase().includes('match')) ? rawStatus : matchType;
@@ -91,10 +88,9 @@ function resolveMatchStatus(rawStatus, matchType, fullText) {
  * Parses the main match history from a player's stats page.
  * Produces raw day buckets with unprocessed match entries.
  *
- * @param {import('cheerio').CheerioAPI} $ - Cheerio instance.
- * @param {{ headerRank: string|null, headerElo: number|null }} headerInfo - Metadata from the header scan.
- * @returns {Array<Object>} Array of raw day bucket objects.
- * @private
+ * @param {import('cheerio').CheerioAPI} $
+ * @param {{ headerRank: string|null, headerElo: number|null }} headerInfo
+ * @returns {Array<Object>} dayBuckets
  */
 function extractDayBuckets($, { headerRank, headerElo }) {
   const dayBuckets = [{
@@ -243,11 +239,10 @@ function extractDayBuckets($, { headerRank, headerElo }) {
 
 /**
  * Parses a player stats HTML page into structured raw data.
- * Main entry point for player data parsing.
  *
  * @param {string} html - Raw HTML string from the fetcher.
  * @param {string} username - Original username used in the request (fallback).
- * @returns {{ canonicalUsername: string, headerRank: string|null, headerElo: number|null, dayBuckets: Array }} Structured raw data.
+ * @returns {{ canonicalUsername: string, headerRank: string|null, headerElo: number|null, dayBuckets: Array }}
  */
 function parsePlayerPage(html, username) {
   const $ = cheerio.load(html);
@@ -261,10 +256,9 @@ function parsePlayerPage(html, username) {
 
 /**
  * Parses the top-players leaderboard HTML page.
- * Main entry point for leaderboard parsing.
  *
  * @param {string} html - Raw HTML string from the fetcher.
- * @returns {Array<{ rank: number, name: string, elo: number }>} Sorted list of top 100 players.
+ * @returns {Array<{ rank: number, name: string, elo: number }>}
  */
 function parseLeaderboardPage(html) {
   const $ = cheerio.load(html);

@@ -58,13 +58,6 @@ const CONFIG = {
     CONCURRENCY_STEP: 0.3,       // Multiplier increase per extra player
     CONCURRENCY_WINDOW: 300,     // SECONDS to consider a player "active" (increased for wide scaling)
     CONCURRENCY_CACHE_TTL: 300 * 1000 // How long to cache the count in memory
-  },
-
-  // --- AUTHENTICATION & SESSIONS ---
-  AUTH: {
-    SESSION_BROWSER: 30 * 24 * 60 * 60 * 1000, // 30 days
-    SESSION_OVERLAY: 365 * 24 * 60 * 60 * 1000, // 365 days
-    ALLOW_LEGACY_SIGNATURES: process.env.ALLOW_LEGACY_SIGNATURES === 'true' // 🛡️ Killswitch: Default False
   }
 };
 

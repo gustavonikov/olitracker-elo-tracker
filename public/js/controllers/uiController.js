@@ -69,7 +69,7 @@ class UIController {
         </div>`;
       area.innerHTML = `
         <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;">
-          SYNCING...
+          SYNCING COMPARISON...
         </div>
         ${row}${row}${row}`;
     }
@@ -89,7 +89,7 @@ class UIController {
       area.innerHTML = `
         <div class="error-card">
           <div class="error-icon">⚠️</div>
-          <div class="error-title">Sync Error</div>
+          <div class="error-title">Sync Interrupted</div>
           <div class="error-msg">${msg}</div>
         </div>`;
     }
@@ -267,7 +267,7 @@ class UIController {
 
     area.innerHTML = `
       <div style="margin-bottom: 24px; text-align: center; color: #cbd5e1; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;">
-        DAILY RANKING
+        DAILY ELO RANKING
       </div>
       <div class="days-wrapper" style="gap: 0;">${cards}</div>
       ${errorHtml}`;

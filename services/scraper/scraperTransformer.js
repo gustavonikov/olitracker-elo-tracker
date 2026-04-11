@@ -10,9 +10,7 @@
  * Mutates each entry's `change` and `raw` fields based on the difference
  * between adjacent entries across all day buckets.
  *
- * @param {Array<Object>} allMatches - Flat array of all match entries, newest first.
- * @returns {void}
- * @private
+ * @param {Array} allMatches - Flat array of all match entries, newest first.
  */
 function computeEloDeltas(allMatches) {
   for (let i = 0; i < allMatches.length - 1; i++) {
@@ -33,8 +31,7 @@ function computeEloDeltas(allMatches) {
  *
  * @param {Object} entry - A raw match entry.
  * @param {boolean} isAbsoluteOldest - Whether this is the very first known match.
- * @returns {string} The formatted chip string.
- * @private
+ * @returns {string}
  */
 function buildChipString(entry, isAbsoluteOldest) {
   const type = entry.type || '';
@@ -50,12 +47,11 @@ function buildChipString(entry, isAbsoluteOldest) {
 }
 
 /**
- * Counts the total number of matches represented by a chip string array.
+ * Counts the total number of matches represented by a chip string.
  * Grouped chips (×N) count as N matches.
  *
- * @param {string[]} chips - Array of chip strings.
- * @returns {number} Total match count.
- * @private
+ * @param {string[]} chips
+ * @returns {number}
  */
 function countTotalMatches(chips) {
   return chips.reduce((count, chip) => {
@@ -69,12 +65,11 @@ function countTotalMatches(chips) {
 }
 
 /**
- * Transforms a single raw day bucket into the final day object for the API.
+ * Transforms a single day bucket into the final day object.
  *
  * @param {Object} bucket - Raw day bucket from the parser.
- * @param {Array<Object>} allMatches - Flat array of all matches (for oldest-entry detection).
- * @returns {Object|null} Processed day object or null if empty.
- * @private
+ * @param {Array} allMatches - Flat array of all matches (for oldest-entry detection).
+ * @returns {Object|null}
  */
 function transformBucket(bucket, allMatches) {
   if (!bucket.entries || bucket.entries.length === 0) return null;
@@ -121,9 +116,8 @@ function transformBucket(bucket, allMatches) {
  * Builds the ELO progression array used by the chart component.
  * Iterates all buckets from oldest to newest.
  *
- * @param {Array<Object>} dayBuckets - Raw day buckets from the parser (newest first).
- * @returns {Array<{ elo: number, label: string, kills: number|null, matchCount: number, delta: number }>} Progression for charts.
- * @private
+ * @param {Array} dayBuckets - Raw day buckets from the parser (newest first).
+ * @returns {Array<{ elo, label, kills, matchCount, delta }>}
  */
 function buildProgression(dayBuckets) {
   const progression = [];
@@ -154,15 +148,14 @@ function buildProgression(dayBuckets) {
 
 /**
  * Transforms raw parsed player data into the final API response shape.
- * Main entry point for data transformation.
  *
  * @param {Object} parsed - Output from `parsePlayerPage`.
- * @param {string} parsed.canonicalUsername - Resolved username.
- * @param {string|null} parsed.headerRank - Current rank from header.
- * @param {number|null} parsed.headerElo - Current ELO from header.
- * @param {Array<Object>} parsed.dayBuckets - Raw day buckets.
- * @param {string} parsed.url - Original source URL.
- * @returns {{ username: string, days: Object[], progression: Object[], url: string, message?: string }} Final API response object.
+ * @param {string} parsed.canonicalUsername
+ * @param {string|null} parsed.headerRank
+ * @param {number|null} parsed.headerElo
+ * @param {Array} parsed.dayBuckets
+ * @param {string} parsed.url
+ * @returns {{ username: string, days: Array, progression: Array, url: string, message?: string }}
  */
 function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuckets, url }) {
   const allMatches = dayBuckets.flatMap(b => b.entries);

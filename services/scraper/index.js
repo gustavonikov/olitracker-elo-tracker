@@ -18,9 +18,7 @@ const logger = require('../../utils/logger');
 /**
  * INTERNAL USE ONLY (Testing): Forwards mock injection to the fetcher.
  * Keeps backward-compatibility with the existing test suite.
- * 
- * @param {Function} instance - The mock instance to inject.
- * @returns {void}
+ * @param {Function} instance
  */
 function __injectMockInstance(instance) {
   fetcher.__injectMockInstance(instance);
@@ -28,10 +26,8 @@ function __injectMockInstance(instance) {
 
 /**
  * Scrapes the leaderboard for top players names.
- * 
- * @param {string} [source='cron'] - The origin of the request (e.g., 'cron', 'boot', 'manual').
- * @returns {Promise<Array<{ rank: number, name: string, elo: number }>>} Array of top 100 players.
- * @async
+ * @param {string} [source='cron'] - The origin of the request.
+ * @returns {Promise<Array<{ rank: number, name: string, elo: number }>>}
  */
 async function scrapeTopPlayers(source = 'cron') {
   try {
@@ -51,11 +47,9 @@ async function scrapeTopPlayers(source = 'cron') {
 
 /**
  * Scrapes a specific player's ELO data and match history.
- * 
- * @param {string} username - The epic username of the player.
- * @param {string} [source='web'] - The origin of the request (e.g., 'overlay', 'lookup', 'admin').
- * @returns {Promise<Object>} Transformed player data object.
- * @async
+ * @param {string} username
+ * @param {string} [source='web'] - The origin of the request (e.g. 'overlay', 'lookup').
+ * @returns {Promise<Object>}
  */
 async function scrapePlayerElo(username, source = 'web') {
   const { html, finalUrl } = await fetcher.fetchPlayerPage(username);

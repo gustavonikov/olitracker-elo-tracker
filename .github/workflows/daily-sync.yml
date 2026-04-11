@@ -19,7 +19,7 @@ jobs:
           echo "Fetching tracked players list from API..."
           RESPONSE=$(curl -s -X GET \
             "https://nikovelotracker.vercel.app/api/admin/sync-active-list" \
-            -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.ADMIN_SECRET }}" \
             -H "Content-Type: application/json")
           
           echo "API Response: $RESPONSE"
@@ -60,7 +60,6 @@ jobs:
             
             HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
               "https://nikovelotracker.vercel.app/api/elo/$ENCODED_PLAYER?source=cron&trigger=github_cron_sync" \
-              -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
               -H "Content-Type: application/json")
             
             if [ "$HTTP_STATUS" -eq 200 ]; then
@@ -80,8 +79,3 @@ jobs:
           echo ""
           echo "=== 📊 Sync Summary ==="
           echo "Success: $SUCCESS | Failed: $FAILED"
-          
-          if [ "$FAILED" -gt 0 ]; then
-            echo "❌ Sync failed for $FAILED players."
-            exit 1
-          fi

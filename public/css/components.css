@@ -197,60 +197,15 @@
 
     .btn-secondary {
       background: rgba(255, 255, 255, 0.03);
-      color: #FFFFFF;
+      color: var(--text);
       border: 1px solid var(--border);
     }
 
     .btn-secondary:hover:not(:disabled) {
-      background: rgba(124, 58, 237, 0.12);
-      border-color: var(--accent2);
+      background: rgba(124, 58, 237, 0.08);
+      border-color: rgba(124, 58, 237, 0.3);
       color: var(--accent2);
       transform: translateY(-1px);
-    }
-
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.03);
-      color: #FFFFFF;
-      border: 1px solid var(--border);
-      font-weight: 600;
-    }
-
-    .btn-ghost:hover:not(:disabled) {
-      background: rgba(124, 58, 237, 0.08);
-      border-color: var(--accent2);
-      color: var(--accent2);
-    }
-
-    /* ── Select Styling ── */
-    select {
-      background: var(--surface) !important;
-      border: 1px solid var(--border) !important;
-      color: var(--text) !important;
-      padding: 12px 16px !important;
-      border-radius: var(--radius-ui) !important;
-      font-family: 'Outfit', sans-serif !important;
-      font-size: 0.95rem !important;
-      font-weight: 500 !important;
-      outline: none !important;
-      cursor: pointer !important;
-      transition: all 0.2s !important;
-      appearance: none;
-      -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-      background-repeat: no-repeat !important;
-      background-position: right 12px center !important;
-      background-size: 16px !important;
-      padding-right: 40px !important;
-    }
-
-    select:focus {
-      border-color: var(--accent2) !important;
-      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15) !important;
-    }
-
-    select option {
-      background: #1a1a24;
-      color: #fff;
     }
 
 
@@ -382,7 +337,6 @@
     }
 
     /* Page footer */
-    #footer-container { margin-top: auto; width: 100%; }
     .page-footer {
       display: flex;
       flex-wrap: wrap;
@@ -390,7 +344,7 @@
       align-items: center;
       gap: 12px;
       padding: 60px 0 24px;
-      margin-top: auto; /* Pushes the footer to the bottom */
+      margin-top: auto;
       width: 100%;
       font-size: 0.8rem;
       color: var(--muted);
@@ -1222,132 +1176,5 @@
       }
       .result-player-header {
         gap: 12px;
+      }
     }
-  }
-
-  /* ── Profile & Account Utility ── */
-  .profile-trigger {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 6px 12px;
-    background: rgba(30, 41, 59, 0.5);
-    border: 1px solid rgba(167, 139, 250, 0.15);
-    border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    user-select: none;
-  }
-
-  .profile-trigger:hover {
-    background: rgba(30, 41, 59, 0.8);
-    border-color: rgba(167, 139, 250, 0.4);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-
-  .user-avatar-mini {
-    width: 28px;
-    height: 28px;
-    background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 10px rgba(124, 58, 237, 0.3);
-  }
-
-  .user-avatar-mini svg {
-    width: 18px;
-    height: 18px;
-    fill: #fff;
-  }
-
-  /* Glassmorphic Dropdown */
-  .profile-dropdown {
-    position: absolute;
-    top: calc(100% + 12px);
-    right: 0; /* Default for mobile: aligns to right edge */
-    width: 200px;
-    background: rgba(15, 23, 42, 0.95);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(167, 139, 250, 0.2);
-    border-radius: 16px;
-    padding: 8px;
-    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
-    z-index: 1000;
-    display: none;
-    flex-direction: column;
-    transform: translateY(-10px) scale(0.95);
-    transform-origin: top right;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    opacity: 0;
-  }
-
-  /* Desktop Optimization: Anchor to left to expand rightwards, avoiding name overlap */
-  @media (min-width: 800px) {
-    .profile-dropdown {
-      right: auto;
-      left: 0;
-      transform-origin: top left;
-    }
-  }
-
-  .profile-dropdown.active {
-    display: flex;
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-
-  .dropdown-header {
-    padding: 8px 12px;
-    font-size: 0.7rem;
-    font-weight: 800;
-    color: var(--accent2);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    opacity: 0.6;
-  }
-
-  .dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    color: #cbd5e1;
-    font-size: 0.85rem;
-    font-weight: 500;
-    text-decoration: none;
-    border-radius: 10px;
-    transition: all 0.2s;
-  }
-
-  .dropdown-item:hover {
-    background: rgba(124, 58, 237, 0.15);
-    color: #fff;
-  }
-
-  .dropdown-item svg {
-    width: 16px;
-    height: 16px;
-    fill: currentColor !important;
-    opacity: 0.7;
-  }
-
-  .dropdown-divider {
-    height: 1px;
-    background: rgba(167, 139, 250, 0.1);
-    margin: 6px 4px;
-  }
-
-  .dropdown-item.logout {
-    color: #fca5a5;
-  }
-
-  .dropdown-item.logout:hover {
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
-  }
-
-

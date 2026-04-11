@@ -9,12 +9,6 @@
  *   2. REDIS_REST_API_URL / REDIS_REST_API_TOKEN  (Upstash alternative names)
  *   3. REDIS_URL  (connection string — auto-parsed for REST endpoint)
  */
-/**
- * logger.js
- * Unified logging interface that adapts to development and production (Vercel) environments.
- * 
- * @module logger
- */
 const logger = require('./logger');
 
 let KV_URL   = process.env.KV_REST_API_URL   || process.env.REDIS_REST_API_URL;
@@ -35,9 +29,8 @@ if (!KV_URL && process.env.REDIS_URL) {
 logger.info(`[LeaderboardService] Storage Configuration Detected: URL=${KV_URL ? 'YES' : 'NO'}, TOKEN=${KV_TOKEN ? 'YES' : 'NO'}`);
 
 /**
- * Returns true when KV credentials (URL and Token) are available.
- * 
- * @returns {boolean} True if configured.
+ * Returns true when KV credentials are available.
+ * @returns {boolean}
  */
 function isConfigured() {
   return !!(KV_URL && KV_TOKEN);
@@ -47,11 +40,10 @@ function isConfigured() {
  * Executes multiple Redis commands in a single HTTP request via the /pipeline endpoint.
  * Returns an array of results. Throws on network or API error.
  * 
- * @param {Array<Array<string>>} commands - Array of command arrays, e.g. [['GET', 'a'], ['GET', 'b']].
+ * @param {Array<Array>} commands - Array of command arrays, e.g. [['GET', 'a'], ['GET', 'b']].
  * @param {number} [retries=0] - Number of retries on failure.
- * @returns {Promise<Array<Object>>} Results from each command in the pipeline.
+ * @returns {Promise<Array>} Results from each command in the pipeline.
  * @throws {Error} If credentials missing, request fails, or status not 200.
- * @async
  */
 async function pipeline(commands, retries = 0) {
   if (!isConfigured()) {
@@ -93,15 +85,13 @@ async function pipeline(commands, retries = 0) {
 }
 
 /**
- * Executes a raw Redis command against the Vercel KV REST API.
+ * Executes a raw Redis command against Vercel KV REST API.
  * Returns the "result" property from the Upstash response body directly.
  * Throws on network or API error.
  *
- * @param {Array<string>} cmd - Redis command array, e.g. ['GET', 'mykey'].
+ * @param {Array} cmd - Redis command array, e.g. ['GET', 'mykey'].
  * @param {number} [retries=0] - Number of retries on failure.
  * @returns {Promise<any>} The "result" field from the response.
- * @throws {Error} If credentials missing, request fails, or timeout occurs.
- * @async
  */
 async function run(cmd, retries = 0) {
   if (!isConfigured()) {
@@ -149,11 +139,9 @@ async function run(cmd, retries = 0) {
 
 /**
  * Gets a value from KV by key.
- * 
- * @param {string} key - The Redis key.
- * @param {number} [retries=0] - Number of retries on failure.
- * @returns {Promise<any|null>} The value associated with the key, or null.
- * @async
+ * @param {string} key
+ * @param {number} [retries=0]
+ * @returns {Promise<any>}
  */
 async function get(key, retries = 0) {
   const result = await run(['GET', key], retries);
@@ -165,11 +153,6 @@ async function get(key, retries = 0) {
 
 /**
  * Sets a value in KV. Objects are JSON-serialized automatically.
- * 
- * @param {string} key - The Redis key.
- * @param {any} value - The value to store.
- * @returns {Promise<any>} Upstash result.
- * @async
  */
 async function set(key, value) {
   const serialized = typeof value === 'string' ? value : JSON.stringify(value);
@@ -178,10 +161,6 @@ async function set(key, value) {
 
 /**
  * Deletes a value from KV by key.
- * 
- * @param {string} key - The Redis key to delete.
- * @returns {Promise<any>} Upstash result.
- * @async
  */
 async function del(key) {
   return run(['DEL', key]);

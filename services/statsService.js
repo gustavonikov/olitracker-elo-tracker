@@ -20,13 +20,9 @@ const getTodayStr = () => {
 };
 
 /**
- * Records a scrape attempt and updates daily counters.
- * 
- * @param {string} [source='unknown'] - Request origin (e.g., 'overlay', 'web', 'cron').
- * @param {string} [method='player'] - Scrape type ('player' or 'leaderboard').
- * @param {string|null} [identifier=null] - Optional player username being scraped.
- * @returns {Promise<void>}
- * @async
+ * Records a scrape attempt.
+ * OPTIMIZATION (V4.1): Only updates the essential daily counters. 
+ * Totals are derived on-demand in getAllStats().
  */
 async function recordScrape(source = 'unknown', method = 'player', identifier = null) {
   if (!kvStore.isConfigured()) return;
@@ -67,12 +63,8 @@ async function recordScrape(source = 'unknown', method = 'player', identifier = 
 }
 
 /**
- * Records a heartbeat from an overlay instance to track concurrency.
- * 
- * @param {string} identifier - Player username.
- * @param {string} [platform='UNKNOWN'] - Streaming platform.
- * @returns {Promise<void>}
- * @async
+ * Records a heartbeat from an overlay instance.
+ * OPTIMIZED (V4.1): Pure Write operation. Cleanup is deferred to Admin Dashboard load.
  */
 async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
   if (!kvStore.isConfigured() || !identifier) return;
@@ -89,11 +81,12 @@ async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
 }
 
 /**
- * Aggregates all telemetry metrics for the Admin Dashboard.
- * Consolidates hourly data, live sessions, and error logs into one payload.
- * 
- * @returns {Promise<Object>} Object containing all statistics and metrics.
- * @async
+ * High-performance data consolidation for Admin Dashboard.
+ * REDIS TAX OPTIMIZATION (V4.1): Consolidates all metrics into ONE HTTP request.
+ */
+/**
+ * High-performance data consolidation for Admin Dashboard.
+ * REDIS TAX OPTIMIZATION (V4.2): Consolidates ALL metrics (including 48h history) into ONE HTTP request.
  */
 async function getAllStats() {
   if (!kvStore.isConfigured()) return { error: 'KV not configured' };
@@ -223,10 +216,6 @@ async function getAllStats() {
 /**
  * Returns the number of UNIQUE sessions (identifier:platform) active in the last N seconds.
  * OPTIMIZED: Uses local cache (30s) with Redis ZCOUNT fallback.
- * 
- * @param {number} [windowSeconds=300] - Window size in seconds.
- * @returns {Promise<number>} Count of active concurrent sessions.
- * @async
  */
 async function getActiveConcurrencyCount(windowSeconds = 300) {
   const now = Date.now();
@@ -245,11 +234,7 @@ async function getActiveConcurrencyCount(windowSeconds = 300) {
 }
 
 /**
- * Returns the number of UNIQUE players active in the last N seconds.
- * 
- * @param {number} [windowSeconds=300] - Window size in seconds.
- * @returns {Promise<number>} Count of unique active players.
- * @async
+ * Returns the number of UNIQUE players active (Legacy compatibility).
  */
 async function getActiveUniquePlayersCount(windowSeconds = 300) {
   const now = Date.now();
@@ -291,15 +276,7 @@ async function getActiveUniquePlayersCount(windowSeconds = 300) {
 }
 
 /**
- * Records critical errors (403/429) for security monitoring and circuit breaking.
- * 
- * @param {string} source - Request source.
- * @param {string} method - Operation type.
- * @param {number} code - HTTP status code.
- * @param {string} message - Error message snippet.
- * @param {string|null} [identifier=null] - Relevant player username.
- * @returns {Promise<void>}
- * @async
+ * Records critical errors (403/429) only.
  */
 async function recordError(source, method, code, message, identifier = null) {
   if (!kvStore.isConfigured()) return;
@@ -330,13 +307,6 @@ async function recordError(source, method, code, message, identifier = null) {
 const VIP_KEY = 'stats:v2:tracked_players';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-/**
- * Adds a player to the tracked list (VIP).
- * 
- * @param {string} identifier - Player username.
- * @returns {Promise<void>}
- * @async
- */
 async function recordTrackedPlayer(identifier) {
   if (!kvStore.isConfigured() || !identifier) return;
   try {
@@ -344,12 +314,6 @@ async function recordTrackedPlayer(identifier) {
   } catch { /* Silent fail */ }
 }
 
-/**
- * Retrieves the list of currently tracked (VIP) players.
- * 
- * @returns {Promise<string[]>} Array of player usernames.
- * @async
- */
 async function getTrackedPlayersList() {
   if (!kvStore.isConfigured()) return [];
   try {
@@ -360,14 +324,6 @@ async function getTrackedPlayersList() {
   } catch { return []; }
 }
 
-/**
- * Checks if a player was active on a specific date.
- * 
- * @param {string} identifier - Player username.
- * @param {string} dateStr - Date string (YYYY-MM-DD).
- * @returns {Promise<boolean>} True if active.
- * @async
- */
 async function checkPlayerActivity(identifier, dateStr) {
   if (!kvStore.isConfigured() || !identifier || !dateStr) return false;
   try {
@@ -376,13 +332,6 @@ async function checkPlayerActivity(identifier, dateStr) {
   } catch { return false; }
 }
 
-/**
- * Verifies if a player is currently in the tracked (VIP) list.
- * 
- * @param {string} identifier - Player username.
- * @returns {Promise<boolean>} True if tracked.
- * @async
- */
 async function isPlayerTracked(identifier) {
   if (!kvStore.isConfigured() || !identifier) return false;
   try {
@@ -391,12 +340,6 @@ async function isPlayerTracked(identifier) {
   } catch { return false; }
 }
 
-/**
- * Automatically migrates all today's active players to the tracked list.
- * 
- * @returns {Promise<Object>} Migration results.
- * @async
- */
 async function bootstrapVIPs() {
   if (!kvStore.isConfigured()) return { migrated: 0 };
   const today = getTodayStr();
@@ -414,13 +357,6 @@ async function bootstrapVIPs() {
   } catch (err) { return { migrated: 0, error: err.message }; }
 }
 
-/**
- * Removes a player from the tracked (VIP) list.
- * 
- * @param {string} identifier - Player username.
- * @returns {Promise<void>}
- * @async
- */
 async function untrackPlayer(identifier) {
   if (!kvStore.isConfigured() || !identifier) return;
   try {

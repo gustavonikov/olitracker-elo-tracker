@@ -18,11 +18,6 @@ class PlayerController {
   /**
    * Main API handler for fetching ELO data.
    * Handles caching, security signatures, and dynamic hibernation.
-   * 
-   * @param {import('express').Request} req - Express request object.
-   * @param {import('express').Response} res - Express response object.
-   * @returns {Promise<void>}
-   * @async
    */
   async getPlayerElo(req, res) {
     const username = req.params.username;
@@ -50,46 +45,19 @@ class PlayerController {
       const validKey = Utils.generateOverlaySignature(username);
 
       if (source === 'overlay') {
-        // 🛡️ HYBRID AUTHORIZATION GATE
-        const user = req.user;
-        const isAdmin = user && (user.role === 'admin' || user.username === 'internal_service');
-        const isLegacyAllowed = CONFIG.AUTH.ALLOW_LEGACY_SIGNATURES;
-        const hasPassedLegacy = isLegacyAllowed && providedKey && providedKey === validKey;
-
-        let isAuthorized = false;
-
-        // 1. Check Global Allowed List (Is the player even trackable?)
-        // [ADMIN BYPASS] Admins can view ANY player overlay. Standard users are gated.
-        if (!isAllowed && !isAdmin) {
-          logger.warn(`[Blocked] 🛡️ Attempt to track unauthorized player: ${username} | ${location}`);
-          return res.status(403).json({ error: 'Player not authorized for overlay tracking.', hibernation: true });
+        // A. Permission Check (Allowlist) - Authorized players must pass first
+        if (!isAllowed) {
+          logger.warn(`[Blocked] 🛡️ Unauthorized player for overlay: ${username} | ${location}`);
+          return res.status(403).json({ error: 'Player not authorized.', hibernation: true });
         }
 
-        // 2. Authorization Logic
-        // Case A: Root Owner (Admin) or Automation (Internal)
-        if (isAdmin) {
-          isAuthorized = true;
-        }
-        // Case B: Player (Self-access only)
-        else if (user && user.role === 'player') {
-          if (user.playerName?.toLowerCase() === username.toLowerCase()) {
-            isAuthorized = true;
-          } else {
-            logger.warn(`[Security] 🚫 Player ${user.username} tried to hop into ${username}'s overlay! | ${location}`);
-            return res.status(403).json({ error: 'Access Denied: You only have permission to view your own specialized overlay.' });
-          }
-        }
-        // Case C: Legacy Signature (for old OBS links)
-        else if (hasPassedLegacy) {
-          isAuthorized = true;
+        // B. Security Signature Check - Protects the specific player URL
+        if (!providedKey || providedKey !== validKey) {
+          logger.warn(`[Security] 🚫 Invalid signature for ${username} overlay! | ${location}`);
+          return res.status(403).json({ error: 'Access Denied: Invalid Status Signature.' });
         }
 
-        if (!isAuthorized) {
-          logger.warn(`[Security] 🚫 Unauthorized access attempt for ${username} stats! | ${location}`);
-          return res.status(401).json({ error: 'Authentication required. Please login or use a valid authenticated link.' });
-        }
-
-        // D. Global Valve Control (Hibernation Mode)
+        // C. Global Valve Control (Hibernation Mode)
         // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
         if (isManualHibernation) {
           logger.info(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
@@ -152,12 +120,7 @@ class PlayerController {
 
   /**
    * Fetch top players leaderboard suggestions.
-   * Light wrapper for the leaderboardService.
-   * 
-   * @param {import('express').Request} req - Express request object.
-   * @param {import('express').Response} res - Express response object.
-   * @returns {Promise<void>}
-   * @async
+   * This is a light wrapper for the leaderboardService.
    */
   async getTopPlayers(req, res) {
     logger.info('[API] /top-players hit');
@@ -174,14 +137,6 @@ class PlayerController {
 
   /**
    * Applies concurrency throttling and updates the overlay connection interval.
-   * 
-   * @param {string} username - Player username.
-   * @param {string} platform - Platform (e.g., TWITCH, YOUTUBE).
-   * @param {Object} result - Scraped/Cached player data.
-   * @param {Object} overlayConfig - Current overlay configuration.
-   * @returns {Promise<Object>} - Updated overlay configuration.
-   * @async
-   * @private
    */
   async _applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig) {
     const dynamicConfig = { ...overlayConfig };
@@ -225,13 +180,6 @@ class PlayerController {
 
   /**
    * Calculates the interval for multi-platform sync and handles sticky caching.
-   * 
-   * @param {string} username - Player username.
-   * @param {string} platform - Current platform.
-   * @param {Object} dynamicConfig - Configuration object to be updated.
-   * @param {boolean} isSpecialStatus - Flag if there is a special status (match finish/stagnation).
-   * @returns {string} - Log message for synchronization status.
-   * @private
    */
   _predictiveSyncAlignment(username, platform, dynamicConfig, isSpecialStatus) {
     const now = Date.now();

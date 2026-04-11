@@ -1,8 +1,2 @@
 User-agent: *
 Allow: /
-Disallow: /api/
-Disallow: /admin/
-Disallow: /overlay.html
-
-# Nikov Tracker - Search Presence Optimization
-Sitemap: https://nikovelotracker.vercel.app/sitemap.xml

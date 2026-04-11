@@ -9,9 +9,7 @@ const logger   = require('../../utils/logger');
 /**
  * Lazy-loads the got-scraping v4 ESM module into our CommonJS project.
  * Cached after first load to avoid repeated dynamic imports.
- * 
- * @returns {Promise<Function>} The got-scraping function instance.
- * @async
+ * @returns {Promise<Function>}
  */
 async function getGotScraping() {
   if (!gotScrapingInstance) {
@@ -24,9 +22,7 @@ async function getGotScraping() {
 /**
  * INTERNAL USE ONLY (Testing): Overrides the got-scraping instance.
  * Kept here so the test suite (__injectMockInstance) continues to work.
- * 
- * @param {Function} instance - The mock instance to inject.
- * @returns {void}
+ * @param {Function} instance
  */
 function __injectMockInstance(instance) {
   gotScrapingInstance = instance;
@@ -35,8 +31,7 @@ function __injectMockInstance(instance) {
 /**
  * Picks a random browser profile from the pool for got-scraping's native fingerprinting.
  * Delegates UA + header + TLS generation to got-scraping, ensuring a fully consistent fingerprint.
- * 
- * @returns {{ name: string, minVersion: number, maxVersion?: number }} Browser profile configuration.
+ * @returns {{ name: string, minVersion: number, maxVersion?: number }}
  */
 function getRandomBrowserProfile() {
   const pool = CONFIG.SCRAPER.BROWSER_POOL || [];
@@ -59,9 +54,9 @@ function getJitteredDelay() {
  * Handles retries with jittered delays and detects redirect + anti-bot responses.
  *
  * @param {string} username - The player's username.
- * @returns {Promise<{ html: string, finalUrl: string }>} Object containing raw HTML and final redirected URL.
- * @throws {AppError} Throws with status 403 on anti-bot challenge or 404 on redirect (player not found/blocked).
- * @async
+ * @returns {Promise<{ html: string, finalUrl: string }>}
+ * @throws Error with `status: 403` on anti-bot challenge.
+ * @throws Error with `status: 404` on redirect (player not found / blocked).
  */
 async function fetchPlayerPage(username) {
   const url = `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(username)}${CONFIG.URLS.PLAYER_QUERY}`;
@@ -121,9 +116,8 @@ async function fetchPlayerPage(username) {
 /**
  * Performs the HTTP request for the global top-players leaderboard page.
  *
- * @returns {Promise<{ html: string }>} Object containing the raw HTML list.
- * @throws {Error} Throws if the request fails or returns an empty body.
- * @async
+ * @returns {Promise<{ html: string }>}
+ * @throws Error with status if the request fails.
  */
 async function fetchLeaderboardPage() {
   const gotScraping = await getGotScraping();

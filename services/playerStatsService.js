@@ -10,11 +10,9 @@ const kv = require('../utils/kvStore');
  */
 
 /**
- * Gets or initializes stats for a player from Redis.
- * 
- * @param {string} username - Player username.
- * @returns {Promise<Object>} The player's seasonal stats object.
- * @async
+ * Gets or initializes stats for a player.
+ * @param {string} username 
+ * @returns {Promise<Object>}
  */
 async function getPlayerStats(username) {
   const key = `player:stats:${username.toLowerCase()}`;
@@ -38,10 +36,7 @@ async function getPlayerStats(username) {
 /**
  * Updates a player's stats based on a completed day's data.
  * Applies a day update to the stats object in-memory.
- * 
- * @param {Object} stats - The current stats object to be modified.
- * @param {Object} day - The day data from the scraper.
- * @returns {boolean} True if changes were made to the stats object.
+ * Returns true if changes were made.
  */
 function applyDayUpdate(stats, day) {
   const label = day.label;
@@ -88,11 +83,6 @@ function applyDayUpdate(stats, day) {
 
 /**
  * Commits the stats object to Redis.
- * 
- * @param {string} username - Player username.
- * @param {Object} stats - The stats object to persist.
- * @returns {Promise<void>}
- * @async
  */
 async function saveStats(username, stats) {
   await kv.set(`player:stats:${username.toLowerCase()}`, stats);
@@ -100,12 +90,6 @@ async function saveStats(username, stats) {
 
 /**
  * Legacy wrapper: for backward compatibility or one-off updates.
- * Fetches stats, applies update, and saves if changed.
- * 
- * @param {string} username - Player username.
- * @param {Object} day - The day data to apply.
- * @returns {Promise<Object>} The updated stats object.
- * @async
  */
 async function updateStats(username, day) {
   const stats = await getPlayerStats(username);
@@ -139,9 +123,6 @@ async function recordSiteVisit(username) {
 /**
  * Batch deletes all player stats keys from Redis.
  * Uses SCAN to handle large numbers of keys without timing out.
- * 
- * @returns {Promise<number>} Number of deleted keys.
- * @async
  */
 async function resetAllSeasonalStats() {
   let cursor = '0';
@@ -166,10 +147,7 @@ async function resetAllSeasonalStats() {
 }
 
 /**
- * Resets telemetry totals and active player logs in Redis.
- * 
- * @returns {Promise<boolean>} True if successful.
- * @async
+ * Resets telemetry totals and active player logs.
  */
 async function resetTelemetry() {
   // Clear the totals hash (Summary and Charts)
@@ -194,11 +172,6 @@ async function resetTelemetry() {
  * Migrates all player data from an old name to a new one.
  * Transfers seasonal stats, history, and radar (VIP) status.
  * Deletes the old records after a successful transfer.
- * 
- * @param {string} oldName - Original username.
- * @param {string} newName - Target username.
- * @returns {Promise<{success: boolean, unchanged?: boolean}>} Result status.
- * @async
  */
 async function migratePlayerData(oldName, newName) {
   if (!oldName || !newName) throw new Error('Missing old or new username');
@@ -244,10 +217,6 @@ async function migratePlayerData(oldName, newName) {
  * - Seasonal Stats / History
  * - Scraper Cache
  * - Radar (VIP) status
- * 
- * @param {string} username - Player username.
- * @returns {Promise<{success: boolean}>} Result status.
- * @async
  */
 async function deletePlayerData(username) {
   if (!username) throw new Error('Username is required for deletion');

@@ -16,9 +16,6 @@ let _loadPromise = null; // Guards against race condition on cold start: request
 
 /**
  * Persists cache to Vercel KV (Redis) or Local File.
- * 
- * @returns {Promise<void>}
- * @async
  */
 async function saveCacheToFile() {
   const payload = {
@@ -49,9 +46,6 @@ async function saveCacheToFile() {
 
 /**
  * Loads cache from Vercel KV or local disk on startup.
- * 
- * @returns {Promise<boolean|string>} True if loaded, false if empty, or 'TECHNICAL_ERROR'.
- * @async
  */
 async function loadCacheFromFile() {
   // 1. Try Vercel KV (Production)
@@ -98,10 +92,7 @@ async function loadCacheFromFile() {
 
 /**
  * The core refresh logic (Scraping).
- * 
- * @param {string} [source='cron'] - The origin (cron, manual, boot, fallback).
- * @returns {Promise<void>}
- * @async
+ * @param {string} [source='cron'] - The origin (cron, manual).
  */
 async function refreshCache(source = 'cron') {
   // If a refresh is already in progress, return the existing promise so others can wait for it.
@@ -149,9 +140,6 @@ async function refreshCache(source = 'cron') {
 
 /**
  * Initial startup: Load from KV and start the first background refresh if needed.
- * 
- * @returns {Promise<void>}
- * @async
  */
 async function initialize() {
   logger.info(`[LeaderboardService] Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
@@ -180,12 +168,6 @@ async function initialize() {
 
 /**
  * Returns the desired next rank info from the in-memory cache.
- * 
- * @param {string} currentRankStr - Current rank string (e.g., "#123").
- * @param {number} playerElo - Current ELO of the player.
- * @param {string} [source='web'] - The source of the request.
- * @returns {Promise<Object|null>} Object with targetRank, targetElo, and eloNeeded, or null.
- * @async
  */
 async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
   // Wait for initial KV load to complete (fast, ~50-200ms) before checking lastFetchTime.
@@ -237,12 +219,6 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
 
 /**
  * Returns rank info of the player immediately behind (The person you are leading).
- * 
- * @param {string} currentRankStr - Current rank string (e.g., "#123").
- * @param {number} playerElo - Current ELO of the player.
- * @param {string} [source='web'] - The source of the request.
- * @returns {Promise<Object|null>} Object with targetRank, targetElo, and leadElo, or null.
- * @async
  */
 async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
   // Same cold-start guard as getNextRankInfo
@@ -278,9 +254,6 @@ async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
 
 /**
  * Returns a list of player names for search suggestions.
- * 
- * @returns {Promise<Array<{name: string, rank: number}>>}
- * @async
  */
 async function getLeaderboardSuggestions() {
   return leaderboardCache.map(p => ({

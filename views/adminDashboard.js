@@ -98,10 +98,9 @@ function renderSecurityRadar(stats) {
  * @param {string} key - Key from the current request query string.
  * @param {Object} currentConfig - Overlay config from adminService.getOverlayConfig().
  * @param {number} [lockdownRemaining=0] - Remaining lockdown time in ms.
- * @param {Array} [users=[]] - List of registered users.
  * @returns {string} Full HTML page as a string.
  */
-function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRemaining = 0, users = []) {
+function renderDashboard(stats, secret, key, currentConfig, lockdownRemaining = 0) {
   const summary = stats.summary || {};
   const config = currentConfig || { min: 35000, max: 75000 };
 
@@ -112,11 +111,6 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Nikov's Tracker - Admin Analytics</title>
-        <link rel="icon" href="/favicon.ico">
-        <link rel="stylesheet" href="/css/base.css">
-        <link rel="stylesheet" href="/css/components.css">
-        <link rel="stylesheet" href="/css/components/modal.css">
-        <link rel="stylesheet" href="/css/toast.css">
         <style>
           :root { 
             --p: #8b5cf6; 
@@ -130,87 +124,43 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
             --input: #1f1f1f;
           }
           
-          /* Shield from base.css aggressive styles */
           body { 
-            font-family: 'Outfit', -apple-system, system-ui, sans-serif; 
-            background: var(--bg) !important; 
-            background-image: none !important;
+            font-family: -apple-system, system-ui, sans-serif; 
+            background: var(--bg); 
             color: var(--text); 
-            padding: 40px !important; 
+            padding: 40px; 
             line-height: 1.5; 
             margin: 0; 
-            overflow-y: auto !important;
-          }
-          body::before, body::after { display: none !important; }
-
-          .admin-viewport { 
-            max-width: 1210px !important; 
-            margin: 0 auto !important; 
-            display: block !important; 
-            text-align: left !important; 
-            position: relative;
-            z-index: 10;
           }
           
-          .admin-header { 
-            display: grid !important; 
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center !important; 
-            margin-bottom: 40px; 
-            width: 100%;
-            gap: 20px;
-          }
+          .container { max-width: 1200px; margin: 0 auto; }
+          header { margin-bottom: 40px; }
+          h1 { color: var(--p); font-size: 2rem; margin: 0 0 8px; }
+          .subtitle { color: var(--sub); font-size: 0.95rem; margin: 0; }
           
-          .header-left { display: flex; flex-direction: column; }
-          .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 24px; }
-          .header-center { display: flex; justify-content: center; align-items: center; }
-          
-          .admin-logo {
-            max-height: 48px;
-            width: auto;
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), filter 0.3s ease;
-            filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.2));
-          }
-          .admin-logo:hover {
-            transform: scale(1.08);
-            filter: drop-shadow(0 0 20px rgba(139, 92, 246, 0.4));
-          }
-
-          .admin-header h1 { color: var(--p); font-size: 1.8rem; margin: 0 0 4px; font-weight: 800; background: none; -webkit-text-fill-color: initial; }
-          .admin-header .subtitle { color: var(--sub); font-size: 0.85rem; margin: 0; }
-
-          .admin-stats-grid { 
-            display: grid !important; 
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important; 
-            gap: 20px; 
-            margin-bottom: 40px; 
-            width: 100%;
-          }
-          
-          .admin-metric-card { 
-            background: var(--card); 
-            padding: 24px; 
-            border-radius: 12px; 
-            border: 1px solid var(--border); 
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5); 
-          }
+          /* KPI Cards */
+          .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 40px; }
+          .card { background: var(--card); padding: 24px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
           .card-label { font-size: 0.8rem; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 8px; }
           .card-value { font-size: 2.2rem; font-weight: 700; color: var(--p); }
           
-          section { margin-bottom: 40px; width: 100%; }
-          h2 { font-size: 1.2rem; margin: 0 0 16px; border-left: 4px solid var(--p); padding-left: 12px; font-weight: 700; color: var(--text); text-align: left !important; }
+          /* Sections */
+          section { margin-bottom: 40px; }
+          h2 { font-size: 1.2rem; margin: 0 0 16px; border-left: 4px solid var(--p); padding-left: 12px; font-weight: 700; }
           
-          .table-container { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.3); width: 100%; }
+          /* Table Styles */
+          .table-container { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
           table { width: 100%; border-collapse: collapse; }
           th { background: #1c1c1c; text-align: left; padding: 14px 20px; font-size: 0.75rem; color: var(--sub); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
-          td { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--text); }
+          td { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
           tr:last-child td { border-bottom: none; }
           tr:hover td { background: #1a1a1a; }
           
           .method-val { font-size: 1rem; font-weight: 700; color: var(--p); }
           .time-cell { font-weight: 600; color: var(--text); }
           
-          .radar-card { border-radius: 12px; padding: 24px; margin-bottom: 40px; border: 1px solid var(--border); width: 100%; }
+          /* Radar Styles */
+          .radar-card { border-radius: 12px; padding: 24px; margin-bottom: 40px; border: 1px solid var(--border); }
           .radar-card.safe { background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2); }
           .radar-card.danger { background: rgba(248, 113, 113, 0.05); border-color: rgba(248, 113, 113, 0.2); }
           .radar-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -218,21 +168,9 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           .dot-success { background: var(--success); box-shadow: 0 0 10px var(--success); }
           .dot-danger { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
           
-          .user-grid { display: flex !important; flex-wrap: wrap !important; gap: 10px !important; justify-content: flex-start !important; }
-          .user-badge { 
-             background: #1a1523; 
-             border: 1px solid #4c1d95; 
-             color: #e9d5ff; 
-             padding: 8px 18px; 
-             border-radius: 20px; 
-             font-size: 0.85rem; 
-             font-weight: 600; 
-             text-transform: capitalize; 
-             display: inline-flex !important; 
-             align-items: center; 
-             gap: 8px; 
-             white-space: nowrap;
-          }
+          /* User Badges */
+          .user-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+          .user-badge { background: #1a1523; border: 1px solid #4c1d95; color: #e9d5ff; padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-transform: capitalize; display: flex; align-items: center; gap: 8px; }
           .user-badge.radar { border-color: #10b981; color: #ecfdf5; background: rgba(5, 150, 105, 0.05); }
           
           .platform-indicator { font-size: 0.6rem; padding: 2px 5px; border-radius: 4px; color: white; font-weight: 800; text-transform: uppercase; }
@@ -240,24 +178,17 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           .p-tiktok { background: #ff0050; box-shadow: 0 0 5px rgba(255, 0, 80, 0.4); }
           .p-other { background: #525252; }
           
-          .box { background: var(--card); border: 1px solid var(--border); padding: 24px; border-radius: 12px; margin-bottom: 20px; width: 100%; }
+          /* Action Box */
+          .box { background: var(--card); border: 1px solid var(--border); padding: 24px; border-radius: 12px; margin-bottom: 20px; }
           .box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-          .box-title { font-weight: 700; font-size: 1.1rem; color: var(--text); }
+          .box-title { font-weight: 700; font-size: 1.1rem; }
           .box-desc { color: var(--sub); font-size: 0.85rem; }
           
           .config-row { display: flex; gap: 20px; margin-bottom: 15px; }
           .input-group { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-          .input-group label { font-size: 0.75rem; color: var(--sub); font-weight: 600; text-align: left; }
-          
-          input[type="text"], input[type="number"], input[type="password"] { 
-            background: var(--input) !important; 
-            border: 1px solid var(--border) !important; 
-            color: white !important; 
-            padding: 10px 14px !important; 
-            border-radius: 6px !important; 
-            font-size: 0.9rem !important; 
-            outline: none !important; 
-          }
+          .input-group label { font-size: 0.75rem; color: var(--sub); font-weight: 600; }
+          input { background: var(--input); border: 1px solid var(--border); color: white; padding: 10px 14px; border-radius: 6px; font-size: 0.9rem; outline: none; }
+          input:focus { border-color: var(--p); }
           
           @keyframes pulse {
             0% { transform: scale(0.95); opacity: 0.5; }
@@ -267,45 +198,40 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
+        <link rel="stylesheet" href="/css/components/buttons.css">
+        <link rel="stylesheet" href="/css/toast.css">
+        <link rel="stylesheet" href="/css/modal.css">
         <script src="/js/components/analytics.js"></script>
       </head>
       <body>
-        <div class="admin-viewport">
-            <header class="admin-header">
-              <div class="header-left">
-                <h1>Tracker Admin</h1>
-                <p class="subtitle">Logged as <b>${currentUser}</b>.</p>
+        <div class="container">
+            <header>
+              <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                  <h1>Nikov Tracker Admin</h1>
+                  <p class="subtitle">Scraper usage telemetry for Oli Tracker. Data persistent via Vercel KV.</p>
               </div>
-
-              <div class="header-center">
-                <a href="/" title="Back to Home" style="display: flex; align-items: center;">
-                  <img src="/logo.png" alt="Nikov Tracker Logo" class="admin-logo">
-                </a>
+              <div style="text-align: right">
+                <span class="status-dot dot-success"></span>
+                <span style="font-size: 0.8rem; color: var(--sub); font-weight: 600;">SERVER LIVE</span>
               </div>
-
-              <div class="header-right">
-                <div style="display: flex; align-items: center; gap: 8px; background: rgba(16, 185, 129, 0.05); padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(16, 185, 129, 0.15);">
-                  <span class="status-dot dot-success" style="animation: pulse 2s infinite"></span>
-                  <span style="font-size: 0.75rem; color: var(--success); font-weight: 800; letter-spacing: 0.05em;">SERVER LIVE</span>
-                </div>
-                <button onclick="handleLogout()" class="btn-action btn-ghost" style="height: 38px; padding: 0 16px; font-size: 0.8rem;">Logout</button>
-              </div>
-            </header>
+            </div>
+          </header>
           
-          <div class="admin-stats-grid">
-            <div class="admin-metric-card">
+          <div class="grid">
+            <div class="card">
               <div class="card-label">Avg Scrapes/Day (All Time)</div>
               <div class="card-value">${summary.daily_avg || 0}</div>
             </div>
-            <div class="admin-metric-card">
+            <div class="card">
               <div class="card-label">Total Scrapes (Last 48h)</div>
               <div class="card-value">${summary.total_48h_scrapes || 0}</div>
             </div>
-            <div class="admin-metric-card">
+            <div class="card">
               <div class="card-label">Avg Scrapes/Hour (Last 48h)</div>
               <div class="card-value">${summary.avg_48h_hourly || 0}</div>
             </div>
-            <div class="admin-metric-card" style="border-color: ${(stats.uniquePlayersCount || 0) > 1 ? 'var(--p)' : 'var(--border)'}">
+            <div class="card" style="border-color: ${(stats.uniquePlayersCount || 0) > 1 ? 'var(--p)' : 'var(--border)'}">
               <div class="card-label" style="${(stats.uniquePlayersCount || 0) > 1 ? 'color:var(--p)' : ''}">Live Overlay Users</div>
               <div class="card-value">
                 ${stats.uniquePlayersCount || 0} 
@@ -313,13 +239,13 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               <div style="font-size:0.7rem; color:var(--sub); margin-top:5px;">
                 Total instances: <b>${stats.concurrentCount || 0}</b> 
                 ${(() => {
-    const p = [];
-    if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
-    if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
-    if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
-    return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
-  })()
-}
+      const p = [];
+      if (stats.concurrentBreakdown?.twitch > 0) p.push(`<b>${stats.concurrentBreakdown.twitch}</b> Twitch`);
+      if (stats.concurrentBreakdown?.tiktok > 0) p.push(`<b>${stats.concurrentBreakdown.tiktok}</b> TikTok`);
+      if (stats.concurrentBreakdown?.other > 0) p.push(`<b>${stats.concurrentBreakdown.other}</b> Other`);
+      return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
+    })()
+    }
               </div>
               ${(stats.uniquePlayersCount || 0) > 1 ? `<div style="font-size:0.7rem; color:var(--text); margin-top:8px; background: rgba(139, 92, 246, 0.1); padding: 4px 8px; border-radius: 4px; display: inline-block;">🚦 Multiplier: <b>${(1 + (stats.uniquePlayersCount - 1) * (config.concurrencyStep || 0.3)).toFixed(2)}x</b></div>` : ''}
             </div>
@@ -366,55 +292,6 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
             </div>
           </section>
 
-          </section>
-
-          <section>
-            <h2>Security & User Management</h2>
-            <div class="box">
-              <div class="box-header">
-                <div>
-                  <div class="box-title">Registered Access Accounts</div>
-                  <div class="box-desc">Manage colleagues and partners. Root account <b>nikov</b> cannot be deleted.</div>
-                </div>
-                <button onclick="showCreateUserModal()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">+ Create User</button>
-              </div>
-
-              <div class="table-container">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Username</th>
-                      <th>Linked Player</th>
-                      <th>Role</th>
-                      <th>Created</th>
-                      <th style="text-align: right;">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${users.map(u => `
-                      <tr>
-                        <td style="font-weight: 700;">${u.username}</td>
-                        <td style="color: var(--p); font-weight: 600;">${u.playerName || '-'}</td>
-                        <td>
-                          <span style="padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; background: ${u.role === 'admin' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(163, 163, 163, 0.1)'}; color: ${u.role === 'admin' ? 'var(--p)' : 'var(--sub)'}">
-                            ${u.role.toUpperCase() === 'VIEWER' ? 'PLAYER' : u.role.toUpperCase()}
-                          </span>
-                        </td>
-                        <td style="color: var(--sub); font-size: 0.8rem;">${new Date(u.createdAt).toLocaleDateString()}</td>
-                        <td style="text-align: right; display: flex; justify-content: flex-end; gap: 8px;">
-                          <button onclick="handleEditUserPlayer('${u.username}', '${u.playerName || ''}')" class="btn-action btn-secondary" style="height: 28px; padding: 0 12px; font-size: 0.75rem;">Edit</button>
-                          ${u.username !== 'nikov' ? `
-                            <button onclick="handleDeleteUser('${u.username}')" class="btn-action btn-danger" style="height: 28px; padding: 0 12px; font-size: 0.75rem;">Delete</button>
-                          ` : '<span style="color: var(--sub); font-style: italic; font-size: 0.75rem; height: 28px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center;">Protected</span>'}
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-
           <section>
             <h2>Overlay Management Center (Global)</h2>
             
@@ -426,19 +303,19 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               </div>
               <div class="user-grid">
                 ${(() => {
-    const sessions = stats.concurrentBreakdown?.members || [];
-    if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
+      const sessions = stats.concurrentBreakdown?.members || [];
+      if (sessions.length === 0) return '<div style="color:var(--sub); font-size:0.85rem; font-style:italic">No active overlays found.</div>';
 
-    const playerMap = {};
-    sessions.forEach(s => {
-      const [name, platform] = s.split(':');
-      if (!name) return;
-      const lowerName = name.toLowerCase();
-      if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
-      playerMap[lowerName].platforms.add(platform.toLowerCase());
-    });
+      const playerMap = {};
+      sessions.forEach(s => {
+        const [name, platform] = s.split(':');
+        if (!name) return;
+        const lowerName = name.toLowerCase();
+        if (!playerMap[lowerName]) playerMap[lowerName] = { displayName: name, platforms: new Set() };
+        playerMap[lowerName].platforms.add(platform.toLowerCase());
+      });
 
-    return Object.values(playerMap).map(player => `
+      return Object.values(playerMap).map(player => `
                   <div class="user-badge" style="padding: 6px 14px; font-size: 0.75rem;">
                     ${player.displayName}
                     <div style="display: flex; gap: 4px;">
@@ -448,7 +325,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                     </div>
                   </div>
                 `).join('');
-  })()}
+    })()}
               </div>
             </div>
 
@@ -463,7 +340,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                       <div class="box-title">Dynamic Control Valve</div>
                       <div class="box-desc">Adjust the base randomized range and scaling sensitivity.</div>
                     </div>
-                    <button type="submit" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Apply Rules</button>
+                    <button type="submit" class="btn btn-primary btn-md">Apply Rules</button>
                   </div>
                   <div class="config-row">
                     <div class="input-group">
@@ -492,20 +369,20 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                 <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
                 
                 ${(() => {
-    const N = stats.uniquePlayersCount || 0;
-    const totalSessions = stats.concurrentCount || 0;
-    const minB = Math.round(config.min / 1000);
-    const maxB = Math.round(config.max / 1000);
-    const step = config.concurrencyStep || 0.3;
-    const mult = N > 1 ? (1 + (N - 1) * step) : 1;
-    const effMin = Math.round(minB * mult);
-    const effMax = Math.round(maxB * mult);
-    const jitter = effMax - effMin;
+      const N = stats.uniquePlayersCount || 0;
+      const totalSessions = stats.concurrentCount || 0;
+      const minB = Math.round(config.min / 1000);
+      const maxB = Math.round(config.max / 1000);
+      const step = config.concurrencyStep || 0.3;
+      const mult = N > 1 ? (1 + (N - 1) * step) : 1;
+      const effMin = Math.round(minB * mult);
+      const effMax = Math.round(maxB * mult);
+      const jitter = effMax - effMin;
 
-    const stealthGap = config.stealthGap || 25;
-    const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (jitter || 1)), N - 1)) * 100 : 0;
+      const stealthGap = config.stealthGap || 25;
+      const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (jitter || 1)), N - 1)) * 100 : 0;
 
-    return `
+      return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                       <div style="display:flex; justify-content:space-between">
                         <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
@@ -532,7 +409,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                         <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
-  })()}
+    })()}
               </div>
             </div>
           </section>
@@ -540,8 +417,8 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           <section>
             <h2>Searched Players (Last 48h) <span style="color: var(--p);">(${stats.activeToday?.length || 0})</span></h2>
             <div class="user-grid">
-              ${(stats.activeToday || []).sort().map(username => `
-                <div class="user-badge">${username}</div>
+              ${(stats.activeToday || []).sort().map(nick => `
+                <div class="user-badge">${nick}</div>
               `).join('')}
             </div>
           </section>
@@ -549,8 +426,8 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           <section>
             <h2>Radar Active Players (Permanent VIPs) <span style="color: #10b981;">(${stats.trackedPlayers?.length || 0})</span></h2>
             <div class="user-grid">
-              ${(stats.trackedPlayers || []).sort().map(username => `
-                <div class="user-badge radar">${username}</div>
+              ${(stats.trackedPlayers || []).sort().map(nick => `
+                <div class="user-badge radar">${nick}</div>
               `).join('')}
             </div>
           </section>
@@ -561,7 +438,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                 <div style="font-weight:700; font-size:1.1rem">Global Synchronization</div>
                 <div style="color:var(--sub); font-size:0.85rem">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
               </div>
-              <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn-action btn-primary" style="height: 44px; padding: 0 24px; text-decoration: none;">Push Master Refresh</a>
+              <a href="/api/admin/refresh-leaderboard?key=${secret || key}&source=admin" class="btn btn-primary btn-md btn-list">Push Master Refresh</a>
             </div>
           </div>
 
@@ -572,7 +449,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                   <div style="font-weight:700; font-size:1.1rem; color:#34d399">Trigger History Sync (Daily Worker)</div>
                   <div style="color:var(--sub); font-size:0.85rem; margin-top:4px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
                 </div>
-                <button onclick="triggerSync('sync')" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--success); color: var(--success)">Push Force Sync</button>
+                <button onclick="triggerSync('sync')" class="btn btn-success btn-md btn-list">Push Force Sync</button>
               </div>
               <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px;">
                 <div style="flex: 1;">
@@ -580,8 +457,8 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                   <div style="color:var(--sub); font-size:0.8rem">Manually add a player to the permanent radar tracking list.</div>
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center;">
-                  <input type="text" id="vipPlayerName" placeholder="Player username..." style="width: 200px;">
-                  <button onclick="handleAddToVip()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Add to Radar</button>
+                  <input type="text" id="vipPlayerName" placeholder="Player nickname..." style="width: 200px;">
+                  <button onclick="handleAddToVip()" class="btn btn-success btn-md btn-list">Add to Radar</button>
                 </div>
               </div>
             </div>
@@ -595,7 +472,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                   <div style="font-weight:700; font-size:1.1rem; color:var(--danger);">⚠️ Lockdown Active</div>
                   <div style="color:var(--sub); font-size:0.85rem; margin-top: 4px;">Circuit breaker triggered. Scraping paused for ~${Math.ceil(lockdownRemaining / 60000)} more minute(s).</div>
                 </div>
-                <button onclick="resetLockdown()" class="btn-action btn-danger" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Reset Lockdown</button>
+                <button onclick="resetLockdown()" class="btn btn-danger btn-md btn-list">Reset Lockdown</button>
               </div>
             </div>` : ''}
             ${renderSecurityRadar(stats)}
@@ -608,30 +485,30 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               <!-- 1. Identity Transfer (MIGRATION) -->
               <div class="box" style="margin-bottom:0; border-color: rgba(139, 92, 246, 0.3); border-style: dashed;">
                 <div class="box-title" style="color:var(--p); margin-bottom: 4px;">Player Identity Hub</div>
-                <div class="box-desc" style="margin-bottom: 20px;">Safe migration: Transfers ELO history, record, and radar status to a new username. <b style="color:var(--text)">Deletes old rastro.</b></div>
+                <div class="box-desc" style="margin-bottom: 20px;">Safe migration: Transfers ELO history, record, and radar status to a new nickname. <b style="color:var(--text)">Deletes old rastro.</b></div>
                 
                 <div class="input-group" style="margin-bottom:12px;">
-                  <label>OLD USERNAME</label>
-                  <input type="text" id="migrateOld" placeholder="Current username...">
+                  <label>OLD NICKNAME</label>
+                  <input type="text" id="migrateOld" placeholder="Current nick...">
                 </div>
                 <div class="input-group" style="margin-bottom:20px;">
-                  <label>NEW USERNAME</label>
-                  <input type="text" id="migrateNew" placeholder="New username to assume identity...">
+                  <label>NEW NICKNAME</label>
+                  <input type="text" id="migrateNew" placeholder="New nick to assume identity...">
                 </div>
-                <button onclick="handleMigrate()" class="btn-action btn-primary" style="height: 44px; width: 100%;">Transfer Identity ➔</button>
+                <button onclick="handleMigrate()" class="btn btn-primary btn-md btn-fill">Transfer Identity ➔</button>
               </div>
 
               <!-- 2. Individual Wipe -->
               <div class="box" style="margin-bottom:0; border: 1px solid rgba(248, 113, 113, 0.2); background: rgba(248, 113, 113, 0.02);">
                 <div class="box-title" style="color:var(--danger); margin-bottom: 4px;">Wipe Player Data</div>
-                <div class="box-desc" style="margin-bottom: 20px;">Permanently deletes history and Radar status for one username. This action is irreversible.</div>
+                <div class="box-desc" style="margin-bottom: 20px;">Permanently deletes history and Radar status for one nick. This action is irreversible.</div>
                 
                 <div class="input-group" style="margin-bottom:20px;">
-                  <label>TARGET USERNAME</label>
-                  <input type="text" id="deleteUsername" placeholder="Player username..." style="border-color: rgba(248, 113, 113, 0.3);">
+                  <label>TARGET NICKNAME</label>
+                  <input type="text" id="deleteNick" placeholder="Player nick..." style="border-color: rgba(248, 113, 113, 0.3);">
                 </div>
                 <div style="margin-top: auto;">
-                  <button onclick="handleDelete()" class="btn-action btn-danger" style="height: 44px; width: 100%;">Permanent Wipe</button>
+                  <button onclick="handleDelete()" class="btn btn-danger btn-md btn-fill">Permanent Wipe</button>
                 </div>
               </div>
             </div>
@@ -647,7 +524,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                     <div style="font-weight:700; font-size:1rem">Reset Seasonal Records</div>
                     <div style="color:var(--sub); font-size:0.8rem">Permanently delete all player average/peak stats from Redis. GG Season!</div>
                   </div>
-                  <button onclick="confirmReset('season')" class="btn-action btn-danger" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Purge Player Stats</button>
+                  <button onclick="confirmReset('season')" class="btn btn-danger btn-md btn-list">Purge Player Stats</button>
                 </div>
 
                 <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
@@ -655,7 +532,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                     <div style="font-weight:700; font-size:1rem">Clear Monthly Telemetry</div>
                     <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Scrapes/Day" metrics.</div>
                   </div>
-                  <button onclick="confirmReset('telemetry')" class="btn-action btn-danger" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Clear Analytics</button>
+                  <button onclick="confirmReset('telemetry')" class="btn btn-danger btn-md btn-list">Clear Analytics</button>
                 </div>
 
               </div>
@@ -678,8 +555,8 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
             async function handleAddToVip() {
               const username = document.getElementById('vipPlayerName').value.trim();
               if (!username) {
-                if (window.Toast) return Toast.error('Username is required.');
-                return alert('Username is required.');
+                if (window.Toast) return Toast.error('Nickname is required.');
+                return alert('Nickname is required.');
               }
 
               const res = await fetch('/api/admin/track-player', {
@@ -702,8 +579,8 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               const oldName = document.getElementById('migrateOld').value.trim();
               const newName = document.getElementById('migrateNew').value.trim();
               if (!oldName || !newName) {
-                if (window.Toast) return Toast.error('Both usernames are required.');
-                return alert('Both usernames are required.');
+                if (window.Toast) return Toast.error('Both nicknames are required.');
+                return alert('Both nicknames are required.');
               }
 
               Modal.show(
@@ -726,10 +603,10 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
             }
 
             async function handleDelete() {
-              const username = document.getElementById('deleteUsername').value.trim();
+              const username = document.getElementById('deleteNick').value.trim();
               if (!username) {
-                if (window.Toast) return Toast.error('Username required for wipe.');
-                return alert('Username required for wipe.');
+                if (window.Toast) return Toast.error('Nickname required for wipe.');
+                return alert('Nickname required for wipe.');
               }
 
               Modal.show(
@@ -820,138 +697,33 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
             }
 
             async function confirmReset(type) {
-              const title = type === 'season' ? 'Reset Seasonal Records' : 'Clear Monthly Telemetry';
               const msg = type === 'season' 
-                ? 'ATTENTION: This will PERMANENTLY delete all player averages, peaks, and seasonal records from Redis. This cannot be undone. Continue with season purge?'
-                : 'This will clear all telemetry charts and monthly totals. Continue with analytics reset?';
+                ? 'ATTENTION: This will PERMANENTLY delete all player averages, peaks, and seasonal records from Redis. This cannot be undone. \\n\\nContinue with season purge?'
+                : 'This will clear all telemetry charts and monthly totals. \\n\\nContinue with analytics reset?';
               
-              Modal.show(title, msg, async () => {
-                const params = new URLSearchParams(window.location.search);
-                const key = params.get('key') || '';
-                const endpoint = type === 'season' ? '/api/admin/reset-season' : '/api/admin/reset-telemetry';
+              if (!confirm(msg)) return;
 
-                const res = await fetch(endpoint, {
-                  method: 'POST',
-                  headers: { 'Authorization': 'Bearer ' + key }
-                });
+              const params = new URLSearchParams(window.location.search);
+              const key = params.get('key') || '';
+              const endpoint = type === 'season' ? '/api/admin/reset-season' : '/api/admin/reset-telemetry';
 
-                if (res.ok) {
-                  if (window.trackTrackerEvent) window.trackTrackerEvent('admin_purge_action', { type: type, is_admin: true });
-                  const data = await res.json();
-                  if (window.Toast) Toast.success(type === 'season' ? 'Purge complete! ' + data.deleted + ' profiles deleted.' : 'Analytics cleared!', 4000);
-                  setTimeout(() => location.reload(), 2000);
-                } else {
-                  if (window.Toast) Toast.error('Failed to execute reset. Check master key.', 4000);
-                }
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + key }
               });
+
+              if (res.ok) {
+                if (window.trackTrackerEvent) window.trackTrackerEvent('admin_purge_action', { type: type, is_admin: true });
+                const data = await res.json();
+                if (window.Toast) Toast.success(type === 'season' ? 'Purge complete! ' + data.deleted + ' profiles deleted.' : 'Analytics cleared!', 4000);
+                setTimeout(() => location.reload(), 2000);
+              } else {
+                if (window.Toast) Toast.error('Failed to execute reset. Check master key.', 4000);
+              }
             }
 
             // Trigger success toast if updated
             const params = new URLSearchParams(window.location.search);
-            
-            async function handleLogout() {
-              const res = await fetch('/api/logout', { method: 'POST' });
-              if (res.ok) {
-                window.location.href = '/login';
-              }
-            }
-
-            async function showCreateUserModal() {
-              Modal.show(
-                'Create New Access Account',
-                \`<div style="display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 0;">
-                  <div class="input-block">
-                    <label class="input-label">Username</label>
-                    <input type="text" id="newUsername" class="modal-input" placeholder="e.g. colleague_name">
-                  </div>
-                  <div class="input-block">
-                    <label class="input-label">Fortnite Player Name</label>
-                    <input type="text" id="newPlayerName" class="modal-input" placeholder="e.g. nikov 晓">
-                  </div>
-                  <div class="input-block">
-                    <label class="input-label">Password</label>
-                    <input type="password" id="newPass" class="modal-input" placeholder="••••••••">
-                  </div>
-                  <div class="input-block" style="margin-bottom: 0;">
-                    <label class="input-label">Role</label>
-                    <select id="newRole" class="modal-input">
-                      <option value="player">Player</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </div>
-                </div>\`,
-                async () => {
-                  const username = document.getElementById('newUsername').value.trim();
-                  const playerName = document.getElementById('newPlayerName').value.trim();
-                  const password = document.getElementById('newPass').value.trim();
-                  const role = document.getElementById('newRole').value;
-
-                  if (!username || !password) {
-                    if (window.Toast) Toast.error('Missing username or password');
-                    return;
-                  }
-
-                  const res = await fetch('/api/admin/users', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, playerName, password, role })
-                  });
-
-                  if (res.ok) {
-                    if (window.Toast) Toast.success('Access account created!');
-                    setTimeout(() => location.reload(), 1000);
-                  } else {
-                    const data = await res.json();
-                    if (window.Toast) Toast.error(data.error || 'Failed to create user');
-                  }
-                }
-              );
-            }
-
-            async function handleDeleteUser(username) {
-              Modal.show(
-                'Revoke Access',
-                'Are you sure you want to revoke access for <b>' + username + '</b>? This account will no longer be able to access restricted areas.',
-                async () => {
-                  const res = await fetch('/api/admin/users/' + username, {
-                    method: 'DELETE'
-                  });
-
-                  if (res.ok) {
-                    location.reload();
-                  } else {
-                    const data = await res.json();
-                    if (window.Toast) Toast.error(data.error || 'Failed to delete user');
-                  }
-                }
-              );
-            }
-
-            async function handleEditUserPlayer(username, currentName) {
-              Modal.show(
-                'Link Player Account',
-                \`<div class="input-block" style="margin-top: 10px;">
-                  <label class="input-label">Fortnite Player Name for \${username}</label>
-                  <input type="text" id="editPlayerInput" class="modal-input" value="\${currentName || ''}" placeholder="e.g. Nikov 晓">
-                </div>\`,
-                async () => {
-                  const newName = document.getElementById('editPlayerInput').value.trim();
-                  const res = await fetch('/api/admin/users/' + username + '/player', {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ playerName: newName })
-                  });
-
-                  if (res.ok) {
-                    if (window.Toast) Toast.success('Linked player updated!');
-                    setTimeout(() => location.reload(), 500);
-                  } else {
-                    const data = await res.json();
-                    if (window.Toast) Toast.error(data.error || 'Failed to update player');
-                  }
-                }
-              );
-            }
             if (params.get('updated') === '1') {
               if (window.Toast) Toast.success("Overlay configuration updated successfully!", 4000);
             } else if (params.get('refreshed') === '1') {

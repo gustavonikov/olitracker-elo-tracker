@@ -21,7 +21,7 @@
 
   <!-- Google Search Console -->
   <meta name="google-site-verification" content="QdQiuVfkbgau8WmvZyigUDuRfYbd-B5G4HCi6eLk1HI" />
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="noindex, nofollow">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
@@ -37,7 +37,6 @@
     rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/components/modal.css">
   <link rel="stylesheet" href="/css/season.css">
   <link rel="stylesheet" href="/css/toast.css">
   <style>
@@ -131,7 +130,10 @@
   <!-- === Announcement Bar === -->
   <div id="announcement-bar">
     <span class="ann-icon">📡</span>
-    <!-- Content cleared: Ready for next announcement -->
+    <strong>New: History Radar</strong> — Activate the radar icon on your player card to guarantee automatic daily ELO
+    history in the <strong>Season</strong> tab.<br>
+    <span style="opacity: 0.8; font-size: 0.8rem;">If you checked stats recently, your radar might already be active.
+      Tracking pauses after 30 days of inactivity.</span>
     <button class="ann-close" onclick="closeAnnouncementBar()" title="Dismiss warning">Dismiss</button>
   </div>
 
@@ -139,50 +141,23 @@
   <div class="container">
     <!-- Balanced Top Utility Bar (Resources) -->
     <div class="top-utility">
-      <a href="https://olitracker.com/ranked/battle-royale" target="_blank" class="utility-link"
-        data-tooltip="View Official Global Rankings">
-        Global Rankings
+      <a href="https://fortnitetracker.com/ranked-leaderboard/br-combined" target="_blank" class="utility-link"
+        data-tooltip="View Official Fortnite Tracker Leaderboard">
+        Fortnite Tracker Leaderboard
       </a>
-      <div id="auth-utility" style="display: none; margin-left: auto; position: relative;">
-        <!-- Profile Badge Trigger -->
-        <div class="profile-trigger" onclick="toggleProfileMenu(event)" data-tooltip="Account Settings">
-          <span id="user-display"></span>
-          <div class="user-avatar-mini">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-            </svg>
-          </div>
-        </div>
-
-        <!-- Glassmorphic Dropdown Menu -->
-        <div id="profile-dropdown" class="profile-dropdown">
-          <div class="dropdown-header">Account</div>
-          <a href="javascript:void(0)" onclick="openPasswordModal()" class="dropdown-item">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
-            </svg>
-            Security (Password)
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="javascript:void(0)" onclick="handleLogout()" class="dropdown-item logout">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
-            </svg>
-            Logout
-          </a>
-        </div>
-      </div>
+      <a href="https://olitracker.com/ranked/battle-royale" target="_blank" class="utility-link"
+        data-tooltip="View Official Oli Tracker Leaderboard">
+        Oli Tracker Leaderboard
+      </a>
     </div>
 
     <!-- Top section (header + tabs + input) — stays narrow -->
     <div class="top-section">
       <!-- Header -->
       <div class="header">
-        <h1>Nikov <span>Tracker</span></h1>
-        <p class="subtitle">Real-time match extraction via Oli Tracker.</p>
+        <h1>Nikov Daily <span>Tracker</span></h1>
+        <p class="subtitle">Track your daily Fortnite BR ranked progress. Matches extracted from Oli Tracker history.
+        </p>
       </div>
 
       <!-- Tabs -->
@@ -202,7 +177,8 @@
             <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()"
               title="Clear input">&times;</button>
           </div>
-          <button id="search-btn" class="btn-action btn-primary" onclick="lookup(false, 'manual_click')">Track</button>
+          <button id="search-btn" class="btn-action btn-primary"
+            onclick="console.log('Search clicked'); lookup(false, 'manual_click')">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -217,7 +193,7 @@
       <!-- Compare -->
       <div id="compare-view" class="search-card" style="display: none;">
         <p style="text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
-          Compare today's rank progress for up to 5 players.
+          Compare today's rank progress for up to 5 players (UTC Reset).
         </p>
         <div id="all-compare-inputs-container" class="compare-inputs"></div>
 
@@ -232,7 +208,7 @@
       <!-- Overlay Generator -->
       <div id="overlay-view" class="search-card" style="display: none;">
         <p class="overlay-intro">
-          Live stream overlay. Copy the URL and add it to OBS as a Browser Source.
+          Generate a beautiful live browser source for your stream.
         </p>
 
         <div class="overlay-gen-container">
@@ -296,50 +272,21 @@
           </div>
 
           <div id="overlay-status-tip" class="search-tip">
-            <strong class="tip-label">Setup:</strong> Add this URL as a Browser Source in OBS. Recommended: 500x150px.
+            <strong class="tip-label">Instructions:</strong> In OBS, add a <strong>Browser Source</strong> with this
+            URL. Recommended width: 500px, height: 150px.
           </div>
         </div>
       </div>
     </div>
     <!-- /top-section -->
 
-    <!-- Security Modal (Modernized) -->
-    <div id="security-modal" class="modal-overlay">
-      <div class="modal-content">
-        <button class="modal-close" onclick="closePasswordModal()">&times;</button>
-        <h3 class="modal-title">Account Security</h3>
-        <p class="modal-desc">Update your access password.</p>
-
-        <div class="modal-body" style="padding: 0;">
-          <div class="input-block">
-            <label class="input-label">Current Password</label>
-            <input type="password" id="old-pass" class="modal-input" placeholder="••••••••">
-          </div>
-
-          <div class="input-block">
-            <label class="input-label">New Password</label>
-            <input type="password" id="new-pass" class="modal-input" placeholder="••••••••">
-          </div>
-
-          <div class="input-block" style="margin-bottom: 0;">
-            <label class="input-label">Confirm New Password</label>
-            <input type="password" id="confirm-pass" class="modal-input" placeholder="••••••••">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn-action btn-secondary" onclick="closePasswordModal()">Cancel</button>
-          <button id="save-password-btn" class="btn-action btn-primary" onclick="handlePasswordChange()">Update
-            Password</button>
-        </div>
-      </div>
-    </div>
-
+    <!-- Results Area (Days Wrapper) -->
     <div id="result-area"></div>
 
 
     <!-- Chart Section -->
     <div id="chart-section" class="chart-container">
-      <div class="chart-title">Elo History</div>
+      <div class="chart-title">ELO Evolution</div>
       <canvas id="elo-chart"></canvas>
     </div>
 
@@ -351,8 +298,20 @@
     </div>
 
 
-    <!-- Global Footer Component -->
-    <div id="footer-container"></div>
+    <!-- Footer -->
+    <footer class="page-footer">
+      <span class="footer-credit">made by <a href="https://fortnitetracker.com/profile/all/nikov%20%E6%9A%81"
+          target="_blank" rel="noopener noreferrer">nikov</a></span>
+      <span class="footer-divider">|</span>
+      <span class="contact-label">contact:</span>
+      <a href="https://discord.com/users/338942517917515780" class="discord-link" target="_blank"
+        data-tooltip="Discord Profile">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.076.076 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z" />
+        </svg>
+      </a>
+    </footer>
   </div>
 
   <!-- Global Scripts (Stable Order) -->
@@ -365,7 +324,6 @@
   <script src="/js/charts.js?v=1.3.2"></script>
   <script src="/js/components/search.js?v=1.3.2"></script>
   <script src="/js/components/toast.js?v=1.3.2"></script>
-  <script src="/js/components/footer.js?v=1.3.2"></script>
   <script src="js/renderers/seasonRenderer.js?v=1.3.2"></script>
   <script src="js/renderers/cardRenderer.js?v=1.3.2"></script>
   <script src="/js/ui.js?v=1.3.2"></script>
@@ -378,7 +336,6 @@
     let comparePlayerIdCounter = 0;
     const AUTO_REFRESH_MS = 7 * 60 * 1000; // 7 minutes
     let isOverlayAuthorized = false; // 🔐 State Guard: Blocks UI manipulation hacks
-    let SESSION_TOKEN = null; // 🔑 For authenticated Overlay URLs
 
     // === Announcement Bar: hide forever once dismissed OR after expiry date ===
     (function () {
@@ -405,77 +362,44 @@
     const chartSection = document.getElementById('chart-section');
     let activeInputForDropdown = input;
 
-    // Tooltips and Footer are now handled by /js/components/footer.js
+    // --- Tooltip System ---
+    (function () {
+      console.log('Tooltip initialized');
+      const toolTipEl = document.getElementById('app-tooltip');
+      let activeEl = null;
 
-    // --- Auth Integration ---
-    async function checkAuthStatus() {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-          const data = await res.json();
-          // [UX REFINERY] Store user session in storage for robust state retrieval
-          sessionStorage.setItem('user_session', JSON.stringify(data.user));
-
-          const authUtil = document.getElementById('auth-utility');
-          const userDisp = document.getElementById('user-display');
-          if (authUtil && userDisp) {
-            userDisp.innerText = data.user.username;
-            authUtil.style.display = 'flex';
-            authUtil.style.alignItems = 'center';
-          }
-
-          // [ADMIN BYPASS] If admin, authorize overlay access globally
-          if (data.user.role === 'admin') {
-            isOverlayAuthorized = true;
-            const overlayTab = document.getElementById('tab-overlay');
-            if (overlayTab) overlayTab.style.display = 'block';
-
-            // UX REFINERY: Dynamic Admin Dashboard link injection
-            const dropdown = document.getElementById('profile-dropdown');
-            if (dropdown && !dropdown.querySelector('.admin-link')) {
-              const adminLink = document.createElement('a');
-              adminLink.href = '/admin';
-              adminLink.className = 'dropdown-item admin-link';
-              adminLink.innerHTML = `
-                  <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-                  Admin Panel
-                `;
-              // Insert before the divider + logout
-              const divider = dropdown.querySelector('.dropdown-divider');
-              if (divider) {
-                dropdown.insertBefore(adminLink, divider);
-              } else {
-                dropdown.appendChild(adminLink);
-              }
-            }
-          }
-        } else {
-          // [FIX] Proactive Cleanup: Wipe stale session if server rejects us
-          sessionStorage.removeItem('user_session');
+      document.addEventListener('mouseover', e => {
+        const target = e.target.closest('[data-tooltip]');
+        if (!target) return;
+        activeEl = target;
+        const tipVal = target.getAttribute('data-tooltip') || '';
+        if (tipVal) {
+          toolTipEl.innerHTML = tipVal;
+          toolTipEl.classList.add('visible');
         }
-      } catch (err) {
-        console.error('[Auth] Status check failed', err);
-        sessionStorage.removeItem('user_session'); // Safety wipe
-      }
-    }
+      });
 
-    async function handleLogout() {
-      const res = await fetch('/api/logout', { method: 'POST' });
-      if (res.ok) {
-        // [UX REFINERY] Clear session storage on logout
-        sessionStorage.removeItem('user_session');
-        // [FIX] Clean Slate: Hard redirect to /login to strip any active URL params
-        window.location.href = '/login';
-      }
-    }
+      document.addEventListener('mouseout', e => {
+        const target = e.target.closest('[data-tooltip]');
+        if (!target || target !== activeEl) return;
+        activeEl = null;
+        toolTipEl.classList.remove('visible');
+      });
 
-    // Call check and cleanup on load
-    document.addEventListener('DOMContentLoaded', () => {
-      checkAuthStatus();
-      if (typeof StorageService !== 'undefined') {
-        StorageService.pruneStaleCache();
-      }
-    });
+      document.addEventListener('mousemove', e => {
+        if (!activeEl) return;
+        const offX = 15;
+        const offY = 15;
+        let x = e.clientX + offX;
+        let y = e.clientY - toolTipEl.offsetHeight - offY;
+
+        if (x + toolTipEl.offsetWidth + 20 > window.innerWidth) x = e.clientX - toolTipEl.offsetWidth - offX;
+        if (y < 20) y = e.clientY + offY + 10;
+
+        toolTipEl.style.left = x + 'px';
+        toolTipEl.style.top = y + 'px';
+      });
+    })();
 
     // --- Core Logic ---
     let lastLookupTime = 0;
@@ -484,17 +408,9 @@
     let isSyncing = false;
 
     /**
-     * Centralized Browser URL state management. (DRY Principle)
-     * Ensures Address Bar stays in sync with UI search state.
+     * Smart Polling Helper - Handles visibility and tab-aware refresh logic.
+     * Prevents wasted requests while tab is hidden or user is in other tabs.
      */
-    function syncUrlToPlayer(officialName) {
-      if (!officialName) return;
-      const newUrl = new URL(window.location);
-      if (newUrl.searchParams.get('name') !== officialName) {
-        newUrl.searchParams.set('name', officialName);
-        window.history.replaceState({}, '', newUrl);
-      }
-    }
     function handleAutoRefresh(triggerSource = 'auto_refresh_timer') {
       if (autoRefreshTimer) {
         clearTimeout(autoRefreshTimer);
@@ -531,27 +447,23 @@
       }
     }
 
+    /**
+     * Unified Logic: Handles Overlay authorization tab visibility.
+     */
     function updateOverlayTabPermission(data, safeName) {
       const overlayTab = document.getElementById('tab-overlay');
       if (!overlayTab) return;
 
-      const officialName = data.username || safeName;
-      
-      // [UX REFINERY] Unified Identity Logic
-      const currentUser = StorageService.getCurrentUser();
-      const loggedInName = currentUser ? currentUser.username : '';
-      
-      // [REFINERY] Strict Identity Check: The tab is personal.
-      const isOwner = officialName.toLowerCase() === loggedInName.toLowerCase();
-      const isAdmin = currentUser && currentUser.role === 'admin';
+      const allowedPlayers = data.overlayConfig?.allowedPlayers || [];
+      const isAllowed = allowedPlayers.includes(safeName.toLowerCase());
 
-      if (isOwner || isAdmin) {
+      if (isAllowed) {
         overlayTab.style.display = 'block';
-        isOverlayAuthorized = true; // 🔓 Grant access to the view
+        isOverlayAuthorized = true;
       } else {
         overlayTab.style.display = 'none';
-        isOverlayAuthorized = false; // 🔒 Revoke access
-        
+        isOverlayAuthorized = false;
+        // Force switch if user was on the tab and permission revoked
         if (currentTab === 'overlay') switchTab('lookup');
       }
     }
@@ -608,9 +520,6 @@
             window.LAST_PLAYER_DATA = cachedData;
             lastLookupTime = Date.now();
             updateClearBtn();
-
-            // [FIX] URL Sync: Centralized call
-            syncUrlToPlayer(cachedData.username || username);
           }, 300);
         } else {
           updateOverlayTabPermission(cachedData, username);
@@ -618,9 +527,6 @@
           window.LAST_PLAYER_DATA = cachedData;
           lastLookupTime = Date.now();
           updateClearBtn();
-
-          // [FIX] URL Sync: Centralized call
-          syncUrlToPlayer(cachedData.username || username);
         }
         return;
       }
@@ -672,8 +578,9 @@
         // Unified Rank/Overlay Auth Logic
         updateOverlayTabPermission(data, officialName);
 
-        // [FIX] URL Sync: Centralized call
-        syncUrlToPlayer(officialName);
+        const newUrl = new URL(window.location);
+        newUrl.searchParams.set('name', officialName);
+        window.history.replaceState({}, '', newUrl);
 
         // --- Radar Status Sync (Auto-Correction) ---
         if (data.seasonal && data.seasonal.isTracked !== undefined) {
@@ -919,12 +826,6 @@
       // 🛡️ SECURITY GUARD: Block unauthorized access even if CSS is manipulated
       if (tabId === 'overlay' && !isOverlayAuthorized) {
         console.warn('[Security] Unauthorized attempt to access Overlay tab blocked.');
-
-        if (window.showToast) {
-          const targetName = window.LAST_PLAYER_DATA?.username || input.value.trim() || 'the player';
-          window.showToast(`Only player ${targetName} can see their own overlay`, 'error');
-        }
-
         tabId = 'lookup';
       }
 
@@ -1027,17 +928,7 @@
 
       const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
       const signature = window.LAST_PLAYER_DATA?.overlayConfig?.signature;
-
-      // 🛡️ Authentication Injection: 
-      // Use the Session Token (Valid for 365 days)
-      let authParams = '';
-      if (SESSION_TOKEN) {
-        authParams = `&token=${encodeURIComponent(SESSION_TOKEN)}`;
-      } else if (signature) {
-        authParams = `&key=${signature}`;
-      }
-
-      const obsLink = `${baseUrl}${authParams}`;
+      const obsLink = signature ? `${baseUrl}&key=${signature}` : baseUrl;
 
       if (displayTwitch) displayTwitch.value = `${obsLink}&platform=twitch`;
       if (displayTiktok) displayTiktok.value = `${obsLink}&platform=tiktok`;

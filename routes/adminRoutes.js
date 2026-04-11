@@ -5,13 +5,11 @@ const leaderboardService = require('../services/leaderboardService');
 const adminService = require('../services/adminService');
 const statsService = require('../services/statsService');
 const securityService = require('../services/securityService');
-const UserService = require('../services/userService');
 const { recordTrackedPlayer, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey } = require('../middlewares/auth');
 const logger = require('../utils/logger');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
-const INTERNAL_KEY = process.env.INTERNAL_KEY;
 
 /**
  * CRON ENDPOINT: Triggered by Vercel Cron
@@ -19,15 +17,11 @@ const INTERNAL_KEY = process.env.INTERNAL_KEY;
  * Has its own auth logic because it uses Bearer token from cron (not standard admin key).
  */
 router.get('/refresh-leaderboard', async (req, res) => {
-  // Cron/Automation support: Accept MASTER_KEY or INTERNAL_KEY
-  if (MASTER_KEY || INTERNAL_KEY) {
+  // Cron uses Bearer token; admin uses ?key= query param
+  if (MASTER_KEY) {
     const authHeader = req.headers['authorization']
       || (req.query.key ? `Bearer ${req.query.key}` : null);
-    
-    const isValid = authHeader === `Bearer ${MASTER_KEY}` || 
-                    (INTERNAL_KEY && authHeader === `Bearer ${INTERNAL_KEY}`);
-
-    if (!isValid) {
+    if (authHeader !== `Bearer ${MASTER_KEY}`) {
       logger.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
       return res.status(401).json({ error: 'Unauthorized' });
     }
@@ -173,7 +167,7 @@ router.post('/reset-telemetry', requireAdminKey, async (req, res) => {
 });
 
 /**
- * ADMIN ENDPOINT: Migrate player data (old username to new username)
+ * ADMIN ENDPOINT: Migrate player data (old nick to new nick)
  */
 router.post('/migrate-player', requireAdminKey, async (req, res) => {
   const { oldName, newName } = req.body;
@@ -201,74 +195,16 @@ router.post('/delete-player', requireAdminKey, async (req, res) => {
 });
 
 /**
- * ADMIN ENDPOINT: Create/Update User
- */
-router.post('/users', requireAdminKey, async (req, res) => {
-  const { username, password, playerName, role } = req.body;
-  if (!username || !password) return res.status(400).json({ error: 'Username and password are required' });
-  
-  try {
-    const result = await UserService.upsertUser(username, password, playerName || '', role || 'player');
-    if (result.success) {
-      res.json({ success: true, message: `User '${username}' created/updated.` });
-    } else {
-      res.status(400).json({ error: result.error || 'Failed to upsert user.' });
-    }
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-/**
- * ADMIN ENDPOINT: Update User Player Name
- */
-router.patch('/users/:username/player', requireAdminKey, async (req, res) => {
-  const { username } = req.params;
-  const { playerName } = req.body;
-  
-  try {
-    const result = await UserService.updateUserPlayerName(username, playerName);
-    if (result.success) {
-      res.json({ success: true, message: `Updated linked player for '${username}'.` });
-    } else {
-      res.status(400).json({ error: result.error || 'Failed to update user.' });
-    }
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-/**
- * ADMIN ENDPOINT: Delete User
- */
-router.delete('/users/:username', requireAdminKey, async (req, res) => {
-  const { username } = req.params;
-  if (username.toLowerCase() === 'nikov') return res.status(400).json({ error: 'Cannot delete root admin.' });
-  
-  try {
-    const success = await UserService.deleteUser(username);
-    if (success) {
-      res.json({ success: true, message: `User '${username}' deleted.` });
-    } else {
-      res.status(500).json({ error: 'Failed to delete user.' });
-    }
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-/**
  * ADMIN VIEW: Visual Dashboard
  */
 router.get('/', requireAdminKey, async (req, res) => {
   try {
-    const [stats, config, users] = await Promise.all([
+    const [stats, config] = await Promise.all([
       statsService.getAllStats(),
-      adminService.getOverlayConfig(),
-      UserService.listUsers()
+      adminService.getOverlayConfig()
     ]);
     const lockdownRemaining = securityService.getLockdownRemaining();
-    res.send(adminService.renderDashboard(stats, MASTER_KEY, req.user.username, config, lockdownRemaining, users));
+    res.send(adminService.renderDashboard(stats, MASTER_KEY, req.query.key, config, lockdownRemaining));
   } catch (err) {
     res.status(500).send(`<h1>Error</h1><p>${err.message}</p>`);
   }

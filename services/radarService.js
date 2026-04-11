@@ -16,9 +16,7 @@ const RadarService = {
    * @param {string} username - The epic username.
    * @param {Object} persistentStats - The current persistent stats object.
    * @param {string} source - The source of the request (e.g., 'cron', 'web').
-   * @param {boolean} [isAlreadyTracked=true] - Current tracking status.
-   * @returns {Promise<{isDirty: boolean, isTracked: boolean}>} Object indicating if stats are dirty and if player remains tracked.
-   * @async
+   * @returns {Promise<{isDirty: boolean, isTracked: boolean}>}
    */
   async handleSync(username, persistentStats, source, isAlreadyTracked = true) {
     const now = Date.now();

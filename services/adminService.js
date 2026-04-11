@@ -10,9 +10,6 @@ let lastCacheUpdate = 0;
 /**
  * Fetches the current overlay refresh configuration.
  * Prioritizes Redis (Vercel KV) with fallback to hardcoded config.js.
- * 
- * @returns {Promise<Object>} The overlay configuration object.
- * @async
  */
 async function getOverlayConfig() {
   const now = Date.now();
@@ -49,13 +46,6 @@ async function getOverlayConfig() {
 
 /**
  * Updates the overlay configuration in Redis, including the allowlist.
- * 
- * @param {number|string} min - Minimum refresh interval in ms.
- * @param {number|string} max - Maximum refresh interval in ms.
- * @param {string} allowedPlayers - Comma-separated list of trackable players.
- * @param {number|string} concurrencyStep - Scaling factor for concurrent users.
- * @returns {Promise<boolean>} True if update was successful.
- * @async
  */
 async function updateOverlayConfig(min, max, allowedPlayers, concurrencyStep) {
   if (typeof min === 'undefined' || typeof max === 'undefined') return false;
