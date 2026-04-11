@@ -54,19 +54,12 @@ How we backfill ELO data and solve the "Hidden Deltas" problem from raw Oli Trac
 
 ---
 
-## 🛠️ Stack Summary
-*   **Backend**: Node.js + Express (Serverless)
-*   **Persistence**: Vercel KV (Redis REST)
-*   **Scraper**: `got-scraping v4` (Fingerprint/JA3 Rotation)
-*   **UI**: Vanilla JS (ES Modules) + Chart.js + CSS Variables
-*   **Insights**: Vercel Speed Insights
+## 🛡️ 3. Security & Access Control
 
----
-
-<p align="center">
-  Built with 💜 for the Fortnite Competitive Community by <strong>Nikov</strong><br>
-  <em>Vibe coded with Antigravity 🚀</em>
-</p>
+Nikov Tracker V5.0 implements a **Modular Selective Gateway** to ensure maximum privacy and streamer reliability:
+*   **100% Private Dashboard**: The web interface is strictly gated behind JWT authentication. Anonymous visitors are redirected to the login portal.
+*   **Hybrid Overlay Access**: Specialized endpoints support both modern JWT-based links and legacy HMAC signatures, ensuring existing streamer overlays remain functional during transitions.
+*   **Observability**: Full telemetry integration for real-time error reporting and performance monitoring across all sources.
 
 ---
 
