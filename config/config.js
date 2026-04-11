@@ -27,9 +27,9 @@ const CONFIG = {
     // Browser pool for got-scraping's headerGeneratorOptions
     // Each entry maps to a consistent fingerprint (UA + headers + TLS) generated internally.
     BROWSER_POOL: [
-      { name: 'chrome', minVersion: 115, maxVersion: 122 },
-      { name: 'firefox', minVersion: 115, maxVersion: 123 },
-      { name: 'edge', minVersion: 115, maxVersion: 122 }
+      { name: 'chrome', minVersion: 140, maxVersion: 148 },
+      { name: 'firefox', minVersion: 130, maxVersion: 140 },
+      { name: 'edge', minVersion: 140, maxVersion: 148 }
     ]
   },
 
