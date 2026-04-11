@@ -415,6 +415,7 @@
           const data = await res.json();
           // [UX REFINERY] Store user session in storage for robust state retrieval
           sessionStorage.setItem('user_session', JSON.stringify(data.user));
+          SESSION_TOKEN = data.token; // Store token for dynamic link generation
 
           const authUtil = document.getElementById('auth-utility');
           const userDisp = document.getElementById('user-display');
@@ -449,13 +450,16 @@
               }
             }
           }
+          return data.user;
         } else {
           // [FIX] Proactive Cleanup: Wipe stale session if server rejects us
           sessionStorage.removeItem('user_session');
+          return null;
         }
       } catch (err) {
         console.error('[Auth] Status check failed', err);
         sessionStorage.removeItem('user_session'); // Safety wipe
+        return null;
       }
     }
 
@@ -469,13 +473,7 @@
       }
     }
 
-    // Call check and cleanup on load
-    document.addEventListener('DOMContentLoaded', () => {
-      checkAuthStatus();
-      if (typeof StorageService !== 'undefined') {
-        StorageService.pruneStaleCache();
-      }
-    });
+
 
     // --- Core Logic ---
     let lastLookupTime = 0;
@@ -1129,33 +1127,52 @@
       }
     });
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlName = urlParams.get('name');
-    const urlTab = urlParams.get('tab');
+    // --- Boot Synchronization (Senior Resilience) ---
+    async function initApp() {
+      // 1. Wait for Auth first to prevent Race Conditions (F5 Bug)
+      const user = await checkAuthStatus();
+      
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlName = urlParams.get('name');
+      const urlTab = urlParams.get('tab');
 
-    if (urlTab === 'compare') {
-      switchTab('compare');
-    } else if (urlTab === 'overlay') {
-      switchTab('overlay');
-    } else if (urlTab === 'season') {
-      switchTab('season');
-    } else {
-      switchTab('lookup');
-    }
+      // 2. Specialized Overlay Tab Logic:
+      // If we are looking at a player, and we have auth info, check permission
+      if (urlName && user) {
+        // Mock a data object for permission check
+        updateOverlayTabPermission({ username: urlName }, urlName);
+      }
 
-    if (urlName) {
-      input.value = urlName;
-      updateClearBtn();
+      // 3. Handle Tab State
+      if (urlTab === 'compare') {
+        switchTab('compare');
+      } else if (urlTab === 'overlay') {
+        switchTab('overlay');
+      } else if (urlTab === 'season') {
+        switchTab('season');
+      } else {
+        switchTab('lookup');
+      }
 
-      // State Initialization: Mark the name immediately but keep time at 0 to
-      // ensure the very FIRST 'auto' sync to arrive actually passes.
-      lastLookupName = urlName;
-      lastFetchAttemptTime = 0;
+      // 4. Trigger initial lookup
+      if (urlName) {
+        input.value = urlName;
+        updateClearBtn();
+        lastLookupName = urlName;
+        lastFetchAttemptTime = 0;
+        
+        if (currentTab === 'lookup' || currentTab === 'season') {
+          lookup(false, 'initial_page_load');
+        }
+      }
 
-      if (currentTab === 'lookup' || currentTab === 'season') {
-        window.addEventListener('load', () => lookup(false, 'initial_page_load'));
+      if (typeof StorageService !== 'undefined') {
+        StorageService.pruneStaleCache();
       }
     }
+
+    // Call init on load
+    document.addEventListener('DOMContentLoaded', initApp);
 
     // Global Exposure for UI Handlers
     window.switchTab = switchTab;
