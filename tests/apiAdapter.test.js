@@ -1,4 +1,4 @@
-const { adaptToDayBuckets, DIVISION_MAP } = require('../services/scraper/apiAdapter');
+const { adaptToDayBuckets } = require('../services/scraper/apiAdapter');
 
 describe('API Adapter - adaptToDayBuckets', () => {
   beforeAll(() => {
@@ -105,7 +105,7 @@ describe('API Adapter - adaptToDayBuckets', () => {
 
   test('handles completely empty payload architectures safely', () => {
     const payload = {
-      cached_username: 'Ghost',
+      cached_username: 'Ghost'
       // missing ranked_stats
       // missing match_history
     };
