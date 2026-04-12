@@ -375,7 +375,15 @@ function renderSectionOverlayManagement(stats, config, secret) {
 
               <!-- 2. Live Scaling Analytics -->
               <div class="box" style="background: rgba(139, 92, 246, 0.03);">
-                <div class="box-title" style="margin-bottom:15px; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                  <div class="box-title" style="margin-bottom:0; color:var(--p); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">Live Scaling Analytics</div>
+                  ${config.api?.min === 0 ? `
+                    <div style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 4px 10px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid rgba(245, 158, 11, 0.3); display: flex; align-items: center; gap: 6px; box-shadow: 0 0 15px rgba(245, 158, 11, 0.1);">
+                      <span style="display: inline-block; width: 6px; height: 6px; background: #f59e0b; border-radius: 50%; box-shadow: 0 0 8px #f59e0b; animation: pulse 1.5s infinite;"></span>
+                      ⚠️ Hibernation Active
+                    </div>
+                  ` : ''}
+                </div>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
                   <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
