@@ -44,6 +44,31 @@ class PlayerController {
       });
     }
 
+    // [V6.2] Ownership Guard: Admins can poll any epicId; regular users are restricted to their own.
+    // epicId is in the JWT since V6.2. JWT rotation on deploy forces re-login — no migration fallback needed.
+    if (req.user?.role !== 'admin') {
+      const userEpicId = req.user?.epicId || null;
+
+      // Case A: No epicId in JWT — session predates V6.2, needs re-login to refresh token.
+      if (!userEpicId) {
+        logger.warn(`[Overlay] ⚠️ Outdated session: '${req.user?.username}' has no epicId in JWT.`);
+        return res.status(403).json({
+          error: 'Session outdated.',
+          message: 'Please log in again to refresh your session and copy your new overlay link.',
+          action: 'relogin'
+        });
+      }
+
+      // Case B: Valid epicId in JWT but does not match the requested overlay — unauthorized access attempt.
+      if (userEpicId.toLowerCase() !== identifier.trim().toLowerCase()) {
+        logger.warn(`[Overlay] 🛡️ Access denied: '${req.user?.username}' tried to poll epicId '${identifier}'.`);
+        return res.status(403).json({
+          error: 'Access denied.',
+          message: 'You are not authorized to access this overlay.'
+        });
+      }
+    }
+
     // Use the epicId directly as the identifier (skips all name resolution)
     const username = identifier.trim().toLowerCase();
 

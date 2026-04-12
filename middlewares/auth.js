@@ -53,8 +53,10 @@ const AuthStrategies = {
         const decoded = jwt.verify(tokenFromCookie, JWT_SECRET);
 
         // Rolling Session: Renew browser cookie
+        // [V6.2] Forward epicId so browser sessions self-upgrade without requiring manual re-login.
+        // Pre-V6.2 tokens carry epicId=undefined → null (migration fallback still applies once per OBS token lifetime).
         const renewedToken = jwt.sign(
-          { username: decoded.username, role: decoded.role, playerName: decoded.playerName },
+          { username: decoded.username, role: decoded.role, playerName: decoded.playerName, epicId: decoded.epicId || null },
           JWT_SECRET,
           { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
         );
@@ -67,6 +69,8 @@ const AuthStrategies = {
         return decoded;
       } catch (err) {
         logger.warn(`[AuthStrategy] Cookie JWT failed, clearing and falling back: ${err.message}`);
+        // [V6.2] Cookie existed but failed verification → session expired/rotated. Signal for redirect reason.
+        req._sessionExpired = true;
         res.clearCookie('token');
         // Fall through to check other sources
       }
@@ -150,7 +154,8 @@ function requireAuth(req, res, next) {
   const isHtml = (req.headers['accept'] || '').includes('text/html');
   if (isHtml) {
     const target = encodeURIComponent(req.originalUrl || req.url);
-    return res.redirect(`/login?redirect=${target}`);
+    const reason = req._sessionExpired ? '&reason=session_expired' : '';
+    return res.redirect(`/login?redirect=${target}${reason}`);
   }
   return res.status(401).json({ error: 'Unauthorized: Valid Session or Master Key required.' });
 }

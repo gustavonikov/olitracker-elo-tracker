@@ -33,8 +33,9 @@ class AuthController {
       }
 
       // Create JWT (Valid for 1 year for Overlay stability)
+      // [V6.2] epicId included for ownership guard in getOverlayStats — no extra Redis call per poll.
       const token = jwt.sign(
-        { username: user.username, role: user.role, playerName: user.playerName },
+        { username: user.username, role: user.role, playerName: user.playerName, epicId: user.epicId || null },
         JWT_SECRET,
         { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
       );

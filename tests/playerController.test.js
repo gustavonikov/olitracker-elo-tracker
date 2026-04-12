@@ -1,9 +1,10 @@
 /**
- * PlayerController — Overlay Tests (V6.0 — UUID Guard)
+ * PlayerController — Overlay Tests (V6.2 — Ownership Guard)
  *
  * Tests the getOverlayStats method:
  *   - UUID Guard: rejects non-UUID identifiers with 400
  *   - UUID Fast-Path: accepts 32-char hex IDs and proceeds to playerService
+ *   - Ownership Guard: non-admins restricted to their own epicId (with Redis migration fallback)
  */
 
 jest.mock('../utils/logger', () => ({
@@ -53,10 +54,11 @@ const mockRes = () => {
   return res;
 };
 
-const makeReq = (id, query = {}) => ({
+const makeReq = (id, query = {}, user = { role: 'admin', epicId: MOCK_UUID }) => ({
   params: { id },
   query:  { platform: 'twitch', trigger: 'test', ...query },
-  headers: {}
+  headers: {},
+  user
 });
 
 describe('PlayerController — getOverlayStats (UUID Guard)', () => {
@@ -133,6 +135,61 @@ describe('PlayerController — getOverlayStats (UUID Guard)', () => {
     expect(playerService.getPlayerData).not.toHaveBeenCalled();
   });
 });
+
+describe('PlayerController — getOverlayStats (Ownership Guard V6.2)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    adminService.getOverlayConfig.mockResolvedValue(MOCK_OVERLAY_CONFIG);
+  });
+
+  test('[ALLOW] admin can poll any epicId regardless of their own', async () => {
+    const OTHER_UUID = 'aaaa818f564847dfa3af3a2d07a123cc';
+    playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
+    const req = makeReq(OTHER_UUID, {}, { role: 'admin', epicId: MOCK_UUID });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).not.toHaveBeenCalledWith(403);
+    expect(playerService.getPlayerData).toHaveBeenCalled();
+  });
+
+  test('[DENY] regular user gets 403 when epicId does not match their own', async () => {
+    const OTHER_UUID = 'aaaa818f564847dfa3af3a2d07a123cc';
+    const req = makeReq(OTHER_UUID, {}, { role: 'user', epicId: MOCK_UUID });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(playerService.getPlayerData).not.toHaveBeenCalled();
+  });
+
+  test('[DENY] regular user with null epicId (outdated session) gets 403', async () => {
+    const req = makeReq(MOCK_UUID, {}, { role: 'user', epicId: null });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      error: 'Session outdated.',
+      action: 'relogin'
+    }));
+  });
+
+  test('[ALLOW] regular user gets overlay when epicId matches their JWT', async () => {
+    playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
+    const req = makeReq(MOCK_UUID, {}, { role: 'user', epicId: MOCK_UUID });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).not.toHaveBeenCalledWith(403);
+    expect(playerService.getPlayerData).toHaveBeenCalled();
+  });
+});
+
 
 describe('PlayerController — getSearchStats (epicId propagation)', () => {
   const makeSearchReq = (username, playerName = null) => ({
