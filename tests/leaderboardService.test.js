@@ -1,22 +1,22 @@
 /**
  * leaderboardService.test.js
  *
- * leaderboardService requires './scraper' (i.e., services/scraper via the shim).
- * We mock the scraper via its resolved path from the test directory: '../services/scraper'.
+ * leaderboardService requires './dataResolver' (i.e., services/dataResolver).
+ * We mock the dataResolver via its resolved path from the test directory: '../services/dataResolver'.
  *
  * The leaderboard also persists to disk between runs. We mock `fs.writeFileSync`
  * and `fs.existsSync` to prevent disk reads from loading stale data between tests,
  * ensuring each test starts from an empty cache filled only by its own mockResolvedValue.
  */
 
-jest.mock('../services/scraper');
+jest.mock('../services/dataResolver');
 jest.mock('fs', () => ({
   ...jest.requireActual('fs'),
   writeFileSync: jest.fn(), // prevent disk writes
   existsSync:   jest.fn(() => false) // prevent disk reads (forces empty cache on load)
 }));
 
-const scraper = require('../services/scraper');
+const scraper = require('../services/dataResolver');
 const leaderboardService = require('../services/leaderboardService');
 
 describe('LeaderboardService - Full Suite', () => {

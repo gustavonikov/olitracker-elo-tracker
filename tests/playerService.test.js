@@ -1,10 +1,10 @@
 const playerService = require('../services/playerService');
-const scraper = require('../services/scraper');
+const scraper = require('../services/dataResolver');
 const leaderboardService = require('../services/leaderboardService');
 const statsService = require('../services/statsService');
 const playerStatsService = require('../services/playerStatsService');
 
-jest.mock('../services/scraper');
+jest.mock('../services/dataResolver');
 jest.mock('../services/leaderboardService');
 jest.mock('../services/statsService');
 jest.mock('../services/playerStatsService');

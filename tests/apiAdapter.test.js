@@ -1,4 +1,4 @@
-const { adaptToDayBuckets } = require('../services/scraper/apiAdapter');
+const { adaptToDayBuckets } = require('../services/dataResolver/apiAdapter');
 
 describe('API Adapter - adaptToDayBuckets', () => {
   beforeAll(() => {

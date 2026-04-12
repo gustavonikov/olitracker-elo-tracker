@@ -1,7 +1,7 @@
 /**
- * Scraper — Strategy Orchestrator Tests (V4.0 — Oli API Edition)
+ * DataResolver — Strategy Orchestrator Tests (V4.1 — Oli API Edition)
  *
- * Tests the two-path Strategy Pattern in services/scraper/index.js:
+ * Tests the two-path Strategy Pattern in services/dataResolver/index.js:
  *   1. PRIMARY: Oli Tracker JSON API (apiClient)
  *   2. FALLBACK: HTML Scraper (fetcher + parser + transformer)
  *
@@ -9,23 +9,23 @@
  * Internal strategy decisions are verified via the _usedFallback flag.
  */
 
-jest.mock('../services/scraper/apiClient');
-jest.mock('../services/scraper/apiResolver');
-jest.mock('../services/scraper/scraperFetcher');
-jest.mock('../services/scraper/scraperParser');
-jest.mock('../services/scraper/scraperTransformer');
-jest.mock('../services/scraper/apiAdapter');
+jest.mock('../services/dataResolver/apiClient');
+jest.mock('../services/dataResolver/apiResolver');
+jest.mock('../services/dataResolver/scraperFetcher');
+jest.mock('../services/dataResolver/scraperParser');
+jest.mock('../services/dataResolver/scraperTransformer');
+jest.mock('../services/dataResolver/apiAdapter');
 jest.mock('../utils/kvStore');
 jest.mock('../services/statsService');
 jest.mock('../services/userService');
 
-const scraper       = require('../services/scraper');
-const apiClient     = require('../services/scraper/apiClient');
-const apiResolver   = require('../services/scraper/apiResolver');
-const fetcher       = require('../services/scraper/scraperFetcher');
-const parser        = require('../services/scraper/scraperParser');
-const transformer   = require('../services/scraper/scraperTransformer');
-const apiAdapter    = require('../services/scraper/apiAdapter');
+const scraper       = require('../services/dataResolver');
+const apiClient     = require('../services/dataResolver/apiClient');
+const apiResolver   = require('../services/dataResolver/apiResolver');
+const fetcher       = require('../services/dataResolver/scraperFetcher');
+const parser        = require('../services/dataResolver/scraperParser');
+const transformer   = require('../services/dataResolver/scraperTransformer');
+const apiAdapter    = require('../services/dataResolver/apiAdapter');
 const statsService  = require('../services/statsService');
 const UserService   = require('../services/userService');
 

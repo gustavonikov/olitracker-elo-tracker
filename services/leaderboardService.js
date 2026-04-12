@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const scraper = require('./scraper');
+const scraper = require('./dataResolver');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
 const logger = require('../utils/logger');

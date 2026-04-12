@@ -116,7 +116,7 @@ class UserService {
       if (playerName) {
         try {
           // Lazy require breaks the circular dependency: userService ↔ apiResolver
-          const { fetchAndPersistEpicId } = require('./scraper/apiResolver');
+          const { fetchAndPersistEpicId } = require('./dataResolver/apiResolver');
           await fetchAndPersistEpicId(playerName, username);
         } catch (epicErr) {
           logger.warn(`[UserService] epicId resolution failed for '${playerName}': ${epicErr.message}. User created without epicId.`);

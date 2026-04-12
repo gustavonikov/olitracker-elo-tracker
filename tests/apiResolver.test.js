@@ -4,7 +4,7 @@ jest.mock('../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: j
 jest.mock('../config/config', () => ({ URLS: { OLI_API_BASE: 'https://olitracker.com/api' } }));
 jest.mock('../services/userService');
 
-const apiResolver = require('../services/scraper/apiResolver');
+const apiResolver = require('../services/dataResolver/apiResolver');
 const kvStore      = require('../utils/kvStore');
 const httpClient   = require('../utils/httpClient');
 

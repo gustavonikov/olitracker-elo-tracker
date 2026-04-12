@@ -1,4 +1,4 @@
-const scraper = require('./scraper');
+const scraper = require('./dataResolver');
 const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
