@@ -79,10 +79,10 @@ Step 2: GET /stats/<epicId>           → returns ranked stats
 
 To avoid hitting `/search` on every request (costly, slower, consumes Oli's rate limit):
 
-- **Registered players:** `epicId` is resolved once at account creation via `fetchAndPersistEpicId()` and stored in `player:stats:<name>.epicId` **and** in the global dictionary.
+- **Registered players:** `epicId` is resolved once at account creation via `fetchAndPersistEpicId()` and stored in `auth:users[username].epicId` **and** in the global dictionary.
 - **Anonymous players:** `epicId` is resolved on first lookup and **IS** now persisted in the global Redis Hash map (`tracker:epicid:map`) for all future lookups.
 
-The `_getPersistedEpicId()` function in `scraper/index.js` checks the player's stats object first. If not found, `fetchEpicId()` in `apiResolver.js` checks the global `tracker:epicid:map` hash before hitting the Oli Search API.
+The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserService.getEpicIdByPlayerName()` which reads from `auth:users`. If not found (anonymous player), `fetchEpicId()` in `apiResolver.js` checks the global `tracker:epicid:map` hash before hitting the Oli Search API.
 
 ---
 
