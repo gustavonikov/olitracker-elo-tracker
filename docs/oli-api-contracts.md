@@ -84,6 +84,11 @@ To avoid hitting `/search` on every request (costly, slower, consumes Oli's rate
 
 The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserService.getEpicIdByPlayerName()` which reads from `auth:users`. If not found (anonymous player), `fetchEpicId()` in `apiResolver.js` checks the global `tracker:epicid:map` hash before hitting the Oli Search API.
 
+**Resolution Hardening (V6.1):**
+- `_getFromMap`: cached values are validated as 32-char hex UUIDs before use — stale/malformed cache entries are discarded and force a fresh API resolution.
+- `fetchEpicId`: after receiving `data[0]` from Oli, the returned `username` is compared case-insensitively to the queried name — fuzzy matches from Oli's search ranking are rejected with a 404.
+- `persistEpicId`: users with `skipEpicId: true` in `auth:users` are permanently excluded from epicId persistence (test accounts, service accounts).
+
 ---
 
 ## 🚨 Known Edge Cases
@@ -98,6 +103,9 @@ The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserSer
 | epicId not found in our DB for anon players | Hits `/search` once, then permanently cached in `tracker:epicid:map` Redis Hash | ✅ Implemented |
 | Overlay link using legacy username | Backend returns `400` with message to update the link | ✅ Enforced |
 | Overlay polling with epicId | UUID Fast-Path: Zero Redis reads, goes directly to Oli Stats API | ✅ Implemented |
+| Oli returns fuzzy name match (different player) | Exact name comparison rejects result with 404 — no false epicId seeded | ✅ Hardened V6.1 |
+| Stale/wrong value in `tracker:epicid:map` | UUID format check discards it — forces fresh Oli API resolution | ✅ Hardened V6.1 |
+| Test/service account seeded with real epicId | `skipEpicId: true` flag blocks persistence at both seed and account creation | ✅ Hardened V6.1 |
 
 ---
 
