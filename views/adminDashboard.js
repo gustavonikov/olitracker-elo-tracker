@@ -568,7 +568,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Nikov's Tracker - Admin Analytics</title>
-        <link rel="icon" href="/favicon.ico">
+        <link rel="icon" type="image/png" href="/favicon.png">
         <link rel="stylesheet" href="/css/base.css">
         <link rel="stylesheet" href="/css/components.css">
         <link rel="stylesheet" href="/css/components/buttons.css">
