@@ -1,4 +1,4 @@
-# Identity & Access Architecture (Senior Framework V5.5 - Identity Isolation)
+# Identity & Access Architecture (V6.0 — Oli API Edition)
 
 This document outlines the architectural implementation of the Nikov Tracker authentication system, detailing the multi-layered security model, the hybrid selective gateway, and the professional "Always-Logged-In" UX.
 
@@ -35,18 +35,18 @@ Implemented in `middlewares/auth.js`, following a strict hierarchy:
 
 ---
 
-## 3. Selective Hybrid Gateway (The V5.0 Evolution)
+## 3. Unified JWT Gateway (V6.0)
 
-Introduced in V5.0, the `validateEloAccess` middleware provides surgical access control to the ELO Stats API:
+With the Oli API migration, the legacy `validateEloAccess` hybrid middleware has been **removed**. Both overlay and web search routes now use `requireAuth` exclusively.
 
-### A. Web Search Context (`source=web`)
-- **Strict Policy**: 100% Private. Requires a valid JWT session.
-- **Security**: Legacy HMAC keys are **rejected** here to prevent search leakage.
+### A. Web Search (`GET /api/search/:username`)
+- **Strict Policy**: JWT session required (cookie or `Authorization: Bearer`).
+- **No HMAC keys accepted**.
 
-### B. Overlay Context (`source=overlay`)
-- **Hybrid Policy**: Compatibility-focused.
-- **Requirement**: Accepts either a valid JWT Token **OR** a legacy HMAC Signature (`key`).
-- **Legacy Support**: Functional based on the `ALLOW_LEGACY_SIGNATURES` flag.
+### B. Overlay (`GET /api/overlay/:username`)
+- **JWT Policy**: Same `requireAuth` middleware.
+- **OBS Support**: Accepts `?token=<jwt>` in query string (no cookie available in OBS browser sources).
+- **365-day tokens**: Issued on login, ensuring OBS sources never disconnect mid-stream.
 
 ---
 
@@ -84,4 +84,4 @@ To resolve "Race Condition" bugs (F5 error):
 - **Discrete Administrative Access**: Dynamic "Admin Panel" injection in the profile dropdown for admins.
 
 ---
-*Elevating system resilience through architectural excellence. | Resilience Patch V5.0*
+*Elevating system resilience through architectural excellence. | V6.0 Oli API Edition*
