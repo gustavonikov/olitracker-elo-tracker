@@ -84,15 +84,15 @@ async function getTopPlayers(trigger = 'leaderboard_suggestions') {
 }
 
 /**
- * Fetches ELO data for a specific username.
+ * Fetches ELO data for a specific username via the web search endpoint.
+ * Requires an active session (cookie-based auth for browser, JWT for API).
  * @param {string} username - The epic username to fetch.
- * @param {string} [source='lookup'] - The origin (web, overlay, compare).
  * @param {string} [trigger='unknown'] - Detailed trigger for analytics.
  * @param {string|null} [hintTracked=null] - Optional 'true'/'false' hint from localStorage to save Redis tax.
  * @returns {Promise<Object>} A promise that resolves to the player data object.
  */
-async function fetchPlayerData(username, source = 'lookup', trigger = 'unknown', hintTracked = null) {
-  let url = `/api/elo/${encodeURIComponent(username)}?source=${source}&trigger=${trigger}`;
+async function fetchPlayerData(username, trigger = 'unknown', hintTracked = null) {
+  let url = `/api/search/${encodeURIComponent(username)}?trigger=${trigger}`;
   if (hintTracked !== null) {
     url += `&tracked=${hintTracked}`;
   }

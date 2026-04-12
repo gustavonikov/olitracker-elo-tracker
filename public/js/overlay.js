@@ -1,7 +1,8 @@
 /**
- * OBS Overlay Controller (V3.4 - Redis-Saving Edition)
- * Fetches player data and auto-configures its own refresh rate based 
+ * OBS Overlay Controller (V4.0 - Oli API Edition)
+ * Fetches player data and auto-configures its own refresh rate based
  * on instructions from the central server. Includes 30s client-cache.
+ * Auth: JWT via ?token= query param (requireAuth reads req.query.token).
  */
 
 // --- DYNAMIC STATE ---
@@ -63,8 +64,7 @@ function getRandomInterval() {
 async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(window.location.search);
   const username = urlParams.get('name');
-  const key = urlParams.get('key'); // Read the legacy security key/master bypass
-  const token = urlParams.get('token'); // Read the modern JWT token
+  const token = urlParams.get('token'); // JWT token for authenticated overlay sessions
 
   if (!username) {
     console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
@@ -89,10 +89,10 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
   try {
     const previousElo = eloMemory[username] || null;
     const platformParam = urlParams.get('platform');
-    
-    // Auth Chain: Prioritize JWT Token, fallback to Key/Master Secret
-    const authParams = token ? `&token=${encodeURIComponent(token)}` : (key ? `&key=${key}` : '');
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${authParams}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
+
+    // Auth: JWT token passed via ?token= URL param (requireAuth reads req.query.token)
+    const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+    const fetchUrl = `/api/overlay/${encodeURIComponent(username)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
