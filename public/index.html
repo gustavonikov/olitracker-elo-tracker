@@ -1034,9 +1034,12 @@
         return;
       }
 
-      // [V6.0] Zero-Redis-Tax: Use epicId in the URL if available (server-resolved at login).
-      // This allows the overlay backend to skip ALL Redis lookups and go straight to the Oli Stats API.
-      const overlayIdentifier = SESSION_EPIC_ID || username;
+      // [V6.1] Overlay identifier priority:
+      //   1. LAST_PLAYER_DATA.epicId — the searched player's epicId (set by getSearchStats response)
+      //      Allows admin to generate overlay links for any player, not just their own.
+      //   2. SESSION_EPIC_ID — the logged-in user's own epicId (fallback for own player view)
+      //   3. username — last resort if no epicId is available (triggers "Outdated" on backend)
+      const overlayIdentifier = window.LAST_PLAYER_DATA?.epicId || SESSION_EPIC_ID || username;
       const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}`;
 
       // 🛡️ Authentication Injection: Use the Session JWT Token (valid for 365 days)

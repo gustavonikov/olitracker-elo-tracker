@@ -52,14 +52,9 @@ class AuthController {
       const allowedPlayers = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
       const hasOverlayPermission = user.role === 'admin' || (user.playerName && allowedPlayers.includes(user.playerName.toLowerCase()));
 
-      // [V6.0] Return epicId so frontend can generate optimized overlay link (UUID-based, Zero-Redis polling)
-      // Source: auth:users[username].epicId — persisted at registration or by seed endpoint.
-      let epicId = null;
-      if (user.playerName) {
-        try {
-          epicId = await UserService.getEpicIdByPlayerName(user.playerName);
-        } catch (err) { logger.warn(`[Auth] Could not resolve epicId for '${user.playerName}': ${err.message}`); }
-      }
+      // [V6.1] Read epicId directly from auth:users result — no playerName lookup needed.
+      // authenticate() returns the full stored object (minus passwordHash), including epicId.
+      const epicId = user.epicId || null;
 
       const display = user.displayUsername || user.username;
       logger.info(`[Auth] User '${display}' logged in successfully (Overlay: ${hasOverlayPermission}).`);
@@ -101,22 +96,19 @@ class AuthController {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    const { username, role, playerName } = req.user;
+    const { username, role } = req.user;
     const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim();
+
+    // [V6.1] Fetch user fresh from auth:users by username.
+    // Avoids relying on JWT-cached playerName which may be stale (e.g. after a playerName unicode fix).
+    const freshUser = await UserService.getUser(username);
+    const playerName = freshUser?.playerName || req.user.playerName;
+    const epicId = freshUser?.epicId || null;
 
     // [V5.3] Account-level permission check (Live Redis Sync)
     const overlayConfig = await adminService.getOverlayConfig();
     const allowedPlayers = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
     const hasOverlayPermission = role === 'admin' || (playerName && allowedPlayers.includes(playerName.toLowerCase()));
-
-    // [V6.0] Return epicId for optimized overlay link generation
-    // Source: auth:users[username].epicId — persisted at registration or by seed endpoint.
-    let epicId = null;
-    if (playerName) {
-      try {
-        epicId = await UserService.getEpicIdByPlayerName(playerName);
-      } catch (err) { logger.warn(`[Auth] Could not resolve epicId for '${playerName}': ${err.message}`); }
-    }
 
     const display = req.user.displayUsername || username;
     logger.info(`[Auth] Identifying user '${display}' (Role: ${role}, Overlay: ${hasOverlayPermission}) via /auth/me`);

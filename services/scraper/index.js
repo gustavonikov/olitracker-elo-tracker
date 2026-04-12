@@ -130,6 +130,7 @@ async function fetchPlayerData(username, source = 'web') {
       );
       const result = transformer.transformPlayerData(adapted);
       result._usedFallback = false;
+      result._epicId = epicId; // Propagated for overlay link generation (frontend uses LAST_PLAYER_DATA.epicId)
       return result;
     } catch (apiErr) {
       const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
@@ -173,6 +174,7 @@ async function fetchPlayerData(username, source = 'web') {
     );
     const result = transformer.transformPlayerData(adapted);
     result._usedFallback = false;
+    result._epicId = epicId; // Propagated for overlay link generation (frontend uses LAST_PLAYER_DATA.epicId)
     return result;
 
   } catch (apiErr) {

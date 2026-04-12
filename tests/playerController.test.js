@@ -47,8 +47,9 @@ const MOCK_PLAYER_DATA = {
 
 const mockRes = () => {
   const res = {};
-  res.status = jest.fn().mockReturnValue(res);
-  res.json   = jest.fn().mockReturnValue(res);
+  res.status    = jest.fn().mockReturnValue(res);
+  res.json      = jest.fn().mockReturnValue(res);
+  res.setHeader = jest.fn();
   return res;
 };
 
@@ -130,5 +131,68 @@ describe('PlayerController — getOverlayStats (UUID Guard)', () => {
       expect.objectContaining({ hibernation: true })
     );
     expect(playerService.getPlayerData).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlayerController — getSearchStats (epicId propagation)', () => {
+  const makeSearchReq = (username, playerName = null) => ({
+    params: { username },
+    query:  {},
+    headers: {},
+    user:   { playerName: playerName || username }
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    adminService.getOverlayConfig.mockResolvedValue(MOCK_OVERLAY_CONFIG);
+  });
+
+  test('exposes epicId from _epicId and removes internal field from response', async () => {
+    playerService.getPlayerData.mockResolvedValue({
+      ...MOCK_PLAYER_DATA,
+      _epicId: MOCK_UUID
+    });
+    const req = makeSearchReq(MOCK_USERNAME);
+    const res = mockRes();
+
+    await playerController.getSearchStats(req, res);
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.epicId).toBe(MOCK_UUID);
+    expect(payload._epicId).toBeUndefined();
+  });
+
+  test('sets epicId to null when scraper fallback path is used (no _epicId set)', async () => {
+    playerService.getPlayerData.mockResolvedValue({
+      ...MOCK_PLAYER_DATA,
+      _usedFallback: true
+    });
+    const req = makeSearchReq(MOCK_USERNAME);
+    const res = mockRes();
+
+    await playerController.getSearchStats(req, res);
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.epicId).toBeNull();
+  });
+
+  test('sets isOwner=true when req.user.playerName matches searched username', async () => {
+    playerService.getPlayerData.mockResolvedValue({ ...MOCK_PLAYER_DATA });
+    const req = makeSearchReq(MOCK_USERNAME, MOCK_USERNAME);
+    const res = mockRes();
+
+    await playerController.getSearchStats(req, res);
+
+    expect(res.json.mock.calls[0][0].isOwner).toBe(true);
+  });
+
+  test('sets isOwner=false when req.user.playerName does not match', async () => {
+    playerService.getPlayerData.mockResolvedValue({ ...MOCK_PLAYER_DATA });
+    const req = makeSearchReq(MOCK_USERNAME, 'different_player');
+    const res = mockRes();
+
+    await playerController.getSearchStats(req, res);
+
+    expect(res.json.mock.calls[0][0].isOwner).toBe(false);
   });
 });

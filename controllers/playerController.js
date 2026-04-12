@@ -129,7 +129,12 @@ class PlayerController {
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;
 
-      return res.json({ ...result, isWhitelisted, isOwner });
+      // Expose epicId for frontend overlay link generation (admin viewing other players).
+      // Only set when the API path succeeded — scraper fallback has no epicId available.
+      const epicId = result._epicId || null;
+      delete result._epicId;
+
+      return res.json({ ...result, isWhitelisted, isOwner, epicId });
 
     } catch (err) {
       return this._handleFetchError(err, username, res);

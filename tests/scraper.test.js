@@ -61,6 +61,7 @@ describe('Scraper — Strategy Orchestrator (fetchPlayerData)', () => {
 
     expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith('epic-123');
     expect(result._usedFallback).toBe(false);
+    expect(result._epicId).toBe('epic-123');
     expect(result.username).toBe('RealNikov');
   });
 
@@ -69,10 +70,11 @@ describe('Scraper — Strategy Orchestrator (fetchPlayerData)', () => {
     apiClient.fetchPlayerStats.mockResolvedValue(MOCK_API_PAYLOAD);
     apiAdapter.adaptToDayBuckets.mockReturnValue(MOCK_ADAPTED);
 
-    await scraper.fetchPlayerData('registeredplayer', 'overlay');
+    const result = await scraper.fetchPlayerData('registeredplayer', 'overlay');
 
     expect(apiResolver.fetchEpicId).not.toHaveBeenCalled();
     expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith('seeded-999');
+    expect(result._epicId).toBe('seeded-999');
   });
 
   // ─── Strategy 2: API fails with 429 → silent scraper fallback ───────────

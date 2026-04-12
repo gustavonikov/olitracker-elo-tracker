@@ -1,7 +1,8 @@
 const bcrypt = require('bcryptjs');
 const kvStore = require('../utils/kvStore');
 const logger = require('../utils/logger');
-const { fetchAndPersistEpicId } = require('./scraper/apiResolver');
+// Note: apiResolver is required lazily inside upsertUser to break the circular dependency
+// (userService → apiResolver → userService).
 
 const USERS_KEY = 'auth:users';
 
@@ -49,6 +50,29 @@ class UserService {
   }
 
   /**
+   * Fetches a single user's data by username (fresh Redis read).
+   * Use this when you need up-to-date fields (e.g. epicId) that may not be in a cached JWT.
+   *
+   * @param {string} username - The account username.
+   * @returns {Promise<Object|null>} User object (without passwordHash) or null if not found.
+   * @async
+   */
+  static async getUser(username) {
+    if (!username) return null;
+    const key = username.toLowerCase().trim();
+    try {
+      const raw = await kvStore.hget(USERS_KEY, key);
+      if (!raw) return null;
+      const user = JSON.parse(raw);
+      delete user.passwordHash;
+      return { username: key, ...user };
+    } catch (err) {
+      logger.error(`[UserService] getUser failed for '${key}': ${err.message}`);
+      return null;
+    }
+  }
+
+  /**
    * Creates a new user or updates an existing one (Upsert).
    * 
    * @param {string} usernameIn - Desired username.
@@ -91,6 +115,8 @@ class UserService {
       // Fails gracefully — user creation is not rolled back if resolution fails.
       if (playerName) {
         try {
+          // Lazy require breaks the circular dependency: userService ↔ apiResolver
+          const { fetchAndPersistEpicId } = require('./scraper/apiResolver');
           await fetchAndPersistEpicId(playerName, username);
         } catch (epicErr) {
           logger.warn(`[UserService] epicId resolution failed for '${playerName}': ${epicErr.message}. User created without epicId.`);
@@ -206,8 +232,8 @@ class UserService {
       const users = await kvStore.hgetall(USERS_KEY);
       if (!users['nikov']) {
         logger.info('[UserService] Administrative account not found. Seeding initial admin...');
-        // Correct seed: username 'nikov', playerName 'nikov 晓', role 'admin'
-        await this.upsertUser('nikov', adminSecret, 'nikov 晓', 'admin');
+        // Correct seed: username 'nikov', playerName 'nikov 暁', role 'admin'
+        await this.upsertUser('nikov', adminSecret, 'nikov 暁', 'admin');
       }
     } catch (err) {
       logger.error(`[UserService] Admin seeding failed: ${err.message}`);
