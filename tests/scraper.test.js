@@ -1,72 +1,169 @@
-const scraper = require('../scraper');
+/**
+ * Scraper — Strategy Orchestrator Tests (V4.0 — Oli API Edition)
+ *
+ * Tests the two-path Strategy Pattern in services/scraper/index.js:
+ *   1. PRIMARY: Oli Tracker JSON API (apiClient)
+ *   2. FALLBACK: HTML Scraper (fetcher + parser + transformer)
+ *
+ * All sub-modules are mocked at the module level.
+ * Internal strategy decisions are verified via the _usedFallback flag.
+ */
 
-describe('Scraper - Combined Suite (Basic + Edge)', () => {
-  let mockGot;
+jest.mock('../services/scraper/apiClient');
+jest.mock('../services/scraper/apiResolver');
+jest.mock('../services/scraper/scraperFetcher');
+jest.mock('../services/scraper/scraperParser');
+jest.mock('../services/scraper/scraperTransformer');
+jest.mock('../services/scraper/apiAdapter');
+jest.mock('../utils/kvStore');
+jest.mock('../services/statsService');
 
+const scraper       = require('../services/scraper');
+const apiClient     = require('../services/scraper/apiClient');
+const apiResolver   = require('../services/scraper/apiResolver');
+const fetcher       = require('../services/scraper/scraperFetcher');
+const parser        = require('../services/scraper/scraperParser');
+const transformer   = require('../services/scraper/scraperTransformer');
+const apiAdapter    = require('../services/scraper/apiAdapter');
+const kvStore       = require('../utils/kvStore');
+const statsService  = require('../services/statsService');
+
+// --- Shared mock DTOs ---
+const MOCK_API_PAYLOAD = { data: 'api-stats' };
+const MOCK_ADAPTED     = { rawBuckets: [], username: 'RealNikov' };
+const MOCK_TRANSFORMED = { username: 'RealNikov', days: [{ currentElo: 1200, entries: [] }] };
+const MOCK_HTML_STATE  = { html: '<html>mock</html>', finalUrl: 'https://olitracker.com/stats/RealNikov' };
+const MOCK_PARSED      = { rawBuckets: [] };
+
+describe('Scraper — Strategy Orchestrator (fetchPlayerData)', () => {
   beforeEach(() => {
-    mockGot = jest.fn();
-    scraper.__injectMockInstance(mockGot);
     jest.clearAllMocks();
+
+    // Default: no epicId in Redis (forces ephemeral resolution)
+    kvStore.get.mockResolvedValue(null);
+
+    // Default: statsService.recordDataFetch is a no-op
+    statsService.recordDataFetch.mockResolvedValue(undefined);
+
+    // Default: transformer returns the mock DTO
+    transformer.transformPlayerData.mockReturnValue(MOCK_TRANSFORMED);
   });
 
-  test('scrapeTopPlayers should parse leaderboard rows accurately', async () => {
-    const mockHtml = `
-      <table>
-        <tr class="leaderboard-player-row">
-          <td class="leaderboard-rank-cell">#1</td>
-          <td><a href="/stats/user1">RealNikov</a></td>
-          <td>45,000</td>
-        </tr>
-      </table>
-    `;
-    mockGot.mockResolvedValue({ body: mockHtml });
-    const players = await scraper.scrapeTopPlayers();
-    expect(players[0]).toEqual({ rank: 1, name: 'RealNikov', elo: 45000 });
-  });
+  // ─── Strategy 1: API path succeeds ──────────────────────────────────────
 
-  test('scrapePlayerElo should parse matches, normalized name, kills and outlived data', async () => {
-    const mockHtml = `
-      <title>RealNikov's Tracker • Fortnite Ranked Stats</title>
-      <div class="bg-base-600 win-outlinee">
-        <span>#1 Elite 1200 ELO +50</span>
-        <div>Victory (Solo)</div>
-        Kills 5 Outlived 99
-      </div>
-      <div class="bg-base-600 loss-outlinee">
-        <span>#1 Elite 1150 ELO -10</span>
-        <div>Defeat</div>
-      </div>
-    `;
-    mockGot.mockResolvedValue({ body: mockHtml });
+  test('uses API path when epicId is resolvable and API succeeds (_usedFallback=false)', async () => {
+    apiResolver.fetchEpicId.mockResolvedValue('epic-123');
+    apiClient.fetchPlayerStats.mockResolvedValue(MOCK_API_PAYLOAD);
+    apiAdapter.adaptToDayBuckets.mockReturnValue(MOCK_ADAPTED);
 
-    const result = await scraper.scrapePlayerElo('nikov');
-    
-    // Name Normalization Test (from Title)
+    const result = await scraper.fetchPlayerData('RealNikov', 'web');
+
+    expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith('epic-123');
+    expect(result._usedFallback).toBe(false);
     expect(result.username).toBe('RealNikov');
-    
-    // ELO and Dates Test
-    expect(result.days[0].currentElo).toBe(1200);
-    expect(result.days[0].entries).toHaveLength(2);
-    
-    // Stats Test (Kills/Outlived)
-    const firstMatch = result.rawBuckets[0].entries[0];
-    expect(firstMatch.kills).toBe(5);
-    expect(firstMatch.outlived).toBe(99);
-    expect(firstMatch.type).toBe('Victory (Solo)');
   });
 
-  test('should correctly parse Grouped matches (×N)', async () => {
-    const mockHtml = `
-      <title>Player Tracker</title>
-      <div class="bg-base-600 grouped-outlinee">
-        3 Matches Grouped 400 ELO
-      </div>
-    `;
-    mockGot.mockResolvedValue({ body: mockHtml });
-    const result = await scraper.scrapePlayerElo('Player');
-    const entry = result.rawBuckets[0].entries[0];
-    expect(entry.isGrouped).toBe(true);
-    expect(entry.groupedCount).toBe(3);
-    expect(entry.raw).toBe('×3');
+  test('uses pre-seeded epicId from Redis when available (skips apiResolver)', async () => {
+    kvStore.get.mockResolvedValue(JSON.stringify({ epicId: 'seeded-999' }));
+    apiClient.fetchPlayerStats.mockResolvedValue(MOCK_API_PAYLOAD);
+    apiAdapter.adaptToDayBuckets.mockReturnValue(MOCK_ADAPTED);
+
+    await scraper.fetchPlayerData('registeredplayer', 'overlay');
+
+    expect(apiResolver.fetchEpicId).not.toHaveBeenCalled();
+    expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith('seeded-999');
+  });
+
+  // ─── Strategy 2: API fails with 429 → silent scraper fallback ───────────
+
+  test('falls back to scraper on 429 and sets _usedFallback=true', async () => {
+    apiResolver.fetchEpicId.mockResolvedValue('epic-123');
+    const apiError = new Error('Rate Limited'); apiError.status = 429;
+    apiClient.fetchPlayerStats.mockRejectedValue(apiError);
+
+    fetcher.fetchPlayerPage.mockResolvedValue(MOCK_HTML_STATE);
+    parser.parsePlayerPage.mockReturnValue(MOCK_PARSED);
+
+    const result = await scraper.fetchPlayerData('RealNikov', 'overlay');
+
+    expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('RealNikov');
+    expect(result._usedFallback).toBe(true);
+  });
+
+  test('falls back to scraper on 503 (server error) and sets _usedFallback=true', async () => {
+    apiResolver.fetchEpicId.mockResolvedValue('epic-123');
+    const apiError = new Error('Service Unavailable'); apiError.status = 503;
+    apiClient.fetchPlayerStats.mockRejectedValue(apiError);
+
+    fetcher.fetchPlayerPage.mockResolvedValue(MOCK_HTML_STATE);
+    parser.parsePlayerPage.mockReturnValue(MOCK_PARSED);
+
+    const result = await scraper.fetchPlayerData('RealNikov', 'web');
+
+    expect(result._usedFallback).toBe(true);
+  });
+
+  // ─── Strategy 3: epicId search fails → immediate scraper fallback ────────
+
+  test('routes directly to scraper when epicId search fails (404)', async () => {
+    const searchError = new Error('Not Found'); searchError.status = 404;
+    apiResolver.fetchEpicId.mockRejectedValue(searchError);
+
+    fetcher.fetchPlayerPage.mockResolvedValue(MOCK_HTML_STATE);
+    parser.parsePlayerPage.mockReturnValue(MOCK_PARSED);
+
+    const result = await scraper.fetchPlayerData('UnknownPlayer', 'web');
+
+    expect(apiClient.fetchPlayerStats).not.toHaveBeenCalled();
+    expect(result._usedFallback).toBe(true);
+  });
+
+  // ─── Strategy 4: Non-retriable API error → rethrow ──────────────────────
+
+  test('throws AppError on non-retriable API errors (400) without scraper fallback', async () => {
+    apiResolver.fetchEpicId.mockResolvedValue('epic-123');
+    const apiError = new Error('Bad Request'); apiError.status = 400;
+    apiClient.fetchPlayerStats.mockRejectedValue(apiError);
+
+    await expect(scraper.fetchPlayerData('RealNikov', 'web')).rejects.toThrow();
+    expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
+  });
+
+  // ─── Strategy 5: Both API (429) AND scraper fail → throws AppError ──────────
+
+  test('throws AppError when API fails (429) AND scraper also fails (both paths down)', async () => {
+    apiResolver.fetchEpicId.mockResolvedValue('epic-123');
+    const apiError = new Error('Rate Limited'); apiError.status = 429;
+    apiClient.fetchPlayerStats.mockRejectedValue(apiError);
+
+    fetcher.fetchPlayerPage.mockRejectedValue(new Error('Cloudflare Block'));
+
+    await expect(scraper.fetchPlayerData('RealNikov', 'overlay')).rejects.toThrow();
+  });
+});
+
+// ─── scrapeTopPlayers (unchanged, HTML-only path) ───────────────────────────
+
+describe('Scraper — scrapeTopPlayers (leaderboard)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    statsService.recordDataFetch.mockResolvedValue(undefined);
+  });
+
+  test('parses leaderboard rows and returns player array', async () => {
+    fetcher.fetchLeaderboardPage.mockResolvedValue({ html: '<html>mock</html>' });
+    parser.parseLeaderboardPage.mockReturnValue([
+      { rank: 1, name: 'RealNikov', elo: 45000 }
+    ]);
+
+    const players = await scraper.scrapeTopPlayers('cron');
+
+    expect(players[0]).toEqual({ rank: 1, name: 'RealNikov', elo: 45000 });
+    expect(statsService.recordDataFetch).toHaveBeenCalledWith('cron', 'leaderboard');
+  });
+
+  test('propagates errors from fetcher', async () => {
+    fetcher.fetchLeaderboardPage.mockRejectedValue(new Error('Network Timeout'));
+    await expect(scraper.scrapeTopPlayers()).rejects.toThrow('Network Timeout');
   });
 });
