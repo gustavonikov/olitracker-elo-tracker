@@ -24,6 +24,7 @@ const statsService = require('../statsService');
 const kvStore      = require('../../utils/kvStore');
 const AppError     = require('../../utils/AppError');
 const logger       = require('../../utils/logger');
+const Utils        = require('../../utils/utils');
 const CONFIG       = require('../../config/config');
 
 /**
@@ -98,26 +99,53 @@ async function _useScraper(username, source) {
 }
 
 /**
- * Fetches player ELO data and match history using a two-path Strategy Pattern.
+ * Fetches player ELO data and match history using a multi-path Strategy Pattern.
  *
  * Strategy resolution order:
+ *   0. UUID Fast-Path: if username IS a 32-char epicId, go directly to Oli Stats API (Zero-Redis-Tax)
  *   1. Registered players: epicId read from player:stats (pre-seeded at registration)
- *   2. Anonymous players: epicId resolved via /api/search?name= (ephemeral, not persisted)
+ *   2. Anonymous players: epicId resolved via global Redis Hash map → /api/search?name= (persisted on hit)
  *   3. API success → result._usedFallback = false
  *   4. API failure (429/5xx) → silent fallback to scraper → result._usedFallback = true
  *   5. Both paths fail → throws normalized AppError
  *
- * @param {string} username - The Epic Games username.
+ * @param {string} username - The Epic Games username OR a 32-char epicId UUID.
  * @param {string} [source='web'] - The request origin ('overlay', 'web', 'cron', etc.).
  * @returns {Promise<Object>} Transformed player DTO with _usedFallback flag.
  * @throws {AppError} If both API and scraper paths are unavailable.
  * @async
  */
 async function fetchPlayerData(username, source = 'web') {
+  // [V6.0] UUID Fast-Path: If caller already passes a 32-char epicId (overlay),
+  // skip ALL resolution (Redis + Oli Search) and go straight to Stats API.
+  if (Utils.isEpicId(username)) {
+    try {
+      const epicId = username.toLowerCase();
+      const payload = await apiClient.fetchPlayerStats(epicId);
+      await statsService.recordDataFetch(source, 'player', epicId);
+      logger.info(`[API] ✅ UUID Fast-Path hit for epicId: ${epicId}`);
+
+      const adapted = apiAdapter.adaptToDayBuckets(
+        payload,
+        `${CONFIG.URLS.OLI_API_BASE}/stats/${epicId}`
+      );
+      const result = transformer.transformPlayerData(adapted);
+      result._usedFallback = false;
+      return result;
+    } catch (apiErr) {
+      const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
+      if (isRetriable) {
+        // Can't scrape without a username — just rethrow for UUID path
+        throw new AppError(503, `API unavailable for epicId '${username}'.`);
+      }
+      throw new AppError(apiErr.status || 500, apiErr.message);
+    }
+  }
+
   // Step 1: Attempt to read pre-seeded epicId (registered players only)
   let epicId = await _getPersistedEpicId(username);
 
-  // Step 2: Anonymous players — resolve epicId ephemerally via search
+  // Step 2: Anonymous players — resolve epicId via global map or Oli Search
   if (!epicId) {
     try {
       epicId = await apiResolver.fetchEpicId(username);

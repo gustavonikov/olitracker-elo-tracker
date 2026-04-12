@@ -26,12 +26,26 @@ class PlayerController {
    * @async
    */
   async getOverlayStats(req, res) {
-    const username = req.params.username;
+    const identifier = req.params.id;
     const platform = (req.query.platform || 'TWITCH').trim().toUpperCase();
 
-    if (!username?.trim()) {
-      return res.status(400).json({ error: 'Username is required' });
+    if (!identifier?.trim()) {
+      return res.status(400).json({ error: 'Username or Epic ID is required' });
     }
+
+    // [V6.0] UUID Guard: Only accept 32-char hex epicIds for Zero-Redis-Tax polling.
+    // Legacy name-based links are rejected to protect the Redis quota.
+    if (!Utils.isEpicId(identifier.trim())) {
+      logger.warn(`[Overlay] ⛔ Rejected legacy name-based link for '${identifier}'. Returning 400.`);
+      return res.status(400).json({
+        error: 'Overlay link outdated.',
+        message: 'Please log in to the dashboard and copy your updated overlay link (uses Epic ID for better performance).',
+        action: 'update_link'
+      });
+    }
+
+    // Use the epicId directly as the identifier (skips all name resolution)
+    const username = identifier.trim().toLowerCase();
 
     const location = Utils.formatLocation(req.headers);
     const trigger = req.query.trigger || 'unknown';

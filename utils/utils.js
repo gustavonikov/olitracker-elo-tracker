@@ -37,7 +37,16 @@ const Utils = {
    */
   logError: (module, message, err) => {
     logger.error(`[${module}] ❌ ${message}: ${err?.message || err}`);
-  }
+  },
+
+  /**
+   * Returns true if the given string is a valid Epic Games UUID (32-char hex).
+   * Used to detect whether an identifier is an epicId or a display name.
+   *
+   * @param {string} str - The string to check.
+   * @returns {boolean}
+   */
+  isEpicId: (str) => /^[0-9a-f]{32}$/i.test(str)
 };
 
 module.exports = Utils;

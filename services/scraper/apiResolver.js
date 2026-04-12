@@ -6,8 +6,13 @@
  * used during user registration (upsertUser) to pre-seed epicId into player:stats.
  *
  * Two distinct flows:
- *   - Anonymous players: fetchEpicId (ephemeral, never persisted)
- *   - Registered players: fetchAndPersistEpicId (persisted in player:stats)
+ *   - Anonymous players: fetchEpicId (ephemeral look-up, but NOW cached in global map)
+ *   - Registered players: fetchAndPersistEpicId (persisted in player:stats + global map)
+ *
+ * Global Dictionary (Zero-Oli-Search-Tax):
+ *   Redis Hash 'tracker:epicid:map' { username -> epicId }
+ *   - HGET on every lookup (one command, ~2ms) instead of hitting Oli Search API (400ms+)
+ *   - HSET on first resolution to populate the map for future calls
  */
 
 const httpClient = require('../../utils/httpClient');
@@ -16,9 +21,43 @@ const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const CONFIG = require('../../config/config');
 
+const EPICID_MAP_KEY = 'tracker:epicid:map';
+
 /**
- * Resolves the Epic Games ID for a given username via the Oli Tracker search API.
- * Does NOT persist anything — ephemeral by design.
+ * Looks up the epicId from the global Redis hash map (Zero-KV-overhead path).
+ * @param {string} username - Lowercase Epic username.
+ * @returns {Promise<string|null>}
+ * @private
+ */
+async function _getFromMap(username) {
+  try {
+    const id = await kvStore.hget(EPICID_MAP_KEY, username.toLowerCase());
+    return id || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Saves a resolved epicId to the global Redis hash map for future lookups.
+ * @param {string} username - Lowercase Epic username.
+ * @param {string} epicId - The resolved Epic Games UUID.
+ * @private
+ */
+async function _saveToMap(username, epicId) {
+  try {
+    await kvStore.hset(EPICID_MAP_KEY, username.toLowerCase(), epicId);
+  } catch (err) {
+    logger.warn(`[ApiResolver] Failed to save epicId map for '${username}': ${err.message}`);
+  }
+}
+
+/**
+ * Resolves the Epic Games ID for a given username.
+ *
+ * Resolution order:
+ *   1. Global Redis Hash map (tracker:epicid:map) — Zero Oli Search cost
+ *   2. Oli Tracker /search?name= API — populates map on first hit
  *
  * @param {string} username - The Epic Games username to resolve.
  * @returns {Promise<string>} The resolved epicId.
@@ -26,8 +65,17 @@ const CONFIG = require('../../config/config');
  * @async
  */
 async function fetchEpicId(username) {
-  const url = `${CONFIG.URLS.OLI_API_BASE}/search?name=${encodeURIComponent(username)}`;
+  const lowerName = username.toLowerCase();
 
+  // Step 1: Check global map first (saves a full HTTP round-trip to Oli)
+  const cached = await _getFromMap(lowerName);
+  if (cached) {
+    logger.info(`[ApiResolver] 🗺️ Map hit for '${lowerName}': ${cached}`);
+    return cached;
+  }
+
+  // Step 2: Resolve via Oli Search API
+  const url = `${CONFIG.URLS.OLI_API_BASE}/search?name=${encodeURIComponent(username)}`;
   const { data } = await httpClient.get(url);
 
   if (!Array.isArray(data) || data.length === 0) {
@@ -36,6 +84,10 @@ async function fetchEpicId(username) {
 
   const epicId = data[0].id;
   logger.info(`[ApiResolver] Resolved epicId for '${username}': ${epicId}`);
+
+  // Populate map for all future lookups (web search, cron, etc.)
+  await _saveToMap(lowerName, epicId);
+
   return epicId;
 }
 
@@ -52,7 +104,7 @@ async function fetchEpicId(username) {
  * @async
  */
 async function fetchAndPersistEpicId(playerName) {
-  const epicId = await fetchEpicId(playerName);
+  const epicId = await fetchEpicId(playerName); // Already saves to global map
 
   const key = `player:stats:${playerName.toLowerCase()}`;
   const existing = await kvStore.get(key);

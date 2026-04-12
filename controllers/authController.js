@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const UserService = require('../services/userService');
 const adminService = require('../services/adminService');
+const playerStatsService = require('../services/playerStatsService');
 const logger = require('../utils/logger');
 const CONFIG = require('../config/config');
 
@@ -52,11 +53,20 @@ class AuthController {
       const allowedPlayers = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
       const hasOverlayPermission = user.role === 'admin' || (user.playerName && allowedPlayers.includes(user.playerName.toLowerCase()));
 
+      // [V6.0] Return epicId so frontend can generate optimized overlay link (UUID-based, Zero-Redis polling)
+      let epicId = null;
+      if (user.playerName) {
+        try {
+          const stats = await playerStatsService.getPlayerStats(user.playerName);
+          epicId = stats?.epicId || null;
+        } catch (err) { logger.warn(`[Auth] Could not resolve epicId for '${user.playerName}': ${err.message}`); }
+      }
+
       const display = user.displayUsername || user.username;
       logger.info(`[Auth] User '${display}' logged in successfully (Overlay: ${hasOverlayPermission}).`);
       res.json({
         message: 'Login successful',
-        user: { username: user.username, role: user.role, playerName: user.playerName, hasOverlayPermission }
+        user: { username: user.username, role: user.role, playerName: user.playerName, epicId, hasOverlayPermission }
       });
     } catch (err) {
       logger.error(`[Auth] Login error: ${err.message}`);
@@ -100,11 +110,20 @@ class AuthController {
     const allowedPlayers = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
     const hasOverlayPermission = role === 'admin' || (playerName && allowedPlayers.includes(playerName.toLowerCase()));
 
+    // [V6.0] Return epicId for optimized overlay link generation
+    let epicId = null;
+    if (playerName) {
+      try {
+        const stats = await playerStatsService.getPlayerStats(playerName);
+        epicId = stats?.epicId || null;
+      } catch (err) { logger.warn(`[Auth] Could not resolve epicId for '${playerName}': ${err.message}`); }
+    }
+
     const display = req.user.displayUsername || username;
     logger.info(`[Auth] Identifying user '${display}' (Role: ${role}, Overlay: ${hasOverlayPermission}) via /auth/me`);
 
     res.json({
-      user: { username, role, playerName, hasOverlayPermission },
+      user: { username, role, playerName, epicId, hasOverlayPermission },
       token // Exposed for overlay link generation
     });
   }

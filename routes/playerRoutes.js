@@ -13,7 +13,7 @@ const { requireAuth, optionalAuth } = require('../middlewares/auth');
  * Overlay endpoint: serves interval-aware ELO data with two-valve concurrency control.
  * Requires JWT auth (owner or admin).
  */
-router.get('/overlay/:username', requireAuth, (req, res) => playerController.getOverlayStats(req, res));
+router.get('/overlay/:id', requireAuth, (req, res) => playerController.getOverlayStats(req, res));
 
 /**
  * Search endpoint: returns full ELO data for authenticated web lookups.

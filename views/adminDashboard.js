@@ -590,6 +590,13 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               </div>
               <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px;">
                 <div style="flex: 1;">
+                  <div style="font-weight:700; font-size:1rem; color:var(--text)">Seed Epic IDs (One-Time Migration)</div>
+                  <div style="color:var(--sub); font-size:0.8rem">Resolves and persists Epic IDs for all registered players without one. Safe to run multiple times.</div>
+                </div>
+                <button onclick="seedEpicIds()" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--p); color: var(--p); white-space: nowrap;">Seed Epic IDs</button>
+              </div>
+              <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px;">
+                <div style="flex: 1;">
                   <div style="font-weight:700; font-size:1rem; color:var(--text)">Activate Player Tracking (Radar)</div>
                   <div style="color:var(--sub); font-size:0.8rem">Manually add a player to the permanent radar tracking list.</div>
                 </div>
@@ -709,6 +716,21 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                 setTimeout(() => location.reload(), 1500);
               } else {
                 if (window.Toast) Toast.error('Failed to add player. Unauthorized or Server error.');
+              }
+            }
+
+            async function seedEpicIds() {
+              if (window.Toast) Toast.success('Seeding Epic IDs... this may take a moment.', 3000);
+              const res = await fetch('/api/admin/seed-epic-ids', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + adminKey }
+              });
+              const data = await res.json();
+              if (res.ok) {
+                const msg = 'Seeded: ' + (data.seeded?.length || 0) + ' | Skipped: ' + (data.skipped?.length || 0) + ' | Failed: ' + (data.failed?.length || 0);
+                if (window.Toast) Toast.success(msg, 6000);
+              } else {
+                if (window.Toast) Toast.error('Seed failed: ' + (data.error || 'Unknown error'));
               }
             }
 

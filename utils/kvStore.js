@@ -216,6 +216,7 @@ async function hgetall(key) {
   const res = await run(['HGETALL', key]);
   return redisArrayToObject(res);
 }
+async function hget(key, field) { return run(['HGET', key, field]); }
 async function hincrby(key, field, increment) { return run(['HINCRBY', key, field, increment.toString()]); }
 async function hset(key, field, val) { return run(['HSET', key, field, val.toString()]); }
 
@@ -236,6 +237,7 @@ module.exports = {
   sadd, 
   smembers, 
   hgetall, 
+  hget,
   hincrby, 
   hset, 
   redisArrayToObject 
