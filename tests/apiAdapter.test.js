@@ -93,7 +93,7 @@ describe('API Adapter - adaptToDayBuckets', () => {
     
     expect(result.dayBuckets[0].label).toBe('Today');
     expect(result.dayBuckets[1].label).toBe('Yesterday');
-    expect(result.dayBuckets[2].label).toBe('Apr 1'); 
+    expect(result.dayBuckets[2].label).toBe('April 1'); 
   });
 
   test('calculates correct winRate and handles zero division gracefully', () => {

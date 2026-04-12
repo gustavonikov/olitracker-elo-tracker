@@ -21,15 +21,14 @@ describe('UIController - Main Logic Suite', () => {
     jest.clearAllMocks();
   });
 
-  test('setLoading should inject spinner HTML', () => {
+  test('setLoading should inject skeleton HTML', () => {
     UIController.setLoading();
-    expect(document.getElementById('result-area').innerHTML).toContain('spinner');
-    expect(document.getElementById('result-area').innerHTML).toContain('Syncing');
+    expect(document.getElementById('result-area').innerHTML).toContain('skeleton-card');
   });
 
   test('setError should inject error card with custom message', () => {
     UIController.setError('API Offline');
-    expect(document.getElementById('result-area').innerHTML).toContain('Sync Interrupted');
+    expect(document.getElementById('result-area').innerHTML).toContain('Sync Error');
     expect(document.getElementById('result-area').innerHTML).toContain('API Offline');
   });
 

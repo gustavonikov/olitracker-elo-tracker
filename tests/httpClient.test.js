@@ -65,12 +65,7 @@ describe('HTTP Client - get', () => {
   });
 
   test('handles abort timeouts gracefully, throwing 408', async () => {
-    // Mock a fetch that never resolves organically
-    global.fetch.mockImplementationOnce(() => new Promise(() => {}));
-
-    // Because we mocked fetch, the AbortController signal won't actually abort the internal promise
-    // In a real env, Node fetch throws AbortError when signal is aborted. 
-    // To properly simulate the abort scenario in Jest without a real fetch engine:
+    // Simulate the AbortController triggering an AbortError from fetch
     global.fetch.mockRejectedValueOnce({ name: 'AbortError' });
     
     try {
