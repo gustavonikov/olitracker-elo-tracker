@@ -11,11 +11,11 @@ The Nikov Tracker backend is a resilient, API-first ELO data proxy. All routes r
 
 ## 🔒 Private Endpoints (requireAuth)
 
-### `GET /api/overlay/:username`
+### `GET /api/overlay/:id`
 **Overlay endpoint.** Serves rate-controlled ELO data with two-valve concurrency management. Designed for polling from OBS/TikTok browser sources.
 
 **URL Params:**
-- `:username` — Epic Games username.
+- `:id` — Epic Games UUID (32-char hex). **Usernames are rejected with `400`** to protect the Redis quota. Get the correct link from the Dashboard.
 
 **Query Params:**
 - `token` — JWT from the overlay URL (e.g., `?token=...&platform=twitch`).

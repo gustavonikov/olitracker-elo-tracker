@@ -22,7 +22,7 @@ The overlay UI is optically balanced for clarity at any scale:
 Overlay URLs use **JWT token** authentication via the `?token=` query parameter.
 
 ```
-/overlay.html?name=<username>&token=<jwt>&platform=twitch
+/overlay.html?id=<epicId>&token=<jwt>&platform=twitch
 ```
 
 The JWT is injected by the dashboard's `updateOverlayView()` from `SESSION_TOKEN` (the logged-in user's session). Tokens are valid for **365 days**, ensuring OBS Browser Sources never disconnect mid-stream. Legacy HMAC `?key=` authentication has been fully removed.
@@ -31,7 +31,7 @@ The JWT is injected by the dashboard's `updateOverlayView()` from `SESSION_TOKEN
 
 ## 3. Data Source Strategy (API-First with Scraper Fallback)
 
-The overlay fetches data via `GET /api/overlay/:username`. The server applies the **Strategy Pattern**:
+The overlay fetches data via `GET /api/overlay/:id`. The `:id` param **must be a 32-char Epic UUID** — display names are rejected with `400` to protect the Redis quota (Zero-Redis-Tax policy). The server applies the **Strategy Pattern**:
 
 1.  **Primary:** Oli Tracker JSON API (`/api/v1/stats/br/` via `epicId`) — fast, efficient, no scraping risk.
 2.  **Fallback (Silent):** Legacy HTML scraper — activates automatically on `429` or `5xx` from the API.
