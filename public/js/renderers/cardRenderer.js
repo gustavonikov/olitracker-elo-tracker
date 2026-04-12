@@ -108,9 +108,9 @@ class CardRenderer {
     if (type) {
       tooltipHtml += `<div style='color:${statusColor}; font-weight:600; font-size:0.8rem; margin-bottom:4px;'>${statusIcon}${matchStatusText}</div>`;
     }
-    tooltipHtml += `<div style='color:var(--muted)'>${eloRaw ? `${eloRaw} ELO change` : 'ELO not tracked'}${statsSnippet}</div>`;
+    tooltipHtml += `<div style='color:var(--muted)'>${eloRaw != null && eloRaw !== '' ? `${eloRaw} ELO change` : 'ELO not tracked'}${statsSnippet}</div>`;
 
-    return `<span class="chip ${chipCls}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloRaw)}</span>`;
+    return `<span class="chip ${chipCls}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloRaw || '??')}</span>`;
   }
 
   /**
