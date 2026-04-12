@@ -162,14 +162,13 @@ router.post('/seed-epic-ids', requireAdminKey, async (req, res) => {
     for (const user of users) {
       if (!user.playerName) { results.skipped.push(user.username); continue; }
 
-      // Check if already seeded
-      const existing = await playerStatsService.getPlayerStats(user.playerName);
-      if (existing.epicId) { results.skipped.push(user.playerName); continue; }
+      // Idempotency check: skip if epicId is already in auth:users
+      if (user.epicId) { results.skipped.push(user.playerName); continue; }
 
       try {
-        await fetchAndPersistEpicId(user.playerName);
+        await fetchAndPersistEpicId(user.playerName, user.username);
         results.seeded.push(user.playerName);
-        logger.info(`[ADMIN] 🌱 epicId seeded for '${user.playerName}'`);
+        logger.info(`[ADMIN] 🌱 epicId seeded for '${user.playerName}' (user: '${user.username}')`);
       } catch (seedErr) {
         results.failed.push({ player: user.playerName, reason: seedErr.message });
         logger.warn(`[ADMIN] ⚠️ Failed to seed epicId for '${user.playerName}': ${seedErr.message}`);

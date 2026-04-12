@@ -21,7 +21,7 @@ const apiResolver  = require('./apiResolver');
 const apiClient    = require('./apiClient');
 const apiAdapter   = require('./apiAdapter');
 const statsService = require('../statsService');
-const kvStore      = require('../../utils/kvStore');
+const UserService  = require('../userService');
 const AppError     = require('../../utils/AppError');
 const logger       = require('../../utils/logger');
 const Utils        = require('../../utils/utils');
@@ -63,20 +63,19 @@ async function scrapeTopPlayers(source = 'cron') {
 }
 
 /**
- * Retrieves the pre-seeded epicId for a registered player from Redis.
+ * Retrieves the pre-seeded epicId for a registered player from auth:users.
  * Returns null if the player is anonymous or hasn't been seeded yet.
  *
- * @param {string} username - Lowercase Epic username.
+ * Source of truth: auth:users[username].epicId (persisted at registration or by seed endpoint).
+ * Fallback (Step 2): tracker:epicid:map via apiResolver.fetchEpicId.
+ *
+ * @param {string} username - Lowercase Epic/game username (playerName).
  * @returns {Promise<string|null>} The epicId or null.
  * @private
  */
 async function _getPersistedEpicId(username) {
   try {
-    const key = `player:stats:${username.toLowerCase()}`;
-    const stats = await kvStore.get(key);
-    if (!stats) return null;
-    const parsed = typeof stats === 'string' ? JSON.parse(stats) : stats;
-    return parsed.epicId || null;
+    return await UserService.getEpicIdByPlayerName(username);
   } catch {
     return null;
   }

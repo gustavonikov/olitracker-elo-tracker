@@ -91,7 +91,7 @@ class UserService {
       // Fails gracefully — user creation is not rolled back if resolution fails.
       if (playerName) {
         try {
-          await fetchAndPersistEpicId(playerName);
+          await fetchAndPersistEpicId(playerName, username);
         } catch (epicErr) {
           logger.warn(`[UserService] epicId resolution failed for '${playerName}': ${epicErr.message}. User created without epicId.`);
         }
@@ -249,6 +249,60 @@ class UserService {
     } catch (err) {
       logger.error(`[UserService] Password change error: ${err.message}`);
       return { success: false, error: 'Internal server error' };
+    }
+  }
+
+  /**
+   * Persists the resolved epicId into the user's object in auth:users.
+   * Non-destructive — merges epicId without overwriting other fields.
+   *
+   * @param {string} username - The auth username (key in auth:users HASH).
+   * @param {string} epicId - The resolved Epic Games UUID.
+   * @returns {Promise<void>}
+   * @async
+   */
+  static async persistEpicId(username, epicId) {
+    if (!username || !epicId) return;
+    const key = username.toLowerCase().trim();
+    try {
+      const users = await kvStore.hgetall(USERS_KEY);
+      const raw = users[key];
+      if (!raw) {
+        logger.warn(`[UserService] persistEpicId: user '${key}' not found in auth:users.`);
+        return;
+      }
+      const user = JSON.parse(raw);
+      user.epicId = epicId;
+      await kvStore.hset(USERS_KEY, key, JSON.stringify(user));
+      logger.info(`[UserService] epicId '${epicId}' persisted for user '${key}'.`);
+    } catch (err) {
+      logger.error(`[UserService] persistEpicId failed for '${key}': ${err.message}`);
+    }
+  }
+
+  /**
+   * Resolves the epicId for a registered user by their linked playerName.
+   * Used by the scraper strategy and authController to avoid reading player:stats.
+   *
+   * @param {string} playerName - The Epic/game username linked to an auth account.
+   * @returns {Promise<string|null>} The stored epicId, or null if not found.
+   * @async
+   */
+  static async getEpicIdByPlayerName(playerName) {
+    if (!playerName) return null;
+    const target = playerName.toLowerCase().trim();
+    try {
+      const users = await kvStore.hgetall(USERS_KEY);
+      for (const raw of Object.values(users)) {
+        const user = JSON.parse(raw);
+        if (user.playerName && user.playerName.toLowerCase().trim() === target) {
+          return user.epicId || null;
+        }
+      }
+      return null;
+    } catch (err) {
+      logger.error(`[UserService] getEpicIdByPlayerName failed for '${playerName}': ${err.message}`);
+      return null;
     }
   }
 

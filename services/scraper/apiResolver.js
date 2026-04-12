@@ -3,11 +3,11 @@
  *
  * Responsible for resolving a player's Epic Games ID (epicId) from their username
  * via the Oli Tracker public search API. Also provides a one-shot persistence hook
- * used during user registration (upsertUser) to pre-seed epicId into player:stats.
+ * used during user registration (upsertUser) to pre-seed epicId into auth:users.
  *
  * Two distinct flows:
- *   - Anonymous players: fetchEpicId (ephemeral look-up, but NOW cached in global map)
- *   - Registered players: fetchAndPersistEpicId (persisted in player:stats + global map)
+ *   - Anonymous players: fetchEpicId (ephemeral look-up, cached in global map)
+ *   - Registered players: fetchAndPersistEpicId (persisted in auth:users[username].epicId + global map)
  *
  * Global Dictionary (Zero-Oli-Search-Tax):
  *   Redis Hash 'tracker:epicid:map' { username -> epicId }
@@ -20,6 +20,7 @@ const kvStore = require('../../utils/kvStore');
 const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const CONFIG = require('../../config/config');
+const UserService = require('../userService');
 
 const EPICID_MAP_KEY = 'tracker:epicid:map';
 
@@ -92,31 +93,25 @@ async function fetchEpicId(username) {
 }
 
 /**
- * Resolves the epicId for a registered player and persists it into their
- * player:stats Redis entry. Called once during user registration (upsertUser).
+ * Resolves the epicId for a registered player and persists it into auth:users.
+ * Called once during user registration (upsertUser) and by the seed-epic-ids endpoint.
  *
- * IMPORTANT: Non-destructive — merges epicId into existing stats without
- * overwriting other fields (totalGain, history, etc.).
+ * Persistence target: auth:users[username].epicId (via UserService.persistEpicId).
+ * Global cache:       tracker:epicid:map (via fetchEpicId → _saveToMap).
  *
- * @param {string} playerName - The Fortnite/Epic name linked to the account.
+ * @param {string} playerName - The Fortnite/Epic game name linked to the account.
+ * @param {string} username - The auth username (key in auth:users HASH).
  * @returns {Promise<string>} The resolved and persisted epicId.
  * @throws {AppError|Error} If resolution or persistence fails.
  * @async
  */
-async function fetchAndPersistEpicId(playerName) {
-  const epicId = await fetchEpicId(playerName); // Already saves to global map
+async function fetchAndPersistEpicId(playerName, username) {
+  const epicId = await fetchEpicId(playerName); // Resolves + saves to tracker:epicid:map
 
-  const key = `player:stats:${playerName.toLowerCase()}`;
-  const existing = await kvStore.get(key);
+  // Persist into the user object (auth:users), not player:stats
+  await UserService.persistEpicId(username, epicId);
 
-  const stats = existing
-    ? (typeof existing === 'string' ? JSON.parse(existing) : existing)
-    : {};
-
-  stats.epicId = epicId;
-  await kvStore.set(key, stats);
-
-  logger.info(`[ApiResolver] epicId '${epicId}' persisted for player '${playerName}'.`);
+  logger.info(`[ApiResolver] epicId '${epicId}' persisted in auth:users for user '${username}' (player: '${playerName}').`);
   return epicId;
 }
 

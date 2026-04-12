@@ -17,6 +17,7 @@ jest.mock('../services/scraper/scraperTransformer');
 jest.mock('../services/scraper/apiAdapter');
 jest.mock('../utils/kvStore');
 jest.mock('../services/statsService');
+jest.mock('../services/userService');
 
 const scraper       = require('../services/scraper');
 const apiClient     = require('../services/scraper/apiClient');
@@ -25,8 +26,8 @@ const fetcher       = require('../services/scraper/scraperFetcher');
 const parser        = require('../services/scraper/scraperParser');
 const transformer   = require('../services/scraper/scraperTransformer');
 const apiAdapter    = require('../services/scraper/apiAdapter');
-const kvStore       = require('../utils/kvStore');
 const statsService  = require('../services/statsService');
+const UserService   = require('../services/userService');
 
 // --- Shared mock DTOs ---
 const MOCK_API_PAYLOAD = { data: 'api-stats' };
@@ -39,8 +40,8 @@ describe('Scraper — Strategy Orchestrator (fetchPlayerData)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    // Default: no epicId in Redis (forces ephemeral resolution)
-    kvStore.get.mockResolvedValue(null);
+    // Default: no pre-seeded epicId in auth:users (anonymous player)
+    UserService.getEpicIdByPlayerName.mockResolvedValue(null);
 
     // Default: statsService.recordDataFetch is a no-op
     statsService.recordDataFetch.mockResolvedValue(undefined);
@@ -63,8 +64,8 @@ describe('Scraper — Strategy Orchestrator (fetchPlayerData)', () => {
     expect(result.username).toBe('RealNikov');
   });
 
-  test('uses pre-seeded epicId from Redis when available (skips apiResolver)', async () => {
-    kvStore.get.mockResolvedValue(JSON.stringify({ epicId: 'seeded-999' }));
+  test('uses pre-seeded epicId from auth:users when available (skips apiResolver)', async () => {
+    UserService.getEpicIdByPlayerName.mockResolvedValue('seeded-999');
     apiClient.fetchPlayerStats.mockResolvedValue(MOCK_API_PAYLOAD);
     apiAdapter.adaptToDayBuckets.mockReturnValue(MOCK_ADAPTED);
 
@@ -143,15 +144,15 @@ describe('Scraper — Strategy Orchestrator (fetchPlayerData)', () => {
 
   // ─── Strategy 6: UUID Fast-Path (epicId passed directly) ─────────────────
 
-  test('[UUID Fast-Path] skips resolver and Redis when 32-char epicId is passed', async () => {
+  test('[UUID Fast-Path] skips resolver and auth:users when 32-char epicId is passed', async () => {
     const epicId = 'b897818f564847dfa3af3a2d07a123ca';
     apiClient.fetchPlayerStats.mockResolvedValue(MOCK_API_PAYLOAD);
     apiAdapter.adaptToDayBuckets.mockReturnValue(MOCK_ADAPTED);
 
     const result = await scraper.fetchPlayerData(epicId, 'overlay');
 
-    // Should NOT try to read Redis or call apiResolver
-    expect(kvStore.get).not.toHaveBeenCalled();
+    // Should NOT try to resolve via UserService or apiResolver
+    expect(UserService.getEpicIdByPlayerName).not.toHaveBeenCalled();
     expect(apiResolver.fetchEpicId).not.toHaveBeenCalled();
 
     // Should call Stats API directly with the epicId

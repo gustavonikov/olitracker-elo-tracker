@@ -1,7 +1,6 @@
 const jwt = require('jsonwebtoken');
 const UserService = require('../services/userService');
 const adminService = require('../services/adminService');
-const playerStatsService = require('../services/playerStatsService');
 const logger = require('../utils/logger');
 const CONFIG = require('../config/config');
 
@@ -54,11 +53,11 @@ class AuthController {
       const hasOverlayPermission = user.role === 'admin' || (user.playerName && allowedPlayers.includes(user.playerName.toLowerCase()));
 
       // [V6.0] Return epicId so frontend can generate optimized overlay link (UUID-based, Zero-Redis polling)
+      // Source: auth:users[username].epicId — persisted at registration or by seed endpoint.
       let epicId = null;
       if (user.playerName) {
         try {
-          const stats = await playerStatsService.getPlayerStats(user.playerName);
-          epicId = stats?.epicId || null;
+          epicId = await UserService.getEpicIdByPlayerName(user.playerName);
         } catch (err) { logger.warn(`[Auth] Could not resolve epicId for '${user.playerName}': ${err.message}`); }
       }
 
@@ -111,11 +110,11 @@ class AuthController {
     const hasOverlayPermission = role === 'admin' || (playerName && allowedPlayers.includes(playerName.toLowerCase()));
 
     // [V6.0] Return epicId for optimized overlay link generation
+    // Source: auth:users[username].epicId — persisted at registration or by seed endpoint.
     let epicId = null;
     if (playerName) {
       try {
-        const stats = await playerStatsService.getPlayerStats(playerName);
-        epicId = stats?.epicId || null;
+        epicId = await UserService.getEpicIdByPlayerName(playerName);
       } catch (err) { logger.warn(`[Auth] Could not resolve epicId for '${playerName}': ${err.message}`); }
     }
 
