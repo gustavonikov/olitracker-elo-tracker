@@ -49,6 +49,22 @@ async function boot() {
 
 boot();
 
+// Global Error Handler — serializes AppError (and unexpected throws) as clean JSON.
+// Must be registered AFTER routes and BEFORE the 404 handler (4-arg signature is required by Express).
+app.use((err, req, res, next) => {
+  const status  = err.status || 500;
+  const message = err.message || 'Internal Server Error';
+
+  if (status >= 500) {
+    logger.error(`[GlobalError] ${status} — ${message}\n${err.stack || ''}`);
+  } else {
+    logger.warn(`[GlobalError] ${status} — ${message}`);
+  }
+
+  if (res.headersSent) return next(err);
+  res.status(status).json({ error: message });
+});
+
 // Global 404 Handler - The Void Experience
 app.use((req, res) => {
   res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
