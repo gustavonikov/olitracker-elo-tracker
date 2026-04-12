@@ -25,9 +25,9 @@ class ModalManager {
         <span class="modal-close" id="modalCloseX" title="Close">&times;</span>
         <div class="modal-title" id="modalTitle">Confirm Action</div>
         <div class="modal-desc" id="modalDesc">Are you sure you want to proceed? This action cannot be undone.</div>
-        <div class="modal-footer" style="padding: 0; border: none; background: transparent; display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
-          <button class="btn-action btn-ghost" id="modalCancelBtn" style="height: 42px; padding: 0 20px; font-size: 0.85rem;">Cancel</button>
-          <button class="btn-action btn-primary" id="modalConfirmBtn" style="height: 42px; padding: 0 24px; font-size: 0.85rem;">Proceed</button>
+        <div class="modal-footer">
+          <button class="btn btn-ghost btn-md" id="modalCancelBtn">Cancel</button>
+          <button class="btn btn-primary btn-md" id="modalConfirmBtn">Proceed</button>
         </div>
       </div>
     `;

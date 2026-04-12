@@ -172,7 +172,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                   <div class="box-title">Registered Access Accounts</div>
                   <div class="box-desc">Manage colleagues and partners. Root account <b>nikov</b> cannot be deleted.</div>
                 </div>
-                <button onclick="showCreateUserModal()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">+ Create User</button>
+                <button onclick="showCreateUserModal()" class="btn btn-primary btn-md">+ Create User</button>
               </div>
               <div class="table-container">
                 <table>
@@ -198,11 +198,11 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                         <td style="color: var(--sub); font-size: 0.8rem;">${new Date(u.createdAt).toLocaleDateString()}</td>
                         <td style="text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
                           <div style="min-width: 70px; display: flex; justify-content: flex-end;">
-                            <button onclick="handleEditUserPlayer('${u.username}', '${u.playerName || ''}')" class="btn-action btn-secondary" style="height: 28px; padding: 0 12px; font-size: 0.75rem; width: 100%;">Edit</button>
+                            <button onclick="handleEditUserPlayer('${u.username}', '${u.playerName || ''}')" class="btn btn-secondary btn-sm btn-fill">Edit</button>
                           </div>
                           <div style="min-width: 82px; display: flex; justify-content: flex-end;">
                             ${u.username !== 'nikov' ? `
-                              <button onclick="handleDeleteUser('${u.username}')" class="btn-action btn-danger" style="height: 28px; padding: 0 12px; font-size: 0.75rem; width: 100%;">Delete</button>
+                              <button onclick="handleDeleteUser('${u.username}')" class="btn btn-danger btn-sm btn-fill">Delete</button>
                             ` : '<span style="color: var(--sub); font-style: italic; font-size: 0.75rem; height: 28px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; width: 100%;">Protected</span>'}
                           </div>
                         </td>
@@ -227,7 +227,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                   <label>NEW USERNAME</label>
                   <input type="text" id="migrateNew" placeholder="New username to assume identity...">
                 </div>
-                <button onclick="handleMigrate()" class="btn-action btn-primary" style="height: 44px; width: 100%;">Transfer Identity ➔</button>
+                <button onclick="handleMigrate()" class="btn btn-primary btn-lg btn-fill">Transfer Identity ➔</button>
               </div>
               <!-- Individual Wipe -->
               <div class="box" style="margin-bottom:0; border: 1px solid rgba(248, 113, 113, 0.2); background: rgba(248, 113, 113, 0.02);">
@@ -238,7 +238,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                   <input type="text" id="deleteUsername" placeholder="Player username..." style="border-color: rgba(248, 113, 113, 0.3);">
                 </div>
                 <div style="margin-top: auto;">
-                  <button onclick="handleDelete()" class="btn-action btn-danger" style="height: 44px; width: 100%;">Permanent Wipe</button>
+                  <button onclick="handleDelete()" class="btn btn-danger btn-lg btn-fill">Permanent Wipe</button>
                 </div>
               </div>
             </div>
@@ -252,7 +252,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                     <div style="font-weight:700; font-size:1.1rem; color:var(--danger);">⚠️ Lockdown Active</div>
                     <div style="color:var(--sub); font-size:0.85rem; margin-top: 4px;">Circuit breaker triggered. Scraping paused for ~${Math.ceil(lockdownRemaining / 60000)} more minute(s).</div>
                   </div>
-                  <button onclick="resetLockdown()" class="btn-action btn-danger" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Reset Lockdown</button>
+                  <button onclick="resetLockdown()" class="btn btn-danger btn-md">Reset Lockdown</button>
                 </div>
               </div>` : ''}
               ${renderSecurityRadar(stats)}
@@ -333,7 +333,7 @@ function renderSectionOverlayManagement(stats, config, secret) {
                       <div class="box-title">Two-Valve Control System</div>
                       <div class="box-desc">Configure API and Scraper polling valves independently.</div>
                     </div>
-                    <button type="submit" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Apply Rules</button>
+                    <button type="submit" class="btn btn-primary btn-md">Apply Rules</button>
                   </div>
                   <div style="font-size: 0.7rem; color: var(--p); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">🚀 API Valve (Oli Tracker JSON)</div>
                   <div class="config-row">
@@ -461,7 +461,7 @@ function renderSectionAdminOperations(config, secret) {
                       <div style="font-weight:700; font-size:1rem; color:var(--text);">Global Synchronization</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
                     </div>
-                    <a href="/api/admin/refresh-leaderboard?key=${secret}&source=admin" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; text-decoration: none; white-space: nowrap;">Push Master Refresh</a>
+                    <a href="/api/admin/refresh-leaderboard?key=${secret}&source=admin" class="btn btn-primary btn-md btn-list">Push Master Refresh</a>
                   </div>
                 </div>
 
@@ -473,7 +473,7 @@ function renderSectionAdminOperations(config, secret) {
                       <div style="font-weight:700; font-size:1rem; color:var(--text)">Trigger History Sync (Daily Worker)</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
                     </div>
-                    <button onclick="triggerSync('sync')" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; white-space: nowrap;">Push Force Sync</button>
+                    <button onclick="triggerSync('sync')" class="btn btn-primary btn-md btn-list">Push Force Sync</button>
                   </div>
                 </div>
 
@@ -485,7 +485,7 @@ function renderSectionAdminOperations(config, secret) {
                       <div style="font-weight:700; font-size:1rem; color:var(--text)">Seed Epic IDs</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Resolves and persists Epic IDs for all registered players without one. Safe to run multiple times.</div>
                     </div>
-                    <button onclick="seedEpicIds()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; white-space: nowrap;">Seed Epic IDs</button>
+                    <button onclick="seedEpicIds()" class="btn btn-primary btn-md btn-list">Seed Epic IDs</button>
                   </div>
                 </div>
 
@@ -499,7 +499,7 @@ function renderSectionAdminOperations(config, secret) {
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center;">
                       <input type="text" id="vipPlayerName" placeholder="Player username..." style="width: 200px;">
-                      <button onclick="handleAddToVip()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Add to Radar</button>
+                      <button onclick="handleAddToVip()" class="btn btn-primary btn-md btn-list">Add to Radar</button>
                     </div>
                   </div>
                 </div>
@@ -527,7 +527,7 @@ function renderSectionDangerZone() {
                     <div style="font-weight:700; font-size:1rem">Reset Seasonal Records</div>
                     <div style="color:var(--sub); font-size:0.8rem">Permanently delete all player average/peak stats from Redis. GG Season!</div>
                   </div>
-                  <button onclick="confirmReset('season')" class="btn-action btn-danger" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Purge Player Stats</button>
+                  <button onclick="confirmReset('season')" class="btn btn-danger btn-md btn-list">Purge Player Stats</button>
                 </div>
 
                 <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
@@ -535,7 +535,7 @@ function renderSectionDangerZone() {
                     <div style="font-weight:700; font-size:1rem">Clear Monthly Telemetry</div>
                     <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Scrapes/Day" metrics.</div>
                   </div>
-                  <button onclick="confirmReset('telemetry')" class="btn-action btn-danger" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Clear Analytics</button>
+                  <button onclick="confirmReset('telemetry')" class="btn btn-danger btn-md btn-list">Clear Analytics</button>
                 </div>
 
               </div>
@@ -571,6 +571,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
         <link rel="icon" href="/favicon.ico">
         <link rel="stylesheet" href="/css/base.css">
         <link rel="stylesheet" href="/css/components.css">
+        <link rel="stylesheet" href="/css/components/buttons.css">
         <link rel="stylesheet" href="/css/components/modal.css">
         <link rel="stylesheet" href="/css/toast.css">
         <style>
@@ -744,7 +745,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                   <span class="status-dot dot-success" style="animation: pulse 2s infinite"></span>
                   <span style="font-size: 0.75rem; color: var(--success); font-weight: 800; letter-spacing: 0.05em;">SERVER LIVE</span>
                 </div>
-                <button onclick="handleLogout()" class="btn-action btn-ghost" style="height: 38px; padding: 0 16px; font-size: 0.8rem;">Logout</button>
+                <button onclick="handleLogout()" class="btn btn-ghost btn-md">Logout</button>
               </div>
             </header>
           

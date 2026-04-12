@@ -115,12 +115,14 @@
       margin: 0 auto;
     }
 
-    #username-input {
+    #username-input, .compare-input {
       flex: 1;
+      height: 48px;
+      box-sizing: border-box;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-ui);
-      padding: 14px 20px;
+      padding: 0 20px;
       font-family: 'Outfit', sans-serif;
       font-size: 1rem;
       font-weight: 500;
@@ -144,82 +146,6 @@
       background: rgba(30, 30, 46, 0.95);
     }
 
-    /* ── Standard Buttons (Design System) ── */
-    .btn-action {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: none;
-      border-radius: var(--radius-ui); /* 12px */
-      padding: 14px 22px;
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #fff;
-      cursor: pointer;
-      letter-spacing: 0.02em;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      white-space: nowrap;
-      height: 50px;
-    }
-
-    .btn-action:active {
-      transform: scale(0.97);
-    }
-
-    .btn-action:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none !important;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.35);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-      box-shadow: 0 6px 24px rgba(124, 58, 237, 0.45);
-    }
-
-    .btn-danger {
-      background: linear-gradient(135deg, #ef4444, #b91c1c);
-      box-shadow: 0 4px 20px rgba(239, 68, 68, 0.3);
-    }
-
-    .btn-danger:hover:not(:disabled) {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-      box-shadow: 0 6px 24px rgba(239, 68, 68, 0.4);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.03);
-      color: #FFFFFF;
-      border: 1px solid var(--border);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: rgba(124, 58, 237, 0.12);
-      border-color: var(--accent2);
-      color: var(--accent2);
-      transform: translateY(-1px);
-    }
-
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.03);
-      color: #FFFFFF;
-      border: 1px solid var(--border);
-      font-weight: 600;
-    }
-
-    .btn-ghost:hover:not(:disabled) {
-      background: rgba(124, 58, 237, 0.08);
-      border-color: var(--accent2);
-      color: var(--accent2);
-    }
 
     /* ── Select Styling ── */
     select {
@@ -252,8 +178,6 @@
       background: #1a1a24;
       color: #fff;
     }
-
-
 
     /* Clear Button */
     .input-wrapper {
