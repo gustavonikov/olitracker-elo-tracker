@@ -24,8 +24,13 @@ const UserService = require('../userService');
 
 const EPICID_MAP_KEY = 'tracker:epicid:map';
 
+const EPIC_ID_REGEX = /^[0-9a-f]{32}$/i;
+
 /**
  * Looks up the epicId from the global Redis hash map (Zero-KV-overhead path).
+ * Validates the cached value is a 32-char hex UUID before returning it.
+ * Stale, empty, or malformed cache entries are ignored — forcing a fresh API resolution.
+ *
  * @param {string} username - Lowercase Epic username.
  * @returns {Promise<string|null>}
  * @private
@@ -33,7 +38,8 @@ const EPICID_MAP_KEY = 'tracker:epicid:map';
 async function _getFromMap(username) {
   try {
     const id = await kvStore.hget(EPICID_MAP_KEY, username.toLowerCase());
-    return id || null;
+    if (!id || !EPIC_ID_REGEX.test(id)) return null; // Ignore stale/malformed cache entries
+    return id;
   } catch {
     return null;
   }
@@ -83,7 +89,20 @@ async function fetchEpicId(username) {
     throw new AppError(404, `Player '${username}' not found in Oli Tracker.`);
   }
 
-  const epicId = data[0].id;
+  // Exact name match — prevents accepting a fuzzy result for a different player.
+  const result = data[0];
+  const resolvedName = result.username || '';
+  if (resolvedName.toLowerCase() !== username.toLowerCase()) {
+    throw new AppError(404, `Player '${username}' not found in Oli Tracker (closest match: '${resolvedName}').`);
+  }
+
+  const epicId = result.id;
+
+  // Validate epicId format — ensures Oli returned a real UUID, not garbage.
+  if (!epicId || !EPIC_ID_REGEX.test(epicId)) {
+    throw new AppError(500, `Oli Tracker returned invalid epicId for '${username}': '${epicId}'.`);
+  }
+
   logger.info(`[ApiResolver] Resolved epicId for '${username}': ${epicId}`);
 
   // Populate map for all future lookups (web search, cron, etc.)

@@ -272,6 +272,13 @@ class UserService {
         return;
       }
       const user = JSON.parse(raw);
+
+      // Respect skipEpicId flag — test/service accounts that must not receive an epicId.
+      if (user.skipEpicId) {
+        logger.info(`[UserService] persistEpicId: user '${key}' has skipEpicId=true, skipping.`);
+        return;
+      }
+
       user.epicId = epicId;
       await kvStore.hset(USERS_KEY, key, JSON.stringify(user));
       logger.info(`[UserService] epicId '${epicId}' persisted for user '${key}'.`);

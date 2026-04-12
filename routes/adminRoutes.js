@@ -162,6 +162,9 @@ router.post('/seed-epic-ids', requireAdminKey, async (req, res) => {
     for (const user of users) {
       if (!user.playerName) { results.skipped.push(user.username); continue; }
 
+      // Respect skipEpicId flag — test/service accounts are excluded from seeding.
+      if (user.skipEpicId) { results.skipped.push(`${user.username} [skipEpicId]`); continue; }
+
       // Idempotency check: skip if epicId is already in auth:users
       if (user.epicId) { results.skipped.push(user.playerName); continue; }
 
