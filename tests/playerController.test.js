@@ -1,0 +1,134 @@
+/**
+ * PlayerController — Overlay Tests (V6.0 — UUID Guard)
+ *
+ * Tests the getOverlayStats method:
+ *   - UUID Guard: rejects non-UUID identifiers with 400
+ *   - UUID Fast-Path: accepts 32-char hex IDs and proceeds to playerService
+ */
+
+jest.mock('../utils/logger', () => ({
+  info: jest.fn(),
+  warn: jest.fn(),
+  error: jest.fn()
+}));
+jest.mock('../services/playerService');
+jest.mock('../services/adminService', () => ({
+  getOverlayConfig: jest.fn()
+}));
+jest.mock('../services/statsService', () => ({
+  recordOverlayActivity:       jest.fn(),
+  getActiveUniquePlayersCount: jest.fn()
+}));
+jest.mock('../utils/utils', () => ({
+  formatLocation: jest.fn().mockReturnValue('Test | IP: 0.0.0.0'),
+  isEpicId:       (str) => /^[0-9a-f]{32}$/i.test(str)
+}));
+
+const playerController = require('../controllers/playerController');
+const playerService    = require('../services/playerService');
+const adminService     = require('../services/adminService');
+const statsService     = require('../services/statsService');
+
+// --- Shared helpers ---
+const MOCK_UUID       = 'b897818f564847dfa3af3a2d07a123ca'; // 32-char hex
+const MOCK_USERNAME   = 'nazctrl';
+const MOCK_OVERLAY_CONFIG = {
+  api:    { min: 10000, max: 30000, step: 0.3 },
+  scraper:{ min: 30000, max: 110000, step: 0.3 },
+  allowedPlayers: [MOCK_USERNAME]
+};
+const MOCK_PLAYER_DATA = {
+  username: MOCK_USERNAME,
+  days: [{ label: 'Today', netChange: '+80', entries: [], currentElo: 45000 }],
+  _usedFallback: false,
+  eloChanged: false,
+  idleTime: 0
+};
+
+const mockRes = () => {
+  const res = {};
+  res.status = jest.fn().mockReturnValue(res);
+  res.json   = jest.fn().mockReturnValue(res);
+  return res;
+};
+
+const makeReq = (id, query = {}) => ({
+  params: { id },
+  query:  { platform: 'twitch', trigger: 'test', ...query },
+  headers: {}
+});
+
+describe('PlayerController — getOverlayStats (UUID Guard)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    adminService.getOverlayConfig.mockResolvedValue(MOCK_OVERLAY_CONFIG);
+    statsService.recordOverlayActivity.mockResolvedValue(undefined);
+    statsService.getActiveUniquePlayersCount.mockResolvedValue(1);
+  });
+
+  // ─── Guard: rejects non-UUID identifiers ────────────────────────────────
+
+  test('returns 400 when overlay link uses a display name instead of epicId', async () => {
+    const req = makeReq(MOCK_USERNAME);
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'update_link' })
+    );
+    expect(playerService.getPlayerData).not.toHaveBeenCalled();
+  });
+
+  test('returns 400 for empty identifier', async () => {
+    const req = makeReq('');
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(playerService.getPlayerData).not.toHaveBeenCalled();
+  });
+
+  test('returns 400 for partial UUID (31 chars)', async () => {
+    const req = makeReq('b897818f564847dfa3af3a2d07a123c'); // 31 chars
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  // ─── UUID Fast-Path: accepts valid epicIds ───────────────────────────────
+
+  test('accepts a valid 32-char epicId and calls playerService', async () => {
+    playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
+    const req = makeReq(MOCK_UUID);
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(playerService.getPlayerData).toHaveBeenCalledWith(
+      MOCK_UUID, 'overlay', null, undefined
+    );
+    expect(res.json).toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled(); // 200 implicit
+  });
+
+  test('returns 503 with hibernation flag when api.min is 0', async () => {
+    adminService.getOverlayConfig.mockResolvedValue({
+      ...MOCK_OVERLAY_CONFIG,
+      api: { min: 0, max: 0, step: 0 }
+    });
+    const req = makeReq(MOCK_UUID);
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ hibernation: true })
+    );
+    expect(playerService.getPlayerData).not.toHaveBeenCalled();
+  });
+});

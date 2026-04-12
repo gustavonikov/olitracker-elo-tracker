@@ -140,7 +140,37 @@ describe('Scraper — Strategy Orchestrator (fetchPlayerData)', () => {
 
     await expect(scraper.fetchPlayerData('RealNikov', 'overlay')).rejects.toThrow();
   });
+
+  // ─── Strategy 6: UUID Fast-Path (epicId passed directly) ─────────────────
+
+  test('[UUID Fast-Path] skips resolver and Redis when 32-char epicId is passed', async () => {
+    const epicId = 'b897818f564847dfa3af3a2d07a123ca';
+    apiClient.fetchPlayerStats.mockResolvedValue(MOCK_API_PAYLOAD);
+    apiAdapter.adaptToDayBuckets.mockReturnValue(MOCK_ADAPTED);
+
+    const result = await scraper.fetchPlayerData(epicId, 'overlay');
+
+    // Should NOT try to read Redis or call apiResolver
+    expect(kvStore.get).not.toHaveBeenCalled();
+    expect(apiResolver.fetchEpicId).not.toHaveBeenCalled();
+
+    // Should call Stats API directly with the epicId
+    expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(epicId);
+    expect(result._usedFallback).toBe(false);
+  });
+
+  test('[UUID Fast-Path] throws 503 when API fails — no scraper fallback without username', async () => {
+    const epicId = 'b897818f564847dfa3af3a2d07a123ca';
+    const apiError = new Error('Service Unavailable'); apiError.status = 503;
+    apiClient.fetchPlayerStats.mockRejectedValue(apiError);
+
+    await expect(scraper.fetchPlayerData(epicId, 'overlay')).rejects.toThrow();
+
+    // Scraper should NOT be attempted (no username available for HTML scraping)
+    expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
+  });
 });
+
 
 // ─── scrapeTopPlayers (unchanged, HTML-only path) ───────────────────────────
 
