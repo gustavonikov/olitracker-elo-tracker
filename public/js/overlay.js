@@ -98,7 +98,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
       console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Showing Error...');
-      
+
       const errHtml = `
         <div style="
           color: white; 
@@ -118,7 +118,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
           </div>
         </div>
       `;
-      
+
       document.body.innerHTML = errHtml;
       if (document.body.style) {
         document.body.style.display = 'block';
@@ -221,12 +221,12 @@ function updateOverlay(data) {
   // --- UTC DATE ALIGNMENT (Fix for "Yesterday's Gain" appearing today) ---
   const todayStr = new Date().toISOString().split('T')[0];
   const isActualToday = data.days[0] && (
-    data.days[0].label.toLowerCase().includes('today') || 
+    data.days[0].label.toLowerCase().includes('today') ||
     data.days[0].label.includes(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }))
   );
 
   let dailyGainStr = String(today.netChange || '+0');
-  
+
   // If the API top bucket is NOT today (UTC), force 0 gain display
   if (!isActualToday) {
     console.log(`[OBS Overlay] 🛡️ Day Mismatch: Top bucket matches are from [${data.days[0].label}]. Enforcing +0 for Today [${todayStr}].`);
@@ -268,7 +268,7 @@ function updateOverlay(data) {
   }
 
   // Determine which rank HTML to use (Fresh vs Cached)
-  let lastRankHtml = currentRankHtml || ( (prevData.date === todayStr) ? prevData.rankHtml : '');
+  let lastRankHtml = currentRankHtml || ((prevData.date === todayStr) ? prevData.rankHtml : '');
 
   // [V5.6] PERSISTENCE FAIL-SAFE: ONLY for real streaming environments (OBS/Streamlabs/TikTok)
   // This prevents 'localStorage pollution' when viewing overlays in a regular web browser.
@@ -401,7 +401,7 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
     const now = Date.now();
     const isAuto = trigger.includes('wake') || trigger.includes('initial');
     const isStreamingEnv = EnvironmentService.isStreamingEnv();
-    
+
     if (isAuto && !isStreamingEnv && (now - lastFetchTime) < 5000) {
       console.log(`[OBS Overlay] 🛡️ Guard (Web): Ignoring redundant sync... [Trigger: ${trigger.toUpperCase()}]`);
       return;
@@ -462,15 +462,11 @@ window.addEventListener('DOMContentLoaded', () => {
   // 🛡️ Fail-Safe: Restore UI before the first poll
   restoreLastValidState();
 
-  // Detect and Log TikTok details if applicable
-  EnvironmentService.runTikTokDiagnostics();
-
   const isStreamingEnv = EnvironmentService.isStreamingEnv();
 
   if (!isStreamingEnv) {
     document.body.classList.add('is-web');
   }
-
 
   const urlParams = new URLSearchParams(window.location.search);
 

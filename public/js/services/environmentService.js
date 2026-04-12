@@ -57,6 +57,11 @@ class EnvironmentService {
    * Runs diagnostic logs for TikTok Live Studio to identify Proton/Electron bridged objects.
    * Syncs these logs with the backend for server-side visibility.
    */
+  /**
+   * [V4.8] Disabled: This function was intended to find TikTok Live-status keys
+   * in the window object or via message bridge, but research during live streams
+   * did not reveal anything useful. Preserved for future research.
+   */
   static async runTikTokDiagnostics() {
     if (!this.isTikTokStudio()) return;
 
