@@ -61,17 +61,17 @@ class SeasonRenderer {
       peakDateFormatted = `${month} ${day}`;
     }
 
-    // --- ACTIVATION DATE LOGIC (PER-PLAYER CACHING) ---
+    // --- ACTIVATION DATE LOGIC (SERVER-FIRST WITH SMART CACHE) ---
     const cacheKey = `activation_date_${username.toLowerCase()}`;
-    let displayBeginDate = localStorage.getItem(cacheKey);
+    const cachedDate = localStorage.getItem(cacheKey);
+    
+    // Priority 1: Official server date | Priority 2: Cache | Priority 3: Oldest history record
+    let displayBeginDate = seasonal.activationDate || cachedDate || (historySorted.length > 0 ? historySorted[historySorted.length - 1].date : 'April 2026');
 
-    if (!displayBeginDate) {
-      // Fallback: API activationDate -> last item in history -> fallback string
-      displayBeginDate = seasonal.activationDate || (historySorted.length > 0 ? historySorted[historySorted.length - 1].date : 'April 2026');
-      if (displayBeginDate && displayBeginDate !== 'April 2026') {
-        localStorage.setItem(cacheKey, displayBeginDate);
-        console.log(`[SeasonRenderer] 💾 Cached activation date [${displayBeginDate}] for ${username}`);
-      }
+    // Proactive Cache Sync: update whenever the server or history provides a better/new value
+    if (displayBeginDate && displayBeginDate !== 'April 2026' && displayBeginDate !== cachedDate) {
+      localStorage.setItem(cacheKey, displayBeginDate);
+      console.log(`[SeasonRenderer] 🔄 Synced activation date to [${displayBeginDate}] for ${username}`);
     }
 
     return `
