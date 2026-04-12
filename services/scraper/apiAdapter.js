@@ -48,9 +48,9 @@ function getLabel(dateStr) {
   if (bucketDate === todayStr) return 'Today';
   if (bucketDate === yesterdayStr) return 'Yesterday';
 
-  // Older days: "Apr 10" format
+  // Older days: "April 10" format
   const d = new Date(dateStr);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 
 /**

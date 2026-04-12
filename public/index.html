@@ -756,7 +756,7 @@
           if (!res.ok) {
             errors.push(`<b>${escapeHtml(res.user)}</b>: ${res.error}`);
           } else if (res.data.days) {
-            const dayEntry = res.data.days.find(d => d.label === targetDay);
+            const dayEntry = res.data.days.find(d => d.label === targetDay || d.label === 'Today');
             if (dayEntry) {
               const netInt = parseInt(dayEntry.netChange.replace('+', ''), 10);
 
