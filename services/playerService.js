@@ -218,6 +218,7 @@ const PlayerService = {
       progression: result.progression,
       url: result.url,
       _usedFallback: !!result._usedFallback,
+      _epicId: result._epicId || null,
       nextRank,
       leadRank,
       _lastSync: now,
