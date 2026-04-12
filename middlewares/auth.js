@@ -157,7 +157,10 @@ function requireAuth(req, res, next) {
     const reason = req._sessionExpired ? '&reason=session_expired' : '';
     return res.redirect(`/login?redirect=${target}${reason}`);
   }
-  return res.status(401).json({ error: 'Unauthorized: Valid Session or Master Key required.' });
+  // [V6.2] Include reason in JSON so fetch callers can forward it to the login redirect.
+  const errPayload = { error: 'Unauthorized: Valid Session or Master Key required.' };
+  if (req._sessionExpired) errPayload.reason = 'session_expired';
+  return res.status(401).json(errPayload);
 }
 
 /**

@@ -99,30 +99,18 @@ async function fetchPlayerData(username, trigger = 'unknown', hintTracked = null
   const res = await fetch(url);
   const data = await res.json();
 
+  // [V6.2] Session expired or unauthorized: redirect to login preserving reason.
+  // This handles the case where the cookie was cleared by a previous API response
+  // (so the subsequent page reload would have no cookie to detect expiry from).
+  if (res.status === 401) {
+    const reason = data.reason ? `&reason=${data.reason}` : '';
+    const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.href = `/login?redirect=${redirect}${reason}`;
+    return;
+  }
+
   if (!res.ok) {
     throw new Error(data.error || 'Server error occurred during fetch');
-  }
-
-  return data;
-}
-
-/**
- * Fetches comparison data for multiple players.
- * @param {string[]} usernames - Array of usernames to compare.
- * @param {string} [trigger='compare_lookup'] - The trigger for this fetch.
- * @returns {Promise<Object>} A promise that resolves to the comparison data object.
- */
-async function fetchComparison(usernames, trigger = 'compare_lookup') {
-  if (!usernames || usernames.length < 2) {
-    throw new Error('Comparison requires at least 2 players');
-  }
-
-  const url = `/api/compare?names=${encodeURIComponent(usernames.join(','))}&trigger=${trigger}`;
-  const res = await fetch(url);
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.error || 'Failed to fetch comparison data');
   }
 
   return data;
@@ -131,4 +119,3 @@ async function fetchComparison(usernames, trigger = 'compare_lookup') {
 // Global Exposure
 window.getTopPlayers = getTopPlayers;
 window.fetchPlayerData = fetchPlayerData;
-window.fetchComparison = fetchComparison;
