@@ -40,9 +40,16 @@ async function getPlayerStats(username) {
  * Updates a player's stats based on a completed day's data.
  * Applies a day update to the stats object in-memory.
  * 
- * @param {Object} stats - The current stats object to be modified.
- * @param {Object} day - The day data from the scraper.
- * @returns {boolean} True if changes were made to the stats object.
+ * Peak is always recalculated by scanning the full history on each change, ensuring
+ * it matches the final daily gain stored in chips and never reflects intraday highs
+ * that were subsequently lost before day-close.
+ * 
+ * @param {Object} stats - The current stats object to be modified in-place.
+ * @param {Object} day - The day data from the scraper/API.
+ * @param {string} day.label - Human-readable date label (e.g. "April 3").
+ * @param {string|number} day.netChange - Net ELO gain/loss string (e.g. "+3501").
+ * @param {string|number} day.totalMatches - Total match count for the day.
+ * @returns {boolean} True if any changes were applied to the stats object.
  */
 function applyDayUpdate(stats, day) {
   const label = day.label;
@@ -78,9 +85,22 @@ function applyDayUpdate(stats, day) {
   }
 
   if (changed) {
-    if (gain > stats.peak.value) {
-      stats.peak = { value: gain, date: label };
+    // Dynamically recalculate peak from history so it perfectly matches the chips
+    // This fixes the bug where an intraday loss leaves a mismatched 'peak' value higher than the final daily gain
+    let maxGain = -Infinity;
+    let maxDate = null;
+    
+    for (const h of stats.history) {
+      if (h.gain > maxGain || maxDate === null) {
+        maxGain = h.gain;
+        maxDate = h.date;
+      }
     }
+
+    if (maxDate !== null) {
+      stats.peak = { value: maxGain, date: maxDate };
+    }
+
     stats.lastUpdate = Date.now();
   }
 
