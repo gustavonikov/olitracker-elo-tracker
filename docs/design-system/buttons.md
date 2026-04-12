@@ -14,8 +14,9 @@
 | `.btn-secondary`| Ghost/Auxiliary actions (e.g. Return to previous) | Dark background with subtle border |
 
 ## Modifiers
-- `.btn-sm`: Small utility button (34px height)
-- `.btn-lg`: Hero/Large (50px height)
+- `.btn-sm`: Compact utility button (32px height) — tables and dense admin UIs
+- `.btn-md`: Standard button (40px height) — modals, dashboards, secondary actions
+- `.btn-lg`: Hero/Large (48px height) — primary CTAs, search bars paired with inputs
 - `.btn-fill`: Sets `width: 100%`. Use for sidebar forms.
 - `.btn-list`: Sets `min-width: 175px`. **Crucial for visual alignment** in action lists with variable text.
 
