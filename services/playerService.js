@@ -217,6 +217,7 @@ const PlayerService = {
       days: result.days,
       progression: result.progression,
       url: result.url,
+      _usedFallback: !!result._usedFallback,
       nextRank,
       leadRank,
       _lastSync: now,

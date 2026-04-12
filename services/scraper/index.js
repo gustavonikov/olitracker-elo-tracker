@@ -127,7 +127,7 @@ async function fetchPlayerData(username, source = 'web') {
 
       const adapted = apiAdapter.adaptToDayBuckets(
         payload,
-        `${CONFIG.URLS.OLI_API_BASE}/stats/${epicId}`
+        `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || username)}?timestamp=seasonal&group=ranked`
       );
       const result = transformer.transformPlayerData(adapted);
       result._usedFallback = false;
@@ -170,7 +170,7 @@ async function fetchPlayerData(username, source = 'web') {
 
     const adapted = apiAdapter.adaptToDayBuckets(
       payload,
-      `${CONFIG.URLS.OLI_API_BASE}/stats/${epicId}`
+      `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || username)}?timestamp=seasonal&group=ranked`
     );
     const result = transformer.transformPlayerData(adapted);
     result._usedFallback = false;

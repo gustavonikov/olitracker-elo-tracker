@@ -287,21 +287,34 @@ class CardRenderer {
    * Generates the HTML for a single day result card.
    * Now acts as an orchestrator, delegating each section to a focused private method.
    *
-   * @param {Object} day
-   * @param {string} username
-   * @param {string} url
-   * @param {boolean} showName
-   * @param {Object|null} nextRankInfo
-   * @param {Object|null} leadRankInfo
-   * @param {Object|null} seasonal
-   * @returns {string}
+   * @param {Object} day - The day data object from the API.
+   * @param {Object} context - Rendering context (Parameter Object pattern).
+   * @param {string} context.username - Epic username.
+   * @param {string} context.url - Profile URL to Oli Tracker.
+   * @param {boolean} [context.showName=false] - Whether to render the player header section.
+   * @param {Object|null} [context.nextRankInfo=null] - Next rank promotion info.
+   * @param {Object|null} [context.leadRankInfo=null] - Current rank defense info.
+   * @param {Object|null} [context.seasonal=null] - Seasonal stats for the Radar section.
+   * @param {boolean} [context.usedFallback=false] - True if data came from the HTML scraper instead of the API.
+   * @returns {string} The rendered card HTML.
    */
-  static buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) {
+  static buildDayCard(day, context = {}) {
+    const {
+      username,
+      url,
+      showName = false,
+      nextRankInfo = null,
+      leadRankInfo = null,
+      seasonal = null,
+      usedFallback = false
+    } = context;
+
     const net = String(day.netChange);
     const netNum = parseInt(net, 10);
     const cls = netNum > 0 ? 'positive' : netNum < 0 ? 'negative' : 'neutral';
 
     const matchCount = day.totalMatches ?? day.entries.length;
+    const isFallback = usedFallback === true;
     const displayNet = escapeHtml(net);
     const chipsHtml = CardRenderer._buildChipsHtml(day.entries, matchCount);
 
@@ -323,6 +336,7 @@ class CardRenderer {
         <div class="breakdown">
           <div class="breakdown-label">
           ${day.entries.length} match records ${matchCount !== day.entries.length ? `(${matchCount} matches)` : ''}
+          ${(isFallback && matchCount !== day.entries.length) ? `
           <span class="info-icon" data-tooltip="The difference between records and matches is due to grouping in Oli Tracker during offline periods. Keep their website open while playing to record matches individually.">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
@@ -330,6 +344,7 @@ class CardRenderer {
               <line x1="12" y1="8" x2="12.01" y2="8"></line>
             </svg>
           </span>
+          ` : ''}
         </div>
           <div class="chips">
             ${chipsHtml || '<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>'}
@@ -342,9 +357,7 @@ class CardRenderer {
 
 // RESTORATION BRIDGE
 if (typeof window !== 'undefined') {
-  window.buildDayCard = (day, username, url, showName, nextRankInfo, leadRankInfo, seasonal) => {
-    return CardRenderer.buildDayCard(day, username, url, showName, nextRankInfo, leadRankInfo, seasonal);
-  };
+  window.buildDayCard = (day, context) => CardRenderer.buildDayCard(day, context);
   window.CardRenderer = CardRenderer;
 }
 

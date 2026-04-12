@@ -18,7 +18,13 @@ describe('CardRenderer - Final UI Suite', () => {
     };
     const mockNext = { targetRank: '#4', targetElo: 2600, eloNeeded: 100 };
 
-    const html = CardRenderer.buildDayCard(mockDay, 'RealNikov', 'http://test.com', true, mockNext);
+    const html = CardRenderer.buildDayCard(mockDay, {
+      username: 'RealNikov',
+      url: 'http://test.com',
+      showName: true,
+      nextRankInfo: mockNext,
+      usedFallback: false
+    });
 
     // Verify EVERYTHING: Name, Rank, Badges, and Status Icons
     expect(html).toContain('RealNikov');
@@ -31,14 +37,22 @@ describe('CardRenderer - Final UI Suite', () => {
   test('buildDayCard should show empty match notice when entries are empty', () => {
     // Scenario where the scraper returns a day with no matches (empty)
     const mockDay = { label: 'Today', netChange: '0', entries: [] };
-    const html = CardRenderer.buildDayCard(mockDay, 'Empty', 'http://test.com', true);
-    
+    const html = CardRenderer.buildDayCard(mockDay, {
+      username: 'Empty',
+      url: 'http://test.com',
+      showName: true
+    });
+
     expect(html).toContain('No matches recorded yet.');
   });
 
   test('buildDayCard should correctly switch to Overlay layout (showName=false)', () => {
     const mockDay = { label: 'Overlay', netChange: '+10', entries: ['+10|0|0|Win'] };
-    const html = CardRenderer.buildDayCard(mockDay, 'Nikov', 'http://foo', false);
+    const html = CardRenderer.buildDayCard(mockDay, {
+      username: 'Nikov',
+      url: 'http://foo',
+      showName: false
+    });
 
     expect(html).not.toContain('result-player-name');
     expect(html).toContain('session-notice');
@@ -46,17 +60,48 @@ describe('CardRenderer - Final UI Suite', () => {
 
   test('buildDayCard should generate cycling HTML for grouped matches', () => {
     const mockDay = { label: 'Today', netChange: '+100', totalMatches: 5, entries: ['×5:100|0|0|grouped'] };
-    const html = CardRenderer.buildDayCard(mockDay, 'RealNikov', 'http://test.com', true);
-    
+    const html = CardRenderer.buildDayCard(mockDay, {
+      username: 'RealNikov',
+      url: 'http://test.com',
+      showName: true
+    });
+
     expect(html).toContain('chip-grouped');
     expect(html).toContain('cycler-elo');
     expect(html).toContain('×5');
   });
 
+  test('buildDayCard should show grouping info-icon ONLY when usedFallback is true', () => {
+    const mockDay = { label: 'Today', netChange: '+100', totalMatches: 5, entries: ['×5:100|0|0|grouped'] };
+    const GROUPING_TOOLTIP = 'difference between records and matches';
+
+    // Case 1: API path (usedFallback = false) → No grouping tooltip
+    const apiHtml = CardRenderer.buildDayCard(mockDay, {
+      username: 'Nikov',
+      url: 'http://foo',
+      showName: true,
+      usedFallback: false
+    });
+    expect(apiHtml).not.toContain(GROUPING_TOOLTIP);
+
+    // Case 2: Scraper path (usedFallback = true) → Show grouping tooltip
+    const scraperHtml = CardRenderer.buildDayCard(mockDay, {
+      username: 'Nikov',
+      url: 'http://foo',
+      showName: true,
+      usedFallback: true
+    });
+    expect(scraperHtml).toContain(GROUPING_TOOLTIP);
+  });
+
   test('buildDayCard should correctly calculate CSS classes for ELO change', () => {
     const mockDay = { label: 'Today', netChange: '-10', entries: ['-10|0|10|Loss'] };
-    const html = CardRenderer.buildDayCard(mockDay, 'Loser', 'http://test.com', false);
-    
+    const html = CardRenderer.buildDayCard(mockDay, {
+      username: 'Loser',
+      url: 'http://test.com',
+      showName: false
+    });
+
     expect(html).toContain('elo-change negative');
     expect(html).toContain('😞'); // Loss Icon
   });
