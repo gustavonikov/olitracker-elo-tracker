@@ -5,6 +5,7 @@
  * adminService.js retains only getOverlayConfig() and updateOverlayConfig().
  */
 
+const CONFIG = require('../config/config');
 
 // ─── Private helpers ────────────────────────────────────────────────────────
 
@@ -522,6 +523,10 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
     const effApiMax = Math.round(apiMax * mult);
     const effScraperMin = Math.round(scraperMin * mult);
     const effScraperMax = Math.round(scraperMax * mult);
+    const scraperJitter = effScraperMax - effScraperMin;
+    // Stealth gap = minimum safe anti-Cloudflare buffer between two scraper calls
+    const stealthGap = CONFIG.SCRAPER.SCRAPER_MIN_GAP; // seconds (canonical source: config.js)
+    const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (scraperJitter || 1)), N - 1)) * 100 : 0;
 
     return `
                     <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -544,6 +549,14 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                       <div style="display:flex; justify-content:space-between">
                         <span style="font-size:0.8rem; color:#f87171">🛡️ Scraper Valve:</span>
                         <span style="font-weight:700; color:var(--text)">${effScraperMin}s – ${effScraperMax}s</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub)">Scraper Jitter Window:</span>
+                        <span style="font-weight:700; color:var(--text)">${scraperJitter}s</span>
+                      </div>
+                      <div style="display:flex; justify-content:space-between">
+                        <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of two scrapers firing within the ${stealthGap}s stealth safety buffer, based on Scraper Valve jitter window.">🎯 Scraper Collision Risk (?):</span>
+                        <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
                       </div>
                     </div>`;
   })()}
@@ -580,31 +593,47 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           </div>
 
           <div class="box" style="background: rgba(52, 211, 153, 0.05); border-color: rgba(52, 211, 153, 0.3); margin-bottom: 20px;">
-            <div style="display: flex; flex-direction: column; gap: 20px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                  <div style="font-weight:700; font-size:1.1rem; color:#34d399">Trigger History Sync (Daily Worker)</div>
-                  <div style="color:var(--sub); font-size:0.85rem; margin-top:4px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
-                </div>
-                <button onclick="triggerSync('sync')" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--success); color: var(--success)">Push Force Sync</button>
-              </div>
-              <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px;">
-                <div style="flex: 1;">
-                  <div style="font-weight:700; font-size:1rem; color:var(--text)">Seed Epic IDs (One-Time Migration)</div>
-                  <div style="color:var(--sub); font-size:0.8rem">Resolves and persists Epic IDs for all registered players without one. Safe to run multiple times.</div>
-                </div>
-                <button onclick="seedEpicIds()" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--p); color: var(--p); white-space: nowrap;">Seed Epic IDs</button>
-              </div>
-              <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px;">
-                <div style="flex: 1;">
-                  <div style="font-weight:700; font-size:1rem; color:var(--text)">Activate Player Tracking (Radar)</div>
-                  <div style="color:var(--sub); font-size:0.8rem">Manually add a player to the permanent radar tracking list.</div>
-                </div>
-                <div style="display: flex; gap: 10px; align-items: center;">
-                  <input type="text" id="vipPlayerName" placeholder="Player username..." style="width: 200px;">
-                  <button onclick="handleAddToVip()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Add to Radar</button>
+            <div style="display: flex; flex-direction: column; gap: 0;">
+
+              <!-- ─── SYSTEM OPERATIONS ─── -->
+              <div style="padding-bottom: 16px; margin-bottom: 4px;">
+                <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">System Operations</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <div style="font-weight:700; font-size:1rem; color:#34d399">Trigger History Sync (Daily Worker)</div>
+                    <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
+                  </div>
+                  <button onclick="triggerSync('sync')" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--success); color: var(--success); white-space: nowrap;">Push Force Sync</button>
                 </div>
               </div>
+
+              <!-- ─── MIGRATION TOOLS ─── -->
+              <div style="border-top: 1px solid var(--border); padding-top: 16px; padding-bottom: 16px; margin-bottom: 4px;">
+                <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">Migration Tools</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px;">
+                  <div style="flex: 1;">
+                    <div style="font-weight:700; font-size:1rem; color:var(--text)">Seed Epic IDs</div>
+                    <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Resolves and persists Epic IDs for all registered players without one. Safe to run multiple times.</div>
+                  </div>
+                  <button onclick="seedEpicIds()" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--p); color: var(--p); white-space: nowrap;">Seed Epic IDs</button>
+                </div>
+              </div>
+
+              <!-- ─── PLAYER MANAGEMENT ─── -->
+              <div style="border-top: 1px solid var(--border); padding-top: 16px;">
+                <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">Player Management</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px;">
+                  <div style="flex: 1;">
+                    <div style="font-weight:700; font-size:1rem; color:var(--text)">Activate Player Tracking (Radar)</div>
+                    <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually add a player to the permanent radar tracking list.</div>
+                  </div>
+                  <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="vipPlayerName" placeholder="Player username..." style="width: 200px;">
+                    <button onclick="handleAddToVip()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem;">Add to Radar</button>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
 
