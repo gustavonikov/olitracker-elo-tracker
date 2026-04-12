@@ -380,6 +380,7 @@
     const AUTO_REFRESH_MS = 7 * 60 * 1000; // 7 minutes
     let isOverlayAuthorized = false; // 🔐 State Guard: Blocks UI manipulation hacks
     let SESSION_TOKEN = null; // 🔑 For authenticated Overlay URLs
+    let SESSION_EPIC_ID = null; // [V6.0] Epic ID for Zero-Redis-Tax overlay links
 
     // === Announcement Bar: hide forever once dismissed OR after expiry date ===
     (function () {
@@ -417,6 +418,7 @@
           // [UX REFINERY] Store user session in storage for robust state retrieval
           sessionStorage.setItem('user_session', JSON.stringify(data.user));
           SESSION_TOKEN = data.token; // Store token for dynamic link generation
+          SESSION_EPIC_ID = data.user?.epicId || null; // [V6.0] For Zero-Redis-Tax overlay links
 
           const authUtil = document.getElementById('auth-utility');
           const userDisp = document.getElementById('user-display');
@@ -1032,7 +1034,10 @@
         return;
       }
 
-      const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
+      // [V6.0] Zero-Redis-Tax: Use epicId in the URL if available (server-resolved at login).
+      // This allows the overlay backend to skip ALL Redis lookups and go straight to the Oli Stats API.
+      const overlayIdentifier = SESSION_EPIC_ID || username;
+      const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}`;
 
       // 🛡️ Authentication Injection: Use the Session JWT Token (valid for 365 days)
       const authParams = SESSION_TOKEN ? `&token=${encodeURIComponent(SESSION_TOKEN)}` : '';

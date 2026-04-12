@@ -74,7 +74,7 @@ class EnvironmentService {
 
     const urlParams = new URLSearchParams(window.location.search);
     const context = {
-      username: urlParams.get('name'),
+      username: urlParams.get('id') || urlParams.get('name'),
       platform: urlParams.get('platform') || 'tiktok',
       userAgent: navigator.userAgent
     };
@@ -136,7 +136,7 @@ class EnvironmentService {
         level,
         message,
         context,
-        username: context.username || urlParams.get('name'),
+        username: context.username || urlParams.get('id') || urlParams.get('name'),
         platform: context.platform || urlParams.get('platform')
       };
 

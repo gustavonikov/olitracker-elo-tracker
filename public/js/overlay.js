@@ -63,12 +63,12 @@ function getRandomInterval() {
  */
 async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(window.location.search);
-  const username = urlParams.get('name');
+  const epicId = urlParams.get('id');
   const token = urlParams.get('token'); // JWT token for authenticated overlay sessions
 
-  if (!username) {
-    console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
-    const errHtml = '<div style="color:white; font-family:var(--font-primary)">Please add ?name=USERNAME to the URL</div>';
+  if (!epicId) {
+    console.error('[OBS Overlay] ERROR: No Epic ID provided in URL. Use ?id=<epicId> (32-char UUID from your Dashboard)');
+    const errHtml = '<div style="color:white; font-family:var(--font-primary)">Please add ?id=&lt;epicId&gt; to the URL (get it from your Dashboard)</div>';
     const ind = document.getElementById('overlay-industrial');
     if (ind) {
       ind.innerHTML = errHtml;
@@ -79,20 +79,20 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
   // --- CLIENT-SIDE CACHE LAYER ---
   // If we have a fresh copy (< 30s) from this tab or the dashboard, use it!
-  const cachedData = StorageService.getCache(username);
+  const cachedData = StorageService.getCache(epicId);
   if (cachedData) {
-    console.log(`[OBS Overlay] ⚡ Cache Hit: Using local copy for [${username}]`);
+    console.log(`[OBS Overlay] ⚡ Cache Hit: Using local copy for [${epicId}]`);
     updateOverlay(cachedData);
     return cachedData.overlayConfig ? cachedData.overlayConfig.forceNextPoll : null;
   }
 
   try {
-    const previousElo = eloMemory[username] || null;
+    const previousElo = eloMemory[epicId] || null;
     const platformParam = urlParams.get('platform');
 
     // Auth: JWT token passed via ?token= URL param (requireAuth reads req.query.token)
     const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-    const fetchUrl = `/api/overlay/${encodeURIComponent(username)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}`;
+    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
@@ -143,7 +143,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
       // Analytics: Track lockdown incident (503)
       if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: username.toLowerCase(), status: 503, cooldown, trigger });
+        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: epicId, status: 503, cooldown, trigger });
       }
 
       // Let the main loop handle the next check when lockdown ends
@@ -158,7 +158,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const data = await response.json();
 
     // Cache locally for 30s to help other sessions/tabs (Redis Saving)
-    StorageService.saveCache(username, data);
+    StorageService.saveCache(epicId, data);
 
     if (data.overlayConfig) {
       const { min, max } = data.overlayConfig;
@@ -171,8 +171,8 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
     // 🧠 Store current ELO for next time (Stateless History)
     if (data.days && data.days.length > 0 && data.days[0].currentElo !== undefined) {
-      eloMemory[username] = data.days[0].currentElo;
-      console.log(`[OBS Overlay] 🧠 Memory Updated for ${username}: ${eloMemory[username]} ELO`);
+      eloMemory[epicId] = data.days[0].currentElo;
+      console.log(`[OBS Overlay] 🧠 Memory Updated for ${epicId}: ${eloMemory[epicId]} ELO`);
     }
 
     updateOverlay(data);
@@ -183,7 +183,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     console.error('[OBS Overlay] Fetch error:', error);
     // Analytics: Track sync error
     if (window.trackTrackerEvent) {
-      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: (urlParams.get('name') || 'unknown').toLowerCase(), message: error.message, trigger });
+      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: (urlParams.get('id') || 'unknown').toLowerCase(), message: error.message, trigger });
     }
   }
 }
@@ -324,10 +324,10 @@ function restoreLastValidState() {
   if (!EnvironmentService.isStreamingEnv()) return;
 
   const urlParams = new URLSearchParams(window.location.search);
-  const username = urlParams.get('name');
-  if (!username) return;
+  const epicId = urlParams.get('id');
+  if (!epicId) return;
 
-  const saved = localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`);
+  const saved = localStorage.getItem(`${UI_CACHE_KEY}_${epicId.toLowerCase()}`);
   if (saved) {
     try {
       const data = JSON.parse(saved);
@@ -340,7 +340,7 @@ function restoreLastValidState() {
 
       // Create a mock day object compatible with updateOverlay
       const mockData = {
-        username: username,
+        username: epicId,
         days: [{
           currentElo: data.elo,
           rank: data.rank,
@@ -477,7 +477,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
     window.trackTrackerEvent('overlay_open', {
-      username: (urlParams.get('name') || 'unknown').toLowerCase(),
+      username: (urlParams.get('id') || 'unknown').toLowerCase(),
       platform: urlParams.get('platform') || 'unknown',
       is_preview: urlParams.get('preview') === 'true',
       trigger: 'initial_handshake'
