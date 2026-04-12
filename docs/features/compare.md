@@ -28,4 +28,20 @@ Four unique medals are dynamically assigned to highlight specialized performance
 - **Direct Links:** Clicking a player card in the comparison ranking opens that player's full history in a new tab.
 
 ---
+
+## 4. Data Resolution (Day Label Contract)
+The compare function fetches each player independently via `/api/search/:username` and then identifies today's data bucket from the response.
+
+**Smart Label Matching (V6.1):** The backend (`apiAdapter.js`) emits a "Smart Label" for date buckets:
+- **Today's bucket** → always labeled `"Today"` (relative label).
+- **Older buckets** → labeled with the full date (e.g., `"April 10"`), using the `long` month format.
+
+The frontend resolves today's data with a dual-condition check:
+```js
+// Handles both Smart Labels and explicit long-date fallback
+res.data.days.find(d => d.label === targetDay || d.label === 'Today')
+```
+This dual-check is the **critical resilience guard** that prevents the ranking from going to zero when the backend uses a Smart Label instead of the explicit date string.
+
+---
 *Self-Audit: UI-First Documentation Standards (V6.1)*
