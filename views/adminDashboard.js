@@ -470,10 +470,10 @@ function renderSectionAdminOperations(config, secret) {
                   <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">System Operations</div>
                   <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                      <div style="font-weight:700; font-size:1rem; color:#34d399">Trigger History Sync (Daily Worker)</div>
+                      <div style="font-weight:700; font-size:1rem; color:var(--text)">Trigger History Sync (Daily Worker)</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
                     </div>
-                    <button onclick="triggerSync('sync')" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--success); color: var(--success); white-space: nowrap;">Push Force Sync</button>
+                    <button onclick="triggerSync('sync')" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; white-space: nowrap;">Push Force Sync</button>
                   </div>
                 </div>
 
@@ -485,7 +485,7 @@ function renderSectionAdminOperations(config, secret) {
                       <div style="font-weight:700; font-size:1rem; color:var(--text)">Seed Epic IDs</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Resolves and persists Epic IDs for all registered players without one. Safe to run multiple times.</div>
                     </div>
-                    <button onclick="seedEpicIds()" class="btn-action btn-secondary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; border-color: var(--p); color: var(--p); white-space: nowrap;">Seed Epic IDs</button>
+                    <button onclick="seedEpicIds()" class="btn-action btn-primary" style="height: 38px; padding: 0 20px; font-size: 0.8rem; white-space: nowrap;">Seed Epic IDs</button>
                   </div>
                 </div>
 
