@@ -8,7 +8,7 @@
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <title>Nikov Tracker | Fortnite BR Daily ELO</title>
+  <title>Nikov Tracker | Fortnite BR Ranked</title>
   <meta name="description"
     content="Level up your tracking. Monitor your daily Fortnite BR rank and ELO progress with precision." />
   <link rel="icon" type="image/png" href="/favicon.png">
@@ -197,8 +197,8 @@
       <div id="lookup-view" class="search-card">
         <div class="input-group">
           <div class="input-wrapper">
-            <input id="username-input" type="text" name="epic_search_random" placeholder="Epic Username..." autocomplete="off"
-              spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-form-type="other" />
+            <input id="username-input" type="text" name="epic_search_random" placeholder="Epic Username..."
+              autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-form-type="other" />
             <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()"
               title="Clear input">&times;</button>
           </div>
@@ -471,7 +471,7 @@
       if (res.ok) {
         // [V5.5] Strict Identity Isolation: Wipe session AND persistent player cache
         sessionStorage.removeItem('user_session');
-        
+
         // Wipe local player cache to prevent leakage to next session
         Object.keys(localStorage).forEach(key => {
           if (key.startsWith('player:')) localStorage.removeItem(key);
@@ -550,7 +550,7 @@
       // [V5.5] Multi-Tenant Intersection: Account Permission + Ownership + Whitelist
       const hasPermission = currentUser && currentUser.hasOverlayPermission;
       const isAdmin = currentUser && currentUser.role === 'admin';
-      
+
       // [V5.5] Double-Guard: Trust server-side isOwner BUT verify against current session for cache safety
       const isOwner = !!data.isOwner && (officialName.toLowerCase() === (currentUser.playerName || '').toLowerCase());
 
