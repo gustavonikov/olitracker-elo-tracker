@@ -113,11 +113,15 @@ class SeasonRenderer {
   }).join('')}
                 </div>
 
-                <div class="season-notice" style="margin-top: 48px; padding: 16px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; border: 1px dotted var(--border); text-align: center; font-size: 0.75rem; color: var(--muted); line-height: 1.5;">
-                    <strong style="color: var(--accent2); text-transform: uppercase; letter-spacing: 0.05em;">Note:</strong> 
-                    Detailed tracking for <strong>${escapeHtml(username)}</strong> began on <strong>${displayBeginDate}</strong>. 
-                    Data prior to this date is unavailable as the system was initialized upon your first interaction.
-                    <br><span style="opacity: 0.8; display: inline-block; margin-top: 4px;"><strong>Policy:</strong> Radar tracking requires at least <strong>15 active searches of your username</strong> per 30-day period (checked after the first month). Tracking also pauses after 30 days of site inactivity.</span>
+                <div class="season-notice" style="margin-top: 48px; padding: 16px; background: rgba(255,255,255,0.015); border: 1px dashed rgba(255,255,255,0.08); border-radius: 12px; text-align: center; font-size: 0.8rem; color: var(--muted); line-height: 1.6;">
+                    <div style="margin-bottom: 8px;">
+                      <strong style="color: var(--accent2); text-transform: uppercase; letter-spacing: 0.05em;">Note:</strong> 
+                      Detailed tracking for <strong>${escapeHtml(username)}</strong> began on <strong>${displayBeginDate}</strong>. Data prior to this date is unavailable.
+                    </div>
+                    <div style="opacity: 0.85;">
+                      <strong style="color: var(--accent2); text-transform: capitalize; letter-spacing: 0.05em;">Policy:</strong> 
+                      Radar tracking requires 15+ active days of profile visits every month to remain active.
+                    </div>
                 </div>
             </div>`;
   }
