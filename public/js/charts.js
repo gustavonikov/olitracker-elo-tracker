@@ -177,7 +177,7 @@ class ChartService {
 
     const targetDay = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
     const titleEl = document.querySelector('.chart-title');
-    if (titleEl) titleEl.textContent = `Today's Session Evolution • ${targetDay}`;
+    if (titleEl) titleEl.textContent = `Today's Session Progress • ${targetDay}`;
 
     this.eloChart = new Chart(ctx, {
       type: 'line',
