@@ -279,6 +279,17 @@ body {
   pointer-events: auto;
 }
 
+/* Session expired / warning variant — amber, no shake */
+.error-banner.warning {
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.2);
+  color: #fcd34d;
+}
+
+.error-banner.warning::before {
+  content: '🔒';
+}
+
 #login-form {
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }

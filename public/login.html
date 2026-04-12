@@ -95,10 +95,18 @@
     }
 
     function showBannerError(message) {
+      errorBanner.classList.remove('warning');
       errorBanner.textContent = message;
       errorBanner.classList.add('visible');
       loginBox.classList.add('error-shake');
       setTimeout(() => loginBox.classList.remove('error-shake'), 450);
+    }
+
+    function showBannerWarning(message) {
+      errorBanner.classList.add('warning');
+      errorBanner.textContent = message;
+      errorBanner.classList.add('visible');
+      // No shake — this is informational, not a failure
     }
 
     // Clear errors as soon as user types (On-Input Relevancy)
@@ -183,6 +191,13 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+
+      // [V6.2] Show session expired banner when redirected due to JWT rotation or expiry.
+      if (params.get('reason') === 'session_expired') {
+        showBannerWarning('Your session has expired. Please log in again to continue.');
+      }
+
       const lastUser = localStorage.getItem('last_username');
       if (lastUser) {
         document.getElementById('username').value = lastUser;

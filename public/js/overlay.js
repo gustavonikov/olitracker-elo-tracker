@@ -97,7 +97,19 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
-      console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Showing Error...');
+      const errData = await response.json().catch(() => ({}));
+      const isSessionExpired = errData.action === 'relogin';
+
+      console.warn(`[OBS Overlay] 👻 403 — ${isSessionExpired ? 'Session Expired' : 'Access Denied'}`);
+
+      const title   = isSessionExpired ? 'Session Expired' : '403 Forbidden';
+      const color   = isSessionExpired ? '#f59e0b' : '#ef4444';
+      const message = isSessionExpired
+        ? 'Your session has expired. Please log in to the dashboard and copy your new overlay link.'
+        : (errData.message || 'You are not authorized to access this overlay.');
+      const hint = isSessionExpired
+        ? 'Dashboard → Overlay Tab → Copy Link → Update OBS'
+        : 'Nikov Tracker Security System';
 
       const errHtml = `
         <div style="
@@ -111,10 +123,10 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
           text-align: center;
           padding: 20px;
         ">
-          <h1 style="font-size: 2.5rem; margin: 0; color: #ef4444;">403 Forbidden</h1>
-          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">Admin access required or unauthorized player.</p>
+          <h1 style="font-size: 2.5rem; margin: 0; color: ${color};">${title}</h1>
+          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">${message}</p>
           <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
-            Nikov Tracker Security System
+            ${hint}
           </div>
         </div>
       `;
