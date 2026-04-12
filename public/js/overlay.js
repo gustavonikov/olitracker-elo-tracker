@@ -162,6 +162,37 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
       return cooldown;
     }
 
+    // [V6.2] JWT Secret Rotated — token is valid in structure but signed with old secret.
+    // Always means session expired in overlay context: no ownership check is possible.
+    if (response.status === 401) {
+      console.warn('[OBS Overlay] 🔐 401 — Session Expired (JWT secret rotated)');
+      const errHtml = `
+        <div style="
+          color: white;
+          font-family: 'Outfit', sans-serif;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          height: 100vh;
+          text-align: center;
+          padding: 20px;
+        ">
+          <h1 style="font-size: 2.5rem; margin: 0; color: #f59e0b;">Session Expired</h1>
+          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">Your session has expired. Please log in to the dashboard and copy your new overlay link.</p>
+          <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
+            Dashboard → Overlay Tab → Copy Link → Update OBS
+          </div>
+        </div>
+      `;
+      document.body.innerHTML = errHtml;
+      if (document.body.style) {
+        document.body.style.display = 'block';
+        document.body.style.background = 'rgba(0,0,0,0.8)';
+      }
+      return null; // Signal to STOP the loop entirely
+    }
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.error || 'Failed to fetch player data');
