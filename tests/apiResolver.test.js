@@ -1,13 +1,3 @@
-/**
- * apiResolver — fetchEpicId Tests
- *
- * Tests the epicId resolution logic including:
- *   - Global map cache hit (valid UUID) / discard (stale/invalid)
- *   - Exact name match enforcement
- *   - UUID format validation
- *   - 404 on empty search results
- */
-
 jest.mock('../utils/kvStore');
 jest.mock('../utils/httpClient');
 jest.mock('../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
@@ -18,12 +8,10 @@ const apiResolver = require('../services/scraper/apiResolver');
 const kvStore      = require('../utils/kvStore');
 const httpClient   = require('../utils/httpClient');
 
-const VALID_UUID   = 'e2922e0775964875bcf75f12fa2e3bea';
-const MAP_KEY      = 'tracker:epicid:map';
+const VALID_UUID = 'e2922e0775964875bcf75f12fa2e3bea';
+const MAP_KEY    = 'tracker:epicid:map';
 
 beforeEach(() => jest.clearAllMocks());
-
-// ─── _getFromMap (via fetchEpicId cache path) ────────────────────────────────
 
 describe('fetchEpicId — Map Cache Validation', () => {
   test('returns cached epicId when map has a valid 32-char UUID', async () => {
@@ -36,10 +24,8 @@ describe('fetchEpicId — Map Cache Validation', () => {
   });
 
   test('discards stale/non-UUID cache entry and falls through to API', async () => {
-    kvStore.hget.mockResolvedValue('not-a-uuid'); // stale, malformed
-    httpClient.get.mockResolvedValue({
-      data: [{ id: VALID_UUID, username: 'nikov 暁' }]
-    });
+    kvStore.hget.mockResolvedValue('not-a-uuid');
+    httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'nikov 暁' }] });
     kvStore.hset.mockResolvedValue(undefined);
 
     const result = await apiResolver.fetchEpicId('nikov 暁');
@@ -50,9 +36,7 @@ describe('fetchEpicId — Map Cache Validation', () => {
 
   test('discards empty string cache entry and falls through to API', async () => {
     kvStore.hget.mockResolvedValue('');
-    httpClient.get.mockResolvedValue({
-      data: [{ id: VALID_UUID, username: 'nikov 暁' }]
-    });
+    httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'nikov 暁' }] });
     kvStore.hset.mockResolvedValue(undefined);
 
     await apiResolver.fetchEpicId('nikov 暁');
@@ -62,9 +46,7 @@ describe('fetchEpicId — Map Cache Validation', () => {
 
   test('discards null cache entry and falls through to API', async () => {
     kvStore.hget.mockResolvedValue(null);
-    httpClient.get.mockResolvedValue({
-      data: [{ id: VALID_UUID, username: 'nikov 暁' }]
-    });
+    httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'nikov 暁' }] });
     kvStore.hset.mockResolvedValue(undefined);
 
     await apiResolver.fetchEpicId('nikov 暁');
@@ -73,18 +55,14 @@ describe('fetchEpicId — Map Cache Validation', () => {
   });
 });
 
-// ─── Exact Name Match ────────────────────────────────────────────────────────
-
 describe('fetchEpicId — Exact Name Match Enforcement', () => {
   beforeEach(() => {
-    kvStore.hget.mockResolvedValue(null); // no cache
+    kvStore.hget.mockResolvedValue(null);
     kvStore.hset.mockResolvedValue(undefined);
   });
 
   test('accepts result when Oli returns exact name match (case-insensitive)', async () => {
-    httpClient.get.mockResolvedValue({
-      data: [{ id: VALID_UUID, username: 'Nikov 暁' }] // different casing — acceptable
-    });
+    httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'Nikov 暁' }] });
 
     const result = await apiResolver.fetchEpicId('nikov 暁');
 
@@ -108,8 +86,6 @@ describe('fetchEpicId — Exact Name Match Enforcement', () => {
   });
 });
 
-// ─── UUID Format Validation ──────────────────────────────────────────────────
-
 describe('fetchEpicId — UUID Format Validation', () => {
   beforeEach(() => {
     kvStore.hget.mockResolvedValue(null);
@@ -117,27 +93,21 @@ describe('fetchEpicId — UUID Format Validation', () => {
   });
 
   test('throws 500 when Oli returns an invalid epicId format', async () => {
-    httpClient.get.mockResolvedValue({
-      data: [{ id: 'not-a-valid-uuid', username: 'nikov 暁' }]
-    });
+    httpClient.get.mockResolvedValue({ data: [{ id: 'not-a-valid-uuid', username: 'nikov 暁' }] });
 
     await expect(apiResolver.fetchEpicId('nikov 暁'))
       .rejects.toMatchObject({ status: 500 });
   });
 
   test('throws 500 when Oli returns null epicId', async () => {
-    httpClient.get.mockResolvedValue({
-      data: [{ id: null, username: 'nikov 暁' }]
-    });
+    httpClient.get.mockResolvedValue({ data: [{ id: null, username: 'nikov 暁' }] });
 
     await expect(apiResolver.fetchEpicId('nikov 暁'))
       .rejects.toMatchObject({ status: 500 });
   });
 
   test('populates map and returns epicId on successful resolution', async () => {
-    httpClient.get.mockResolvedValue({
-      data: [{ id: VALID_UUID, username: 'nikov 暁' }]
-    });
+    httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'nikov 暁' }] });
 
     const result = await apiResolver.fetchEpicId('nikov 暁');
 
