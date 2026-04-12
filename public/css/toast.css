@@ -7,7 +7,7 @@
   --toast-success: #10b981;
   --toast-error: #ef4444;
   --toast-warning: #f59e0b;
-  --toast-info: #3b82f6;
+  --toast-info: var(--accent2);
   --toast-bg: rgba(15, 15, 20, 0.85);
   --toast-border: rgba(124, 58, 237, 0.25);
   --toast-text: #f8fafc;

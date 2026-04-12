@@ -1052,6 +1052,56 @@
       letter-spacing: 0.05em;
     }
 
+    /* ── Alert System (Inline Notices) ── */
+    /* Mirrors the toast left-border pattern for contextual, inline messaging.  */
+    /* Usage: <div class="alert alert--info|policy|tip"> */
+    .alert {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      border-left: 3px solid transparent;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .alert-label {
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+      display: block;
+    }
+
+    /* info — Note, Activation (purple accent) */
+    .alert--info {
+      background: rgba(168, 85, 247, 0.06);
+      border-color: rgba(168, 85, 247, 0.15);
+      border-left-color: var(--accent2);
+    }
+    .alert--info .alert-label { color: var(--accent2); }
+
+    /* policy — Rules and warnings (amber) */
+    .alert--policy {
+      background: rgba(245, 158, 11, 0.06);
+      border-color: rgba(245, 158, 11, 0.15);
+      border-left-color: var(--warning);
+    }
+    .alert--policy .alert-label { color: var(--warning); }
+
+    /* tip — Positive hints (green) */
+    .alert--tip {
+      background: rgba(34, 197, 94, 0.06);
+      border-color: rgba(34, 197, 94, 0.15);
+      border-left-color: var(--gain);
+    }
+    .alert--tip .alert-label { color: var(--gain); }
+
 
     /* ── Card Renderer: ELO Section ── */
     .elo-section {
