@@ -23,18 +23,18 @@ function renderHourlyRows(stats) {
 
   return sortedKeys.map(timeKey => {
     const sources = hourly[timeKey] || {};
-    
+
     // total of all sources' totals
     const grandTotal = Object.values(sources).reduce((a, b) => a + (Number(b.total) || 0), 0);
 
     const getVal = (key) => {
       const data = sources[key];
       if (!data || data.total === 0) return '<span style="color:#333">-</span>';
-      
+
       const { total, api, scraper } = data;
       // Format: "Total (API/Scraper)" if we have breakdown data, else just "Total"
       const showBreakdown = api > 0 || scraper > 0;
-      
+
       return `
         <div style="display:flex; flex-direction:column; gap:2px">
           <span class="method-val">${total}</span>
@@ -442,17 +442,6 @@ function renderSectionOverlayManagement(stats, config, secret) {
               <div class="user-grid">
                 ${(stats.activeToday || []).sort().map(username => `
                   <div class="user-badge">${username}</div>
-                `).join('')}
-              </div>
-            </div>
-
-            <div style="margin-top: 20px;">
-              <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--sub); margin-bottom:12px; border-left: 3px solid #10b981; padding-left: 10px;">
-                Active Sync List (Account Linked) <span style="color:#10b981; font-weight:800;">(${stats.trackedPlayers?.length || 0})</span>
-              </div>
-              <div class="user-grid">
-                ${(stats.trackedPlayers || []).sort().map(username => `
-                  <div class="user-badge" style="border-color: #10b981; color: #ecfdf5;">${username}</div>
                 `).join('')}
               </div>
             </div>
