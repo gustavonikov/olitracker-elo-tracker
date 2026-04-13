@@ -10,7 +10,9 @@ global.window.renderCompareChart = jest.fn();
 
 // StorageService mock: simulates a non-logged-in user by default
 global.StorageService = {
-  getCurrentUser: jest.fn(() => null)
+  getCurrentUser: jest.fn(() => null),
+  isAdmin: jest.fn(() => false),
+  isOwner: jest.fn(() => false)
 };
 
 const UIController = require('../public/js/controllers/uiController');
@@ -24,8 +26,10 @@ describe('UIController - Main Logic Suite', () => {
       <div id="refresh-badge"></div>
     `;
     jest.clearAllMocks();
-    // Reset to non-logged-in state between tests
+    // Reset all StorageService helpers to non-logged-in defaults
     global.StorageService.getCurrentUser.mockReturnValue(null);
+    global.StorageService.isAdmin.mockReturnValue(false);
+    global.StorageService.isOwner.mockReturnValue(false);
   });
 
   test('setLoading should inject skeleton HTML', () => {
@@ -52,7 +56,7 @@ describe('UIController - Main Logic Suite', () => {
   });
 
   test('setResult passes isOwner=true when session.playerName matches searched username', () => {
-    global.StorageService.getCurrentUser.mockReturnValue({ playerName: 'PlayerX', role: 'user' });
+    global.StorageService.isOwner.mockReturnValue(true);
     const mockData = {
       username: 'PlayerX',
       days: [{ label: 'Today', currentElo: 1000, entries: [] }]
@@ -66,7 +70,7 @@ describe('UIController - Main Logic Suite', () => {
   });
 
   test('setResult passes isOwner=false when session.playerName does not match', () => {
-    global.StorageService.getCurrentUser.mockReturnValue({ playerName: 'OtherPlayer', role: 'user' });
+    // isAdmin and isOwner both return false (default) — no-match scenario
     const mockData = {
       username: 'PlayerX',
       days: [{ label: 'Today', currentElo: 1000, entries: [] }]

@@ -175,10 +175,8 @@ class UIController {
       });
     }
 
-    const currentUser = StorageService.getCurrentUser();
-    const isAdmin = currentUser?.role === 'admin';
-    const isOwner = isAdmin || !!(currentUser?.playerName &&
-      currentUser.playerName.toLowerCase() === data.username?.toLowerCase());
+    const isAdmin = StorageService.isAdmin();
+    const isOwner = isAdmin || StorageService.isOwner(data.username);
 
     const cards = displayDays.map((day, i) => {
       const isFirst = i === 0;

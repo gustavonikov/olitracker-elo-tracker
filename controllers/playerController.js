@@ -3,6 +3,7 @@ const adminService = require('../services/adminService');
 const leaderboardService = require('../services/leaderboardService');
 const CONFIG = require('../config/config');
 const Utils = require('../utils/utils');
+const { isOwner: checkIsOwner } = require('../utils/authUtils');
 const statsService = require('../services/statsService');
 const logger = require('../utils/logger');
 
@@ -179,7 +180,7 @@ class PlayerController {
       const isWhitelisted = (overlayConfig.allowedPlayers || [])
         .map(p => p.trim().toLowerCase())
         .includes(username.toLowerCase());
-      const isOwner = req.user?.playerName?.toLowerCase() === username.toLowerCase();
+      const isOwner = checkIsOwner(req.user, username);
 
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;

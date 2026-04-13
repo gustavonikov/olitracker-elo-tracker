@@ -205,6 +205,30 @@ class StorageService {
       return null;
     }
   }
+
+  /**
+   * Returns true if the current session belongs to an admin.
+   *
+   * @returns {boolean}
+   */
+  static isAdmin() {
+    return this.getCurrentUser()?.role === 'admin';
+  }
+
+  /**
+   * Returns true if the current session's playerName matches the given username
+   * (case-insensitive). Does NOT include an admin bypass — callers that need
+   * admin bypass should combine: `StorageService.isAdmin() || StorageService.isOwner(name)`.
+   *
+   * @param {string} username - The player name to compare against the session.
+   * @returns {boolean}
+   */
+  static isOwner(username) {
+    if (!username) return false;
+    const user = this.getCurrentUser();
+    if (!user?.playerName) return false;
+    return user.playerName.toLowerCase() === username.toLowerCase();
+  }
 }
 
 // RESTORATION BRIDGE: Ensures 100% parity with legacy function calls in index.html
@@ -221,3 +245,8 @@ window.pruneStaleCache = (ttl) => StorageService.pruneStaleCache(ttl);
 window.getCurrentUser = () => StorageService.getCurrentUser();
 
 window.StorageService = StorageService;
+
+// Node.js / Jest compatibility bridge
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = StorageService;
+}
