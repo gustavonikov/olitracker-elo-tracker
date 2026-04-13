@@ -17,8 +17,8 @@ class SeasonRenderer {
                         No seasonal history data has been collected for this player yet.
                         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 20px;">
                           <div class="alert alert--info">
-                            <span class="alert-label">Account Benefit</span>
-                            <span>Historical tracking is <strong>automatically enabled</strong> for all Nikov Tracker account owners. Nightly syncs reflect the total daily ELO gain.</span>
+                            <span class="alert-label">Auto-Track</span>
+                            <span>History starts building forward from your account creation date. Data prior to joining cannot be tracked, and <strong>nightly syncs</strong> will automatically populate your dashboard as you play.</span>
                           </div>
                         </div>
                     </div>
