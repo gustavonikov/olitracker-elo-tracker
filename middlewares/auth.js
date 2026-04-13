@@ -53,10 +53,12 @@ const AuthStrategies = {
         const decoded = jwt.verify(tokenFromCookie, JWT_SECRET);
 
         // Rolling Session: Renew browser cookie
-        // [V6.2] Forward epicId so browser sessions self-upgrade without requiring manual re-login.
-        // Pre-V6.2 tokens carry epicId=undefined → null (migration fallback still applies once per OBS token lifetime).
+        // [V6.2] Preserve epicId undefined vs null distinction:
+        //   undefined (key absent) = pre-V6.2 token, re-login will fix it if account has epicId in DB.
+        //   null (key present) = fresh login but account has no epicId registered — re-login won't help.
+        const epicIdField = 'epicId' in decoded ? { epicId: decoded.epicId } : {};
         const renewedToken = jwt.sign(
-          { username: decoded.username, role: decoded.role, playerName: decoded.playerName, epicId: decoded.epicId || null },
+          { username: decoded.username, role: decoded.role, playerName: decoded.playerName, ...epicIdField },
           JWT_SECRET,
           { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
         );
