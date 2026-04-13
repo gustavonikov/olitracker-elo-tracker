@@ -38,7 +38,7 @@ class SearchComponent {
     const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h));
     const top100 = topUnrealPlayers.filter(p =>
       p.name.toLowerCase().includes(val) && !favs.includes(p.name) && !history.includes(p.name)
-    ).slice(0, 8).map(p => p.name);
+    ).slice(0, 10).map(p => p.name);
 
     if (favs.length === 0 && history.length === 0 && top100.length === 0) {
       dropdown.style.display = 'none';
@@ -80,7 +80,7 @@ class SearchComponent {
     }
 
     if (top100.length > 0) {
-      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon">🏆</span> TOP 100 UNREAL</span></div>';
+      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon">🏆</span> TOP UNREAL PLAYERS</span></div>';
       top100.forEach(p => {
         const badge = getBadgeUI(p);
         html += `<div class="dropdown-item" onmousedown="window.applySuggestion('${escapeHtml(p)}')">
