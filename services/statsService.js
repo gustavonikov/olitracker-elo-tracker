@@ -26,10 +26,11 @@ const getTodayStr = () => {
  * @param {string} [source='unknown'] - Request origin (e.g., 'overlay', 'web', 'cron').
  * @param {string} [method='player'] - Fetch type ('player' or 'leaderboard').
  * @param {string|null} [identifier=null] - Optional player username being fetched.
+ * @param {'api'|'scraper'} [fetchMethod=null] - The specific delivery method used.
  * @returns {Promise<void>}
  * @async
  */
-async function recordDataFetch(source = 'unknown', method = 'player', identifier = null) {
+async function recordDataFetch(source = 'unknown', method = 'player', identifier = null, fetchMethod = null) {
   if (!kvStore.isConfigured()) return;
 
   const today = getTodayStr();
@@ -39,13 +40,21 @@ async function recordDataFetch(source = 'unknown', method = 'player', identifier
   const MONTH_IN_SECONDS = 2678400; // 31 days
 
   try {
-    await kvStore.pipeline([
+    const pipe = [
       ['HINCRBY', key, field, '1'],
       ['HINCRBY', 'stats:v2:dailyScrapes', today, '1']
-    ]);
+    ];
+
+    // [V6.4] Method-Specific Telemetry (API Hits vs Scraper Fallbacks)
+    if (fetchMethod) {
+      const methodField = `M:${hour}:${source}:${fetchMethod.toLowerCase()}`;
+      pipe.push(['HINCRBY', key, methodField, '1']);
+    }
+
+    await kvStore.pipeline(pipe);
 
     if (method === 'player' && identifier) {
-      const cleanIdentifier = identifier.trim().toLowerCase();
+      const cleanIdentifier = identifier.trim(); // Keep case if needed for display, or lower for set logic
       const activeKey = `stats:v2:active:${today}`;
       await kvStore.pipeline([
         ['HINCRBY', 'stats:v2:playerScrapes', today, '1'],
@@ -134,18 +143,37 @@ async function getAllStats() {
     const hourly = {};
     const processData = (data, dateStr) => {
       Object.entries(data).forEach(([field, val]) => {
-        if (!field.startsWith('H:')) return;
-        const [, hour, source] = field.split(':');
+        if (!field.startsWith('H:') && !field.startsWith('M:')) return;
+
+        const segments = field.split(':');
+        if (segments.length < 4) return; // Basic safety
+
+        const hour = segments[1];
+        const source = segments[2];
         const timeKey = `${dateStr}T${hour}:00:00Z`;
+
         if (!hourly[timeKey]) hourly[timeKey] = {};
 
-        // Map source names to display names if needed or keep consistent
+        // Normalizar Display Source (Ex: overlay -> Overlay)
         let displaySource = source.charAt(0).toUpperCase() + source.slice(1);
         if (source === 'cron') displaySource = 'Cron (Auto)';
         if (source === 'manual') displaySource = 'Manual (Btn)';
         if (source === 'auto-sync') displaySource = 'Auto-Sync';
 
-        hourly[timeKey][displaySource] = (hourly[timeKey][displaySource] || 0) + parseInt(val, 10);
+        // Garantir inicialização do balde
+        if (!hourly[timeKey][displaySource]) {
+          hourly[timeKey][displaySource] = { total: 0, api: 0, scraper: 0 };
+        }
+
+        const numericVal = parseInt(val, 10) || 0;
+
+        if (field.startsWith('H:')) {
+          hourly[timeKey][displaySource].total += numericVal;
+        } else if (field.startsWith('M:')) {
+          const fetchMethod = segments[3].toLowerCase();
+          if (fetchMethod === 'api') hourly[timeKey][displaySource].api += numericVal;
+          if (fetchMethod === 'scraper') hourly[timeKey][displaySource].scraper += numericVal;
+        }
       });
     };
 
@@ -156,9 +184,9 @@ async function getAllStats() {
     const stats48h = { lookup: 0, overlay: 0, total: 0, slots: 0 };
     Object.values(hourly).forEach(sources => {
       stats48h.slots++;
-      stats48h.lookup += (sources['Lookup'] || 0);
-      stats48h.overlay += (sources['Overlay'] || 0);
-      stats48h.total += Object.values(sources).reduce((a, b) => a + b, 0);
+      stats48h.lookup += (sources['Lookup']?.total || 0);
+      stats48h.overlay += (sources['Overlay']?.total || 0);
+      stats48h.total += Object.values(sources).reduce((a, b) => a + (b.total || 0), 0);
     });
 
     const divisor = stats48h.slots || 1;
@@ -196,7 +224,7 @@ async function getAllStats() {
     const allActive = [
       ...activeTodayRaw.map(n => n.trim().toLowerCase()),
       ...activeYesterdayRaw.map(n => n.trim().toLowerCase())
-    ];
+    ].filter(n => !/^[0-9a-f]{32}$/i.test(n));
 
     // 4. Final Object (Mapped for adminDashboard.js compatibility)
     return {

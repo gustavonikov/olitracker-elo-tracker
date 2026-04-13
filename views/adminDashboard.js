@@ -18,15 +18,33 @@ function renderHourlyRows(stats) {
   const sortedKeys = Object.keys(hourly).sort().reverse();
 
   if (sortedKeys.length === 0) {
-    return '<tr><td colspan="9" style="text-align:center; padding: 40px; color:var(--sub);">No hourly data recorded yet.</td></tr>';
+    return '<tr><td colspan="10" style="text-align:center; padding: 40px; color:var(--sub);">No hourly data recorded yet.</td></tr>';
   }
 
   return sortedKeys.map(timeKey => {
     const sources = hourly[timeKey] || {};
-    const total = Object.values(sources).reduce((a, b) => a + Number(b), 0);
+    
+    // total of all sources' totals
+    const grandTotal = Object.values(sources).reduce((a, b) => a + (Number(b.total) || 0), 0);
+
     const getVal = (key) => {
-      const val = sources[key] || 0;
-      return val > 0 ? `<span class="method-val">${val}</span>` : '<span style="color:#333">-</span>';
+      const data = sources[key];
+      if (!data || data.total === 0) return '<span style="color:#333">-</span>';
+      
+      const { total, api, scraper } = data;
+      // Format: "Total (API/Scraper)" if we have breakdown data, else just "Total"
+      const showBreakdown = api > 0 || scraper > 0;
+      
+      return `
+        <div style="display:flex; flex-direction:column; gap:2px">
+          <span class="method-val">${total}</span>
+          ${showBreakdown ? `
+            <span style="font-size:0.65rem; color:var(--sub); font-weight:600; opacity:0.8;">
+              <span style="color:var(--success)">${api}</span> / <span style="color:${scraper > 0 ? 'var(--danger)' : 'var(--sub)'}">${scraper}</span>
+            </span>
+          ` : ''}
+        </div>
+      `;
     };
 
     return `
@@ -40,7 +58,7 @@ function renderHourlyRows(stats) {
         <td style="color: #60a5fa">${getVal('Boot')}</td>
         <td style="color: #34d399">${getVal('Auto-Sync')}</td>
         <td>${getVal('Other')}</td>
-        <td style="font-weight: 800; color:var(--p); border-left: 1px solid var(--border); background: rgba(139, 92, 246, 0.03);">${total}</td>
+        <td style="font-weight: 800; color:var(--p); border-left: 1px solid var(--border); background: rgba(139, 92, 246, 0.03);">${grandTotal}</td>
       </tr>
     `;
   }).join('');

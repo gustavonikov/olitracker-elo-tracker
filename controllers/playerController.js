@@ -174,7 +174,7 @@ class PlayerController {
     try {
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
       const hintTracked = req.query.tracked;
-      const result = await playerService.getPlayerData(username, 'web', previousElo, hintTracked);
+      const result = await playerService.getPlayerData(username, 'lookup', previousElo, hintTracked);
 
       const overlayConfig = await adminService.getOverlayConfig();
       const isWhitelisted = (overlayConfig.allowedPlayers || [])
