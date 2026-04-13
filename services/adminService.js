@@ -44,7 +44,7 @@ function _getDefaultConfig() {
  */
 async function getOverlayConfig() {
   const now = Date.now();
-  if (localSettingsCache && (now - lastCacheUpdate < 60000)) {
+  if (localSettingsCache && (now - lastCacheUpdate < CONFIG.CACHE.ADMIN_CONFIG_CACHE_TTL)) {
     return localSettingsCache;
   }
 
@@ -66,7 +66,7 @@ async function getOverlayConfig() {
     let api, scraper;
 
     if (isLegacySchema) {
-      logger.warn('[AdminService] ⚠️ Legacy flat overlay schema detected. Migrating to two-valve on-the-fly...');
+      logger.warn('[AdminService] ⚠️ Legacy flat overlay schema detected. Migrating to two-valve and persisting V2...');
       // Old min/max become the API valve (generally aggressive values)
       api = {
         min: parseInt(raw.min ?? CONFIG.OVERLAY.API_MIN_REFRESH, 10),
@@ -79,6 +79,17 @@ async function getOverlayConfig() {
         max: CONFIG.OVERLAY.SCRAPER_MAX_REFRESH,
         step: CONFIG.OVERLAY.CONCURRENCY_STEP
       };
+
+      // Persist V2 to Redis (fire-and-forget) so next read finds V2 and skips migration.
+      // Wrapped in Promise.resolve() to safely handle non-promise returns (e.g. mocks in tests).
+      Promise.resolve(kvStore.run(['HSET', 'config:overlay',
+        'api.min',      String(api.min),
+        'api.max',      String(api.max),
+        'api.step',     String(api.step),
+        'scraper.min',  String(scraper.min),
+        'scraper.max',  String(scraper.max),
+        'scraper.step', String(scraper.step)
+      ])).catch(err => logger.error(`[AdminService] V1→V2 migration write failed: ${err.message}`));
     } else {
       // V2 schema: read both valves directly
       api = {
