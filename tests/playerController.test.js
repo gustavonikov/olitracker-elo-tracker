@@ -165,8 +165,22 @@ describe('PlayerController — getOverlayStats (Ownership Guard V6.2)', () => {
     expect(playerService.getPlayerData).not.toHaveBeenCalled();
   });
 
-  test('[DENY] regular user with null epicId (outdated session) gets 403', async () => {
+  test('[DENY] regular user with null epicId (account not configured) gets 403 contact_admin', async () => {
     const req = makeReq(MOCK_UUID, {}, { role: 'user', epicId: null });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      error: 'Overlay not configured.',
+      action: 'contact_admin'
+    }));
+  });
+
+  test('[DENY] regular user with absent epicId (pre-V6.2 session) gets 403 relogin', async () => {
+    // No epicId key in the user object simulates a pre-V6.2 JWT where the field was never included.
+    const req = makeReq(MOCK_UUID, {}, { role: 'user' });
     const res = mockRes();
 
     await playerController.getOverlayStats(req, res);
@@ -178,15 +192,29 @@ describe('PlayerController — getOverlayStats (Ownership Guard V6.2)', () => {
     }));
   });
 
-  test('[ALLOW] regular user gets overlay when epicId matches their JWT', async () => {
+  test('[ALLOW] regular user gets overlay when epicId matches their JWT and playerName is in allowedPlayers', async () => {
     playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
-    const req = makeReq(MOCK_UUID, {}, { role: 'user', epicId: MOCK_UUID });
+    const req = makeReq(MOCK_UUID, {}, { role: 'user', epicId: MOCK_UUID, playerName: MOCK_USERNAME });
     const res = mockRes();
 
     await playerController.getOverlayStats(req, res);
 
     expect(res.status).not.toHaveBeenCalledWith(403);
     expect(playerService.getPlayerData).toHaveBeenCalled();
+  });
+
+  test('[DENY] regular user whose playerName is NOT in allowedPlayers gets 403 contact_admin', async () => {
+    const req = makeReq(MOCK_UUID, {}, { role: 'user', epicId: MOCK_UUID, playerName: 'unlisted_player' });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      error: 'Overlay not permitted.',
+      action: 'contact_admin'
+    }));
+    expect(playerService.getPlayerData).not.toHaveBeenCalled();
   });
 });
 

@@ -49,13 +49,25 @@ class PlayerController {
     if (req.user?.role !== 'admin') {
       const userEpicId = req.user?.epicId || null;
 
-      // Case A: No epicId in JWT — session predates V6.2, needs re-login to refresh token.
+      // Case A: No epicId in JWT — two sub-cases with different UX implications:
       if (!userEpicId) {
-        logger.warn(`[Overlay] ⚠️ Outdated session: '${req.user?.username}' has no epicId in JWT.`);
+        // A1: epicId key is ABSENT (pre-V6.2 token) — re-login will pull epicId from DB if it exists.
+        if (!('epicId' in req.user)) {
+          logger.warn(`[Overlay] ⚠️ Outdated session: '${req.user?.username}' has no epicId in JWT.`);
+          return res.status(403).json({
+            error: 'Session outdated.',
+            message: 'Please log in again to refresh your session and copy your new overlay link.',
+            action: 'relogin'
+          });
+        }
+
+        // A2: epicId key is PRESENT but null — fresh login, but account has no epicId registered.
+        //     Re-login will NOT help. Admin must seed the epicId via the dashboard.
+        logger.warn(`[Overlay] ⚠️ No epicId registered: '${req.user?.username}' account is not configured for overlay.`);
         return res.status(403).json({
-          error: 'Session outdated.',
-          message: 'Please log in again to refresh your session and copy your new overlay link.',
-          action: 'relogin'
+          error: 'Overlay not configured.',
+          message: 'Your account does not have an overlay set up. Please contact the admin to register your Epic ID.',
+          action: 'contact_admin'
         });
       }
 
@@ -79,6 +91,24 @@ class PlayerController {
     try {
       // 1. Fetch two-valve configuration
       const overlayConfig = await adminService.getOverlayConfig();
+
+      // [V6.3] Overlay Permission Guard: zero-Redis cost — allowedPlayers is bundled in overlayConfig.
+      // Complements the ownership guard: ownership = "is it your epicId?", permission = "are you whitelisted?".
+      if (req.user?.role !== 'admin') {
+        const playerName = req.user?.playerName?.trim().toLowerCase();
+        const isPermitted = (overlayConfig.allowedPlayers || [])
+          .map(p => p.toLowerCase())
+          .includes(playerName);
+
+        if (!isPermitted) {
+          logger.warn(`[Overlay] 🚫 Not permitted: '${req.user?.username}' (playerName: '${playerName}') is not in allowedPlayers.`);
+          return res.status(403).json({
+            error: 'Overlay not permitted.',
+            message: 'You are not authorized to use the overlay. Please contact the admin.',
+            action: 'contact_admin'
+          });
+        }
+      }
 
       // 2. GLOBAL KILL-SWITCH: api.min=0 activates hibernation mode for ALL players.
       //    Allowed players continue pinging but at the slow hibernation interval.
