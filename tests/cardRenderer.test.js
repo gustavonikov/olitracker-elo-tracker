@@ -71,27 +71,27 @@ describe('CardRenderer - Final UI Suite', () => {
     expect(html).toContain('×5');
   });
 
-  test('buildDayCard should show grouping info-icon ONLY when usedFallback is true', () => {
+  test('buildDayCard shows grouping info-icon whenever matchCount differs from entries.length', () => {
     const mockDay = { label: 'Today', netChange: '+100', totalMatches: 5, entries: ['×5:100|0|0|grouped'] };
     const GROUPING_TOOLTIP = 'difference between records and matches';
 
-    // Case 1: API path (usedFallback = false) → No grouping tooltip
+    // Both API path (usedFallback=false) and scraper path (usedFallback=true) show the icon
     const apiHtml = CardRenderer.buildDayCard(mockDay, {
-      username: 'Nikov',
-      url: 'http://foo',
-      showName: true,
-      usedFallback: false
+      username: 'Nikov', url: 'http://foo', showName: true, usedFallback: false
     });
-    expect(apiHtml).not.toContain(GROUPING_TOOLTIP);
+    expect(apiHtml).toContain(GROUPING_TOOLTIP);
 
-    // Case 2: Scraper path (usedFallback = true) → Show grouping tooltip
     const scraperHtml = CardRenderer.buildDayCard(mockDay, {
-      username: 'Nikov',
-      url: 'http://foo',
-      showName: true,
-      usedFallback: true
+      username: 'Nikov', url: 'http://foo', showName: true, usedFallback: true
     });
     expect(scraperHtml).toContain(GROUPING_TOOLTIP);
+
+    // No discrepancy → no icon
+    const noGroupDay = { label: 'Today', netChange: '+100', totalMatches: 1, entries: ['+100|0|0|duo'] };
+    const noGroupHtml = CardRenderer.buildDayCard(noGroupDay, {
+      username: 'Nikov', url: 'http://foo', showName: true, usedFallback: false
+    });
+    expect(noGroupHtml).not.toContain(GROUPING_TOOLTIP);
   });
 
   test('buildDayCard should correctly calculate CSS classes for ELO change', () => {

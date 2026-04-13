@@ -75,7 +75,7 @@ class CardRenderer {
 
     // Single grouped match (×1): render as simple chip
     if (!isMulti) {
-      return `<span class="chip ${colorClass}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloPart || '??')}</span>`;
+      return `<span class="chip ${colorClass}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloPart || '—')}</span>`;
     }
 
     // Multi grouped chip: cycler animation between ELO and count
@@ -110,7 +110,7 @@ class CardRenderer {
     }
     tooltipHtml += `<div style='color:var(--muted)'>${eloRaw != null && eloRaw !== '' ? `${eloRaw} ELO change` : 'ELO not tracked'}${statsSnippet}</div>`;
 
-    return `<span class="chip ${chipCls}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloRaw || '??')}</span>`;
+    return `<span class="chip ${chipCls}" data-tooltip="${tooltipHtml.replace(/"/g, '&quot;')}">${escapeHtml(eloRaw || '—')}</span>`;
   }
 
   /**
@@ -298,7 +298,6 @@ class CardRenderer {
    * @param {Object|null} [context.nextRankInfo=null] - Next rank promotion info.
    * @param {Object|null} [context.leadRankInfo=null] - Current rank defense info.
    * @param {Object|null} [context.seasonal=null] - Seasonal stats for the Radar section.
-   * @param {boolean} [context.usedFallback=false] - True if data came from the HTML scraper instead of the API.
    * @param {boolean} [context.isOwner=false] - True if the logged-in user is the owner of this card (or admin). Controls radar button visibility.
    * @returns {string} The rendered card HTML.
    */
@@ -310,7 +309,6 @@ class CardRenderer {
       nextRankInfo = null,
       leadRankInfo = null,
       seasonal = null,
-      usedFallback = false,
       isOwner = false
     } = context;
 
@@ -319,7 +317,6 @@ class CardRenderer {
     const cls = netNum > 0 ? 'positive' : netNum < 0 ? 'negative' : 'neutral';
 
     const matchCount = day.totalMatches ?? day.entries.length;
-    const isFallback = usedFallback === true;
     const displayNet = escapeHtml(net);
     const chipsHtml = CardRenderer._buildChipsHtml(day.entries, matchCount);
 
@@ -341,7 +338,7 @@ class CardRenderer {
         <div class="breakdown">
           <div class="breakdown-label">
           ${day.entries.length} match records ${matchCount !== day.entries.length ? `(${matchCount} matches)` : ''}
-          ${(isFallback && matchCount !== day.entries.length) ? `
+          ${(matchCount !== day.entries.length) ? `
           <span class="info-icon" data-tooltip="The difference between records and matches is due to grouping in Oli Tracker during offline periods. Keep their website open while playing to record matches individually.">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>

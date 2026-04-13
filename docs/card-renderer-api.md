@@ -21,7 +21,6 @@ Generates the full HTML string for a single day result card displayed in the loo
 | `context.nextRankInfo` | `Object\|null` | ❌ (default: `null`) | Next promotion rank info (`{ targetRank, targetElo, eloNeeded }`). |
 | `context.leadRankInfo` | `Object\|null` | ❌ (default: `null`) | Current rank defense info (`{ targetRank, targetElo, leadElo }`). |
 | `context.seasonal` | `Object\|null` | ❌ (default: `null`) | Seasonal stats for the Radar section. |
-| `context.usedFallback` | `boolean` | ❌ (default: `false`) | If `true`, displays the match-grouping info tooltip. Set when data came from the HTML scraper (not the Oli Tracker API). |
 
 ### Returns
 
@@ -31,11 +30,12 @@ Generates the full HTML string for a single day result card displayed in the loo
 
 ## Conditional Rendering: Match Grouping Tooltip
 
-The `info-icon` explaining match grouping differences only renders when **both** conditions are true:
-1. `matchCount !== day.entries.length` (there is a discrepancy).
-2. `context.usedFallback === true` (data came from the HTML scraper).
+The `info-icon` explaining match grouping differences renders whenever:
+1. `matchCount !== day.entries.length` (there is a discrepancy between session records and individual match count).
 
-**Rationale:** The Oli Tracker API returns individual matches, so a discrepancy in API results would be an unexpected server-side grouping, not a UI concern. The tooltip is intentionally suppressed for API-sourced data.
+**Rationale:** Both the scraper and the Oli Tracker API can return session groups (entries representing N individual matches). When the API returns a group with `m.matches > 1`, `apiAdapter` marks it with `isGrouped: true` and the transformer emits a `×N:+delta` chip — producing a `totalMatches` higher than `entries.length`. The tooltip is contextual: it only appears when it has something to explain.
+
+> Last updated: April 13, 2026 — `usedFallback` parameter removed; info icon now unconditionally driven by matchCount discrepancy, applicable to both API and scraper-sourced data.
 
 ---
 
