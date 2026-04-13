@@ -760,7 +760,6 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
         </style>
-        <script src="/js/components/analytics.js"></script>
       </head>
       <body>
         <div class="admin-viewport">
