@@ -512,12 +512,12 @@ function renderSectionAdminOperations(config, secret) {
                   <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">Player Management</div>
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px;">
                     <div style="flex: 1;">
-                      <div style="font-weight:700; font-size:1rem; color:var(--text)">Force Player Track (Manual Sync)</div>
-                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually add a player to the nightly sync list (Bypasses account creation).</div>
+                      <div style="font-weight:700; font-size:1rem; color:var(--text)">Add to Automated Sync List</div>
+                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually add a player to the background sync cycle (Bypasses account requirement).</div>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center;">
                       <input type="text" id="syncPlayerName" placeholder="Player username..." style="width: 200px;">
-                      <button onclick="handleAddToSync()" class="btn btn-primary btn-md btn-list">Force Sync</button>
+                      <button onclick="handleAddToSync()" class="btn btn-primary btn-md btn-list">Add Member</button>
                     </div>
                   </div>
                 </div>
