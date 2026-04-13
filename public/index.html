@@ -198,7 +198,8 @@
         <div class="input-group">
           <div class="input-wrapper">
             <input type="text" id="username-input" name="player_query_track" placeholder="Epic Username..."
-              autocomplete="new-password" spellcheck="false" onfocus="showDropdown(this)" onblur="hideSearchDropdown()"
+              autocomplete="off" readonly spellcheck="false"
+              onfocus="this.removeAttribute('readonly'); showDropdown(this)" onblur="hideSearchDropdown()"
               oninput="updateClearBtn()" onkeydown="if(event.key==='Enter') lookup()" />
             <button id="clear-input-btn" class="clear-btn" onclick="clearInput()" title="Clear search">&times;</button>
           </div>
