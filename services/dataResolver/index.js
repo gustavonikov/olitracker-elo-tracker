@@ -14,18 +14,18 @@
  *   - __injectMockInstance()            — test compatibility shim
  */
 
-const fetcher      = require('./scraperFetcher');
-const parser       = require('./scraperParser');
-const transformer  = require('./scraperTransformer');
-const apiResolver  = require('./apiResolver');
-const apiClient    = require('./apiClient');
-const apiAdapter   = require('./apiAdapter');
+const fetcher = require('./scraperFetcher');
+const parser = require('./scraperParser');
+const transformer = require('./scraperTransformer');
+const apiResolver = require('./apiResolver');
+const apiClient = require('./apiClient');
+const apiAdapter = require('./apiAdapter');
 const statsService = require('../statsService');
-const UserService  = require('../userService');
-const AppError     = require('../../utils/AppError');
-const logger       = require('../../utils/logger');
-const Utils        = require('../../utils/utils');
-const CONFIG       = require('../../config/config');
+const UserService = require('../userService');
+const AppError = require('../../utils/AppError');
+const logger = require('../../utils/logger');
+const Utils = require('../../utils/utils');
+const CONFIG = require('../../config/config');
 
 /**
  * INTERNAL USE ONLY (Testing): Forwards mock injection to the fetcher.
@@ -121,10 +121,10 @@ async function fetchPlayerData(username, source = 'web') {
     try {
       const epicId = username.toLowerCase();
       const payload = await apiClient.fetchPlayerStats(epicId);
-      
+
       const displayName = payload.cached_username || epicId;
       await statsService.recordDataFetch(source, 'player', displayName, 'api');
-      
+
       logger.info(`[API] ✅ UUID Fast-Path hit for ${displayName} (epicId: ${epicId})`);
 
       const adapted = apiAdapter.adaptToDayBuckets(
@@ -133,7 +133,7 @@ async function fetchPlayerData(username, source = 'web') {
       );
       const result = transformer.transformPlayerData(adapted);
       result._usedFallback = false;
-      result._epicId = epicId; 
+      result._epicId = epicId;
       return result;
     } catch (apiErr) {
       const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
