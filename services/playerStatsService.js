@@ -110,22 +110,6 @@ async function saveStats(username, stats) {
   await kv.set(`player:stats:${username.toLowerCase()}`, stats);
 }
 
-/**
- * Legacy wrapper: for backward compatibility or one-off updates.
- * Fetches stats, applies update, and saves if changed.
- * 
- * @param {string} username - Player username.
- * @param {Object} day - The day data to apply.
- * @returns {Promise<Object>} The updated stats object.
- * @async
- */
-async function updateStats(username, day) {
-  const stats = await getPlayerStats(username);
-  if (applyDayUpdate(stats, day)) {
-    await saveStats(username, stats);
-  }
-  return stats;
-}
 
 
 /**
@@ -248,7 +232,6 @@ async function deletePlayerData(username) {
 
 module.exports = {
   getPlayerStats,
-  updateStats,
   applyDayUpdate,
   saveStats,
   resetAllSeasonalStats,
