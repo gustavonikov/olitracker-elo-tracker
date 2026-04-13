@@ -27,8 +27,6 @@ async function getPlayerStats(username) {
       activeDays: 0,
       peak: { value: 0, date: null },
       history: [], // [{ date, gain, matches }]
-      activationDate: null,
-      activationTimestamp: null,
       lastUpdate: null
     };
   }
@@ -74,13 +72,6 @@ function applyDayUpdate(stats, day) {
     stats.totalGain += gain;
     stats.activeDays += 1;
     stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches: matches });
-
-    // Set activation date if this is the first record (or it's currently missing)
-    if (!stats.activationDate) {
-      stats.activationDate = label;
-      stats.activationTimestamp = Date.now();
-    }
-
     changed = true;
   }
 
@@ -136,26 +127,6 @@ async function updateStats(username, day) {
   return stats;
 }
 
-/**
- * Records a unique daily site visit for a player.
- * This is used for the "15 days of site activity" Radar renewal rule.
- * 
- * @param {string} username 
- * @returns {Promise<boolean>} - True if a new visit was recorded.
- */
-async function recordSiteVisit(username) {
-  const stats = await getPlayerStats(username);
-  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-
-  if (!stats.siteActivity) stats.siteActivity = [];
-  
-  if (!stats.siteActivity.includes(today)) {
-    stats.siteActivity.push(today);
-    await saveStats(username, stats);
-    return true;
-  }
-  return false;
-}
 
 /**
  * Batch deletes all player stats keys from Redis.
@@ -213,7 +184,7 @@ async function resetTelemetry() {
 
 /**
  * Migrates all player data from an old name to a new one.
- * Transfers seasonal stats, history, and radar (VIP) status.
+ * Transfers seasonal stats, history, and automated sync status.
  * Deletes the old records after a successful transfer.
  * 
  * @param {string} oldName - Original username.
@@ -239,7 +210,7 @@ async function migratePlayerData(oldName, newName) {
     await kv.run(['DEL', oldStatsKey]);
   }
 
-  // 2. Migrate VIP / Radar Tracking
+  // 2. Migrate Automated Sync Tracking
   const vipKey = 'stats:v2:tracked_players';
   const score = await kv.run(['ZSCORE', vipKey, oldLower]);
 
@@ -255,7 +226,7 @@ async function migratePlayerData(oldName, newName) {
  * Permanently deletes all data for a specific player:
  * - Seasonal Stats / History
  * - Scraper Cache
- * - Radar (VIP) status
+ * - Automated Sync status
  * 
  * @param {string} username - Player username.
  * @returns {Promise<{success: boolean}>} Result status.
@@ -268,7 +239,7 @@ async function deletePlayerData(username) {
   // 1. Delete Stats
   await kv.run(['DEL', `player:stats:${lowerName}`]);
 
-  // 2. Remove from Radar
+  // 2. Remove from Sync List
   const vipKey = 'stats:v2:tracked_players';
   await kv.run(['ZREM', vipKey, lowerName]);
 
@@ -283,6 +254,5 @@ module.exports = {
   resetAllSeasonalStats,
   resetTelemetry,
   migratePlayerData,
-  deletePlayerData,
-  recordSiteVisit
+  deletePlayerData
 };

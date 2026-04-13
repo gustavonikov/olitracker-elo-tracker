@@ -111,9 +111,12 @@ class UserService {
       await kvStore.hset(USERS_KEY, username, userData);
       logger.info(`[UserService] User '${username}' upserted successfully as '${role}'.`);
 
-      // Blocking epicId resolution (~200ms): pre-seeds player:stats for instant API lookups.
-      // Fails gracefully — user creation is not rolled back if resolution fails.
+      // [AUTO-TRACK] If a playerName is linked, automatically add to the tracking list for seasonal sync
       if (playerName) {
+        const syncListKey = 'stats:v2:tracked_players';
+        await kvStore.run(['ZADD', syncListKey, Date.now().toString(), playerName.toLowerCase()]);
+        logger.info(`[UserService] Player '${playerName}' automatically added to sync list (Reason: Account Linked).`);
+
         try {
           // Lazy require breaks the circular dependency: userService ↔ apiResolver
           const { fetchAndPersistEpicId } = require('./dataResolver/apiResolver');
@@ -142,6 +145,13 @@ class UserService {
     const username = usernameProvided.toLowerCase().trim();
 
     try {
+      // Fetch user to get their playerName before deletion for ZREM cleanup
+      const user = await this.getUser(username);
+      if (user && user.playerName) {
+        await kvStore.run(['ZREM', 'stats:v2:tracked_players', user.playerName.toLowerCase()]);
+        logger.info(`[UserService] Player '${user.playerName}' removed from tracked_players (Reason: Account Deleted).`);
+      }
+
       await kvStore.run(['HDEL', USERS_KEY, username]);
       logger.info(`[UserService] User '${username}' deleted.`);
       return true;
@@ -169,6 +179,7 @@ class UserService {
       if (!userDataRaw) return { success: false, error: 'User not found' };
 
       const user = JSON.parse(userDataRaw);
+      const oldPlayerName = user.playerName;
       const cleanedNewName = newPlayerName.trim();
 
       // 1. Uniqueness Guard
@@ -185,6 +196,18 @@ class UserService {
 
       await kvStore.hset(USERS_KEY, username, JSON.stringify(user));
       logger.info(`[UserService] PlayerName updated for '${username}' -> '${user.playerName}'.`);
+
+      // [AUTO-TRACK SYNC] Manage ZSET membership based on nickname changes
+      const syncListKey = 'stats:v2:tracked_players';
+      if (oldPlayerName && oldPlayerName.toLowerCase() !== cleanedNewName.toLowerCase()) {
+        await kvStore.run(['ZREM', syncListKey, oldPlayerName.toLowerCase()]);
+      }
+      
+      if (cleanedNewName) {
+        await kvStore.run(['ZADD', syncListKey, Date.now().toString(), cleanedNewName.toLowerCase()]);
+        logger.info(`[UserService] Tracking updated for '${cleanedNewName}' (Account: ${username}).`);
+      }
+
       return { success: true };
     } catch (err) {
       logger.error(`[UserService] Failed to update playerName: ${err.message}`);

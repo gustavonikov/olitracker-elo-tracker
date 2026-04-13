@@ -13,7 +13,6 @@ const { requireAdminKey } = require('../middlewares/auth');
 const logger = require('../utils/logger');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
-const INTERNAL_KEY = process.env.INTERNAL_KEY;
 
 /**
  * CRON ENDPOINT: Triggered by Vercel Cron
@@ -47,7 +46,7 @@ router.get('/refresh-leaderboard', async (req, res) => {
 });
 
 /**
- * ADMIN ENDPOINT: Add a player to Radar tracking list (VIP).
+ * ADMIN ENDPOINT: Add a player to the Automated Sync List (Tracked).
  * POST /api/admin/track-player
  * Body: { username }
  */
@@ -58,23 +57,10 @@ router.post('/track-player', requireAdminKey, async (req, res) => {
   try {
     const name = username.toLowerCase();
     
-    // 1. Add to the VIP sorted set
+    // 1. Add to the Tracked Sorted Set (ZSET)
     await recordTrackedPlayer(name);
 
-    // 2. Initialize/Update stats with activation metadata
-    const stats = await playerStatsService.getPlayerStats(name);
-    if (!stats.activationTimestamp) {
-      stats.activationTimestamp = Date.now();
-      stats.activationDate = new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit' });
-      stats.activationSource = 'admin'; // Track that it was manual!
-      await playerStatsService.saveStats(name, stats);
-    } else if (!stats.activationSource) {
-      // If already active but no source, backfill it
-      stats.activationSource = 'admin';
-      await playerStatsService.saveStats(name, stats);
-    }
-
-    logger.info(`[ADMIN] 🎯 Player manually added to Radar: ${name}`);
+    logger.info(`[ADMIN] 🎯 Player manually added to Sync List: ${name}`);
     res.json({ success: true, username: name, tracked: true });
   } catch (err) {
     logger.error(`[ADMIN] Failed to track player ${username}: ${err.message}`);
@@ -83,7 +69,7 @@ router.post('/track-player', requireAdminKey, async (req, res) => {
 });
 
 /**
- * CRON ENDPOINT: Returns the VIP list for GitHub Actions to sync.
+ * CRON ENDPOINT: Returns the Sync List for GitHub Actions to sync.
  * GET /api/admin/sync-active-list
  */
 router.get('/sync-active-list', async (req, res) => {

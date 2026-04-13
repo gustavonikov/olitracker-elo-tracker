@@ -32,7 +32,7 @@ Nikov Tracker is an **Intelligent Proxy Engine**. It does not own the original p
 ### 🔍 Search & Recommendation Intelligence
 *   **Top 100 Integration**: Suggestions pulled directly from the **Vercel KV (Redis)** cache of the current Unreal top 100.
 *   **Favorites (★) & History**: Instant access to your most-tracked players (saved locally in LocalStorage).
-*   **Seasonal Records**: Track your **Average Daily Gain**, **All-time Peak ELO**, and a **30-day ELO history** snapshot for long-term progression analysis.
+*   **Seasonal Records**: Track your **Average Daily Gain**, **All-time Peak ELO**, and a **long-term ELO history** snapshot for detailed progression analysis.
 
 ---
 
@@ -41,7 +41,7 @@ Nikov Tracker is an **Intelligent Proxy Engine**. It does not own the original p
 This project follows strict architectural principles to ensure 99% data accuracy and system resilience.
 
 ### [🛡️ Layered Caching & Invalidation](docs/caching.md)
-Explore our **Triple-Throttled Architecture** (Browser, RAM, Redis) and the **Radar Invalidation** atomic sync rules.
+Explore our **Triple-Throttled Architecture** (Browser, RAM, Redis) and the **Account-linked automated sync** rules.
 
 ### [🔄 Smart Hybrid Polling (UX Wake)](docs/caching.md#☀️-smart-hybrid-polling-reactive-refresh)
 Learn how we handle **Visibility Wakes**, **Silent Syncs**, and the **Stealth Sequencer** to preserve server reputation.

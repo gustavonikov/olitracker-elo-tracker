@@ -354,13 +354,27 @@ async function recordError(source, method, code, message, identifier = null) {
   } catch { /* Silent fail */ }
 }
 
-// --- VIP Tracking (History Management) ---
+// --- Tracking Management (Automated Sync) ---
 
-const VIP_KEY = 'stats:v2:tracked_players';
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const TRACKED_PLAYERS_KEY = 'stats:v2:tracked_players';
 
 /**
- * Adds a player to the tracked list (VIP).
+ * Checks if a player is currently in the automated sync list.
+ * 
+ * @param {string} identifier - Player username.
+ * @returns {Promise<boolean>} True if currently tracked.
+ * @async
+ */
+async function isPlayerTracked(identifier) {
+  if (!kvStore.isConfigured() || !identifier) return false;
+  try {
+    const score = await kvStore.run(['ZSCORE', TRACKED_PLAYERS_KEY, identifier.toLowerCase()]);
+    return score !== null && score !== undefined;
+  } catch { return false; }
+}
+
+/**
+ * Adds a player to the automated sync list.
  * 
  * @param {string} identifier - Player username.
  * @returns {Promise<void>}
@@ -369,12 +383,12 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 async function recordTrackedPlayer(identifier) {
   if (!kvStore.isConfigured() || !identifier) return;
   try {
-    await kvStore.zadd(VIP_KEY, Date.now(), identifier.toLowerCase());
+    await kvStore.zadd(TRACKED_PLAYERS_KEY, Date.now(), identifier.toLowerCase());
   } catch { /* Silent fail */ }
 }
 
 /**
- * Retrieves the list of currently tracked (VIP) players.
+ * Retrieves the list of currently tracked players.
  * 
  * @returns {Promise<string[]>} Array of player usernames.
  * @async
@@ -382,82 +396,14 @@ async function recordTrackedPlayer(identifier) {
 async function getTrackedPlayersList() {
   if (!kvStore.isConfigured()) return [];
   try {
-    const cutoff = Date.now() - THIRTY_DAYS_MS;
-    await kvStore.zremrangebyscore(VIP_KEY, '-inf', cutoff);
-    const res = await kvStore.zrange(VIP_KEY, 0, -1);
+    const res = await kvStore.zrange(TRACKED_PLAYERS_KEY, 0, -1);
     return res || [];
   } catch { return []; }
 }
 
-/**
- * Checks if a player was active on a specific date.
- * 
- * @param {string} identifier - Player username.
- * @param {string} dateStr - Date string (YYYY-MM-DD).
- * @returns {Promise<boolean>} True if active.
- * @async
- */
-async function checkPlayerActivity(identifier, dateStr) {
-  if (!kvStore.isConfigured() || !identifier || !dateStr) return false;
-  try {
-    const res = await kvStore.sismember(`stats:v2:active:${dateStr}`, identifier.toLowerCase());
-    return res === 1 || res === true;
-  } catch { return false; }
-}
 
-/**
- * Verifies if a player is currently in the tracked (VIP) list.
- * 
- * @param {string} identifier - Player username.
- * @returns {Promise<boolean>} True if tracked.
- * @async
- */
-async function isPlayerTracked(identifier) {
-  if (!kvStore.isConfigured() || !identifier) return false;
-  try {
-    const res = await kvStore.zscore(VIP_KEY, identifier.toLowerCase());
-    return res !== null && res !== undefined;
-  } catch { return false; }
-}
 
-/**
- * Automatically migrates all today's active players to the tracked list.
- * 
- * @returns {Promise<Object>} Migration results.
- * @async
- */
-async function bootstrapVIPs() {
-  if (!kvStore.isConfigured()) return { migrated: 0 };
-  const today = getTodayStr();
-  try {
-    const players = await kvStore.smembers(`stats:v2:active:${today}`);
-    let migrated = 0;
-    for (const name of (players || [])) {
-      if (name) {
-        // Use NX flag in ZADD to avoid overwriting the existing score/timestamp for current VIPs
-        await kvStore.run(['ZADD', VIP_KEY, 'NX', Date.now().toString(), name.toLowerCase()]);
-        migrated++;
-      }
-    }
-    return { migrated, players };
-  } catch (err) { return { migrated: 0, error: err.message }; }
-}
 
-/**
- * Removes a player from the tracked (VIP) list.
- * 
- * @param {string} identifier - Player username.
- * @returns {Promise<void>}
- * @async
- */
-async function untrackPlayer(identifier) {
-  if (!kvStore.isConfigured() || !identifier) return;
-  try {
-    await kvStore.zrem(VIP_KEY, identifier.toLowerCase());
-  } catch (err) {
-    logger.warn(`[StatsService] Failed to untrack ${identifier}: ${err.message}`);
-  }
-}
 
 module.exports = {
   recordDataFetch,
@@ -468,8 +414,5 @@ module.exports = {
   getActiveConcurrencyCount,
   recordTrackedPlayer,
   getTrackedPlayersList,
-  untrackPlayer,
-  isPlayerTracked,
-  bootstrapVIPs,
-  checkPlayerActivity
+  isPlayerTracked
 };

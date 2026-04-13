@@ -91,11 +91,8 @@ async function getTopPlayers(trigger = 'leaderboard_suggestions') {
  * @param {string|null} [hintTracked=null] - Optional 'true'/'false' hint from localStorage to save Redis tax.
  * @returns {Promise<Object>} A promise that resolves to the player data object.
  */
-async function fetchPlayerData(username, trigger = 'unknown', hintTracked = null) {
+async function fetchPlayerData(username, trigger = 'unknown') {
   let url = `/api/search/${encodeURIComponent(username)}?trigger=${trigger}`;
-  if (hintTracked !== null) {
-    url += `&tracked=${hintTracked}`;
-  }
   const res = await fetch(url);
   const data = await res.json();
 
