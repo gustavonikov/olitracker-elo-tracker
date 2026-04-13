@@ -8,6 +8,11 @@ global.window.buildDayCard = jest.fn(() => '<div>MOCK_CARD</div>');
 global.window.renderChart = jest.fn();
 global.window.renderCompareChart = jest.fn();
 
+// StorageService mock: simulates a non-logged-in user by default
+global.StorageService = {
+  getCurrentUser: jest.fn(() => null)
+};
+
 const UIController = require('../public/js/controllers/uiController');
 
 describe('UIController - Main Logic Suite', () => {
@@ -19,6 +24,8 @@ describe('UIController - Main Logic Suite', () => {
       <div id="refresh-badge"></div>
     `;
     jest.clearAllMocks();
+    // Reset to non-logged-in state between tests
+    global.StorageService.getCurrentUser.mockReturnValue(null);
   });
 
   test('setLoading should inject skeleton HTML', () => {
@@ -42,6 +49,33 @@ describe('UIController - Main Logic Suite', () => {
     
     // window.buildDayCard should have been called TWICE (one for the dummy today date and one for the real data)
     expect(window.buildDayCard).toHaveBeenCalledTimes(2);
+  });
+
+  test('setResult passes isOwner=true when session.playerName matches searched username', () => {
+    global.StorageService.getCurrentUser.mockReturnValue({ playerName: 'PlayerX', role: 'user' });
+    const mockData = {
+      username: 'PlayerX',
+      days: [{ label: 'Today', currentElo: 1000, entries: [] }]
+    };
+
+    UIController.setResult(mockData, 'lookup');
+
+    // The first card (isFirst=true) should receive isOwner=true
+    const firstCallContext = window.buildDayCard.mock.calls[0][1];
+    expect(firstCallContext.isOwner).toBe(true);
+  });
+
+  test('setResult passes isOwner=false when session.playerName does not match', () => {
+    global.StorageService.getCurrentUser.mockReturnValue({ playerName: 'OtherPlayer', role: 'user' });
+    const mockData = {
+      username: 'PlayerX',
+      days: [{ label: 'Today', currentElo: 1000, entries: [] }]
+    };
+
+    UIController.setResult(mockData, 'lookup');
+
+    const firstCallContext = window.buildDayCard.mock.calls[0][1];
+    expect(firstCallContext.isOwner).toBe(false);
   });
 
   test('setCompareResult should award Leader and Grinder medals correctly', () => {

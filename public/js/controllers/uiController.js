@@ -175,6 +175,11 @@ class UIController {
       });
     }
 
+    const currentUser = StorageService.getCurrentUser();
+    const isAdmin = currentUser?.role === 'admin';
+    const isOwner = isAdmin || !!(currentUser?.playerName &&
+      currentUser.playerName.toLowerCase() === data.username?.toLowerCase());
+
     const cards = displayDays.map((day, i) => {
       const isFirst = i === 0;
       return window.buildDayCard(day, {
@@ -184,7 +189,8 @@ class UIController {
         nextRankInfo: isFirst ? data.nextRank : null,
         leadRankInfo: isFirst ? data.leadRank : null,
         seasonal: isFirst ? data.seasonal : null,
-        usedFallback: data._usedFallback
+        usedFallback: data._usedFallback,
+        isOwner: isFirst && isOwner
       });
     }).join('');
 

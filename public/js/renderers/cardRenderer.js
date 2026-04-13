@@ -183,16 +183,15 @@ class CardRenderer {
    * @param {Object|null} seasonal
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal, isOwner = false) {
     const safeUser = escapeHtml(username);
     const radarId = `radar-${safeUser.toLowerCase().replace(/\s+/g, '_')}`;
     const isTracked = seasonal && seasonal.isTracked;
 
-    return `<div class="result-player">
-        <div class="result-player-header">
+    const radarBtn = isOwner ? `
           <button id="${radarId}" class="radar-btn ${isTracked ? 'active' : ''}" data-player="${safeUser.toLowerCase()}"
             ${isTracked ? '' : `onclick="window.activateTracking('${safeUser}', this)"`}
-            data-tooltip="${isTracked ? 'Daily ELO history active ✓' : 'Activate Daily ELO History. Requires 15 active searches per month to stay active.'}">
+            data-tooltip="${isTracked ? 'Daily ELO history active ✓' : 'Activate Daily ELO History. Requires 15 active searches per month to stay active.'}">  
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" style="vertical-align:middle;">
               <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
               <circle cx="12" cy="12" r="6.5" stroke-width="1.5"/>
@@ -200,7 +199,11 @@ class CardRenderer {
               <line class="radar-sweep" x1="12" y1="12" x2="12" y2="2" stroke-width="1.5" stroke-linecap="round"/>
               <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
             </svg>
-          </button>
+          </button>` : '';
+
+    return `<div class="result-player">
+        <div class="result-player-header">
+          ${radarBtn}
           <button class="fav-btn ${isFav ? 'active' : ''}" data-name="${safeUser}" onclick="window.toggleFavorite('${safeUser}')" title="Favorite player">
             ${isFav ? '★' : '☆'}
           </button>
@@ -296,6 +299,7 @@ class CardRenderer {
    * @param {Object|null} [context.leadRankInfo=null] - Current rank defense info.
    * @param {Object|null} [context.seasonal=null] - Seasonal stats for the Radar section.
    * @param {boolean} [context.usedFallback=false] - True if data came from the HTML scraper instead of the API.
+   * @param {boolean} [context.isOwner=false] - True if the logged-in user is the owner of this card (or admin). Controls radar button visibility.
    * @returns {string} The rendered card HTML.
    */
   static buildDayCard(day, context = {}) {
@@ -306,7 +310,8 @@ class CardRenderer {
       nextRankInfo = null,
       leadRankInfo = null,
       seasonal = null,
-      usedFallback = false
+      usedFallback = false,
+      isOwner = false
     } = context;
 
     const net = String(day.netChange);
@@ -331,7 +336,7 @@ class CardRenderer {
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal) : ''}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, seasonal, isOwner) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">
