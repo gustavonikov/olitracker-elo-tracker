@@ -199,7 +199,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                       <th>Username</th>
                       <th>Linked Player</th>
                       <th>Role</th>
-                      <th style="width: 140px;">Last Activity</th>
+                      <th style="width: 140px;">Last Check-in</th>
                       <th>Created</th>
                       <th style="text-align: right;">Actions</th>
                     </tr>
@@ -299,12 +299,12 @@ function renderSectionOverlayManagement(stats, config, secret) {
   const effApiMax = Math.round(apiMax * mult);
   const effScraperMin = Math.round(scraperMin * mult);
   const effScraperMax = Math.round(scraperMax * mult);
-  
+
   const apiJitter = effApiMax - effApiMin;
   const scraperJitter = effScraperMax - effScraperMin;
 
   // Stealth gaps (canonical source: config.js)
-  const apiGap = CONFIG.SCRAPER.API_MIN_GAP; 
+  const apiGap = CONFIG.SCRAPER.API_MIN_GAP;
   const scraperGap = CONFIG.SCRAPER.SCRAPER_MIN_GAP;
 
   const calculateRisk = (gap, jitter, players) => {
@@ -420,6 +420,7 @@ function renderSectionOverlayManagement(stats, config, secret) {
                   ` : ''}
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
+                  <!-- Global Stats -->
                   <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
                     <span style="font-weight:700; color:var(--text)">${N}</span>
@@ -428,27 +429,31 @@ function renderSectionOverlayManagement(stats, config, secret) {
                     <span style="font-size:0.8rem; color:var(--sub)">Total Instances:</span>
                     <span style="font-weight:700; color:var(--sub)">${totalSessions}</span>
                   </div>
-                  <div style="display:flex; justify-content:space-between; border-top: 1px solid var(--border); padding-top: 8px;">
+                  <div style="display:flex; justify-content:space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px;">
                     <span style="font-size:0.8rem; color:var(--sub)">Current Multiplier:</span>
                     <span style="font-weight:700; color:${N > 1 ? 'var(--p)' : 'var(--text)'}">${mult.toFixed(2)}x</span>
                   </div>
+
+                  <!-- API Section -->
                   <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:var(--p)">🚀 API Valve:</span>
                     <span style="font-weight:700; color:var(--text)">${effApiMin}s – ${effApiMax}s</span>
                   </div>
                   <div style="display:flex; justify-content:space-between">
+                    <span style="font-size:0.8rem; color:var(--sub)">API Jitter Window:</span>
+                    <span style="font-weight:700; color:var(--text)">${apiJitter}s</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px;">
+                    <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of two API calls firing within the ${apiGap}s safety buffer, based on API Valve jitter window.">🎯 API Collision Risk (?):</span>
+                    <span style="font-weight:700; color:${apiRisk > 50 ? 'var(--danger)' : apiRisk > 25 ? '#fbbf24' : 'var(--success)'}">${apiRisk.toFixed(1)}%</span>
+                  </div>
+
+                  <!-- Scraper Section -->
+                  <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:#f87171">🛡️ Scraper Valve:</span>
                     <span style="font-weight:700; color:var(--text)">${effScraperMin}s – ${effScraperMax}s</span>
                   </div>
                   <div style="display:flex; justify-content:space-between">
-                    <span style="font-size:0.8rem; color:var(--sub)">API Jitter Window:</span>
-                    <span style="font-weight:700; color:var(--text)">${apiJitter}s</span>
-                  </div>
-                  <div style="display:flex; justify-content:space-between">
-                    <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of two API calls firing within the ${apiGap}s safety buffer, based on API Valve jitter window.">🎯 API Collision Risk (?):</span>
-                    <span style="font-weight:700; color:${apiRisk > 50 ? 'var(--danger)' : apiRisk > 25 ? '#fbbf24' : 'var(--success)'}">${apiRisk.toFixed(1)}%</span>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px;">
                     <span style="font-size:0.8rem; color:var(--sub)">Scraper Jitter Window:</span>
                     <span style="font-weight:700; color:var(--text)">${scraperJitter}s</span>
                   </div>
