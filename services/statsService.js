@@ -210,8 +210,6 @@ async function getAllStats() {
 
       if (now - timestamp < concurrencyWindow && member && member.includes(':')) {
         const [player, platform] = member.split(':');
-        // Skip stale members where player is a raw epicId (pre-identity-fix Redis entries)
-        if (/^[0-9a-f]{32}$/i.test(player)) continue;
         uniquePlayers.add(player.toLowerCase());
         const plat = platform.toLowerCase();
         if (instanceBreakdown[plat] !== undefined) instanceBreakdown[plat]++;
