@@ -196,9 +196,13 @@
       <!-- Search / Lookup -->
       <div id="lookup-view" class="search-card">
         <div class="input-group">
+          <!-- Honeypot: Attract Chrome's autofill away from the real search field -->
+          <input type="text" name="fake_username" style="position: absolute; opacity: 0; pointer-events: none; height: 1px; width: 1px;" tabindex="-1">
+          <input type="password" name="fake_password" style="position: absolute; opacity: 0; pointer-events: none; height: 1px; width: 1px;" tabindex="-1">
+          
           <div class="input-wrapper">
-            <input type="search" id="username-input" name="player_query_track" placeholder="Epic Username..."
-              autocomplete="nope" readonly spellcheck="false"
+            <input type="text" id="username-input" name="q" placeholder="Epic Username..."
+              autocomplete="off" readonly spellcheck="false" role="presentation"
               onfocus="this.removeAttribute('readonly'); showDropdown(this)" onblur="hideSearchDropdown()"
               oninput="updateClearBtn()" onkeydown="if(event.key==='Enter') lookup()" />
             <button id="clear-input-btn" class="clear-btn" onclick="clearInput()" title="Clear search">&times;</button>
