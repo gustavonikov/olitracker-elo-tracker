@@ -82,12 +82,15 @@ class PlayerController {
       }
     }
 
-    // Use the epicId directly as the identifier (skips all name resolution)
+    // epicId is used as the lookup key — required to trigger the UUID Fast-Path in dataResolver
     const username = identifier.trim().toLowerCase();
+    // playerName from JWT is the human-readable display name (used for logs only — lookup still needs epicId)
+    const displayLabel = req.user?.playerName || username;
 
     const location = Utils.formatLocation(req.headers);
     const trigger = req.query.trigger || 'unknown';
-    logger.info(`[🔍 ${platform}] Overlay: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
+    const jwtLabel = displayLabel !== username ? ` (${displayLabel})` : '';
+    logger.info(`[🔍 ${platform}] Overlay: ${username}${jwtLabel} | Trigger: ${trigger.toUpperCase()} | ${location}`);
 
     try {
       // 1. Fetch two-valve configuration
@@ -136,12 +139,17 @@ class PlayerController {
       //    API path → faster valve (api). Scraper fallback → slower valve (scraper).
       const valveConfig = result._usedFallback ? overlayConfig.scraper : overlayConfig.api;
 
+      // Enrich displayLabel with result.username (cached_username from Oli API) —
+      // this is the authoritative Fortnite name, available even if playerName is absent from JWT.
+      const finalName = result.username || displayLabel;
+
+      // 5. isWhitelisted and activity recording use finalName —
+      //    the best available human-readable name at this point in the flow.
       const isWhitelisted = (overlayConfig.allowedPlayers || [])
         .map(p => p.trim().toLowerCase())
-        .includes(username.toLowerCase());
+        .includes(finalName.toLowerCase());
 
-      // 5. Apply concurrency throttling and predictive sync alignment
-      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, valveConfig);
+      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(finalName, platform, result, valveConfig);
       const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
 
       return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
