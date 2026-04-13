@@ -54,7 +54,7 @@ async function recordDataFetch(source = 'unknown', method = 'player', identifier
     await kvStore.pipeline(pipe);
 
     if (method === 'player' && identifier) {
-      const cleanIdentifier = identifier.trim(); // Keep case if needed for display, or lower for set logic
+      const cleanIdentifier = identifier.trim();
       const activeKey = `stats:v2:active:${today}`;
       await kvStore.pipeline([
         ['HINCRBY', 'stats:v2:playerScrapes', today, '1'],
@@ -210,6 +210,8 @@ async function getAllStats() {
 
       if (now - timestamp < concurrencyWindow && member && member.includes(':')) {
         const [player, platform] = member.split(':');
+        // Skip stale members where player is a raw epicId (pre-identity-fix Redis entries)
+        if (/^[0-9a-f]{32}$/i.test(player)) continue;
         uniquePlayers.add(player.toLowerCase());
         const plat = platform.toLowerCase();
         if (instanceBreakdown[plat] !== undefined) instanceBreakdown[plat]++;
@@ -224,7 +226,7 @@ async function getAllStats() {
     const allActive = [
       ...activeTodayRaw.map(n => n.trim().toLowerCase()),
       ...activeYesterdayRaw.map(n => n.trim().toLowerCase())
-    ].filter(n => !/^[0-9a-f]{32}$/i.test(n));
+    ];
 
     // 4. Final Object (Mapped for adminDashboard.js compatibility)
     return {
