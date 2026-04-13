@@ -1,8 +1,11 @@
 User-agent: *
-Allow: /
+Allow: /login
+Allow: /sitemap.xml
+Disallow: /admin*
 Disallow: /api/
-Disallow: /admin/
 Disallow: /overlay.html
+Disallow: /*?name=
+Disallow: /*?key=
 
-# Nikov Tracker - Search Presence Optimization
+# Nikov Tracker - Production SEO & Stealth Hardening
 Sitemap: https://nikovelotracker.vercel.app/sitemap.xml
