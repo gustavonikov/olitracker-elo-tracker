@@ -702,7 +702,6 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
              border-radius: 20px; 
              font-size: 0.85rem; 
              font-weight: 600; 
-             text-transform: capitalize; 
              display: inline-flex !important; 
              align-items: center; 
              gap: 8px; 

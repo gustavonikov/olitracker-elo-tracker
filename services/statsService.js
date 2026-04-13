@@ -89,7 +89,7 @@ async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
 
   const now = Date.now();
   const key = 'stats:v2:activeOverlays';
-  const member = `${identifier.toLowerCase()}:${platform.toLowerCase()}`;
+  const member = `${identifier}:${platform.toLowerCase()}`;
 
   try {
     await kvStore.zadd(key, now, member);
