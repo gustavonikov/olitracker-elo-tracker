@@ -842,14 +842,14 @@
     // Attach listeners to the main input and handle dynamic compare inputs via delegation
     document.addEventListener('mouseover', e => {
       const el = e.target;
-      if (el.id === 'username-input' || el.classList.contains('compare-input')) {
+      if (el.id === 'q_search_main' || el.classList.contains('compare-input')) {
         initTopSuggestions(el.id || 'compare-field');
       }
     }, { capture: true, passive: true });
 
     document.addEventListener('focusin', e => {
       const el = e.target;
-      if (el.id === 'username-input' || el.classList.contains('compare-input')) {
+      if (el.id === 'q_search_main' || el.classList.contains('compare-input')) {
         initTopSuggestions(el.id || 'compare-field');
       }
     }, { capture: true, passive: true });
