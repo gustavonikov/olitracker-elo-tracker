@@ -10,7 +10,6 @@ The Nikov Tracker uses a **Triple-Throttled Architecture** to ensure ultra-fast 
 | :--- | :--- | :--- | :--- | :--- |
 | **L1: Browser** | `localStorage` | **30s** | `cache_{user}` | Instant UI state for tab switching. |
 | **L2: RAM** | Server Node Memory | **7s - 30s** | `{user}` | High-concurrency protection within a single worker. |
-| **L3: Shared** | Vercel KV (Redis) | **30s** | `player:cache:{user}` | Persistence across all serverless instances. |
 
 ### 🛠️ Invalidation Rules
 -   **Admin Bypass**: Admin requests always use `TTL=0`, forcing a fresh scrape.
@@ -32,16 +31,13 @@ When a request is initiated, the system follows this journey:
     -   The request hits the Vercel server. We check the local execution context memory for a recent (7s) entry.
     -   Protects the scraper from **"Request Storms"** (multiple concurrent refreshes from different users/tabs).
 
-3.  **L3 - Shared Redis Check**:
-    -   If not in RAM, we query the **Global Redis** store.
-    -   Holds data for 30s, synchronizing users and regions across all worker instances.
-
-4.  **Scraper Engine v4 (Origin)**:
-    -   If all caches miss, the Scraper visits the source (Oli Tracker).
+3.  **Scraper Engine (Origin)**:
+    -   If all caches miss, fetches fresh data from the Oli Tracker API.
     -   Reconstructs ELO deltas with 99% accuracy.
 
-5.  **Multi-Layer Backfill**:
-    -   Upon return, the system "stamps" all layers: it updates Redis (L3), injects the data into RAM (L2), and sends it to the browser (L1).
+4.  **Cache Backfill**:
+    -   Upon return, updates RAM (L2) and sends data to the browser (L1).
+    -   > **Note (V6.3):** The L3 Redis shared cache (`player:cache:*`) was removed after analysis showed the hit rate (~20-30%) was below the 40% break-even threshold for the current polling intervals.
 
 ---
 

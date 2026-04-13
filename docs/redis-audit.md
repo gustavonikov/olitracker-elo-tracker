@@ -31,7 +31,7 @@ Based on telemetry analysis, the following commands are the most used:
     *   *Member:* `identifier:platform`.
 
 ### 3.2. Player & History Services
-*   **`player:cache:username`** (String/JSON): Scraper result cache shared across lambdas.
+*   **`player:cache:username`** ~~(String/JSON): Scraper result cache shared across lambdas.~~ — **Removed V6.3** (write-side was never implemented; GET hit rate below break-even for polling intervals).
 *   **`player:stats:username`** (String/JSON): Persistent ELO gains and daily history (Seasonal).
 *   **`stats:v2:tracked_players`** (Sorted Set): The "Radar/VIP" list.
     *   *Score:* Last seen timestamp.
