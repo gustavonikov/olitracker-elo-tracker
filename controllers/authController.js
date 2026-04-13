@@ -59,6 +59,14 @@ class AuthController {
 
       const display = user.displayUsername || user.username;
       logger.info(`[Auth] User '${display}' logged in successfully (Overlay: ${hasOverlayPermission}).`);
+
+      // [V7.2] Silent Activity Sync: only HSET if lastActivity is missing or not today.
+      const today = new Date().toISOString().split('T')[0];
+      const lastSync = user.lastActivity ? user.lastActivity.split('T')[0] : null;
+      if (lastSync !== today) {
+        UserService.updateLastActivity(user.username).catch(() => {});
+      }
+
       res.json({
         message: 'Login successful',
         user: { username: user.username, role: user.role, playerName: user.playerName, epicId, hasOverlayPermission }
@@ -113,6 +121,13 @@ class AuthController {
 
     const display = req.user.displayUsername || username;
     logger.info(`[Auth] Identifying user '${display}' (Role: ${role}, Overlay: ${hasOverlayPermission}) via /auth/me`);
+
+    // [V7.2] Silent Activity Sync: only HSET if lastActivity is missing or not today.
+    const today = new Date().toISOString().split('T')[0];
+    const lastSync = freshUser?.lastActivity ? freshUser.lastActivity.split('T')[0] : null;
+    if (lastSync !== today) {
+      UserService.updateLastActivity(username).catch(() => {});
+    }
 
     res.json({
       user: { username, role, playerName, epicId, hasOverlayPermission },

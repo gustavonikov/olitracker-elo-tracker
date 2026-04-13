@@ -199,6 +199,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                       <th>Username</th>
                       <th>Linked Player</th>
                       <th>Role</th>
+                      <th style="width: 140px;">Last Activity</th>
                       <th>Created</th>
                       <th style="text-align: right;">Actions</th>
                     </tr>
@@ -212,6 +213,9 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                           <span style="padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; background: ${u.role === 'admin' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(163, 163, 163, 0.1)'}; color: ${u.role === 'admin' ? 'var(--p)' : 'var(--sub)'}">
                             ${u.role.toUpperCase() === 'VIEWER' ? 'PLAYER' : u.role.toUpperCase()}
                           </span>
+                        </td>
+                        <td style="color: var(--sub); font-size: 0.85rem; font-weight: 600;">
+                          ${u.lastActivity ? new Date(u.lastActivity).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '<span style="opacity: 0.4;">-</span>'}
                         </td>
                         <td style="color: var(--sub); font-size: 0.8rem;">${new Date(u.createdAt).toLocaleDateString()}</td>
                         <td style="text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 8px;">

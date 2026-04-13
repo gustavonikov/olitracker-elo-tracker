@@ -387,6 +387,29 @@ class UserService {
       return true; // Safety default: assume taken if check fails
     }
   }
+
+  /**
+   * Updates the lastActivity timestamp for a user.
+   * Surgical update: only modifies the lastActivity field.
+   *
+   * @param {string} username - The account username.
+   * @returns {Promise<void>}
+   * @async
+   */
+  static async updateLastActivity(username) {
+    if (!username) return;
+    const key = username.toLowerCase().trim();
+    try {
+      const raw = await kvStore.hget(USERS_KEY, key);
+      if (!raw) return;
+      const user = JSON.parse(raw);
+      user.lastActivity = new Date().toISOString();
+      await kvStore.hset(USERS_KEY, key, JSON.stringify(user));
+      logger.info(`[UserService] Activity updated for user '${key}'.`);
+    } catch (err) {
+      logger.error(`[UserService] updateLastActivity failed for '${key}': ${err.message}`);
+    }
+  }
 }
 
 module.exports = UserService;
