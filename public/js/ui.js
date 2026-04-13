@@ -64,10 +64,10 @@ function renderCompareInput(id, value = '') {
   const container = createEl('div', 'compare-input-group', { id: `compare-player-${id}` });
 
   const input = createEl('input', 'compare-input', {
-    id: `cp_field_${id}`,
-    name: `cp_q_${id}`,
+    id: `v_${Math.random().toString(36).substring(7)}`,
+    name: `v_${Math.random().toString(36).substring(7)}`,
     type: 'text',
-    autocomplete: 'off',
+    autocomplete: 'one-time-code',
     spellcheck: 'false',
     value: value,
     placeholder: 'Player...',
@@ -254,7 +254,27 @@ async function handlePasswordChange() {
   }
 }
 
+/**
+ * Randomizes the id/name of the main search input to defeat browser autofill mappings.
+ */
+function hardenSearchInputs() {
+  const mainInput = document.querySelector('[data-id="main-search-input"]');
+  if (mainInput) {
+    // Break the mapping by using meaningless keys
+    const randId = `v_${Math.random().toString(36).substring(7)}`;
+    const randName = `v_${Math.random().toString(36).substring(7)}`;
+
+    mainInput.id = randId;
+    mainInput.setAttribute('name', randName);
+    console.log('[Security] Search input identifiers randomized.');
+  }
+}
+
+// Initialize hardening
+document.addEventListener('DOMContentLoaded', hardenSearchInputs);
+
 // Expose new functions globally
+window.hardenSearchInputs = hardenSearchInputs;
 window.toggleProfileMenu = toggleProfileMenu;
 window.openPasswordModal = openPasswordModal;
 window.closePasswordModal = closePasswordModal;
