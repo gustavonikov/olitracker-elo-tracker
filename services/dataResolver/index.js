@@ -1,0 +1,205 @@
+/**
+ * Scraper — Strategy Orchestrator
+ *
+ * Coordinates data fetching using a two-path Strategy Pattern:
+ *   1. PRIMARY:  Oli Tracker JSON API (apiResolver → apiClient → apiAdapter)
+ *   2. FALLBACK: HTML Scraping (scraperFetcher → scraperParser)
+ *
+ * Both paths feed into the same immutable scraperTransformer,
+ * which produces the single canonical DayBuckets → Final DTO shape.
+ *
+ * Exposes:
+ *   - fetchPlayerData(username, source) — renamed from scrapePlayerElo
+ *   - scrapeTopPlayers(source)          — unchanged (leaderboard via scraping only)
+ *   - __injectMockInstance()            — test compatibility shim
+ */
+
+const fetcher      = require('./scraperFetcher');
+const parser       = require('./scraperParser');
+const transformer  = require('./scraperTransformer');
+const apiResolver  = require('./apiResolver');
+const apiClient    = require('./apiClient');
+const apiAdapter   = require('./apiAdapter');
+const statsService = require('../statsService');
+const UserService  = require('../userService');
+const AppError     = require('../../utils/AppError');
+const logger       = require('../../utils/logger');
+const Utils        = require('../../utils/utils');
+const CONFIG       = require('../../config/config');
+
+/**
+ * INTERNAL USE ONLY (Testing): Forwards mock injection to the fetcher.
+ * Keeps backward-compatibility with the existing test suite.
+ *
+ * @param {Function} instance - The mock instance to inject.
+ * @returns {void}
+ */
+function __injectMockInstance(instance) {
+  fetcher.__injectMockInstance(instance);
+}
+
+/**
+ * Scrapes the leaderboard for top players names.
+ * Oli Tracker does not expose a listing API — scraping is the only viable path.
+ *
+ * @param {string} [source='cron'] - The origin of the request (e.g., 'cron', 'boot', 'manual').
+ * @returns {Promise<Array<{ rank: number, name: string, elo: number }>>} Array of top players.
+ * @async
+ */
+async function scrapeTopPlayers(source = 'cron') {
+  try {
+    const { html } = await fetcher.fetchLeaderboardPage();
+    await statsService.recordDataFetch(source, 'leaderboard');
+    return parser.parseLeaderboardPage(html);
+  } catch (err) {
+    if (err.response) {
+      logger.error(`[!] Leaderboard scrape failed with status ${err.response.statusCode}`);
+      if (err.response.statusCode === 403) logger.error('[!] Possible IP Block (403 Forbidden).');
+    } else {
+      logger.error(`[!] Leaderboard scrape failed: ${err.message}`);
+    }
+    throw err;
+  }
+}
+
+/**
+ * Retrieves the pre-seeded epicId for a registered player from auth:users.
+ * Returns null if the player is anonymous or hasn't been seeded yet.
+ *
+ * Source of truth: auth:users[username].epicId (persisted at registration or by seed endpoint).
+ * Fallback (Step 2): tracker:epicid:map via apiResolver.fetchEpicId.
+ *
+ * @param {string} username - Lowercase Epic/game username (playerName).
+ * @returns {Promise<string|null>} The epicId or null.
+ * @private
+ */
+async function _getPersistedEpicId(username) {
+  try {
+    return await UserService.getEpicIdByPlayerName(username);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Executes the HTML scraper fallback path.
+ *
+ * @param {string} username - Epic username to scrape.
+ * @param {string} source - Request origin.
+ * @returns {Promise<Object>} Transformed player data.
+ * @private
+ */
+async function _useScraper(username, source) {
+  logger.info(`[Scraper] 🔄 Fallback path for '${username}'`);
+  const { html, finalUrl } = await fetcher.fetchPlayerPage(username);
+  await statsService.recordDataFetch(source, 'player', username);
+  const parsed = parser.parsePlayerPage(html, username);
+  return transformer.transformPlayerData({ ...parsed, url: finalUrl });
+}
+
+/**
+ * Fetches player ELO data and match history using a multi-path Strategy Pattern.
+ *
+ * Strategy resolution order:
+ *   0. UUID Fast-Path: if username IS a 32-char epicId, go directly to Oli Stats API (Zero-Redis-Tax)
+ *   1. Registered players: epicId read from player:stats (pre-seeded at registration)
+ *   2. Anonymous players: epicId resolved via global Redis Hash map → /api/search?name= (persisted on hit)
+ *   3. API success → result._usedFallback = false
+ *   4. API failure (429/5xx) → silent fallback to scraper → result._usedFallback = true
+ *   5. Both paths fail → throws normalized AppError
+ *
+ * @param {string} username - The Epic Games username OR a 32-char epicId UUID.
+ * @param {string} [source='web'] - The request origin ('overlay', 'web', 'cron', etc.).
+ * @returns {Promise<Object>} Transformed player DTO with _usedFallback flag.
+ * @throws {AppError} If both API and scraper paths are unavailable.
+ * @async
+ */
+async function fetchPlayerData(username, source = 'web') {
+  // [V6.0] UUID Fast-Path: If caller already passes a 32-char epicId (overlay),
+  // skip ALL resolution (Redis + Oli Search) and go straight to Stats API.
+  if (Utils.isEpicId(username)) {
+    try {
+      const epicId = username.toLowerCase();
+      const payload = await apiClient.fetchPlayerStats(epicId);
+      await statsService.recordDataFetch(source, 'player', epicId);
+      logger.info(`[API] ✅ UUID Fast-Path hit for epicId: ${epicId}`);
+
+      const adapted = apiAdapter.adaptToDayBuckets(
+        payload,
+        `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || username)}?timestamp=seasonal&group=ranked`
+      );
+      const result = transformer.transformPlayerData(adapted);
+      result._usedFallback = false;
+      result._epicId = epicId; // Propagated for overlay link generation (frontend uses LAST_PLAYER_DATA.epicId)
+      return result;
+    } catch (apiErr) {
+      const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
+      if (isRetriable) {
+        // Can't scrape without a username — just rethrow for UUID path
+        throw new AppError(503, `API unavailable for epicId '${username}'.`);
+      }
+      throw new AppError(apiErr.status || 500, apiErr.message);
+    }
+  }
+
+  // Step 1: Attempt to read pre-seeded epicId (registered players only)
+  let epicId = await _getPersistedEpicId(username);
+
+  // Step 2: Anonymous players — resolve epicId via global map or Oli Search
+  if (!epicId) {
+    try {
+      epicId = await apiResolver.fetchEpicId(username);
+    } catch (searchErr) {
+      // Search itself failed (404 or network error) — use scraper as last resort
+      logger.warn(`[Strategy] Search failed for '${username}' (${searchErr.status || searchErr.message}), routing to scraper.`);
+      try {
+        const data = await _useScraper(username, source);
+        data._usedFallback = true;
+        return data;
+      } catch (scraperErr) {
+        throw new AppError(scraperErr.status || 503, scraperErr.message);
+      }
+    }
+  }
+
+  // Step 3: Try the API path (primary strategy)
+  try {
+    const payload = await apiClient.fetchPlayerStats(epicId);
+    await statsService.recordDataFetch(source, 'player', username);
+    logger.info(`[API] ✅ Hit for '${username}' (epicId: ${epicId})`);
+
+    const adapted = apiAdapter.adaptToDayBuckets(
+      payload,
+      `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || username)}?timestamp=seasonal&group=ranked`
+    );
+    const result = transformer.transformPlayerData(adapted);
+    result._usedFallback = false;
+    result._epicId = epicId; // Propagated for overlay link generation (frontend uses LAST_PLAYER_DATA.epicId)
+    return result;
+
+  } catch (apiErr) {
+    // Step 4: Retriable API errors → silent fallback to scraper
+    const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
+
+    if (isRetriable) {
+      logger.warn(`[Strategy] API failed (${apiErr.status}) for '${username}', falling back to scraper.`);
+      try {
+        const data = await _useScraper(username, source);
+        data._usedFallback = true;
+        return data;
+      } catch (scraperErr) {
+        // Both paths failed
+        throw new AppError(scraperErr.status || 503, `Both API and scraper failed for '${username}'.`);
+      }
+    }
+
+    // Non-retriable errors (404, 400) — normalize and rethrow
+    throw new AppError(apiErr.status || 500, apiErr.message || `API error for '${username}'`);
+  }
+}
+
+module.exports = {
+  fetchPlayerData,
+  scrapeTopPlayers,
+  __injectMockInstance
+};

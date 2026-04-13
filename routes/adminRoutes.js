@@ -6,6 +6,8 @@ const adminService = require('../services/adminService');
 const statsService = require('../services/statsService');
 const securityService = require('../services/securityService');
 const UserService = require('../services/userService');
+const playerStatsService = require('../services/playerStatsService');
+const { fetchAndPersistEpicId } = require('../services/dataResolver/apiResolver');
 const { recordTrackedPlayer, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey } = require('../middlewares/auth');
 const logger = require('../utils/logger');
@@ -111,15 +113,25 @@ router.get('/sync-active-list', async (req, res) => {
 });
 
 /**
- * ADMIN ENDPOINT: Update Overlay Config (Dynamic Valve)
+ * ADMIN ENDPOINT: Update Two-Valve Overlay Config (Dynamic Valve V2)
+ * Body: { apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowed, key }
+ * Values for min/max are in SECONDS from the form — converted to ms here.
  */
 router.post('/update-config', requireAdminKey, async (req, res) => {
-  const { min, max, allowed, key, step } = req.body;
+  const { apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowed, key } = req.body;
   try {
-    await adminService.updateOverlayConfig(min * 1000, max * 1000, allowed, step);
-    logger.info(`[ADMIN] ⚙️ Valve Config Updated: ${min}s to ${max}s | Step: ${step} | Allowed: ${allowed}`);
+    await adminService.updateOverlayConfig({
+      apiMin: apiMin * 1000,
+      apiMax: apiMax * 1000,
+      apiStep,
+      scraperMin: scraperMin * 1000,
+      scraperMax: scraperMax * 1000,
+      scraperStep,
+      allowedPlayers: allowed
+    });
     res.redirect(`/admin?key=${encodeURIComponent(key || '')}&updated=1`);
   } catch (err) {
+    logger.error(`[ADMIN] update-config failed: ${err.message}`);
     res.status(500).send(`Error: ${err.message}`);
   }
 });
@@ -136,7 +148,43 @@ router.get('/stats', requireAdminKey, async (req, res) => {
   }
 });
 
-const playerStatsService = require('../services/playerStatsService');
+/**
+ * ADMIN ENDPOINT: One-shot epicId seeder for existing registered players.
+ * Resolves and persists epicIds for all registered players who don't have one yet.
+ * Idempotent: safe to run multiple times — skips players that already have an epicId.
+ * POST /api/admin/seed-epic-ids
+ */
+router.post('/seed-epic-ids', requireAdminKey, async (req, res) => {
+  try {
+    const users = await UserService.listUsers();
+    const results = { seeded: [], skipped: [], failed: [] };
+
+    for (const user of users) {
+      if (!user.playerName) { results.skipped.push(user.username); continue; }
+
+      // Respect skipEpicId flag — test/service accounts are excluded from seeding.
+      if (user.skipEpicId) { results.skipped.push(`${user.username} [skipEpicId]`); continue; }
+
+      // Idempotency check: skip if epicId is already in auth:users
+      if (user.epicId) { results.skipped.push(user.playerName); continue; }
+
+      try {
+        await fetchAndPersistEpicId(user.playerName, user.username);
+        results.seeded.push(user.playerName);
+        logger.info(`[ADMIN] 🌱 epicId seeded for '${user.playerName}' (user: '${user.username}')`);
+      } catch (seedErr) {
+        results.failed.push({ player: user.playerName, reason: seedErr.message });
+        logger.warn(`[ADMIN] ⚠️ Failed to seed epicId for '${user.playerName}': ${seedErr.message}`);
+      }
+    }
+
+    logger.info(`[ADMIN] Seed complete — seeded: ${results.seeded.length}, skipped: ${results.skipped.length}, failed: ${results.failed.length}`);
+    res.json({ success: true, ...results });
+  } catch (err) {
+    logger.error(`[ADMIN] seed-epic-ids failed: ${err.message}`);
+    res.status(500).json({ error: err.message });
+  }
+});
 
 /**
  * ADMIN ENDPOINT: Reset Circuit Breaker Lockdown

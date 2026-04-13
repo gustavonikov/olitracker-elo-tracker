@@ -8,7 +8,8 @@ const CONFIG = {
   URLS: {
     LEADERBOARD: 'https://olitracker.com/ranked/battle-royale',
     PLAYER_STATS: 'https://olitracker.com/stats/', // Suffixed with username
-    PLAYER_QUERY: '?timestamp=daily&group=ranked'
+    PLAYER_QUERY: '?timestamp=daily&group=ranked',
+    OLI_API_BASE: 'https://olitracker.com/api'   // Official JSON API base
   },
 
   // --- NETWORK SETTINGS ---
@@ -16,6 +17,14 @@ const CONFIG = {
     TIMEOUT: 15000,
     RETRIES: 3,
     RETRY_DELAY: 2000,
+
+    // Rate limiting — source-aware gaps between consecutive data fetches:
+    // API_MIN_GAP: 1s  (Oli Tracker's own endpoint, minimal courtesy delay)
+    // SCRAPER_MIN_GAP: 25s (external scraping, Cloudflare anti-ban)
+    // Floor: 8s hard-coded in controller ignores values below 8000ms.
+    // Note: setting api.min=0 triggers full hibernation mode, not fast polling.
+    API_MIN_GAP: 1,                // SECONDS
+    SCRAPER_MIN_GAP: 25,           // SECONDS
 
     // Site-specific headers only. Browser fingerprint (UA, Accept, sec-ch-ua, etc)
     // is handled natively by got-scraping's headerGeneratorOptions.
@@ -35,36 +44,38 @@ const CONFIG = {
 
   // --- CACHE THRESHOLDS (ms) ---
   CACHE: {
-    USER_TRIGGER_THRESHOLD: 60 * 60 * 1000, // 1 hour (Fallback: only triggers refresh if Cron fails)
-    SEARCH_RESULT_TTL: 7 * 1000,           // 7 seconds (Fast Response for Humans)
-    OVERLAY_CACHE_TTL: 30 * 1000,          // 30 seconds (Stealth for Streamers)
-    PLAYER_DATA_TTL: 30 * 1000,           // 2 minutes (Shared Cache between Vercel instances)
-    INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2h (Initial refresh on cold start if very old)
+    USER_TRIGGER_THRESHOLD: 60 * 60 * 1000,    // 1 hour   (Fallback: only triggers refresh if Cron fails) [RAM — leaderboardService]
+    SEARCH_RESULT_TTL: 7 * 1000,                // 7 sec    (Fast Response for Humans) [RAM — playerService]
+    OVERLAY_CACHE_TTL: 30 * 1000,              // 30 sec    (Stealth for Streamers) [RAM — playerService]
+    ADMIN_CONFIG_CACHE_TTL: 5 * 60 * 1000,     // 5 min    (Overlay admin settings — warm instance optimization) [RAM — adminService]
+    INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2 hours  (Initial refresh if KV is empty on first deploy) [RAM — leaderboardService]
   },
 
-  // --- OVERLAY DYNAMIC VALVE ---
+  // --- OVERLAY DYNAMIC VALVE (Two-Valve System V2) ---
   OVERLAY: {
-    MIN_REFRESH: 40 * 1000,
-    MAX_REFRESH: 90 * 1000,
-    STAGNATION_LIMIT: 45 * 60 * 1000, // 45 mins limit before hibernation
-    HIBERNATION_INTERVAL: 10 * 60 * 1000, // 10 mins when stagnant
-    POST_CHANGE_COOLDOWN: 5 * 60 * 1000, // 5 mins stretch after ELO change detected
+    // API Valve defaults — Oli Tracker's own JSON API (aggressive, low latency)
+    API_MIN_REFRESH: 8 * 1000,          // 8s minimum polling interval
+    API_MAX_REFRESH: 30 * 1000,         // 30s maximum polling interval
 
-    // Global Stealth Settings
-    STEALTH_GAP: 25,             // SECONDS: Minimum global safety window between any two requests
-    CLEANUP_PROBABILITY: 0.2,    // 20% chance to run a cleanup command on the Redis ZSET
+    // Scraper Valve defaults — external HTML scraping (conservative, anti-Cloudflare)
+    SCRAPER_MIN_REFRESH: 30 * 1000,     // 30s minimum polling interval
+    SCRAPER_MAX_REFRESH: 110 * 1000,    // 110s maximum polling interval
 
-    // Concurrency Throttling Rules
-    CONCURRENCY_STEP: 0.3,       // Multiplier increase per extra player
-    CONCURRENCY_WINDOW: 300,     // SECONDS to consider a player "active" (increased for wide scaling)
+    STAGNATION_LIMIT: 45 * 60 * 1000,     // 45 mins before hibernation
+    HIBERNATION_INTERVAL: 10 * 60 * 1000,  // 10 mins when stagnant
+    POST_CHANGE_COOLDOWN: 5 * 60 * 1000,   // 5 mins stretch after ELO change
+
+    // Global Concurrency Throttling Rules
+    CLEANUP_PROBABILITY: 0.2,   // 20% chance to run a cleanup command on the Redis ZSET
+    CONCURRENCY_STEP: 0.3,      // Multiplier increase per extra player
+    CONCURRENCY_WINDOW: 300,    // SECONDS to consider a player "active"
     CONCURRENCY_CACHE_TTL: 300 * 1000 // How long to cache the count in memory
   },
 
   // --- AUTHENTICATION & SESSIONS ---
   AUTH: {
-    SESSION_BROWSER: 30 * 24 * 60 * 60 * 1000, // 30 days
-    SESSION_OVERLAY: 365 * 24 * 60 * 60 * 1000, // 365 days
-    ALLOW_LEGACY_SIGNATURES: process.env.ALLOW_LEGACY_SIGNATURES === 'true' // 🛡️ Killswitch: Default False
+    SESSION_BROWSER: 30 * 24 * 60 * 60 * 1000, // 30 days (cookie maxAge, in ms)
+    SESSION_OVERLAY: '365d'                      // 1 year (jsonwebtoken expiresIn string)
   }
 };
 

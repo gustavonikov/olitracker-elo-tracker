@@ -22,6 +22,7 @@ async function getPlayerStats(username) {
 
   if (!data) {
     return {
+      epicId: null,
       totalGain: 0,
       activeDays: 0,
       peak: { value: 0, date: null },
@@ -39,9 +40,16 @@ async function getPlayerStats(username) {
  * Updates a player's stats based on a completed day's data.
  * Applies a day update to the stats object in-memory.
  * 
- * @param {Object} stats - The current stats object to be modified.
- * @param {Object} day - The day data from the scraper.
- * @returns {boolean} True if changes were made to the stats object.
+ * Peak is always recalculated by scanning the full history on each change, ensuring
+ * it matches the final daily gain stored in chips and never reflects intraday highs
+ * that were subsequently lost before day-close.
+ * 
+ * @param {Object} stats - The current stats object to be modified in-place.
+ * @param {Object} day - The day data from the scraper/API.
+ * @param {string} day.label - Human-readable date label (e.g. "April 3").
+ * @param {string|number} day.netChange - Net ELO gain/loss string (e.g. "+3501").
+ * @param {string|number} day.totalMatches - Total match count for the day.
+ * @returns {boolean} True if any changes were applied to the stats object.
  */
 function applyDayUpdate(stats, day) {
   const label = day.label;
@@ -77,9 +85,22 @@ function applyDayUpdate(stats, day) {
   }
 
   if (changed) {
-    if (gain > stats.peak.value) {
-      stats.peak = { value: gain, date: label };
+    // Dynamically recalculate peak from history so it perfectly matches the chips
+    // This fixes the bug where an intraday loss leaves a mismatched 'peak' value higher than the final daily gain
+    let maxGain = -Infinity;
+    let maxDate = null;
+    
+    for (const h of stats.history) {
+      if (h.gain > maxGain || maxDate === null) {
+        maxGain = h.gain;
+        maxDate = h.date;
+      }
     }
+
+    if (maxDate !== null) {
+      stats.peak = { value: maxGain, date: maxDate };
+    }
+
     stats.lastUpdate = Date.now();
   }
 
@@ -218,16 +239,7 @@ async function migratePlayerData(oldName, newName) {
     await kv.run(['DEL', oldStatsKey]);
   }
 
-  // 2. Migrate Player Data Cache (Scraper results)
-  const oldCacheKey = `player:cache:${oldLower}`;
-  const newCacheKey = `player:cache:${newLower}`;
-  const cache = await kv.get(oldCacheKey);
-  if (cache) {
-    await kv.set(newCacheKey, cache);
-    await kv.run(['DEL', oldCacheKey]);
-  }
-
-  // 3. Migrate VIP / Radar Tracking
+  // 2. Migrate VIP / Radar Tracking
   const vipKey = 'stats:v2:tracked_players';
   const score = await kv.run(['ZSCORE', vipKey, oldLower]);
 
@@ -253,11 +265,8 @@ async function deletePlayerData(username) {
   if (!username) throw new Error('Username is required for deletion');
   const lowerName = username.toLowerCase();
 
-  // 1. Delete Stats & Cache
-  await Promise.all([
-    kv.run(['DEL', `player:stats:${lowerName}`]),
-    kv.run(['DEL', `player:cache:${lowerName}`])
-  ]);
+  // 1. Delete Stats
+  await kv.run(['DEL', `player:stats:${lowerName}`]);
 
   // 2. Remove from Radar
   const vipKey = 'stats:v2:tracked_players';

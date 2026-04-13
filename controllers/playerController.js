@@ -3,6 +3,7 @@ const adminService = require('../services/adminService');
 const leaderboardService = require('../services/leaderboardService');
 const CONFIG = require('../config/config');
 const Utils = require('../utils/utils');
+const { isOwner: checkIsOwner } = require('../utils/authUtils');
 const statsService = require('../services/statsService');
 const logger = require('../utils/logger');
 
@@ -16,127 +17,190 @@ const stickyCache = {};
 class PlayerController {
 
   /**
-   * Main API handler for fetching ELO data.
-   * Handles caching, security signatures, and dynamic hibernation.
-   * 
+   * Overlay-specific handler for GET /api/overlay/:username.
+   * Requires JWT auth (owner or admin). Handles hibernation, two-valve selection,
+   * concurrency throttling, and platform sync.
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}
    * @async
    */
-  async getPlayerElo(req, res) {
-    const username = req.params.username;
-    const source = req.query.source || 'web';
+  async getOverlayStats(req, res) {
+    const identifier = req.params.id;
     const platform = (req.query.platform || 'TWITCH').trim().toUpperCase();
+
+    if (!identifier?.trim()) {
+      return res.status(400).json({ error: 'Username or Epic ID is required' });
+    }
+
+    // [V6.0] UUID Guard: Only accept 32-char hex epicIds for Zero-Redis-Tax polling.
+    // Legacy name-based links are rejected to protect the Redis quota.
+    if (!Utils.isEpicId(identifier.trim())) {
+      logger.warn(`[Overlay] ⛔ Rejected legacy name-based link for '${identifier}'. Returning 400.`);
+      return res.status(400).json({
+        error: 'Overlay link outdated.',
+        message: 'Please log in to the dashboard and copy your updated overlay link (uses Epic ID for better performance).',
+        action: 'update_link'
+      });
+    }
+
+    // [V6.2] Ownership Guard: Admins can poll any epicId; regular users are restricted to their own.
+    // epicId is in the JWT since V6.2. JWT rotation on deploy forces re-login — no migration fallback needed.
+    if (req.user?.role !== 'admin') {
+      const userEpicId = req.user?.epicId || null;
+
+      // Case A: No epicId in JWT — two sub-cases with different UX implications:
+      if (!userEpicId) {
+        // A1: epicId key is ABSENT (pre-V6.2 token) — re-login will pull epicId from DB if it exists.
+        if (!('epicId' in req.user)) {
+          logger.warn(`[Overlay] ⚠️ Outdated session: '${req.user?.username}' has no epicId in JWT.`);
+          return res.status(403).json({
+            error: 'Session outdated.',
+            message: 'Please log in again to refresh your session and copy your new overlay link.',
+            action: 'relogin'
+          });
+        }
+
+        // A2: epicId key is PRESENT but null — fresh login, but account has no epicId registered.
+        //     Re-login will NOT help. Admin must seed the epicId via the dashboard.
+        logger.warn(`[Overlay] ⚠️ No epicId registered: '${req.user?.username}' account is not configured for overlay.`);
+        return res.status(403).json({
+          error: 'Overlay not configured.',
+          message: 'Your account does not have an overlay set up. Please contact the admin to register your Epic ID.',
+          action: 'contact_admin'
+        });
+      }
+
+      // Case B: Valid epicId in JWT but does not match the requested overlay — unauthorized access attempt.
+      if (userEpicId.toLowerCase() !== identifier.trim().toLowerCase()) {
+        logger.warn(`[Overlay] 🛡️ Access denied: '${req.user?.username}' tried to poll epicId '${identifier}'.`);
+        return res.status(403).json({
+          error: 'Access denied.',
+          message: 'You are not authorized to access this overlay.'
+        });
+      }
+    }
+
+    // Use the epicId directly as the identifier (skips all name resolution)
+    const username = identifier.trim().toLowerCase();
+
+    const location = Utils.formatLocation(req.headers);
+    const trigger = req.query.trigger || 'unknown';
+    logger.info(`[🔍 ${platform}] Overlay: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
+
+    try {
+      // 1. Fetch two-valve configuration
+      const overlayConfig = await adminService.getOverlayConfig();
+
+      // [V6.3] Overlay Permission Guard: zero-Redis cost — allowedPlayers is bundled in overlayConfig.
+      // Complements the ownership guard: ownership = "is it your epicId?", permission = "are you whitelisted?".
+      if (req.user?.role !== 'admin') {
+        const playerName = req.user?.playerName?.trim().toLowerCase();
+        const isPermitted = (overlayConfig.allowedPlayers || [])
+          .map(p => p.toLowerCase())
+          .includes(playerName);
+
+        if (!isPermitted) {
+          logger.warn(`[Overlay] 🚫 Not permitted: '${req.user?.username}' (playerName: '${playerName}') is not in allowedPlayers.`);
+          return res.status(403).json({
+            error: 'Overlay not permitted.',
+            message: 'You are not authorized to use the overlay. Please contact the admin.',
+            action: 'contact_admin'
+          });
+        }
+      }
+
+      // 2. GLOBAL KILL-SWITCH: api.min=0 activates hibernation mode for ALL players.
+      //    Allowed players continue pinging but at the slow hibernation interval.
+      if (overlayConfig.api.min === 0) {
+        logger.info(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
+        return res.json({
+          error: 'Hibernation active.',
+          hibernation: true,
+          status: 'hibernating',
+          overlayConfig: {
+            min: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+            max: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+            forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL
+          }
+        });
+      }
+
+      // 3. Fetch player data (Strategy: API primary → Scraper fallback)
+      const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
+      const hintTracked = req.query.tracked;
+      const result = await playerService.getPlayerData(username, 'overlay', previousElo, hintTracked);
+
+      // 4. TWO-VALVE SELECTION: choose intervals based on which data path was used.
+      //    API path → faster valve (api). Scraper fallback → slower valve (scraper).
+      const valveConfig = result._usedFallback ? overlayConfig.scraper : overlayConfig.api;
+
+      const isWhitelisted = (overlayConfig.allowedPlayers || [])
+        .map(p => p.trim().toLowerCase())
+        .includes(username.toLowerCase());
+
+      // 5. Apply concurrency throttling and predictive sync alignment
+      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, valveConfig);
+      const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
+
+      return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
+
+    } catch (err) {
+      return this._handleFetchError(err, username, res);
+    }
+  }
+
+  /**
+   * Web search handler for GET /api/search/:username.
+   * Requires JWT auth (any authenticated user). Returns standard ELO data
+   * without overlay-specific fields (intervals, sync, concurrency).
+   *
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
+   * @async
+   */
+  async getSearchStats(req, res) {
+    const username = req.params.username;
 
     if (!username?.trim()) {
       return res.status(400).json({ error: 'Username is required' });
     }
 
     const location = Utils.formatLocation(req.headers);
-    const trigger = req.query.trigger || 'unknown';
-    const displaySource = source === 'overlay' ? (platform || 'OVERLAY') : source.toUpperCase();
-    logger.info(`[🔍 ${displaySource}] Player: ${username} | Trigger: ${trigger.toUpperCase()} | ${location}`);
+    logger.info(`[🔍 WEB] Search: ${username} | ${location}`);
 
     try {
-      // 1. Fetch current settings (Dynamic Valve)
-      const overlayConfig = await adminService.getOverlayConfig();
-
-      // 2. VALVE / HIBERNATION CONTROL (GLOBAL KILL-SWITCH)
-      const isManualHibernation = overlayConfig.min === 0;
-      const validKey = Utils.generateOverlaySignature(username);
-
-      if (source === 'overlay') {
-        // D. Global Valve Control (Hibernation Mode)
-        // If the valve is set to 0, allowed players will still work but in a slow hibernation loop.
-        if (isManualHibernation) {
-          logger.info(`[Hibernation] 💤 Global Lockdown active. Hibernating ${username}`);
-          return res.json({
-            error: 'Hibernation active.',
-            hibernation: true,
-            status: 'hibernating',
-            overlayConfig: {
-              ...overlayConfig,
-              min: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
-              max: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
-              forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL
-            }
-          });
-        }
-      }
-
-      // 4. FETCH OR SCRAPE DATA
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
-      const hintTracked = req.query.tracked; // Can be 'true', 'false', or undefined
-      const result = await playerService.getPlayerData(username, source, previousElo, hintTracked);
+      const hintTracked = req.query.tracked;
+      const result = await playerService.getPlayerData(username, 'web', previousElo, hintTracked);
 
-      // 5. SCRAPER SUCCESS: Prepare Response
-      const isWhitelisted = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase()).includes(username.toLowerCase());
-      const isAdmin = req.user && req.user.role === 'admin';
-      const isOwner = req.user && req.user.playerName && req.user.playerName.toLowerCase() === username.toLowerCase();
+      const overlayConfig = await adminService.getOverlayConfig();
+      const isWhitelisted = (overlayConfig.allowedPlayers || [])
+        .map(p => p.trim().toLowerCase())
+        .includes(username.toLowerCase());
+      const isOwner = checkIsOwner(req.user, username);
 
-      // A. Specialized logic for Overlay Source
-      if (source === 'overlay') {
-        const dynamicConfig = await this._applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig);
-        const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
-        
-        // [V5.4] Strict Multi-Tenant Security: Signature ONLY for Admin or Owner
-        if (isWhitelisted && (isAdmin || isOwner)) {
-          sanitized.signature = validKey;
-        } else if (!isAdmin && !isOwner) {
-          logger.warn(`[Security] Unauthorized signature request for ${username} by ${req.user?.username || 'unknown'}`);
-        }
-        
-        return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
-      }
-
-      // B. Standard logic for Web/Lookup
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;
-      
-      return res.json({ 
-        ...result, 
-        isWhitelisted, 
-        isOwner, // Inform UI if context is personal
-        overlayConfig 
-      });
+
+      // Expose epicId for frontend overlay link generation (admin viewing other players).
+      // Only set when the API path succeeded — scraper fallback has no epicId available.
+      const epicId = result._epicId || null;
+      delete result._epicId;
+
+      return res.json({ ...result, isWhitelisted, isOwner, epicId });
 
     } catch (err) {
-      // 1. Emergency Lockdown (Circuit Breaker) Handling
-      if (err.isLockdown) {
-        return res.status(503).json({
-          error: 'Scraping Paused: Anti-Bot Protection Active.',
-          hibernation: true,
-          cooldown: err.retryAfter || 1800000,
-          message: 'The system detected a high block rate. Pausing to safeguard the server IP.'
-        });
-      }
-
-      // 2. Not Found - Specific Player Doesn't Exist
-      if (err.status === 404 || err.response?.status === 404) {
-        return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.` });
-      }
-
-      // 3. Source Blocked (Cloudflare) Handling
-      if (err.status === 403) {
-        return res.status(403).json({
-          success: false,
-          status: 'blocked',
-          error: 'Connection limited by Oli Tracker.',
-          message: 'The source website (Oli Tracker) is currently restricting automated access. Please try again after a short wait.'
-        });
-      }
-
-      // 4. Generic Failures
-      logger.error(`[API] Scrape failed for ${username}: ${err.message}`);
-      return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
+      return this._handleFetchError(err, username, res);
     }
   }
 
   /**
    * Fetch top players leaderboard suggestions.
    * Light wrapper for the leaderboardService.
-   * 
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}
@@ -156,11 +220,48 @@ class PlayerController {
   }
 
   /**
+   * Shared error handler for both getOverlayStats and getSearchStats.
+   * Normalizes Lockdown, 404, 403, and generic errors into clean HTTP responses.
+   *
+   * @param {Error} err - The caught error.
+   * @param {string} username - Player username (for user-facing messages).
+   * @param {import('express').Response} res - Express response object.
+   * @returns {import('express').Response}
+   * @private
+   */
+  _handleFetchError(err, username, res) {
+    if (err.isLockdown) {
+      return res.status(503).json({
+        error: 'Scraping Paused: Anti-Bot Protection Active.',
+        hibernation: true,
+        cooldown: err.retryAfter || 1800000,
+        message: 'The system detected a high block rate. Pausing to safeguard the server IP.'
+      });
+    }
+
+    if (err.status === 404 || err.response?.status === 404) {
+      return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.` });
+    }
+
+    if (err.status === 403) {
+      return res.status(403).json({
+        success: false,
+        status: 'blocked',
+        error: 'Connection limited by Oli Tracker.',
+        message: 'The source website (Oli Tracker) is currently restricting automated access. Please try again after a short wait.'
+      });
+    }
+
+    logger.error(`[API] Fetch failed for ${username}: ${err.message}`);
+    return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
+  }
+
+  /**
    * Filters the overlay configuration to expose only non-sensitive fields
    * required by the overlay client. Prevents leakage of admin lists and secrets.
-   * 
-   * @param {Object} config - The raw overlay configuration.
-   * @returns {Object} - Sanitized configuration.
+   *
+   * @param {Object} config - The dynamic valve configuration (post-throttling).
+   * @returns {Object} Sanitized configuration safe for client consumption.
    * @private
    */
   _sanitizeOverlayConfig(config) {
@@ -173,20 +274,25 @@ class PlayerController {
   }
 
   /**
-   * Applies concurrency throttling and updates the overlay connection interval.
-   * 
+   * Applies concurrency throttling and updates the overlay poll interval.
+   * Works with a pre-selected valve config (api or scraper), NOT the full overlayConfig.
+   *
+   * Floor values (8000ms/10000ms) are hard-coded safety nets against misconfiguration.
+   * Values below these are silently clamped. The exception is min=0, which is the
+   * global hibernation kill-switch and is handled upstream in getOverlayStats.
+   *
    * @param {string} username - Player username.
    * @param {string} platform - Platform (e.g., TWITCH, YOUTUBE).
-   * @param {Object} result - Scraped/Cached player data.
-   * @param {Object} overlayConfig - Current overlay configuration.
-   * @returns {Promise<Object>} - Updated overlay configuration.
+   * @param {Object} result - Player data with _usedFallback flag.
+   * @param {{ min: number, max: number, step: number }} valveConfig - Selected valve.
+   * @returns {Promise<Object>} Updated valve configuration with forceNextPoll set.
    * @async
    * @private
    */
-  async _applyOverlayConcurrencyAndSync(username, platform, result, overlayConfig) {
-    const dynamicConfig = { ...overlayConfig };
+  async _applyOverlayConcurrencyAndSync(username, platform, result, valveConfig) {
+    const dynamicConfig = { ...valveConfig };
 
-    // Register activity with platform
+    // Register activity for concurrency tracking
     await statsService.recordOverlayActivity(username, platform);
 
     // Adaptive Poll Interval (Congestion Control)
@@ -195,11 +301,13 @@ class PlayerController {
     let throttleMsg = ' | ✅ 1.0x (No Throttle)';
 
     if (activePlayers > 1) {
-      const step = dynamicConfig.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
+      const step = valveConfig.step ?? CONFIG.OVERLAY.CONCURRENCY_STEP;
       multiplier = 1 + (activePlayers - 1) * step;
       throttleMsg = ` | 🚦 Throttling: ${multiplier.toFixed(2)}x (${activePlayers} Users)`;
     }
 
+    // Floor: 8s/10s safety net — silently clamp values below threshold.
+    // Note: min=0 is the kill-switch (hibernation), handled before reaching this point.
     dynamicConfig.min = Math.max(8000, Math.round(dynamicConfig.min * multiplier));
     dynamicConfig.max = Math.max(10000, Math.round(dynamicConfig.max * multiplier));
 
@@ -225,12 +333,12 @@ class PlayerController {
 
   /**
    * Calculates the interval for multi-platform sync and handles sticky caching.
-   * 
+   *
    * @param {string} username - Player username.
    * @param {string} platform - Current platform.
    * @param {Object} dynamicConfig - Configuration object to be updated.
    * @param {boolean} isSpecialStatus - Flag if there is a special status (match finish/stagnation).
-   * @returns {string} - Log message for synchronization status.
+   * @returns {string} Log message for synchronization status.
    * @private
    */
   _predictiveSyncAlignment(username, platform, dynamicConfig, isSpecialStatus) {

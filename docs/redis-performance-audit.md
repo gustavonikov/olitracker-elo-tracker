@@ -36,7 +36,7 @@ We use a prefix-based segmentation strategy to ensure clean data separation.
 | **Totals** | `stats:v2:totals` | Hash | Persistent | Cumulative daily scrape totals. |
 | **Concurrency** | `stats:v2:concurrency` | Sorted Set | Sliding | Real-time session tracking. |
 | **VIP/Radar** | `stats:v2:tracked_players` | Sorted Set | Persistent | The "VIP/Radar" active list. |
-| **Cache** | `player:cache:username` | JSON String | 7s - 30s | Shared scraper results. |
+| **Cache** | `player:cache:username` | JSON String | — | *Removed V6.3 — hit rate below break-even for polling intervals.* |
 | **Stats** | `player:stats:username` | JSON String | Persistent | Seasonal history and peak data. |
 | **Config** | `config:overlay` | Hash | Persistent | Deployment-wide settings. |
 
@@ -92,8 +92,9 @@ Triggered when the scraper successfully fetches data.
 - **Logic**: Today's total is now derived by summing the fields of the hourly hash in `getAllStats`. 
 - **Tax Reduction**: Redução de **50% nos comandos de escrita** por scrape.
 
-### D. Overlay Config Cache - [COMPLETED]
-- **Implementation**: Added a **60-second Server-RAM cache** for config lookups.
+### D. Overlay Config Cache - [UPDATED V6.3]
+- **Implementation**: Server-RAM cache for config lookups, TTL increased from 60s to **5 minutes** (`CONFIG.CACHE.ADMIN_CONFIG_CACHE_TTL`).
+- **Rationale**: Serverless instances benefit from longer TTL when warm. Write-invalidation on admin save ensures emergency changes (e.g. hibernation) take effect immediately.
 - **Consistency**: The cache is automatically invalidated when a user updates settings via the Admin UI.
 
 ---

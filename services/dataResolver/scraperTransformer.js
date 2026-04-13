@@ -43,10 +43,10 @@ function buildChipString(entry, isAbsoluteOldest) {
     const changeStr = known
       ? (entry.change >= 0 ? `+${entry.change}` : `${entry.change}`)
       : '';
-    const base = known ? `${entry.raw}:${changeStr}` : entry.raw;
+    const base = known ? `${entry.raw}:${changeStr}` : (entry.raw ?? '');
     return `${base}|${entry.kills ?? ''}|${entry.outlived ?? ''}|${type}`;
   }
-  return `${entry.raw}|${entry.kills ?? ''}|${entry.outlived ?? ''}|${type}`;
+  return `${entry.raw ?? ''}|${entry.kills ?? ''}|${entry.outlived ?? ''}|${type}`;
 }
 
 /**

@@ -1,52 +1,83 @@
-# Feature: Overlay (Streaming Widget)
+# Feature: Overlay — Streaming Widget (V4.0 — Oli API Edition)
 
-The Overlay is a high-fidelity, real-time HUD designed for broadcasters (OBS, Streamlabs, TikTok Live Studio). It operates as a high-performance widget with specialized logic for different streaming environments.
+The Overlay is a high-fidelity, real-time ELO HUD designed for broadcasters (OBS, Streamlabs, TikTok Live Studio). It uses the official Oli Tracker JSON API as its primary data source, with automatic HTML-scraper fallback.
 
-## 1. Visual HUD Logic (Piece-by-Piece)
+---
+
+## 1. Visual HUD Logic
 
 The overlay UI is optically balanced for clarity at any scale:
 
-*   **Rank Badge & The Crown 👑:** Displays the current rank emblem. If the player is ranked **#1**, a golden crown is rendered above the rank.
-*   **ELO Precision:** Shows the true current standing. For the #1 player, it dynamically displays the **ELO Lead** over the runner-up.
-*   **The Progress Bar:**
+*   **Rank Badge & The Crown 👑:** Displays the current rank emblem. If ranked **#1**, a golden crown is rendered.
+*   **ELO Precision:** Shows true current standing. For the #1 player, dynamically shows the **ELO Lead** over the runner-up.
+*   **Progress Bar:**
     *   **Standard:** Shows "ELO Needed to [Next Rank]".
-    *   **Peak Mode:** For players at the absolute top, it shifts to showing the current gap between them and the next active competitor.
-*   **Daily Progression:** Color-coded net change for the current session (e.g., `+45 TODAY` in green, `-12 TODAY` in red).
+    *   **Peak Mode:** For players at the absolute top, shows the gap between them and the next active competitor.
+*   **Daily Progression:** Color-coded net change (`+45 TODAY` / `-12 TODAY`).
 
-## 2. Technical Architecture (Zero-Collision)
+---
 
-To manage high concurrency without triggering redundant scrapes:
+## 2. Authentication
 
-*   **Leader/Shadow Model:**
-    *   If multiple instances of the same overlay are open (e.g., TikTok Studio + Browser Preview), the first one to request data is the **Leader** (it triggers the active scrape).
-    *   Subsequent instances detect the active cache and become **Shadows**, simply mirroring the Leader's data without generating new server requests.
-*   **Platform Jittering:** Every platform uses a specific randomized delay (e.g., 300ms–800ms) during the handshake to ensure a stable Leader/Shadow hierarchy is established.
-*   **HMAC Security:** All overlay links are signed with a private HMAC key (`&key=`). Unauthorized access without a valid signature results in an immediate `403 Forbidden`.
+Overlay URLs use **JWT token** authentication via the `?token=` query parameter.
 
-## 3. Streaming Environment Detection
+```
+/overlay.html?id=<epicId>&token=<jwt>&platform=twitch
+```
 
-The widget adapts its behavior based on the host application:
+The JWT is injected by the dashboard's `updateOverlayView()` from `SESSION_TOKEN` (the logged-in user's session). Tokens are valid for **365 days**, ensuring OBS Browser Sources never disconnect mid-stream. Legacy HMAC `?key=` authentication has been fully removed.
 
-*   **TikTok Live Studio:**
-    *   Applies specialized CSS transforms for better readability on TikTok's mobile-first vertical layout.
-    *   Filters out diagnostic logs to prevent cluttering the limited debug console in TikTok's browser implementation.
-*   **OBS / Streamlabs:**
-    *   Leverages the **OBS Source API** to monitor visibility.
-    *   **Smart Pause:** If the overlay source is hidden or the stream is paused, the widget enters a low-power mode, suspending all API polling until visibility is restored.
+---
 
-## 4. Polling & Health
+## 3. Data Source Strategy (API-First with Scraper Fallback)
 
-Performance is managed through a multi-tier sequencer:
+The overlay fetches data via `GET /api/overlay/:id`. The `:id` param **must be a 32-char Epic UUID** — display names are rejected with `400` to protect the Redis quota (Zero-Redis-Tax policy). The server applies the **Strategy Pattern**:
 
-*   **Stealth Sequencer:** Requests are never made at exactly the same interval. It uses randomized gaps (e.g., 60s to 120s) to mimic human behavior and bypass bot detection.
-*   **45-Minute Inactivity Hibernation:** If no ELO change is detected for 45 consecutive minutes, the overlay stops polling and displays a static "Idle" state. It "wakes up" automatically once it detects a manual refresh from the dashboard or a significant background update.
-*   **Error Throttling:** If the server returns a `503` (Lockdown) or `429` (Rate Limit), the overlay enters a "Standby" cooldown, increasing the retry gap exponentially until the system is healthy.
+1.  **Primary:** Oli Tracker JSON API (`/api/v1/stats/br/` via `epicId`) — fast, efficient, no scraping risk.
+2.  **Fallback (Silent):** Legacy HTML scraper — activates automatically on `429` or `5xx` from the API.
+3.  **`_usedFallback` flag:** Determines which valve (API or Scraper) controls the next polling interval.
 
-## 5. Admin Controls & Governance
+---
 
-The widget is subject to real-time administrative oversight via the Command Center:
+## 4. Two-Valve Concurrency Control
 
-*   **The Allowlist (Access Control):** Access is restricted to a whitelist of EPIC usernames. If a player is not on the admin-defined list in Redis (`config:overlay -> allowedPlayers`), the widget will stop polling and return a `403 Unauthorized`.
-*   **Global Valve (The Kill-Switch):** Admins can manually trigger a "Global Hibernation" by setting the minimum refresh rate to `0`. This forces all active widgets into a low-power loop, effectively pausing system-wide scraping during emergencies.
-*   **Congestion Scaling:** The admin dashboard manages the `Scaling Step`. As total unique overlay users increase, the system automatically slows down global refresh rates (e.g., 1.2x, 1.5x) to prevent resource exhaustion.
-*   **Manual Refresh Injection:** Admins can force an immediate cache bust for specific players, allowing them to override the standard polling cycle for troubleshooting or feature demonstrations.
+The overlay uses two independent refresh rate "valves" to balance freshness with server safety:
+
+| Valve | Trigger | Default Range | Purpose |
+|---|---|---|---|
+| 🚀 API Valve | When Oli API responded | 8s – 30s | Fast, safe polling — API is free and reliable |
+| 🛡️ Scraper Valve | When fallback activated | 30s – 110s | Conservative — avoids Cloudflare detection |
+
+Each valve has its own `min`, `max`, and `step` (concurrency multiplier), all configurable live from the Admin Dashboard without a server restart.
+
+**Kill-Switch:** Setting API Min = `0` forces all overlays into maintenance hibernation (10-minute loop).
+
+---
+
+## 5. Streaming Environment Detection
+
+*   **TikTok Live Studio:** Specialized CSS transforms + filtered diagnostic logs.
+*   **OBS / Streamlabs:** Leverages OBS Source API. **Smart Pause** suspends polling when stream is recording-only (not live), resuming automatically when stream goes live.
+
+---
+
+## 6. Client-Side Cache (Redis Saving)
+
+The overlay maintains a 30s in-tab client cache (`StorageService`). On cache hits, the UI updates instantly without a new server request, dramatically reducing Redis read costs and improving perceived performance.
+
+---
+
+## 7. Polling Health & Resilience
+
+*   **Jitter:** First load uses `1–5s` randomized delay to stagger initial handshakes across platforms, letting the backend Sticky Cache pair Leader/Shadow sessions correctly.
+*   **`503` Lockdown:** If circuit breaker fires, overlay enters cool-down (default 30min), showing a maintenance message.
+*   **Visibility Wake-Up:** If the tab/source was inactive longer than the current `min` valve interval, the overlay triggers an immediate catch-up sync on visibility restore.
+*   **Persistence Fail-Safe:** Last valid ELO/rank are stored in `localStorage` and shown immediately on load to prevent blank flashes during the first network round-trip.
+
+---
+
+## 8. Admin Controls
+
+*   **Allowlist:** Only players in `config:overlay -> allowedPlayers` (Redis) can receive data. Others get `403` immediately.
+*   **Two-Valve Config:** Admin Dashboard has independent controls for API and Scraper valves (min, max, step) + global allowed players list.
+*   **One-Shot Seeder:** `POST /api/admin/seed-epic-ids` resolves and persists `epicId` for all registered users without one (needed for Oli API to work).

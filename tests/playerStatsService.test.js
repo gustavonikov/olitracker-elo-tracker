@@ -1,0 +1,219 @@
+/**
+ * @file playerStatsService.test.js
+ * @description Unit tests for playerStatsService — specifically the applyDayUpdate logic,
+ * including the peak recalculation bug fix that ensures Peak ELO always matches
+ * the highest final daily gain value in history (not intraday highs).
+ */
+
+const { applyDayUpdate } = require('../services/playerStatsService');
+
+/**
+ * Factory: builds a clean stats object (mirrors getPlayerStats default shape).
+ */
+function buildStats(overrides = {}) {
+  return {
+    epicId: null,
+    totalGain: 0,
+    activeDays: 0,
+    peak: { value: 0, date: null },
+    history: [],
+    activationDate: null,
+    activationTimestamp: null,
+    lastUpdate: null,
+    ...overrides
+  };
+}
+
+/**
+ * Factory: builds a minimal day object that satisfies applyDayUpdate.
+ */
+function buildDay(label, netChange, totalMatches) {
+  return { label, netChange: netChange.toString(), totalMatches: totalMatches.toString() };
+}
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 1: Guard Clauses
+// ─────────────────────────────────────────────────────────────
+describe('applyDayUpdate — Guard Clauses', () => {
+  test('should return false and not mutate stats when label is missing', () => {
+    const stats = buildStats();
+    const result = applyDayUpdate(stats, { netChange: '+1000', totalMatches: '10' });
+    expect(result).toBe(false);
+    expect(stats.history).toHaveLength(0);
+  });
+
+  test('should return false when label is "Live Session"', () => {
+    const stats = buildStats();
+    const result = applyDayUpdate(stats, buildDay('Live Session', '+500', '5'));
+    expect(result).toBe(false);
+    expect(stats.history).toHaveLength(0);
+  });
+
+  test('should return false when totalMatches is 0', () => {
+    const stats = buildStats();
+    const result = applyDayUpdate(stats, buildDay('April 3', '+1000', '0'));
+    expect(result).toBe(false);
+    expect(stats.history).toHaveLength(0);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 2: New Day Insertion
+// ─────────────────────────────────────────────────────────────
+describe('applyDayUpdate — New Day Insertion', () => {
+  test('should insert a new day and update totalGain and activeDays', () => {
+    const stats = buildStats();
+    const changed = applyDayUpdate(stats, buildDay('April 3', '+3501', '42'));
+
+    expect(changed).toBe(true);
+    expect(stats.totalGain).toBe(3501);
+    expect(stats.activeDays).toBe(1);
+    expect(stats.history).toHaveLength(1);
+    expect(stats.history[0]).toMatchObject({ date: 'April 3', gain: 3501, matches: 42 });
+  });
+
+  test('should set activationDate on first-ever insertion', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 2', '+2000', '20'));
+    expect(stats.activationDate).toBe('April 2');
+  });
+
+  test('should NOT overwrite activationDate on subsequent insertions', () => {
+    const stats = buildStats({ activationDate: 'April 1' });
+    applyDayUpdate(stats, buildDay('April 3', '+3500', '40'));
+    expect(stats.activationDate).toBe('April 1');
+  });
+
+  test('should insert at the front of the history array (latest-first)', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 2', '+1500', '15'));
+    applyDayUpdate(stats, buildDay('April 3', '+3000', '30'));
+    expect(stats.history[0].date).toBe('April 3');
+    expect(stats.history[1].date).toBe('April 2');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 3: Existing Day Update
+// ─────────────────────────────────────────────────────────────
+describe('applyDayUpdate — Existing Day Update', () => {
+  test('should update gain/matches and adjust totalGain delta for an existing day', () => {
+    const stats = buildStats({ totalGain: 1000, activeDays: 1, history: [{ date: 'April 3', gain: 1000, matches: 10 }] });
+    const changed = applyDayUpdate(stats, buildDay('April 3', '+3501', '42'));
+
+    expect(changed).toBe(true);
+    // totalGain should be adjusted by delta: 1000 + (3501 - 1000) = 3501
+    expect(stats.totalGain).toBe(3501);
+    expect(stats.history[0].gain).toBe(3501);
+    expect(stats.history[0].matches).toBe(42);
+    expect(stats.activeDays).toBe(1); // Not incremented for existing day
+  });
+
+  test('should return false (no change) if gain and matches are identical', () => {
+    const stats = buildStats({ totalGain: 3501, activeDays: 1, history: [{ date: 'April 3', gain: 3501, matches: 42 }] });
+    const changed = applyDayUpdate(stats, buildDay('April 3', '+3501', '42'));
+    expect(changed).toBe(false);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 4: Peak Recalculation (THE BUG FIX)
+// ─────────────────────────────────────────────────────────────
+describe('applyDayUpdate — Peak Recalculation', () => {
+  test('should set peak to the highest day in history after insertion', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 2', '+2247', '25'));
+    applyDayUpdate(stats, buildDay('April 3', '+3501', '42'));
+
+    expect(stats.peak.value).toBe(3501);
+    expect(stats.peak.date).toBe('April 3');
+  });
+
+  test('BUG FIX: peak should NOT be higher than the max day chip — simulates intraday loss correction', () => {
+    // Simulates a player that had a stale peak of +3605 from an intraday high,
+    // but the day closed at +3501. After any subsequent update, peak must self-correct.
+    const stats = buildStats({
+      totalGain: 3501,
+      activeDays: 1,
+      peak: { value: 3605, date: 'April 3' }, // Old stale intraday peak
+      history: [{ date: 'April 3', gain: 3501, matches: 42 }]
+    });
+
+    // Trigger a new day which will force a peak recalculation from history
+    applyDayUpdate(stats, buildDay('April 4', '+2692', '30'));
+
+    // Peak must now reflect the highest CHIP (April 3 @ 3501), NOT the stale 3605
+    expect(stats.peak.value).toBe(3501);
+    expect(stats.peak.date).toBe('April 3');
+  });
+
+  test('should correctly update peak when a new day surpasses all previous days', () => {
+    const stats = buildStats({
+      totalGain: 6000,
+      activeDays: 2,
+      peak: { value: 3501, date: 'April 3' },
+      history: [
+        { date: 'April 4', gain: 2500, matches: 30 },
+        { date: 'April 3', gain: 3501, matches: 42 }
+      ]
+    });
+
+    // New all-time record day
+    applyDayUpdate(stats, buildDay('April 5', '+4000', '50'));
+
+    expect(stats.peak.value).toBe(4000);
+    expect(stats.peak.date).toBe('April 5');
+  });
+
+  test('should retain the existing peak if the new day does not surpass it', () => {
+    const stats = buildStats({
+      totalGain: 3501,
+      activeDays: 1,
+      peak: { value: 3501, date: 'April 3' },
+      history: [{ date: 'April 3', gain: 3501, matches: 42 }]
+    });
+
+    applyDayUpdate(stats, buildDay('April 4', '+1000', '12'));
+
+    expect(stats.peak.value).toBe(3501);
+    expect(stats.peak.date).toBe('April 3');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 5: Boundary & Edge Cases
+// ─────────────────────────────────────────────────────────────
+describe('applyDayUpdate — Boundary & Edge Cases', () => {
+  test('should handle negative daily gain (loss day) correctly', () => {
+    const stats = buildStats();
+    const changed = applyDayUpdate(stats, buildDay('April 10', '-500', '8'));
+
+    expect(changed).toBe(true);
+    expect(stats.totalGain).toBe(-500);
+    expect(stats.history[0].gain).toBe(-500);
+  });
+
+  test('should handle positive netChange string without "+" prefix', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, { label: 'April 5', netChange: '2000', totalMatches: '20' });
+    expect(stats.history[0].gain).toBe(2000);
+  });
+
+  test('should update lastUpdate timestamp on change', () => {
+    const stats = buildStats();
+    const before = Date.now();
+    applyDayUpdate(stats, buildDay('April 6', '+1500', '15'));
+    expect(stats.lastUpdate).toBeGreaterThanOrEqual(before);
+  });
+
+  test('should NOT update lastUpdate if nothing changed', () => {
+    const stats = buildStats({
+      totalGain: 1500,
+      activeDays: 1,
+      history: [{ date: 'April 6', gain: 1500, matches: 15 }],
+      lastUpdate: 1000
+    });
+    applyDayUpdate(stats, buildDay('April 6', '+1500', '15'));
+    expect(stats.lastUpdate).toBe(1000); // Unchanged
+  });
+});

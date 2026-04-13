@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const logger = require('./logger');
 
 /**
@@ -6,25 +5,6 @@ const logger = require('./logger');
  */
 
 const Utils = {
-  /**
-   * Generates a unique, server-side signature for a player's overlay.
-   * Matches the original server.js logic for 100% compatibility.
-   * 
-   * @param {string} username - Player username.
-   * @returns {string} The 16-character HMAC signature or error string.
-   */
-  generateOverlaySignature: (username) => {
-    if (!username) return '';
-    const masterKey = (process.env.ADMIN_SECRET || process.env.CRON_SECRET || '').trim();
-    if (!masterKey) return 'no-admin-key-set';
-
-    return crypto
-      .createHmac('sha256', masterKey)
-      .update(username.toLowerCase())
-      .digest('hex')
-      .substring(0, 16); // Must match original length
-  },
-
   /**
    * Asynchronous wait/sleep helper.
    * 
@@ -57,7 +37,16 @@ const Utils = {
    */
   logError: (module, message, err) => {
     logger.error(`[${module}] ❌ ${message}: ${err?.message || err}`);
-  }
+  },
+
+  /**
+   * Returns true if the given string is a valid Epic Games UUID (32-char hex).
+   * Used to detect whether an identifier is an epicId or a display name.
+   *
+   * @param {string} str - The string to check.
+   * @returns {boolean}
+   */
+  isEpicId: (str) => /^[0-9a-f]{32}$/i.test(str)
 };
 
 module.exports = Utils;

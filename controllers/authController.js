@@ -33,10 +33,11 @@ class AuthController {
       }
 
       // Create JWT (Valid for 1 year for Overlay stability)
+      // [V6.2] epicId included for ownership guard in getOverlayStats — no extra Redis call per poll.
       const token = jwt.sign(
-        { username: user.username, role: user.role, playerName: user.playerName },
+        { username: user.username, role: user.role, playerName: user.playerName, epicId: user.epicId || null },
         JWT_SECRET,
-        { expiresIn: '365d' }
+        { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
       );
 
       // Set cookie (Browser only, shorter window)
@@ -52,11 +53,15 @@ class AuthController {
       const allowedPlayers = (overlayConfig.allowedPlayers || []).map(p => p.trim().toLowerCase());
       const hasOverlayPermission = user.role === 'admin' || (user.playerName && allowedPlayers.includes(user.playerName.toLowerCase()));
 
+      // [V6.1] Read epicId directly from auth:users result — no playerName lookup needed.
+      // authenticate() returns the full stored object (minus passwordHash), including epicId.
+      const epicId = user.epicId || null;
+
       const display = user.displayUsername || user.username;
       logger.info(`[Auth] User '${display}' logged in successfully (Overlay: ${hasOverlayPermission}).`);
       res.json({
         message: 'Login successful',
-        user: { username: user.username, role: user.role, playerName: user.playerName, hasOverlayPermission }
+        user: { username: user.username, role: user.role, playerName: user.playerName, epicId, hasOverlayPermission }
       });
     } catch (err) {
       logger.error(`[Auth] Login error: ${err.message}`);
@@ -92,8 +97,14 @@ class AuthController {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    const { username, role, playerName } = req.user;
+    const { username, role } = req.user;
     const token = req.cookies?.token || (req.headers['authorization'] || '').replace('Bearer ', '').trim();
+
+    // [V6.1] Fetch user fresh from auth:users by username.
+    // Avoids relying on JWT-cached playerName which may be stale (e.g. after a playerName unicode fix).
+    const freshUser = await UserService.getUser(username);
+    const playerName = freshUser?.playerName || req.user.playerName;
+    const epicId = freshUser?.epicId || null;
 
     // [V5.3] Account-level permission check (Live Redis Sync)
     const overlayConfig = await adminService.getOverlayConfig();
@@ -104,7 +115,7 @@ class AuthController {
     logger.info(`[Auth] Identifying user '${display}' (Role: ${role}, Overlay: ${hasOverlayPermission}) via /auth/me`);
 
     res.json({
-      user: { username, role, playerName, hasOverlayPermission },
+      user: { username, role, playerName, epicId, hasOverlayPermission },
       token // Exposed for overlay link generation
     });
   }

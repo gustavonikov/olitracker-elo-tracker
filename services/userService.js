@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
 const kvStore = require('../utils/kvStore');
 const logger = require('../utils/logger');
+// Note: apiResolver is required lazily inside upsertUser to break the circular dependency
+// (userService → apiResolver → userService).
 
 const USERS_KEY = 'auth:users';
 
@@ -48,6 +50,29 @@ class UserService {
   }
 
   /**
+   * Fetches a single user's data by username (fresh Redis read).
+   * Use this when you need up-to-date fields (e.g. epicId) that may not be in a cached JWT.
+   *
+   * @param {string} username - The account username.
+   * @returns {Promise<Object|null>} User object (without passwordHash) or null if not found.
+   * @async
+   */
+  static async getUser(username) {
+    if (!username) return null;
+    const key = username.toLowerCase().trim();
+    try {
+      const raw = await kvStore.hget(USERS_KEY, key);
+      if (!raw) return null;
+      const user = JSON.parse(raw);
+      delete user.passwordHash;
+      return { username: key, ...user };
+    } catch (err) {
+      logger.error(`[UserService] getUser failed for '${key}': ${err.message}`);
+      return null;
+    }
+  }
+
+  /**
    * Creates a new user or updates an existing one (Upsert).
    * 
    * @param {string} usernameIn - Desired username.
@@ -85,6 +110,19 @@ class UserService {
 
       await kvStore.hset(USERS_KEY, username, userData);
       logger.info(`[UserService] User '${username}' upserted successfully as '${role}'.`);
+
+      // Blocking epicId resolution (~200ms): pre-seeds player:stats for instant API lookups.
+      // Fails gracefully — user creation is not rolled back if resolution fails.
+      if (playerName) {
+        try {
+          // Lazy require breaks the circular dependency: userService ↔ apiResolver
+          const { fetchAndPersistEpicId } = require('./dataResolver/apiResolver');
+          await fetchAndPersistEpicId(playerName, username);
+        } catch (epicErr) {
+          logger.warn(`[UserService] epicId resolution failed for '${playerName}': ${epicErr.message}. User created without epicId.`);
+        }
+      }
+
       return { success: true };
     } catch (err) {
       logger.error(`[UserService] Failed to upsert user: ${err.message}`);
@@ -194,8 +232,8 @@ class UserService {
       const users = await kvStore.hgetall(USERS_KEY);
       if (!users['nikov']) {
         logger.info('[UserService] Administrative account not found. Seeding initial admin...');
-        // Correct seed: username 'nikov', playerName 'nikov 晓', role 'admin'
-        await this.upsertUser('nikov', adminSecret, 'nikov 晓', 'admin');
+        // Correct seed: username 'nikov', playerName 'nikov 暁', role 'admin'
+        await this.upsertUser('nikov', adminSecret, 'nikov 暁', 'admin');
       }
     } catch (err) {
       logger.error(`[UserService] Admin seeding failed: ${err.message}`);
@@ -237,6 +275,67 @@ class UserService {
     } catch (err) {
       logger.error(`[UserService] Password change error: ${err.message}`);
       return { success: false, error: 'Internal server error' };
+    }
+  }
+
+  /**
+   * Persists the resolved epicId into the user's object in auth:users.
+   * Non-destructive — merges epicId without overwriting other fields.
+   *
+   * @param {string} username - The auth username (key in auth:users HASH).
+   * @param {string} epicId - The resolved Epic Games UUID.
+   * @returns {Promise<void>}
+   * @async
+   */
+  static async persistEpicId(username, epicId) {
+    if (!username || !epicId) return;
+    const key = username.toLowerCase().trim();
+    try {
+      const users = await kvStore.hgetall(USERS_KEY);
+      const raw = users[key];
+      if (!raw) {
+        logger.warn(`[UserService] persistEpicId: user '${key}' not found in auth:users.`);
+        return;
+      }
+      const user = JSON.parse(raw);
+
+      // Respect skipEpicId flag — test/service accounts that must not receive an epicId.
+      if (user.skipEpicId) {
+        logger.info(`[UserService] persistEpicId: user '${key}' has skipEpicId=true, skipping.`);
+        return;
+      }
+
+      user.epicId = epicId;
+      await kvStore.hset(USERS_KEY, key, JSON.stringify(user));
+      logger.info(`[UserService] epicId '${epicId}' persisted for user '${key}'.`);
+    } catch (err) {
+      logger.error(`[UserService] persistEpicId failed for '${key}': ${err.message}`);
+    }
+  }
+
+  /**
+   * Resolves the epicId for a registered user by their linked playerName.
+   * Used by the scraper strategy and authController to avoid reading player:stats.
+   *
+   * @param {string} playerName - The Epic/game username linked to an auth account.
+   * @returns {Promise<string|null>} The stored epicId, or null if not found.
+   * @async
+   */
+  static async getEpicIdByPlayerName(playerName) {
+    if (!playerName) return null;
+    const target = playerName.toLowerCase().trim();
+    try {
+      const users = await kvStore.hgetall(USERS_KEY);
+      for (const raw of Object.values(users)) {
+        const user = JSON.parse(raw);
+        if (user.playerName && user.playerName.toLowerCase().trim() === target) {
+          return user.epicId || null;
+        }
+      }
+      return null;
+    } catch (err) {
+      logger.error(`[UserService] getEpicIdByPlayerName failed for '${playerName}': ${err.message}`);
+      return null;
     }
   }
 

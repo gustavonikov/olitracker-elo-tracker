@@ -1,51 +1,50 @@
 /* 
    Nikov Tracker - Design System
    Component: Buttons (Global Source)
-   Normalization: All interactive tags (a, button, input) behave exactly identical.
+   
+   Architecture: .btn defines ONLY structure & behavior.
+   Sizing (height, padding, font-size) lives exclusively in modifiers.
+   Every button MUST declare a size modifier: btn-sm | btn-md | btn-lg
 */
 
 :root {
-  /* UI Tokens */
-  --btn-h-md: 42px;
+  /* Structural Tokens */
   --btn-radius: 12px;
   --btn-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --btn-font: inherit;
   --btn-weight: 700;
   
   /* Color Tokens (Nikov Palette) */
-  --p-gradient: linear-gradient(135deg, #8b5cf6, #7c3ded);
+  --p-gradient: linear-gradient(135deg, var(--accent), var(--accent2));
   --s-gradient: linear-gradient(135deg, #10b981, #059669);
   --d-gradient: linear-gradient(135deg, #f87171, #dc2626);
   
   /* Glow Tokens */
-  --p-glow: 0 4px 15px rgba(139, 92, 246, 0.25);
+  --p-glow: 0 4px 20px rgba(124, 58, 237, 0.35);
   --s-glow: 0 4px 12px rgba(16, 185, 129, 0.2);
   --d-glow: 0 4px 12px rgba(220, 38, 38, 0.2);
 }
 
+/* ── Base: Structure & Behavior only ── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  
-  height: var(--btn-h-md);
-  padding: 0 24px;
-  box-sizing: border-box;
+  gap: 8px;
 
+  box-sizing: border-box;
   font-family: var(--btn-font);
   font-weight: var(--btn-weight);
-  font-size: 0.9rem;
+  font-size: inherit;
+  letter-spacing: 0.02em;
   color: #ffffff;
   text-decoration: none;
   border-radius: var(--btn-radius);
+  border: 1px solid transparent;
   
   cursor: pointer;
   transition: var(--btn-transition);
-  border: 1px solid transparent;
-  
   white-space: nowrap;
-  line-height: 1.2;
   outline: none;
   user-select: none;
   -webkit-appearance: none;
@@ -54,45 +53,65 @@
 }
 
 .btn:hover { transform: translateY(-1.5px); }
-.btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled,
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-/* Variants (Always Primary in context unless dangerous) */
+/* ── Size Modifiers (all sizing lives here) ── */
+/* sm — admin table actions, inline micro-actions           */
+.btn-sm { height: 32px; padding: 0 14px; font-size: 0.8rem;   border-radius: 8px; }
+
+/* md — admin panel actions, modal buttons, secondary flows  */
+.btn-md { height: 40px; padding: 0 20px; font-size: 0.875rem; }
+
+/* lg — site primary CTA, input-paired buttons, hero actions */
+.btn-lg { height: 48px; padding: 0 28px; font-size: 0.95rem;  }
+
+/* ── Color Variants ── */
 .btn-primary {
   background: var(--p-gradient);
   box-shadow: var(--p-glow);
 }
-.btn-primary:hover { box-shadow: 0 6px 22px rgba(139, 92, 246, 0.35); filter: brightness(1.1); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 6px 24px rgba(124, 58, 237, 0.45); filter: brightness(1.1); }
 
 .btn-success {
   background: var(--s-gradient);
   box-shadow: var(--s-glow);
 }
-.btn-success:hover { box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35); filter: brightness(1.1); }
+.btn-success:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35); filter: brightness(1.1); }
 
 .btn-danger {
   background: var(--d-gradient);
   box-shadow: var(--d-glow);
 }
-.btn-danger:hover { box-shadow: 0 6px 20px rgba(220, 38, 38, 0.35); filter: brightness(1.1); }
+.btn-danger:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(220, 38, 38, 0.35); filter: brightness(1.1); }
 
-/* Ghost/Secondary Variant (Now with legal border) */
 .btn-secondary {
   background: rgba(255, 255, 255, 0.03);
   border-color: var(--border);
-  color: var(--sub);
+  color: var(--muted);
   box-shadow: none;
 }
-.btn-secondary:hover { 
+.btn-secondary:hover:not(:disabled) { 
   background: rgba(255, 255, 255, 0.08); 
   border-color: rgba(255, 255, 255, 0.3);
-  color: #fff; 
+  color: #fff;
+  transform: translateY(-1px);
 }
 
-/* Sizing Modifiers */
-.btn-sm { height: 34px !important; padding: 0 16px; font-size: 0.8rem; border-radius: 8px; }
-.btn-lg { height: 50px !important; padding: 0 28px; font-size: 1rem; }
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.03);
+  color: #ffffff;
+  border: 1px solid var(--border);
+  font-weight: 600;
+  box-shadow: none;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(124, 58, 237, 0.08);
+  border-color: var(--accent2);
+  color: var(--accent2);
+}
 
-/* Layout Helpers (The "Perfect Alignment" layer) */
+/* ── Layout Helpers ── */
 .btn-fill { width: 100%; display: flex; }
-.btn-list { min-width: 200px; } /* Increased to fit the longest labels (Master Refresh) */
+.btn-list { min-width: 200px; justify-content: center; }

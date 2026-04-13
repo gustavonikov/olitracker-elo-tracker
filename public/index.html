@@ -8,7 +8,7 @@
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <title>Nikov Tracker | Fortnite BR Daily ELO</title>
+  <title>Nikov Tracker | Fortnite BR Ranked</title>
   <meta name="description"
     content="Level up your tracking. Monitor your daily Fortnite BR rank and ELO progress with precision." />
   <link rel="icon" type="image/png" href="/favicon.png">
@@ -197,12 +197,12 @@
       <div id="lookup-view" class="search-card">
         <div class="input-group">
           <div class="input-wrapper">
-            <input id="username-input" type="text" placeholder="Epic Username..." autocomplete="off"
-              spellcheck="false" />
+            <input id="username-input" type="text" name="epic_search_random" placeholder="Epic Username..."
+              autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-form-type="other" />
             <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()"
               title="Clear input">&times;</button>
           </div>
-          <button id="search-btn" class="btn-action btn-primary" onclick="lookup(false, 'manual_click')">Track</button>
+          <button id="search-btn" class="btn btn-primary btn-lg" onclick="lookup(false, 'manual_click')">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>
@@ -223,9 +223,9 @@
 
         <div id="compare-actions-row"
           style="display: flex; gap: 10px; margin: 16px auto 0; max-width: 500px; width: 100%;">
-          <button id="add-player-btn" class="btn-action btn-secondary" onclick="addComparePlayer()">+ Add
+          <button id="add-player-btn" class="btn btn-secondary btn-lg" onclick="addComparePlayer()">+ Add
             Player</button>
-          <button id="compare-btn" class="btn-action btn-primary" onclick="comparePlayers()">Compare</button>
+          <button id="compare-btn" class="btn btn-primary btn-lg" onclick="comparePlayers()">Compare</button>
         </div>
       </div>
 
@@ -327,8 +327,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn-action btn-secondary" onclick="closePasswordModal()">Cancel</button>
-          <button id="save-password-btn" class="btn-action btn-primary" onclick="handlePasswordChange()">Update
+          <button class="btn btn-secondary btn-md" onclick="closePasswordModal()">Cancel</button>
+          <button id="save-password-btn" class="btn btn-primary btn-md" onclick="handlePasswordChange()">Update
             Password</button>
         </div>
       </div>
@@ -361,7 +361,7 @@
   <script src="/js/services/environmentService.js?v=1.3.2"></script>
   <script src="/js/services/storageService.js?v=1.3.2"></script>
   <script src="/js/controllers/uiController.js?v=1.3.2"></script>
-  <script src="/js/api.js?v=1.3.2"></script>
+  <script src="/js/api.js?v=1.3.3"></script>
   <script src="/js/charts.js?v=1.3.2"></script>
   <script src="/js/components/search.js?v=1.3.2"></script>
   <script src="/js/components/toast.js?v=1.3.2"></script>
@@ -380,6 +380,7 @@
     const AUTO_REFRESH_MS = 7 * 60 * 1000; // 7 minutes
     let isOverlayAuthorized = false; // 🔐 State Guard: Blocks UI manipulation hacks
     let SESSION_TOKEN = null; // 🔑 For authenticated Overlay URLs
+    let SESSION_EPIC_ID = null; // [V6.0] Epic ID for Zero-Redis-Tax overlay links
 
     // === Announcement Bar: hide forever once dismissed OR after expiry date ===
     (function () {
@@ -417,6 +418,7 @@
           // [UX REFINERY] Store user session in storage for robust state retrieval
           sessionStorage.setItem('user_session', JSON.stringify(data.user));
           SESSION_TOKEN = data.token; // Store token for dynamic link generation
+          SESSION_EPIC_ID = data.user?.epicId || null; // [V6.0] For Zero-Redis-Tax overlay links
 
           const authUtil = document.getElementById('auth-utility');
           const userDisp = document.getElementById('user-display');
@@ -469,7 +471,7 @@
       if (res.ok) {
         // [V5.5] Strict Identity Isolation: Wipe session AND persistent player cache
         sessionStorage.removeItem('user_session');
-        
+
         // Wipe local player cache to prevent leakage to next session
         Object.keys(localStorage).forEach(key => {
           if (key.startsWith('player:')) localStorage.removeItem(key);
@@ -547,10 +549,10 @@
 
       // [V5.5] Multi-Tenant Intersection: Account Permission + Ownership + Whitelist
       const hasPermission = currentUser && currentUser.hasOverlayPermission;
-      const isAdmin = currentUser && currentUser.role === 'admin';
-      
+      const isAdmin = StorageService.isAdmin();
+
       // [V5.5] Double-Guard: Trust server-side isOwner BUT verify against current session for cache safety
-      const isOwner = !!data.isOwner && (officialName.toLowerCase() === (currentUser.playerName || '').toLowerCase());
+      const isOwner = !!data.isOwner && StorageService.isOwner(officialName);
 
       if (hasPermission && (isAdmin || isOwner) && data.isWhitelisted) {
         overlayTab.style.display = 'block';
@@ -668,7 +670,7 @@
         const userKey = username.toLowerCase();
         const hintTracked = localStorage.getItem(`radar_active_${userKey}`);
 
-        const data = await fetchPlayerData(username, 'lookup', finalTrigger, hintTracked);
+        const data = await fetchPlayerData(username, finalTrigger, hintTracked);
         window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
         input.value = officialName;
@@ -739,7 +741,7 @@
       try {
         const results = await Promise.all(inputs.map(async (user) => {
           try {
-            const data = await fetchPlayerData(user, 'compare', 'compare_search_on_compare');
+            const data = await fetchPlayerData(user, 'compare_search_on_compare');
             return { data, ok: true, user };
           } catch (e) {
             return { error: e.message, ok: false, user };
@@ -754,7 +756,7 @@
           if (!res.ok) {
             errors.push(`<b>${escapeHtml(res.user)}</b>: ${res.error}`);
           } else if (res.data.days) {
-            const dayEntry = res.data.days.find(d => d.label === targetDay);
+            const dayEntry = res.data.days.find(d => d.label === targetDay || d.label === 'Today');
             if (dayEntry) {
               const netInt = parseInt(dayEntry.netChange.replace('+', ''), 10);
 
@@ -1032,17 +1034,16 @@
         return;
       }
 
-      const baseUrl = `${window.location.origin}/overlay.html?name=${encodeURIComponent(username)}`;
-      const signature = window.LAST_PLAYER_DATA?.overlayConfig?.signature;
+      // [V6.1] Overlay identifier priority:
+      //   1. LAST_PLAYER_DATA.epicId — the searched player's epicId (set by getSearchStats response)
+      //      Allows admin to generate overlay links for any player, not just their own.
+      //   2. SESSION_EPIC_ID — the logged-in user's own epicId (fallback for own player view)
+      //   3. username — last resort if no epicId is available (triggers "Outdated" on backend)
+      const overlayIdentifier = window.LAST_PLAYER_DATA?.epicId || SESSION_EPIC_ID || username;
+      const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}`;
 
-      // 🛡️ Authentication Injection: 
-      // Use the Session Token (Valid for 365 days)
-      let authParams = '';
-      if (SESSION_TOKEN) {
-        authParams = `&token=${encodeURIComponent(SESSION_TOKEN)}`;
-      } else if (signature) {
-        authParams = `&key=${signature}`;
-      }
+      // 🛡️ Authentication Injection: Use the Session JWT Token (valid for 365 days)
+      const authParams = SESSION_TOKEN ? `&token=${encodeURIComponent(SESSION_TOKEN)}` : '';
 
       const obsLink = `${baseUrl}${authParams}`;
 
@@ -1153,8 +1154,8 @@
 
       // 3. Specialized Overlay Tab Logic:
       if (urlName && user) {
-        const isAdmin = user.role === 'admin';
-        const isOwner = urlName.toLowerCase() === (user.playerName || '').toLowerCase();
+        const isAdmin = StorageService.isAdmin();
+        const isOwner = StorageService.isOwner(urlName);
 
         // [V5.4] Strict Optimistic Boot: Only Admins or the Account Owner get the tab
         if (user.hasOverlayPermission && (isAdmin || isOwner)) {

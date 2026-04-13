@@ -8,6 +8,13 @@ global.window.buildDayCard = jest.fn(() => '<div>MOCK_CARD</div>');
 global.window.renderChart = jest.fn();
 global.window.renderCompareChart = jest.fn();
 
+// StorageService mock: simulates a non-logged-in user by default
+global.StorageService = {
+  getCurrentUser: jest.fn(() => null),
+  isAdmin: jest.fn(() => false),
+  isOwner: jest.fn(() => false)
+};
+
 const UIController = require('../public/js/controllers/uiController');
 
 describe('UIController - Main Logic Suite', () => {
@@ -19,17 +26,20 @@ describe('UIController - Main Logic Suite', () => {
       <div id="refresh-badge"></div>
     `;
     jest.clearAllMocks();
+    // Reset all StorageService helpers to non-logged-in defaults
+    global.StorageService.getCurrentUser.mockReturnValue(null);
+    global.StorageService.isAdmin.mockReturnValue(false);
+    global.StorageService.isOwner.mockReturnValue(false);
   });
 
-  test('setLoading should inject spinner HTML', () => {
+  test('setLoading should inject skeleton HTML', () => {
     UIController.setLoading();
-    expect(document.getElementById('result-area').innerHTML).toContain('spinner');
-    expect(document.getElementById('result-area').innerHTML).toContain('Syncing');
+    expect(document.getElementById('result-area').innerHTML).toContain('skeleton-card');
   });
 
   test('setError should inject error card with custom message', () => {
     UIController.setError('API Offline');
-    expect(document.getElementById('result-area').innerHTML).toContain('Sync Interrupted');
+    expect(document.getElementById('result-area').innerHTML).toContain('Sync Error');
     expect(document.getElementById('result-area').innerHTML).toContain('API Offline');
   });
 
@@ -43,6 +53,33 @@ describe('UIController - Main Logic Suite', () => {
     
     // window.buildDayCard should have been called TWICE (one for the dummy today date and one for the real data)
     expect(window.buildDayCard).toHaveBeenCalledTimes(2);
+  });
+
+  test('setResult passes isOwner=true when session.playerName matches searched username', () => {
+    global.StorageService.isOwner.mockReturnValue(true);
+    const mockData = {
+      username: 'PlayerX',
+      days: [{ label: 'Today', currentElo: 1000, entries: [] }]
+    };
+
+    UIController.setResult(mockData, 'lookup');
+
+    // The first card (isFirst=true) should receive isOwner=true
+    const firstCallContext = window.buildDayCard.mock.calls[0][1];
+    expect(firstCallContext.isOwner).toBe(true);
+  });
+
+  test('setResult passes isOwner=false when session.playerName does not match', () => {
+    // isAdmin and isOwner both return false (default) — no-match scenario
+    const mockData = {
+      username: 'PlayerX',
+      days: [{ label: 'Today', currentElo: 1000, entries: [] }]
+    };
+
+    UIController.setResult(mockData, 'lookup');
+
+    const firstCallContext = window.buildDayCard.mock.calls[0][1];
+    expect(firstCallContext.isOwner).toBe(false);
   });
 
   test('setCompareResult should award Leader and Grinder medals correctly', () => {

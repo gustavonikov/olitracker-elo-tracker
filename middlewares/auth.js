@@ -53,10 +53,14 @@ const AuthStrategies = {
         const decoded = jwt.verify(tokenFromCookie, JWT_SECRET);
 
         // Rolling Session: Renew browser cookie
+        // [V6.2] Preserve epicId undefined vs null distinction:
+        //   undefined (key absent) = pre-V6.2 token, re-login will fix it if account has epicId in DB.
+        //   null (key present) = fresh login but account has no epicId registered — re-login won't help.
+        const epicIdField = 'epicId' in decoded ? { epicId: decoded.epicId } : {};
         const renewedToken = jwt.sign(
-          { username: decoded.username, role: decoded.role, playerName: decoded.playerName },
+          { username: decoded.username, role: decoded.role, playerName: decoded.playerName, ...epicIdField },
           JWT_SECRET,
-          { expiresIn: '365d' }
+          { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
         );
         res.cookie('token', renewedToken, {
           httpOnly: true,
@@ -67,6 +71,8 @@ const AuthStrategies = {
         return decoded;
       } catch (err) {
         logger.warn(`[AuthStrategy] Cookie JWT failed, clearing and falling back: ${err.message}`);
+        // [V6.2] Cookie existed but failed verification → session expired/rotated. Signal for redirect reason.
+        req._sessionExpired = true;
         res.clearCookie('token');
         // Fall through to check other sources
       }
@@ -150,9 +156,13 @@ function requireAuth(req, res, next) {
   const isHtml = (req.headers['accept'] || '').includes('text/html');
   if (isHtml) {
     const target = encodeURIComponent(req.originalUrl || req.url);
-    return res.redirect(`/login?redirect=${target}`);
+    const reason = req._sessionExpired ? '&reason=session_expired' : '';
+    return res.redirect(`/login?redirect=${target}${reason}`);
   }
-  return res.status(401).json({ error: 'Unauthorized: Valid Session or Master Key required.' });
+  // [V6.2] Include reason in JSON so fetch callers can forward it to the login redirect.
+  const errPayload = { error: 'Unauthorized: Valid Session or Master Key required.' };
+  if (req._sessionExpired) errPayload.reason = 'session_expired';
+  return res.status(401).json(errPayload);
 }
 
 /**
@@ -177,64 +187,6 @@ function requireAdmin(req, res, next) {
 }
 
 /**
- * Specialized Middleware: Selective Identity & Access for ELO Statistics.
- * Handles different rules for 'web' (strict JWT) and 'overlay' (hybrid JWT + Key).
- * 
- * @param {import('express').Request} req - Express request object.
- * @param {import('express').Response} res - Express response object.
- * @param {import('express').NextFunction} next - Express next function.
- * @returns {void}
- */
-function validateEloAccess(req, res, next) {
-  const user = attemptAuthentication(req, res);
-  req.user = user;
-
-  const source = req.query.source || 'web';
-  const username = req.params.username;
-
-  // 🛡️ [GHOST PROTOCOL] Safety Location formatting
-  const Utils = require('../utils/utils');
-  const location = Utils.formatLocation(req.headers);
-
-  // A. WEB ACCESS: Strictly Private. Requires JWT/Session.
-  if (source === 'web') {
-    if (user) return next();
-
-    logger.warn(`[Security] 🚫 Anonymous WEB lookup attempt for '${username}' blocked | ${location}`);
-    return res.status(401).json({ error: 'Personal search requires login. Please authenticate on the dashboard.' });
-  }
-
-  // B. OVERLAY ACCESS: Hybrid Compatibility Strategy
-  if (source === 'overlay') {
-    if (user) return next(); // Logged-in owners/admins pass
-
-    // Check Legacy Signature (OBS Compatibility)
-    const providedKey = req.query.key;
-    const isLegacyEnabled = CONFIG.AUTH.ALLOW_LEGACY_SIGNATURES;
-    
-    if (isLegacyEnabled && providedKey && username) {
-      const validKey = Utils.generateOverlaySignature(username);
-      if (providedKey === validKey) {
-        // [V5.4.1] Identify Legacy requests to avoid confusing security logs in controllers
-        req.user = { 
-          username: 'legacy_overlay', 
-          role: 'overlay', 
-          playerName: username 
-        };
-        return next(); // Legacy bypass authorized for OBS
-      }
-    }
-    
-    logger.warn(`[Security] 🚫 Unauthorized OVERLAY access attempt for '${username}' | Key: ${providedKey ? 'Invalid' : 'Missing'} | ${location}`);
-    return res.status(401).json({ error: 'Overlay unauthorized. Please use a valid authenticated link or token.' });
-  }
-
-  // Fallback for unknown sources
-  if (!user) return res.status(401).json({ error: 'Access Denied.' });
-  next();
-}
-
-/**
  * Legacy Support Proxy: Maps to requireAdmin for backward compatibility.
  * 
  * @param {import('express').Request} req - Express request object.
@@ -250,6 +202,5 @@ module.exports = {
   optionalAuth,
   requireAuth,
   requireAdmin,
-  requireAdminKey,
-  validateEloAccess
+  requireAdminKey
 };

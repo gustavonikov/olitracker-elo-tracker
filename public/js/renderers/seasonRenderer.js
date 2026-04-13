@@ -15,12 +15,16 @@ class SeasonRenderer {
                     <div class="no-data-title">${escapeHtml(username)}</div>
                     <div class="no-data-msg">
                         No seasonal history recorded yet or deactivated due to inactivity.
-                        <br><br>
-                        <strong style="color:var(--accent)">Activation:</strong>
-                        Click the <strong>History Radar icon</strong> <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" style="vertical-align:-3px; margin: 0 2px;"><circle cx="12" cy="12" r="10" stroke-width="1.5"></circle><circle cx="12" cy="12" r="6.5" stroke-width="1.5"></circle><circle cx="12" cy="12" r="3" stroke-width="1.5"></circle><line class="radar-sweep" x1="12" y1="12" x2="12" y2="2" stroke-width="1.5" stroke-linecap="round"></line><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle></svg> on your card to enable daily history.
-                        <br><br>
-                        <strong style="color:var(--accent2)">Policy:</strong>
-                        <span style="opacity: 0.8; font-size: 0.9em;">To keep the system efficient, the radar pauses automatically if you have <strong>fewer than 15 active searches of your username</strong> in a 30-day window (evaluated after your first month of tracking). Simply click the icon again to resume.</span>
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 20px;">
+                          <div class="alert alert--info">
+                            <span class="alert-label">Activation</span>
+                            <span>Click the <strong>History Radar icon</strong> <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" style="vertical-align:-2px; margin: 0 2px;"><circle cx="12" cy="12" r="10" stroke-width="1.5"></circle><circle cx="12" cy="12" r="6.5" stroke-width="1.5"></circle><circle cx="12" cy="12" r="3" stroke-width="1.5"></circle><line class="radar-sweep" x1="12" y1="12" x2="12" y2="2" stroke-width="1.5" stroke-linecap="round"></line><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle></svg> on your card to enable daily history.</span>
+                          </div>
+                          <div class="alert alert--policy">
+                            <span class="alert-label">Policy</span>
+                            <span>To keep the system efficient, the radar pauses automatically if you have <strong>fewer than 15 active searches of your username</strong> in a 30-day window. Simply click the icon again to resume.</span>
+                          </div>
+                        </div>
                     </div>
                 </div>`;
     }
@@ -61,17 +65,17 @@ class SeasonRenderer {
       peakDateFormatted = `${month} ${day}`;
     }
 
-    // --- ACTIVATION DATE LOGIC (PER-PLAYER CACHING) ---
+    // --- ACTIVATION DATE LOGIC (SERVER-FIRST WITH SMART CACHE) ---
     const cacheKey = `activation_date_${username.toLowerCase()}`;
-    let displayBeginDate = localStorage.getItem(cacheKey);
+    const cachedDate = localStorage.getItem(cacheKey);
 
-    if (!displayBeginDate) {
-      // Fallback: API activationDate -> last item in history -> fallback string
-      displayBeginDate = seasonal.activationDate || (historySorted.length > 0 ? historySorted[historySorted.length - 1].date : 'April 2026');
-      if (displayBeginDate && displayBeginDate !== 'April 2026') {
-        localStorage.setItem(cacheKey, displayBeginDate);
-        console.log(`[SeasonRenderer] 💾 Cached activation date [${displayBeginDate}] for ${username}`);
-      }
+    // Priority 1: Official server date | Priority 2: Cache | Priority 3: Oldest history record
+    let displayBeginDate = seasonal.activationDate || cachedDate || (historySorted.length > 0 ? historySorted[historySorted.length - 1].date : 'April 2026');
+
+    // Proactive Cache Sync: update whenever the server or history provides a better/new value
+    if (displayBeginDate && displayBeginDate !== 'April 2026' && displayBeginDate !== cachedDate) {
+      localStorage.setItem(cacheKey, displayBeginDate);
+      console.log(`[SeasonRenderer] 🔄 Synced activation date to [${displayBeginDate}] for ${username}`);
     }
 
     return `
@@ -113,11 +117,15 @@ class SeasonRenderer {
   }).join('')}
                 </div>
 
-                <div class="season-notice" style="margin-top: 48px; padding: 16px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; border: 1px dotted var(--border); text-align: center; font-size: 0.75rem; color: var(--muted); line-height: 1.5;">
-                    <strong style="color: var(--accent2); text-transform: uppercase; letter-spacing: 0.05em;">Note:</strong> 
-                    Detailed tracking for <strong>${escapeHtml(username)}</strong> began on <strong>${displayBeginDate}</strong>. 
-                    Data prior to this date is unavailable as the system was initialized upon your first interaction.
-                    <br><span style="opacity: 0.8; display: inline-block; margin-top: 4px;"><strong>Policy:</strong> Radar tracking requires at least <strong>15 active searches of your username</strong> per 30-day period (checked after the first month). Tracking also pauses after 30 days of site inactivity.</span>
+                <div style="margin-top: 40px; display: flex; flex-direction: column; gap: 8px;">
+                  <div class="alert alert--info">
+                    <span class="alert-label">Note</span>
+                    <span>Detailed tracking for <strong>${escapeHtml(username)}</strong> began on <strong>${displayBeginDate}</strong>. Data prior to this date is unavailable.</span>
+                  </div>
+                  <div class="alert alert--policy">
+                    <span class="alert-label">Policy</span>
+                    <span>Radar tracking requires 15+ active days of profile visits every month to remain active.</span>
+                  </div>
                 </div>
             </div>`;
   }

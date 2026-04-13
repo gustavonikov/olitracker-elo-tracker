@@ -175,9 +175,22 @@ class UIController {
       });
     }
 
-    const cards = displayDays.map((day, i) =>
-      window.buildDayCard(day, data.username, data.url, i === 0, i === 0 ? data.nextRank : null, i === 0 ? data.leadRank : null, i === 0 ? data.seasonal : null)
-    ).join('');
+    const isAdmin = StorageService.isAdmin();
+    const isOwner = isAdmin || StorageService.isOwner(data.username);
+
+    const cards = displayDays.map((day, i) => {
+      const isFirst = i === 0;
+      return window.buildDayCard(day, {
+        username: data.username,
+        url: data.url,
+        showName: isFirst,
+        nextRankInfo: isFirst ? data.nextRank : null,
+        leadRankInfo: isFirst ? data.leadRank : null,
+        seasonal: isFirst ? data.seasonal : null,
+        usedFallback: data._usedFallback,
+        isOwner: isFirst && isOwner
+      });
+    }).join('');
 
     if (area) {
       area.innerHTML = `<div class="days-wrapper">${cards}</div>`;

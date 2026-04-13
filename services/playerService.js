@@ -1,11 +1,10 @@
-const scraper = require('./scraper');
+const scraper = require('./dataResolver');
 const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
 const securityService = require('./securityService');
 const playerStatsService = require('./playerStatsService');
 const RadarService = require('./radarService');
-const kvStore = require('../utils/kvStore');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
 
@@ -14,7 +13,9 @@ const searchCache = new Map();
 
 // Map to track ongoing scrapes to avoid redundant concurrent requests for the same player
 const activeScrapePromises = new Map();
-let lastScrapeTimestamp = 0;
+// Two-source rate limiting: API (aggressive) and Scraper (conservative anti-bot)
+let lastApiCallTimestamp = 0;
+let lastScraperCallTimestamp = 0;
 
 /**
  * Service to handle specific player data operations.
@@ -58,32 +59,7 @@ const PlayerService = {
       };
     }
 
-    // 3. Shared Cache Fallback (Redis - Vercel KV)
-    if (!cachedEntry && (isOverlay || source === 'lookup' || source === 'compare')) {
-      try {
-        const sharedData = await kvStore.get(`player:cache:${cacheKey}`);
-        if (sharedData) {
-          const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
-          logger.info(`[PlayerService] 🌐 SHARED CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
-          const cachedCurrentElo = parsed.days && parsed.days[0] ? parsed.days[0].currentElo : 0;
-          const isActuallyChanged = previousEloOverride && previousEloOverride > 0 && cachedCurrentElo !== parseInt(previousEloOverride, 10);
-
-          const syncTime = parsed._lastSync || now;
-          searchCache.set(cacheKey, {
-            data: parsed,
-            timestamp: now,
-            lastEloSyncTime: syncTime,
-            eloChanged: isActuallyChanged
-          });
-
-          return { ...parsed, _cached: true, _shared: true, idleTime: now - syncTime, eloChanged: isActuallyChanged };
-        }
-      } catch (err) {
-        logger.warn(`[PlayerService] Shared cache check failed for ${username}: ${err.message}`);
-      }
-    }
-
-    // 4. Concurrency Lock: Atomic promise sharing
+    // 3. Concurrency Lock: Atomic promise sharing
     if (activeScrapePromises.has(cacheKey)) {
       logger.info(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
       return activeScrapePromises.get(cacheKey);
@@ -97,20 +73,32 @@ const PlayerService = {
           throw new AppError(503, 'Server in Emergency Lockdown.', { isLockdown: true, retryAfter: remainingMS });
         }
 
-        const baseGapMs = (CONFIG.OVERLAY.STEALTH_GAP || 25) * 1000;
-        const minGap = isOverlay ? Math.floor(Math.random() * ((baseGapMs + 10000) - (baseGapMs - 10000) + 1)) + (baseGapMs - 10000) : 0;
-        const nowAtWait = Date.now();
-        const timeSinceLast = nowAtWait - lastScrapeTimestamp;
-
-        if (timeSinceLast < minGap) {
-          const waitTime = Math.ceil(minGap - timeSinceLast);
-          logger.info(`[PlayerService] 🛡️ Stealth Gap: Waiting ${Math.ceil(waitTime / 1000)}s before starting ${username}...`);
-          await new Promise(r => setTimeout(r, waitTime));
+        // Dual rate-limit gate: respect independent gaps for API vs Scraper paths.
+        // API_MIN_GAP: 1-2s (their own endpoint, minimal courtesy delay)
+        // SCRAPER_MIN_GAP: 25s (external site, Cloudflare anti-ban)
+        if (isOverlay) {
+          const now = Date.now();
+          const apiGapMs = (CONFIG.SCRAPER.API_MIN_GAP || 1) * 1000;
+          const scraperGapMs = (CONFIG.SCRAPER.SCRAPER_MIN_GAP || 25) * 1000;
+          const apiWait = Math.max(0, apiGapMs - (now - lastApiCallTimestamp));
+          const scraperWait = Math.max(0, scraperGapMs - (now - lastScraperCallTimestamp));
+          const waitTime = Math.max(apiWait, scraperWait);
+          if (waitTime > 0) {
+            logger.info(`[PlayerService] 🛡️ Rate Gate: Waiting ${Math.ceil(waitTime / 1000)}s before fetch for ${username}...`);
+            await new Promise(r => setTimeout(r, waitTime));
+          }
         }
 
-        logger.info(`[PlayerService] 🧪 SCRAPING: Fresh data fetch for ${username}... [SOURCE: ${source.toUpperCase()}]`);
-        const data = await scraper.scrapePlayerElo(username, source);
-        lastScrapeTimestamp = Date.now();
+        logger.info(`[PlayerService] 🧪 FETCHING: Fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+        const data = await scraper.fetchPlayerData(username, source);
+
+        // Update the appropriate timestamp based on which strategy path was used
+        if (data._usedFallback) {
+          lastScraperCallTimestamp = Date.now();
+        } else {
+          lastApiCallTimestamp = Date.now();
+        }
+
         return data;
       } finally {
         activeScrapePromises.delete(cacheKey);
@@ -124,7 +112,7 @@ const PlayerService = {
       result = await scrapePromise;
     } catch (err) {
       if (!err.isLockdown) {
-        lastScrapeTimestamp = Date.now();
+        lastScraperCallTimestamp = Date.now();
         statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => { });
       }
       throw err;
@@ -138,25 +126,6 @@ const PlayerService = {
     const latestDay = result.days && result.days[0];
     const currentRank = latestDay?.rank;
     let currentElo = latestDay?.currentElo || 0;
-
-    // --- ZERO-JITTER FAIL-SAFE (V4.2) ---
-    // If the fresh scrape returned 0 ELO (parser failure), we try to recover from Redis.
-    if (currentElo === 0) {
-      try {
-        const sharedData = await kvStore.get(`player:cache:${cacheKey}`);
-        if (sharedData) {
-          const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
-          const cachedElo = parsed.days && parsed.days[0] ? parsed.days[0].currentElo : 0;
-          if (cachedElo > 0) {
-            logger.warn(`[PlayerService] 🛡️ Zero recovered for ${username} using Redis cache (${cachedElo} ELO)`);
-            // Update result for downstream use
-            if (result.days && result.days[0]) result.days[0].currentElo = cachedElo;
-            if (result.days && result.days[0] && !result.days[0].rank) result.days[0].rank = parsed.days[0].rank;
-            currentElo = cachedElo;
-          }
-        }
-      } catch { /* Continue with zero if recovery fails */ }
-    }
 
     let isTracked = false;
     let persistentStats = null;
@@ -203,6 +172,8 @@ const PlayerService = {
       days: result.days,
       progression: result.progression,
       url: result.url,
+      _usedFallback: !!result._usedFallback,
+      _epicId: result._epicId || null,
       nextRank,
       leadRank,
       _lastSync: now,
@@ -225,7 +196,9 @@ const PlayerService = {
     const previousElo = previousEloOverride ? parseInt(previousEloOverride, 10) : (cachedEntry?.data?.days?.[0]?.currentElo || 0);
 
     if (previousElo > 0 && currentElo > 0 && currentElo !== previousElo) {
-      logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: [${previousElo}] -> [${currentElo}]`);
+      if (isOverlay) {
+        logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: [${previousElo}] -> [${currentElo}]`);
+      }
       eloChanged = true;
       lastEloSyncTime = now; // Reset the idle/stagnation clock
     }
@@ -255,10 +228,6 @@ const PlayerService = {
     if (!username) return;
     const cacheKey = username.toLowerCase();
     searchCache.delete(cacheKey);
-    const redisKey = `player:cache:${cacheKey}`;
-    try {
-      await kvStore.del(redisKey);
-    } catch { /* Silent fail */ }
   }
 };
 

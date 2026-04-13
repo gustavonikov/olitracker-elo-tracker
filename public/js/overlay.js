@@ -1,7 +1,8 @@
 /**
- * OBS Overlay Controller (V3.4 - Redis-Saving Edition)
- * Fetches player data and auto-configures its own refresh rate based 
+ * OBS Overlay Controller (V4.0 - Oli API Edition)
+ * Fetches player data and auto-configures its own refresh rate based
  * on instructions from the central server. Includes 30s client-cache.
+ * Auth: JWT via ?token= query param (requireAuth reads req.query.token).
  */
 
 // --- DYNAMIC STATE ---
@@ -11,6 +12,48 @@ const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1
 
 // --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
+
+/**
+ * Renders an error state in a context-aware way:
+ * - OBS Browser Source: silently hides the overlay (game footage shows through on stream).
+ * - Browser / preview: replaces body with a styled error screen for debugging.
+ *
+ * @param {{ title: string, message: string, hint: string, color: string }} opts
+ */
+function renderErrorState({ title, message, hint, color }) {
+  const isOBS = !!(window.obsstudio && typeof window.obsstudio.getStatus === 'function');
+
+  if (isOBS) {
+    // Silent fail in OBS: make the source transparent so live stream shows only the game.
+    document.body.style.visibility = 'hidden';
+    document.body.style.background = 'transparent';
+    console.warn(`[OBS Overlay] 🔕 Silent error — ${title}: ${message}`);
+    return;
+  }
+
+  // Browser/preview: render descriptive error for debugging.
+  document.body.innerHTML = `
+    <div style="
+      color: white;
+      font-family: 'Outfit', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+      padding: 20px;
+    ">
+      <h1 style="font-size: 2.5rem; margin: 0; color: ${color};">${title}</h1>
+      <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">${message}</p>
+      <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
+        ${hint}
+      </div>
+    </div>
+  `;
+  document.body.style.display = 'block';
+  document.body.style.background = 'rgba(0,0,0,0.8)';
+}
 
 /**
  * Checks if the OBS stream is currently live.
@@ -62,13 +105,12 @@ function getRandomInterval() {
  */
 async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(window.location.search);
-  const username = urlParams.get('name');
-  const key = urlParams.get('key'); // Read the legacy security key/master bypass
-  const token = urlParams.get('token'); // Read the modern JWT token
+  const epicId = urlParams.get('id');
+  const token = urlParams.get('token'); // JWT token for authenticated overlay sessions
 
-  if (!username) {
-    console.error('[OBS Overlay] ERROR: No username provided in URL. Use ?name=PLAYER');
-    const errHtml = '<div style="color:white; font-family:var(--font-primary)">Please add ?name=USERNAME to the URL</div>';
+  if (!epicId) {
+    console.error('[OBS Overlay] ERROR: No Epic ID provided in URL. Use ?id=<epicId> (32-char UUID from your Dashboard)');
+    const errHtml = '<div style="color:white; font-family:var(--font-primary)">Please add ?id=&lt;epicId&gt; to the URL (get it from your Dashboard)</div>';
     const ind = document.getElementById('overlay-industrial');
     if (ind) {
       ind.innerHTML = errHtml;
@@ -79,51 +121,45 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
   // --- CLIENT-SIDE CACHE LAYER ---
   // If we have a fresh copy (< 30s) from this tab or the dashboard, use it!
-  const cachedData = StorageService.getCache(username);
+  const cachedData = StorageService.getCache(epicId);
   if (cachedData) {
-    console.log(`[OBS Overlay] ⚡ Cache Hit: Using local copy for [${username}]`);
+    console.log(`[OBS Overlay] ⚡ Cache Hit: Using local copy for [${epicId}]`);
     updateOverlay(cachedData);
     return cachedData.overlayConfig ? cachedData.overlayConfig.forceNextPoll : null;
   }
 
   try {
-    const previousElo = eloMemory[username] || null;
+    const previousElo = eloMemory[epicId] || null;
     const platformParam = urlParams.get('platform');
-    
-    // Auth Chain: Prioritize JWT Token, fallback to Key/Master Secret
-    const authParams = token ? `&token=${encodeURIComponent(token)}` : (key ? `&key=${key}` : '');
-    const fetchUrl = `/api/elo/${encodeURIComponent(username)}?source=overlay${authParams}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}&trigger=${trigger}`;
+
+    // Auth: JWT token passed via ?token= URL param (requireAuth reads req.query.token)
+    const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
-      console.warn('[OBS Overlay] 👻 GHOST MODE: Access Revoked. Showing Error...');
-      
-      const errHtml = `
-        <div style="
-          color: white; 
-          font-family: 'Outfit', sans-serif; 
-          display: flex; 
-          flex-direction: column; 
-          align-items: center; 
-          justify-content: center; 
-          height: 100vh;
-          text-align: center;
-          padding: 20px;
-        ">
-          <h1 style="font-size: 2.5rem; margin: 0; color: #ef4444;">403 Forbidden</h1>
-          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">Admin access required or unauthorized player.</p>
-          <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
-            Nikov Tracker Security System
-          </div>
-        </div>
-      `;
-      
-      document.body.innerHTML = errHtml;
-      if (document.body.style) {
-        document.body.style.display = 'block';
-        document.body.style.background = 'rgba(0,0,0,0.8)';
-      }
+      const errData = await response.json().catch(() => ({}));
+      const isSessionExpired  = errData.action === 'relogin';
+      const isNotConfigured   = errData.action === 'contact_admin';
+
+      const title   = isSessionExpired ? 'Session Expired'
+        : isNotConfigured  ? 'Overlay Not Configured'
+          : '403 Forbidden';
+
+      const color   = isSessionExpired || isNotConfigured ? '#f59e0b' : '#ef4444';
+      const message = isSessionExpired
+        ? 'Your session has expired. Please log in to the dashboard and copy your new overlay link.'
+        : isNotConfigured
+          ? (errData.message || 'Your account does not have an overlay set up. Please contact the admin.')
+          : (errData.message || 'You are not authorized to access this overlay.');
+      const hint = isSessionExpired
+        ? 'Dashboard → Overlay Tab → Copy Link → Update OBS'
+        : isNotConfigured
+          ? 'Contact Admin → Dashboard → Seed Epic ID'
+          : 'Nikov Tracker Security System';
+
+      renderErrorState({ title, color, message, hint });
       return null; // Signal to STOP the loop entirely
     }
 
@@ -143,11 +179,23 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
       // Analytics: Track lockdown incident (503)
       if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: username.toLowerCase(), status: 503, cooldown, trigger });
+        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: epicId, status: 503, cooldown, trigger });
       }
 
       // Let the main loop handle the next check when lockdown ends
       return cooldown;
+    }
+
+    // [V6.2] JWT Secret Rotated — token is valid in structure but signed with old secret.
+    // Always means session expired in overlay context: no ownership check is possible.
+    if (response.status === 401) {
+      renderErrorState({
+        title:   'Session Expired',
+        color:   '#f59e0b',
+        message: 'Your session has expired. Please log in to the dashboard and copy your new overlay link.',
+        hint:    'Dashboard → Overlay Tab → Copy Link → Update OBS'
+      });
+      return null; // Signal to STOP the loop entirely
     }
 
     if (!response.ok) {
@@ -158,7 +206,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const data = await response.json();
 
     // Cache locally for 30s to help other sessions/tabs (Redis Saving)
-    StorageService.saveCache(username, data);
+    StorageService.saveCache(epicId, data);
 
     if (data.overlayConfig) {
       const { min, max } = data.overlayConfig;
@@ -171,8 +219,8 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
     // 🧠 Store current ELO for next time (Stateless History)
     if (data.days && data.days.length > 0 && data.days[0].currentElo !== undefined) {
-      eloMemory[username] = data.days[0].currentElo;
-      console.log(`[OBS Overlay] 🧠 Memory Updated for ${username}: ${eloMemory[username]} ELO`);
+      eloMemory[epicId] = data.days[0].currentElo;
+      console.log(`[OBS Overlay] 🧠 Memory Updated for ${epicId}: ${eloMemory[epicId]} ELO`);
     }
 
     updateOverlay(data);
@@ -183,7 +231,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     console.error('[OBS Overlay] Fetch error:', error);
     // Analytics: Track sync error
     if (window.trackTrackerEvent) {
-      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: (urlParams.get('name') || 'unknown').toLowerCase(), message: error.message, trigger });
+      window.trackTrackerEvent('overlay_sync_error', { title: 'Sync Error', username: (urlParams.get('id') || 'unknown').toLowerCase(), message: error.message, trigger });
     }
   }
 }
@@ -221,12 +269,12 @@ function updateOverlay(data) {
   // --- UTC DATE ALIGNMENT (Fix for "Yesterday's Gain" appearing today) ---
   const todayStr = new Date().toISOString().split('T')[0];
   const isActualToday = data.days[0] && (
-    data.days[0].label.toLowerCase().includes('today') || 
+    data.days[0].label.toLowerCase().includes('today') ||
     data.days[0].label.includes(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }))
   );
 
   let dailyGainStr = String(today.netChange || '+0');
-  
+
   // If the API top bucket is NOT today (UTC), force 0 gain display
   if (!isActualToday) {
     console.log(`[OBS Overlay] 🛡️ Day Mismatch: Top bucket matches are from [${data.days[0].label}]. Enforcing +0 for Today [${todayStr}].`);
@@ -268,7 +316,7 @@ function updateOverlay(data) {
   }
 
   // Determine which rank HTML to use (Fresh vs Cached)
-  let lastRankHtml = currentRankHtml || ( (prevData.date === todayStr) ? prevData.rankHtml : '');
+  let lastRankHtml = currentRankHtml || ((prevData.date === todayStr) ? prevData.rankHtml : '');
 
   // [V5.6] PERSISTENCE FAIL-SAFE: ONLY for real streaming environments (OBS/Streamlabs/TikTok)
   // This prevents 'localStorage pollution' when viewing overlays in a regular web browser.
@@ -324,10 +372,10 @@ function restoreLastValidState() {
   if (!EnvironmentService.isStreamingEnv()) return;
 
   const urlParams = new URLSearchParams(window.location.search);
-  const username = urlParams.get('name');
-  if (!username) return;
+  const epicId = urlParams.get('id');
+  if (!epicId) return;
 
-  const saved = localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`);
+  const saved = localStorage.getItem(`${UI_CACHE_KEY}_${epicId.toLowerCase()}`);
   if (saved) {
     try {
       const data = JSON.parse(saved);
@@ -340,7 +388,7 @@ function restoreLastValidState() {
 
       // Create a mock day object compatible with updateOverlay
       const mockData = {
-        username: username,
+        username: epicId,
         days: [{
           currentElo: data.elo,
           rank: data.rank,
@@ -401,7 +449,7 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
     const now = Date.now();
     const isAuto = trigger.includes('wake') || trigger.includes('initial');
     const isStreamingEnv = EnvironmentService.isStreamingEnv();
-    
+
     if (isAuto && !isStreamingEnv && (now - lastFetchTime) < 5000) {
       console.log(`[OBS Overlay] 🛡️ Guard (Web): Ignoring redundant sync... [Trigger: ${trigger.toUpperCase()}]`);
       return;
@@ -462,22 +510,18 @@ window.addEventListener('DOMContentLoaded', () => {
   // 🛡️ Fail-Safe: Restore UI before the first poll
   restoreLastValidState();
 
-  // Detect and Log TikTok details if applicable
-  EnvironmentService.runTikTokDiagnostics();
-
   const isStreamingEnv = EnvironmentService.isStreamingEnv();
 
   if (!isStreamingEnv) {
     document.body.classList.add('is-web');
   }
 
-
   const urlParams = new URLSearchParams(window.location.search);
 
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
     window.trackTrackerEvent('overlay_open', {
-      username: (urlParams.get('name') || 'unknown').toLowerCase(),
+      username: (urlParams.get('id') || 'unknown').toLowerCase(),
       platform: urlParams.get('platform') || 'unknown',
       is_preview: urlParams.get('preview') === 'true',
       trigger: 'initial_handshake'
