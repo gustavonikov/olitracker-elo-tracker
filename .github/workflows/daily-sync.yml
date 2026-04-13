@@ -8,12 +8,12 @@ on:
 
 jobs:
   sync:
-    name: Sync VIP Players History
+    name: Sync Tracked Players History
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
-      - name: 📋 Fetch VIP Player List
+      - name: 📋 Fetch Tracked Player List
         id: fetch_list
         run: |
           echo "Fetching tracked players list from API..."
@@ -33,7 +33,7 @@ jobs:
           echo "EOF" >> $GITHUB_OUTPUT
           
           COUNT=$(echo "$RESPONSE" | jq -r '.count' 2>/dev/null || echo "0")
-          echo "Total VIP players to sync: $COUNT"
+          echo "Total tracked players to sync: $COUNT"
 
       - name: 🎯 Sync Each Player (Stealth Mode with Random Delays)
         run: |

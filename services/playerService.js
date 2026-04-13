@@ -4,7 +4,6 @@ const CONFIG = require('../config/config');
 const statsService = require('./statsService');
 const securityService = require('./securityService');
 const playerStatsService = require('./playerStatsService');
-const RadarService = require('./radarService');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
 
@@ -28,12 +27,11 @@ const PlayerService = {
    * @param {string} username - Player username.
    * @param {string} [source='web'] - Request origin (e.g., 'overlay', 'admin', 'lookup').
    * @param {number|null} [previousEloOverride=null] - Last known ELO to detect changes.
-   * @param {string|null} [hintTracked=null] - Force tracked status ('true' or 'false').
    * @returns {Promise<Object>} The processed player data object.
    * @throws {AppError} If username is missing or server is in lockdown.
    * @async
    */
-  async getPlayerData(username, source = 'web', previousEloOverride = null, hintTracked = null) {
+  async getPlayerData(username, source = 'web', previousEloOverride = null) {
     if (!username) throw new AppError(400, 'Username required');
     const cacheKey = username.toLowerCase();
     const now = Date.now();
@@ -130,27 +128,17 @@ const PlayerService = {
     let isTracked = false;
     let persistentStats = null;
 
-    // RADAR & SEASONAL LOGIC: Strictly for Dashboards (Lookup/Compare) and CRON.
+    // AUTOMATED ACCOUNT-LINKED TRACKING: Synchronize seasonal stats for tracked players.
     if (result.days && result.days.length > 0 && !isOverlay) {
       let isDirty = false;
       
-      // Step 1: Determine Tracked Status (Local Hint > Redis Score)
-      if (hintTracked !== null && hintTracked !== undefined) {
-        isTracked = (hintTracked === 'true' || hintTracked === true);
-      } else {
-        isTracked = await statsService.isPlayerTracked(username);
-      }
+      // Step 1: Determine Tracked Status (ZSET score check)
+      isTracked = await statsService.isPlayerTracked(username);
 
       // Step 2: If tracked, proceed with sync and stats retrieval
       if (isTracked) {
         persistentStats = await playerStatsService.getPlayerStats(username);
         
-        if (source !== 'cron') {
-          const { isDirty: radarDirty, isTracked: updatedIsTracked } = await RadarService.handleSync(username, persistentStats, source, isTracked);
-          if (radarDirty) isDirty = true;
-          isTracked = updatedIsTracked;
-        }
-
         if (source === 'cron') {
           for (const day of result.days) {
             if (playerStatsService.applyDayUpdate(persistentStats, day)) isDirty = true;
@@ -158,7 +146,7 @@ const PlayerService = {
         }
 
         if (isDirty) {
-          logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username} (Batch Update)...`);
+          logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username}...`);
           await playerStatsService.saveStats(username, persistentStats);
         }
       }
@@ -183,8 +171,7 @@ const PlayerService = {
         activeDays: (isTracked && persistentStats) ? persistentStats.activeDays : 0,
         avgGain: (isTracked && persistentStats && persistentStats.activeDays > 0) ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,
         peak: (isTracked && persistentStats) ? persistentStats.peak : { value: 0, date: 'N/A' },
-        history: (isTracked && persistentStats) ? persistentStats.history : [],
-        activationDate: (isTracked && persistentStats) ? (persistentStats.activationDate || (persistentStats.history.length > 0 ? persistentStats.history[persistentStats.history.length - 1].date : null)) : null
+        history: (isTracked && persistentStats) ? persistentStats.history : []
       }
     };
 

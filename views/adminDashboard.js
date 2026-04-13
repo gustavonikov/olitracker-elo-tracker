@@ -64,7 +64,7 @@ function renderHourlyRows(stats) {
   }).join('');
 }
 
-function renderSecurityRadar(stats) {
+function renderSecurityShield(stats) {
   const errors = stats.recentErrors || [];
 
   if (errors.length === 0) {
@@ -72,7 +72,7 @@ function renderSecurityRadar(stats) {
       <div class="radar-card safe">
         <div class="radar-title">
           <span class="status-dot dot-success"></span>
-          <h2 style="margin:0; border:none; padding:0;">Security Radar</h2>
+          <h2 style="margin:0; border:none; padding:0;">Security Shield</h2>
         </div>
         <p style="margin:0; color:var(--success); font-weight:600; font-size:0.9rem;">Shield Active: No scraper blocks detected. All requests are healthy.</p>
       </div>
@@ -80,10 +80,10 @@ function renderSecurityRadar(stats) {
   }
 
   return `
-    <div class="radar-card danger">
-      <div class="radar-title">
+    <div class="shield-card danger">
+      <div class="shield-title">
         <span class="status-dot dot-danger"></span>
-        <h2 style="margin:0; border:none; padding:0; color:var(--danger);">Security Radar (Incidents)</h2>
+        <h2 style="margin:0; border:none; padding:0; color:var(--danger);">Security Shield (Incidents)</h2>
       </div>
       <div class="table-container" style="margin-top:15px; border-color: rgba(248, 113, 113, 0.2);">
         <table>
@@ -175,7 +175,7 @@ function renderSectionActivityLogs(stats, summary) {
 }
 
 /**
- * § 2. Security & User Management — accounts table + identity hub + wipe + lockdown + security radar.
+ * § 2. Security & User Management — accounts table + identity hub + wipe + lockdown + security shield.
  * @param {Array} users
  * @param {Object} stats
  * @param {number} lockdownRemaining - ms remaining in lockdown (0 = no lockdown)
@@ -236,7 +236,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
               <!-- Identity Transfer -->
               <div class="box" style="margin-bottom:0; border-color: rgba(139, 92, 246, 0.3); border-style: dashed;">
                 <div class="box-title" style="color:var(--p); margin-bottom: 4px;">Player Identity Hub</div>
-                <div class="box-desc" style="margin-bottom: 20px;">Safe migration: Transfers ELO history, record, and radar status to a new username. <b style="color:var(--text)">Deletes old rastro.</b></div>
+                <div class="box-desc" style="margin-bottom: 20px;">Safe migration: Transfers ELO history, records, and sync status to a new username. <b style="color:var(--text)">Deletes old breadcrumbs.</b></div>
                 <div class="input-group" style="margin-bottom:12px;">
                   <label>OLD USERNAME</label>
                   <input type="text" id="migrateOld" placeholder="Current username...">
@@ -250,7 +250,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
               <!-- Individual Wipe -->
               <div class="box" style="margin-bottom:0; border: 1px solid rgba(248, 113, 113, 0.2); background: rgba(248, 113, 113, 0.02);">
                 <div class="box-title" style="color:var(--danger); margin-bottom: 4px;">Wipe Player Data</div>
-                <div class="box-desc" style="margin-bottom: 20px;">Permanently deletes history and Radar status for one username. This action is irreversible.</div>
+                <div class="box-desc" style="margin-bottom: 20px;">Permanently deletes history and tracking sync for one username. This action is irreversible.</div>
                 <div class="input-group" style="margin-bottom:20px;">
                   <label>TARGET USERNAME</label>
                   <input type="text" id="deleteUsername" placeholder="Player username..." style="border-color: rgba(248, 113, 113, 0.3);">
@@ -261,7 +261,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
               </div>
             </div>
 
-            <!-- Lockdown Alert (conditional) + Security Radar -->
+            <!-- Lockdown Alert (conditional) + Security Shield -->
             <div style="margin-top: 20px;">
               ${lockdownRemaining > 0 ? `
               <div class="box" style="background: rgba(248,113,113,0.06); border-color: rgba(248,113,113,0.35); margin-bottom: 20px;">
@@ -273,7 +273,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
                   <button onclick="resetLockdown()" class="btn btn-danger btn-md">Reset Lockdown</button>
                 </div>
               </div>` : ''}
-              ${renderSecurityRadar(stats)}
+              ${renderSecurityShield(stats)}
             </div>
           </section>
   `;
@@ -448,11 +448,11 @@ function renderSectionOverlayManagement(stats, config, secret) {
 
             <div style="margin-top: 20px;">
               <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--sub); margin-bottom:12px; border-left: 3px solid #10b981; padding-left: 10px;">
-                Radar Active Players (Permanent VIPs) <span style="color:#10b981; font-weight:800;">(${stats.trackedPlayers?.length || 0})</span>
+                Active Sync List (Account Linked) <span style="color:#10b981; font-weight:800;">(${stats.trackedPlayers?.length || 0})</span>
               </div>
               <div class="user-grid">
                 ${(stats.trackedPlayers || []).sort().map(username => `
-                  <div class="user-badge radar">${username}</div>
+                  <div class="user-badge" style="border-color: #10b981; color: #ecfdf5;">${username}</div>
                 `).join('')}
               </div>
             </div>
@@ -489,7 +489,7 @@ function renderSectionAdminOperations(config, secret) {
                   <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
                       <div style="font-weight:700; font-size:1rem; color:var(--text)">Trigger History Sync (Daily Worker)</div>
-                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually runs the nightly sync for all tracked VIP players. Steals history silently.</div>
+                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually runs the nightly sync for all tracked players. Steals history silently.</div>
                     </div>
                     <button onclick="triggerSync('sync')" class="btn btn-primary btn-md btn-list">Push Force Sync</button>
                   </div>
@@ -512,12 +512,12 @@ function renderSectionAdminOperations(config, secret) {
                   <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">Player Management</div>
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px;">
                     <div style="flex: 1;">
-                      <div style="font-weight:700; font-size:1rem; color:var(--text)">Activate Player Tracking (Radar)</div>
-                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually add a player to the permanent radar tracking list.</div>
+                      <div style="font-weight:700; font-size:1rem; color:var(--text)">Force Player Track (Manual Sync)</div>
+                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually add a player to the nightly sync list (Bypasses account creation).</div>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center;">
-                      <input type="text" id="vipPlayerName" placeholder="Player username..." style="width: 200px;">
-                      <button onclick="handleAddToVip()" class="btn btn-primary btn-md btn-list">Add to Radar</button>
+                      <input type="text" id="syncPlayerName" placeholder="Player username..." style="width: 200px;">
+                      <button onclick="handleAddToSync()" class="btn btn-primary btn-md btn-list">Force Sync</button>
                     </div>
                   </div>
                 </div>
@@ -685,10 +685,10 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           .method-val { font-size: 1rem; font-weight: 700; color: var(--p); }
           .time-cell { font-weight: 600; color: var(--text); }
           
-          .radar-card { border-radius: 12px; padding: 24px; margin-bottom: 40px; border: 1px solid var(--border); width: 100%; }
-          .radar-card.safe { background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2); }
-          .radar-card.danger { background: rgba(248, 113, 113, 0.05); border-color: rgba(248, 113, 113, 0.2); }
-          .radar-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+          .shield-card { border-radius: 12px; padding: 24px; margin-bottom: 40px; border: 1px solid var(--border); width: 100%; }
+          .shield-card.safe { background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2); }
+          .shield-card.danger { background: rgba(248, 113, 113, 0.05); border-color: rgba(248, 113, 113, 0.2); }
+          .shield-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
           .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
           .dot-success { background: var(--success); box-shadow: 0 0 10px var(--success); }
           .dot-danger { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
@@ -707,7 +707,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
              gap: 8px; 
              white-space: nowrap;
           }
-          .user-badge.radar { border-color: #10b981; color: #ecfdf5; background: rgba(5, 150, 105, 0.05); }
+          .user-badge.tracked { border-color: #10b981; color: #ecfdf5; background: rgba(5, 150, 105, 0.05); }
           
           .platform-indicator { font-size: 0.6rem; padding: 2px 5px; border-radius: 4px; color: white; font-weight: 800; text-transform: uppercase; }
           .p-twitch { background: #a855f7; box-shadow: 0 0 5px rgba(168, 85, 247, 0.4); }
@@ -811,8 +811,8 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           <script>
             const adminKey = new URLSearchParams(window.location.search).get('key') || '';
 
-            async function handleAddToVip() {
-              const username = document.getElementById('vipPlayerName').value.trim();
+            async function handleAddToSync() {
+              const username = document.getElementById('syncPlayerName').value.trim();
               if (!username) {
                 if (window.Toast) return Toast.error('Username is required.');
                 return alert('Username is required.');
@@ -826,8 +826,8 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
 
               if (res.ok) {
                 if (window.trackTrackerEvent) window.trackTrackerEvent('admin_track_player', { player: username.toLowerCase(), is_admin: true });
-                if (window.Toast) Toast.success('Player "' + username + '" added to Radar!');
-                document.getElementById('vipPlayerName').value = '';
+                if (window.Toast) Toast.success('Player "' + username + '" added to Sync List!');
+                document.getElementById('syncPlayerName').value = '';
                 setTimeout(() => location.reload(), 1500);
               } else {
                 if (window.Toast) Toast.error('Failed to add player. Unauthorized or Server error.');
@@ -859,7 +859,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
 
               Modal.show(
                 'Confirm Identity Migration',
-                'This will transfer all ELO history, record and radar status from "' + oldName + '" to "' + newName + '". DATA OF "' + oldName + '" WILL BE DELETED BY THE END.',
+                'This will transfer all ELO history, record and automated sync status from "' + oldName + '" to "' + newName + '". DATA OF "' + oldName + '" WILL BE DELETED BY THE END.',
                 async () => {
                   const res = await fetch('/api/admin/migrate-player', {
                     method: 'POST',
@@ -885,7 +885,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
 
               Modal.show(
                 'Wipe Player Data',
-                'Are you sure you want to PERMANENTLY delete all records and radar status for "' + username + '"? This cannot be undone.',
+                'Are you sure you want to PERMANENTLY delete all records and sync status for "' + username + '"? This cannot be undone.',
                 async () => {
                   const res = await fetch('/api/admin/delete-player', {
                     method: 'POST',
@@ -934,14 +934,14 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               const key = params.get('key') || '';
               
               if (type === 'sync') {
-                if (window.Toast) Toast.success('Retrieving VIP list...', 2000);
+                if (window.Toast) Toast.success('Retrieving sync list...', 2000);
                 try {
                   const res = await fetch('/api/admin/sync-active-list?key=' + encodeURIComponent(key));
                   const data = await res.json();
                   const players = data.players || [];
                   
                   if (players.length === 0) {
-                    if (window.Toast) Toast.error('No VIP players found.', 4000);
+                    if (window.Toast) Toast.error('No tracked players found.', 4000);
                     return;
                   }
                   

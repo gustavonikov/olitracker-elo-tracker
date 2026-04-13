@@ -14,8 +14,7 @@ The Nikov Tracker uses a **Triple-Throttled Architecture** to ensure ultra-fast 
 ### 🛠️ Invalidation Rules
 -   **Admin Bypass**: Admin requests always use `TTL=0`, forcing a fresh scrape.
 -   **Overlay Mode**: Overlay requests use a strict **30s L2 TTL** to enforce stealth gaps and protect server reputation.
--   **History Radar (Cron-Master)**: To minimize Redis costs ("Zero-Redis Tax"), match history **writes** are strictly restricted to the background `cron` process. Organic search lookups and Overlays are Read-Only for the SQL/Redis archival.
--   **Radar Activation**: Clicking the **History Radar** icon triggers an **Atomic Invalidation** across all 3 layers and a manual state save.
+-   **Account-Linked History Sync**: To minimize Redis costs ("Zero-Redis Tax"), match history **writes** are strictly restricted to the background `cron` process. Tracking is automatically enabled for all registered accounts.
 
 ---
 

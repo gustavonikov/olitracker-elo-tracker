@@ -132,8 +132,7 @@ class PlayerController {
 
       // 3. Fetch player data (Strategy: API primary → Scraper fallback)
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
-      const hintTracked = req.query.tracked;
-      const result = await playerService.getPlayerData(username, 'overlay', previousElo, hintTracked);
+      const result = await playerService.getPlayerData(username, 'overlay', previousElo);
 
       // 4. TWO-VALVE SELECTION: choose intervals based on which data path was used.
       //    API path → faster valve (api). Scraper fallback → slower valve (scraper).
@@ -181,8 +180,7 @@ class PlayerController {
 
     try {
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
-      const hintTracked = req.query.tracked;
-      const result = await playerService.getPlayerData(username, 'lookup', previousElo, hintTracked);
+      const result = await playerService.getPlayerData(username, 'lookup', previousElo);
 
       const overlayConfig = await adminService.getOverlayConfig();
       const isWhitelisted = (overlayConfig.allowedPlayers || [])

@@ -18,9 +18,9 @@ The current codebase utilizes a diverse set of Redis data structures to balance 
 | Command | Frequency | Usage Context | Performance Risk |
 | :--- | :--- | :--- | :--- |
 | **`HINCRBY`** | High | Scrape telemetry (Hourly/Daily/Totals). | Low (Atomic). |
-| **`ZADD`** | High | Concurrency window, Radar (VIP) list. | Moderate (Set size matters). |
+| **`ZADD`** | High | Concurrency window, Tracked Players list. | Moderate (Set size matters). |
 | **`HGETALL`** | Moderate | Admin Dashboard, Config loading. | **High** (O(N) data transfer). |
-| **`SMEMBERS`** | Low | Active player lists, Bootstrap VIPs. | Moderate (Set size). |
+| **`SMEMBERS`** | Low | Active player lists (Daily Scrape logs). | Moderate (Set size). |
 | **`LRANGE`** | Low | Error log buffers. | Low (Capped at 5). |
 | **`SCAN`** | Critical | Seasonal Reset, Telemetry Wipe. | **High** (Complexity O(N)). |
 | **`EXPIRE`** | Low | Key TTL management. | Negligible. |
@@ -35,7 +35,7 @@ We use a prefix-based segmentation strategy to ensure clean data separation.
 | **Telemetry** | `stats:v2:data:YYYY-MM-DD` | Hash | 48h | Hourly scrape/error metrics. |
 | **Totals** | `stats:v2:totals` | Hash | Persistent | Cumulative daily scrape totals. |
 | **Concurrency** | `stats:v2:concurrency` | Sorted Set | Sliding | Real-time session tracking. |
-| **VIP/Radar** | `stats:v2:tracked_players` | Sorted Set | Persistent | The "VIP/Radar" active list. |
+| **Tracked Players** | `stats:v2:tracked_players` | Sorted Set | Persistent | The "Automated Sync" active list. |
 | **Cache** | `player:cache:username` | JSON String | — | *Removed V6.3 — hit rate below break-even for polling intervals.* |
 | **Stats** | `player:stats:username` | JSON String | Persistent | Seasonal history and peak data. |
 | **Config** | `config:overlay` | Hash | Persistent | Deployment-wide settings. |

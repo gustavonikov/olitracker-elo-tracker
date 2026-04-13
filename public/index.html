@@ -53,6 +53,7 @@
       line-height: 1.6;
       text-align: center;
       box-shadow: 0 4px 24px rgba(109, 40, 217, 0.5);
+      display: none;
     }
 
     #announcement-bar .ann-icon {
@@ -130,8 +131,7 @@
 <body>
   <!-- === Announcement Bar === -->
   <div id="announcement-bar">
-    <span class="ann-icon">📡</span>
-    <!-- Content cleared: Ready for next announcement -->
+    <span class="ann-icon">📢</span>
     <button class="ann-close" onclick="closeAnnouncementBar()" title="Dismiss warning">Dismiss</button>
   </div>
 
@@ -383,13 +383,12 @@
     let SESSION_TOKEN = null; // 🔑 For authenticated Overlay URLs
     let SESSION_EPIC_ID = null; // [V6.0] Epic ID for Zero-Redis-Tax overlay links
 
-    // === Announcement Bar: hide forever once dismissed OR after expiry date ===
+    // === Announcement Bar: hide forever once dismissed ===
     (function () {
       const bar = document.getElementById('announcement-bar');
       if (!bar) return;
-      const EXPIRY = new Date('2026-04-10T00:00:00Z'); // Auto-expires after 1 week
-      const dismissed = localStorage.getItem('ann_radar_dismissed') === '1';
-      if (dismissed || new Date() >= EXPIRY) {
+      const dismissed = localStorage.getItem('ann_general_dismissed') === '1';
+      if (dismissed) {
         bar.style.display = 'none';
       }
     })();
@@ -397,7 +396,7 @@
     function closeAnnouncementBar() {
       const bar = document.getElementById('announcement-bar');
       if (bar) bar.style.display = 'none';
-      localStorage.setItem('ann_radar_dismissed', '1');
+      localStorage.setItem('ann_general_dismissed', '1');
     }
     window.closeAnnouncementBar = closeAnnouncementBar;
 
@@ -667,11 +666,7 @@
       }
 
       try {
-        // --- RADAR STATUS (LocalStorage Authority) ---
-        const userKey = username.toLowerCase();
-        const hintTracked = localStorage.getItem(`radar_active_${userKey}`);
-
-        const data = await fetchPlayerData(username, finalTrigger, hintTracked);
+        const data = await fetchPlayerData(username, finalTrigger);
         window.LAST_PLAYER_DATA = data;
         const officialName = data.username || username;
         input.value = officialName;
@@ -684,17 +679,6 @@
 
         // [FIX] URL Sync: Centralized call
         syncUrlToPlayer(officialName);
-
-        // --- Radar Status Sync (Auto-Correction) ---
-        if (data.seasonal && data.seasonal.isTracked !== undefined) {
-          const officialKey = officialName.toLowerCase();
-          const newStatus = data.seasonal.isTracked ? 'true' : 'false';
-
-          // Smart Sync: Only update Persistent Status if it changed
-          if (hintTracked !== newStatus) {
-            localStorage.setItem(`radar_active_${officialKey}`, newStatus);
-          }
-        }
 
         StorageService.saveCache(officialName, data); // Persist for 30s (Redis Saving)
 
@@ -858,14 +842,14 @@
     // Attach listeners to the main input and handle dynamic compare inputs via delegation
     document.addEventListener('mouseover', e => {
       const el = e.target;
-      if (el.id === 'username-input' || el.classList.contains('compare-input')) {
+      if (el.id === 'q_search_main' || el.classList.contains('compare-input')) {
         initTopSuggestions(el.id || 'compare-field');
       }
     }, { capture: true, passive: true });
 
     document.addEventListener('focusin', e => {
       const el = e.target;
-      if (el.id === 'username-input' || el.classList.contains('compare-input')) {
+      if (el.id === 'q_search_main' || el.classList.contains('compare-input')) {
         initTopSuggestions(el.id || 'compare-field');
       }
     }, { capture: true, passive: true });
@@ -1210,90 +1194,6 @@
     window.deleteFromHistory = deleteFromHistory;
     window.clearAllHistory = clearAllHistory;
     window.updateDropdown = (inp) => renderSearchDropdown(inp, topUnrealPlayers);
-
-    // === VIP Radar Tracking ===
-    const _radarCache = {}; // Local cache: playerName -> boolean
-
-    /**
-     * Checks if a player has radar tracking active.
-     * Results are cached per session to avoid repeated API calls.
-     */
-    async function checkTrackingStatus(playerName, trigger = 'unknown') {
-      const key = playerName.toLowerCase();
-      if (_radarCache[key] !== undefined) return _radarCache[key];
-
-      // 1. Check Local Persistence first (Zero-Redis Strategy)
-      const localStatus = localStorage.getItem(`radar_active_${key}`);
-      if (localStatus !== null) {
-        const isTracked = localStatus === 'true';
-        _radarCache[key] = isTracked;
-        return isTracked;
-      }
-
-      try {
-        const res = await fetch(`/api/tracking/status?name=${encodeURIComponent(key)}&trigger=${trigger}`);
-        const data = await res.json();
-        const isTracked = !!data.tracked;
-
-        _radarCache[key] = isTracked;
-
-        // 2. Persist both TRUE or FALSE to avoid redundant API hits!
-        localStorage.setItem(`radar_active_${key}`, isTracked ? 'true' : 'false');
-
-        return isTracked;
-      } catch {
-        return false;
-      }
-    }
-
-    /**
-     * Activates radar tracking for a player and updates the button UI.
-     * This is a permanent activation until 30 days of inactivity.
-     */
-    async function activateTracking(playerName, btnEl) {
-      const key = playerName.toLowerCase();
-
-      // 🛡️ UI GUARD: Disable all radar buttons for this player immediately to prevent double-clicks
-      document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
-        b.classList.add('active'); // Visual feedback
-        b.onclick = null; // Kill the event
-        b.style.pointerEvents = 'none'; // Extra safety
-      });
-
-      try {
-        await fetch('/api/tracking/activate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: key, trigger: 'radar_click_activate' })
-        });
-
-        _radarCache[key] = true;
-        localStorage.setItem(`radar_active_${key}`, 'true');
-
-        if (typeof window.clearCache === 'function') window.clearCache(key);
-
-        // Finalize UI state
-        document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
-          b.setAttribute('data-tooltip', 'Daily tracking active ✓');
-        });
-
-        if (window.showToast) window.showToast('📡 Radar activated! History will sync nightly.', 'success');
-        if (typeof window.lookup === 'function') {
-          setTimeout(() => window.lookup(true, 'radar_activation'), 800);
-        }
-      } catch {
-        // Rollback on failure
-        document.querySelectorAll(`.radar-btn[data-player="${key}"]`).forEach(b => {
-          b.classList.remove('active');
-          b.onclick = (e) => window.activateTracking(playerName, b);
-          b.style.pointerEvents = 'auto';
-        });
-        if (window.showToast) window.showToast('Failed to activate tracking. Try again.', 'error');
-      }
-    }
-
-    window.checkTrackingStatus = checkTrackingStatus;
-    window.activateTracking = activateTracking;
   </script>
 
   <script type="module">
