@@ -21,19 +21,9 @@ const INTERNAL_KEY = process.env.INTERNAL_KEY;
  * Has its own auth logic because it uses Bearer token from cron (not standard admin key).
  */
 router.get('/refresh-leaderboard', async (req, res) => {
-  // Cron/Automation support: Accept MASTER_KEY or INTERNAL_KEY
-  if (MASTER_KEY || INTERNAL_KEY) {
-    const authHeader = req.headers['authorization']
-      || (req.query.key ? `Bearer ${req.query.key}` : null);
-    
-    const isValid = authHeader === `Bearer ${MASTER_KEY}` || 
-                    (INTERNAL_KEY && authHeader === `Bearer ${INTERNAL_KEY}`);
+  // Security: requireAdminKey middleware (mounted in apiRoutes.js) already ensures 
+  // that only MASTER_KEY, INTERNAL_KEY or a Admin JWT can reach this point.
 
-    if (!isValid) {
-      logger.warn('[Cron] Unauthorized attempt to refresh leaderboard.');
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-  }
 
   const source = req.query.source || 'cron';
   try {
@@ -97,13 +87,8 @@ router.post('/track-player', requireAdminKey, async (req, res) => {
  * GET /api/admin/sync-active-list
  */
 router.get('/sync-active-list', async (req, res) => {
-  if (MASTER_KEY) {
-    const authHeader = req.headers['authorization']
-      || (req.query.key ? `Bearer ${req.query.key}` : null);
-    if (authHeader !== `Bearer ${MASTER_KEY}`) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-  }
+  // Security: requireAdminKey middleware handles auth.
+
   try {
     const players = await getTrackedPlayersList();
     res.json({ players, count: players.length });

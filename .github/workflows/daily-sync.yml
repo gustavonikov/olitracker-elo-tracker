@@ -59,7 +59,7 @@ jobs:
             ENCODED_PLAYER=$(PLAYER_NAME="$PLAYER" python3 -c "import urllib.parse, os; print(urllib.parse.quote(os.environ['PLAYER_NAME']))")
             
             HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-              "https://nikovelotracker.vercel.app/api/elo/$ENCODED_PLAYER?source=cron&trigger=github_cron_sync" \
+              "https://nikovelotracker.vercel.app/api/search/$ENCODED_PLAYER?source=cron&trigger=github_cron_sync" \
               -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
               -H "Content-Type: application/json")
             
