@@ -158,8 +158,7 @@ async function run(cmd, retries = 0) {
 async function get(key, retries = 0) {
   const result = await run(['GET', key], retries);
   const resultType = typeof result;
-  const preview = result == null ? 'null' : resultType === 'string' ? result.slice(0, 80) : JSON.stringify(result).slice(0, 80);
-  logger.info(`[KVStore] GET '${key}' -> type: ${resultType} | preview: ${preview}`);
+  logger.info(`[KVStore] GET '${key}' -> type: ${resultType}${result === null ? ' (MISS)' : ' (HIT)'}`);
   return result ?? null;
 }
 

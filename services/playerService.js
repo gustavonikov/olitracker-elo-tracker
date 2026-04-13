@@ -196,7 +196,9 @@ const PlayerService = {
     const previousElo = previousEloOverride ? parseInt(previousEloOverride, 10) : (cachedEntry?.data?.days?.[0]?.currentElo || 0);
 
     if (previousElo > 0 && currentElo > 0 && currentElo !== previousElo) {
-      logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: [${previousElo}] -> [${currentElo}]`);
+      if (isOverlay) {
+        logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: [${previousElo}] -> [${currentElo}]`);
+      }
       eloChanged = true;
       lastEloSyncTime = now; // Reset the idle/stagnation clock
     }
