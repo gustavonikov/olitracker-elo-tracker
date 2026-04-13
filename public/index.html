@@ -196,13 +196,13 @@
       <!-- Search / Lookup -->
       <div id="lookup-view" class="search-card">
         <div class="input-group">
-          <div class="input-wrapper">
-            <input id="username-input" type="text" name="epic_search_random" placeholder="Epic Username..."
-              autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-form-type="other" />
-            <button id="clear-input-btn" onmousedown="event.preventDefault();" onclick="clearInput()"
-              title="Clear input">&times;</button>
+          <div class="search-box">
+            <input type="text" id="username-input" name="player_query_track" placeholder="Epic Username..."
+              autocomplete="new-password" spellcheck="false" onfocus="showDropdown(this)" onblur="hideSearchDropdown()"
+              oninput="updateClearBtn()" onkeydown="if(event.key==='Enter') lookup()" />
+            <button id="clear-input-btn" class="clear-btn" onclick="clearInput()" title="Clear search">&times;</button>
+            <button id="search-btn" class="btn btn-primary btn-lg" onclick="lookup()">Track</button>
           </div>
-          <button id="search-btn" class="btn btn-primary btn-lg" onclick="lookup(false, 'manual_click')">Track</button>
 
           <!-- Dropdown Suggestions -->
           <div id="search-dropdown" class="dropdown-wrapper"></div>

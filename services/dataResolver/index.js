@@ -49,7 +49,7 @@ function __injectMockInstance(instance) {
 async function scrapeTopPlayers(source = 'cron') {
   try {
     const { html } = await fetcher.fetchLeaderboardPage();
-    await statsService.recordDataFetch(source, 'leaderboard');
+    await statsService.recordDataFetch(source, 'leaderboard', null, 'scraper');
     return parser.parseLeaderboardPage(html);
   } catch (err) {
     if (err.response) {
@@ -92,7 +92,7 @@ async function _getPersistedEpicId(username) {
 async function _useScraper(username, source) {
   logger.info(`[Scraper] 🔄 Fallback path for '${username}'`);
   const { html, finalUrl } = await fetcher.fetchPlayerPage(username);
-  await statsService.recordDataFetch(source, 'player', username);
+  await statsService.recordDataFetch(source, 'player', username, 'scraper');
   const parsed = parser.parsePlayerPage(html, username);
   return transformer.transformPlayerData({ ...parsed, url: finalUrl });
 }
@@ -121,16 +121,19 @@ async function fetchPlayerData(username, source = 'web') {
     try {
       const epicId = username.toLowerCase();
       const payload = await apiClient.fetchPlayerStats(epicId);
-      await statsService.recordDataFetch(source, 'player', epicId);
-      logger.info(`[API] ✅ UUID Fast-Path hit for epicId: ${epicId}`);
+      
+      const displayName = payload.cached_username || epicId;
+      await statsService.recordDataFetch(source, 'player', displayName, 'api');
+      
+      logger.info(`[API] ✅ UUID Fast-Path hit for ${displayName} (epicId: ${epicId})`);
 
       const adapted = apiAdapter.adaptToDayBuckets(
         payload,
-        `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || username)}?timestamp=seasonal&group=ranked`
+        `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(displayName)}?timestamp=seasonal&group=ranked`
       );
       const result = transformer.transformPlayerData(adapted);
       result._usedFallback = false;
-      result._epicId = epicId; // Propagated for overlay link generation (frontend uses LAST_PLAYER_DATA.epicId)
+      result._epicId = epicId; 
       return result;
     } catch (apiErr) {
       const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
@@ -165,7 +168,7 @@ async function fetchPlayerData(username, source = 'web') {
   // Step 3: Try the API path (primary strategy)
   try {
     const payload = await apiClient.fetchPlayerStats(epicId);
-    await statsService.recordDataFetch(source, 'player', username);
+    await statsService.recordDataFetch(source, 'player', username, 'api');
     logger.info(`[API] ✅ Hit for '${username}' (epicId: ${epicId})`);
 
     const adapted = apiAdapter.adaptToDayBuckets(
