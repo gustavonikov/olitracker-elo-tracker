@@ -14,6 +14,48 @@ const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 
 /**
+ * Renders an error state in a context-aware way:
+ * - OBS Browser Source: silently hides the overlay (game footage shows through on stream).
+ * - Browser / preview: replaces body with a styled error screen for debugging.
+ *
+ * @param {{ title: string, message: string, hint: string, color: string }} opts
+ */
+function renderErrorState({ title, message, hint, color }) {
+  const isOBS = !!(window.obsstudio && typeof window.obsstudio.getStatus === 'function');
+
+  if (isOBS) {
+    // Silent fail in OBS: make the source transparent so live stream shows only the game.
+    document.body.style.visibility = 'hidden';
+    document.body.style.background = 'transparent';
+    console.warn(`[OBS Overlay] 🔕 Silent error — ${title}: ${message}`);
+    return;
+  }
+
+  // Browser/preview: render descriptive error for debugging.
+  document.body.innerHTML = `
+    <div style="
+      color: white;
+      font-family: 'Outfit', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+      padding: 20px;
+    ">
+      <h1 style="font-size: 2.5rem; margin: 0; color: ${color};">${title}</h1>
+      <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">${message}</p>
+      <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
+        ${hint}
+      </div>
+    </div>
+  `;
+  document.body.style.display = 'block';
+  document.body.style.background = 'rgba(0,0,0,0.8)';
+}
+
+/**
  * Checks if the OBS stream is currently live.
  * Returns true in non-OBS environments (browser/preview) to avoid false pauses.
  * 
@@ -98,44 +140,26 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
       const errData = await response.json().catch(() => ({}));
-      const isSessionExpired = errData.action === 'relogin';
+      const isSessionExpired  = errData.action === 'relogin';
+      const isNotConfigured   = errData.action === 'contact_admin';
 
-      console.warn(`[OBS Overlay] 👻 403 — ${isSessionExpired ? 'Session Expired' : 'Access Denied'}`);
+      const title   = isSessionExpired ? 'Session Expired'
+        : isNotConfigured  ? 'Overlay Not Configured'
+          : '403 Forbidden';
 
-      const title   = isSessionExpired ? 'Session Expired' : '403 Forbidden';
-      const color   = isSessionExpired ? '#f59e0b' : '#ef4444';
+      const color   = isSessionExpired || isNotConfigured ? '#f59e0b' : '#ef4444';
       const message = isSessionExpired
         ? 'Your session has expired. Please log in to the dashboard and copy your new overlay link.'
-        : (errData.message || 'You are not authorized to access this overlay.');
+        : isNotConfigured
+          ? (errData.message || 'Your account does not have an overlay set up. Please contact the admin.')
+          : (errData.message || 'You are not authorized to access this overlay.');
       const hint = isSessionExpired
         ? 'Dashboard → Overlay Tab → Copy Link → Update OBS'
-        : 'Nikov Tracker Security System';
+        : isNotConfigured
+          ? 'Contact Admin → Dashboard → Seed Epic ID'
+          : 'Nikov Tracker Security System';
 
-      const errHtml = `
-        <div style="
-          color: white; 
-          font-family: 'Outfit', sans-serif; 
-          display: flex; 
-          flex-direction: column; 
-          align-items: center; 
-          justify-content: center; 
-          height: 100vh;
-          text-align: center;
-          padding: 20px;
-        ">
-          <h1 style="font-size: 2.5rem; margin: 0; color: ${color};">${title}</h1>
-          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">${message}</p>
-          <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
-            ${hint}
-          </div>
-        </div>
-      `;
-
-      document.body.innerHTML = errHtml;
-      if (document.body.style) {
-        document.body.style.display = 'block';
-        document.body.style.background = 'rgba(0,0,0,0.8)';
-      }
+      renderErrorState({ title, color, message, hint });
       return null; // Signal to STOP the loop entirely
     }
 
@@ -165,31 +189,12 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // [V6.2] JWT Secret Rotated — token is valid in structure but signed with old secret.
     // Always means session expired in overlay context: no ownership check is possible.
     if (response.status === 401) {
-      console.warn('[OBS Overlay] 🔐 401 — Session Expired (JWT secret rotated)');
-      const errHtml = `
-        <div style="
-          color: white;
-          font-family: 'Outfit', sans-serif;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          height: 100vh;
-          text-align: center;
-          padding: 20px;
-        ">
-          <h1 style="font-size: 2.5rem; margin: 0; color: #f59e0b;">Session Expired</h1>
-          <p style="font-size: 1.1rem; opacity: 0.8; margin-top: 10px;">Your session has expired. Please log in to the dashboard and copy your new overlay link.</p>
-          <div style="font-size: 0.7rem; opacity: 0.4; margin-top: 20px; text-transform: uppercase; letter-spacing: 0.1em;">
-            Dashboard → Overlay Tab → Copy Link → Update OBS
-          </div>
-        </div>
-      `;
-      document.body.innerHTML = errHtml;
-      if (document.body.style) {
-        document.body.style.display = 'block';
-        document.body.style.background = 'rgba(0,0,0,0.8)';
-      }
+      renderErrorState({
+        title:   'Session Expired',
+        color:   '#f59e0b',
+        message: 'Your session has expired. Please log in to the dashboard and copy your new overlay link.',
+        hint:    'Dashboard → Overlay Tab → Copy Link → Update OBS'
+      });
       return null; // Signal to STOP the loop entirely
     }
 
