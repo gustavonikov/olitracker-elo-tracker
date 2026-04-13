@@ -80,7 +80,7 @@ function applyDayUpdate(stats, day) {
     // This fixes the bug where an intraday loss leaves a mismatched 'peak' value higher than the final daily gain
     let maxGain = -Infinity;
     let maxDate = null;
-    
+
     for (const h of stats.history) {
       if (h.gain > maxGain || maxDate === null) {
         maxGain = h.gain;
@@ -109,8 +109,6 @@ function applyDayUpdate(stats, day) {
 async function saveStats(username, stats) {
   await kv.set(`player:stats:${username.toLowerCase()}`, stats);
 }
-
-
 
 /**
  * Batch deletes all player stats keys from Redis.
