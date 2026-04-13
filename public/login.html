@@ -13,6 +13,11 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/login.css">
   <link rel="stylesheet" href="/css/toast.css">
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script src="/js/components/analytics.js"></script>
 </head>
 
 <body>
@@ -143,6 +148,11 @@
       loginBtn.innerText = 'Authenticating...';
       errorBanner.classList.remove('visible');
 
+      // Analytics: Track login attempt
+      if (window.trackTrackerEvent) {
+        window.trackTrackerEvent('login_attempt', { username: username.toLowerCase() });
+      }
+
       try {
         const response = await fetch('/api/login', {
           method: 'POST',
@@ -153,6 +163,13 @@
         const data = await response.json();
 
         if (response.ok) {
+          // Analytics: Track login success
+          if (window.trackTrackerEvent) {
+            window.trackTrackerEvent('login_success', {
+              username: username.toLowerCase()
+            });
+          }
+
           loginBox.style.opacity = '0';
           loginBox.style.transform = 'scale(0.95)';
           loginBox.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
