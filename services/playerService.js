@@ -5,7 +5,6 @@ const statsService = require('./statsService');
 const securityService = require('./securityService');
 const playerStatsService = require('./playerStatsService');
 const RadarService = require('./radarService');
-const kvStore = require('../utils/kvStore');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
 
@@ -60,32 +59,7 @@ const PlayerService = {
       };
     }
 
-    // 3. Shared Cache Fallback (Redis - Vercel KV)
-    if (!cachedEntry && (isOverlay || source === 'lookup' || source === 'compare')) {
-      try {
-        const sharedData = await kvStore.get(`player:cache:${cacheKey}`);
-        if (sharedData) {
-          const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
-          logger.info(`[PlayerService] 🌐 SHARED CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
-          const cachedCurrentElo = parsed.days && parsed.days[0] ? parsed.days[0].currentElo : 0;
-          const isActuallyChanged = previousEloOverride && previousEloOverride > 0 && cachedCurrentElo !== parseInt(previousEloOverride, 10);
-
-          const syncTime = parsed._lastSync || now;
-          searchCache.set(cacheKey, {
-            data: parsed,
-            timestamp: now,
-            lastEloSyncTime: syncTime,
-            eloChanged: isActuallyChanged
-          });
-
-          return { ...parsed, _cached: true, _shared: true, idleTime: now - syncTime, eloChanged: isActuallyChanged };
-        }
-      } catch (err) {
-        logger.warn(`[PlayerService] Shared cache check failed for ${username}: ${err.message}`);
-      }
-    }
-
-    // 4. Concurrency Lock: Atomic promise sharing
+    // 3. Concurrency Lock: Atomic promise sharing
     if (activeScrapePromises.has(cacheKey)) {
       logger.info(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
       return activeScrapePromises.get(cacheKey);
@@ -152,25 +126,6 @@ const PlayerService = {
     const latestDay = result.days && result.days[0];
     const currentRank = latestDay?.rank;
     let currentElo = latestDay?.currentElo || 0;
-
-    // --- ZERO-JITTER FAIL-SAFE (V4.2) ---
-    // If the fresh scrape returned 0 ELO (parser failure), we try to recover from Redis.
-    if (currentElo === 0) {
-      try {
-        const sharedData = await kvStore.get(`player:cache:${cacheKey}`);
-        if (sharedData) {
-          const parsed = typeof sharedData === 'string' ? JSON.parse(sharedData) : sharedData;
-          const cachedElo = parsed.days && parsed.days[0] ? parsed.days[0].currentElo : 0;
-          if (cachedElo > 0) {
-            logger.warn(`[PlayerService] 🛡️ Zero recovered for ${username} using Redis cache (${cachedElo} ELO)`);
-            // Update result for downstream use
-            if (result.days && result.days[0]) result.days[0].currentElo = cachedElo;
-            if (result.days && result.days[0] && !result.days[0].rank) result.days[0].rank = parsed.days[0].rank;
-            currentElo = cachedElo;
-          }
-        }
-      } catch { /* Continue with zero if recovery fails */ }
-    }
 
     let isTracked = false;
     let persistentStats = null;
@@ -271,10 +226,6 @@ const PlayerService = {
     if (!username) return;
     const cacheKey = username.toLowerCase();
     searchCache.delete(cacheKey);
-    const redisKey = `player:cache:${cacheKey}`;
-    try {
-      await kvStore.del(redisKey);
-    } catch { /* Silent fail */ }
   }
 };
 

@@ -239,16 +239,7 @@ async function migratePlayerData(oldName, newName) {
     await kv.run(['DEL', oldStatsKey]);
   }
 
-  // 2. Migrate Player Data Cache (Scraper results)
-  const oldCacheKey = `player:cache:${oldLower}`;
-  const newCacheKey = `player:cache:${newLower}`;
-  const cache = await kv.get(oldCacheKey);
-  if (cache) {
-    await kv.set(newCacheKey, cache);
-    await kv.run(['DEL', oldCacheKey]);
-  }
-
-  // 3. Migrate VIP / Radar Tracking
+  // 2. Migrate VIP / Radar Tracking
   const vipKey = 'stats:v2:tracked_players';
   const score = await kv.run(['ZSCORE', vipKey, oldLower]);
 
@@ -274,11 +265,8 @@ async function deletePlayerData(username) {
   if (!username) throw new Error('Username is required for deletion');
   const lowerName = username.toLowerCase();
 
-  // 1. Delete Stats & Cache
-  await Promise.all([
-    kv.run(['DEL', `player:stats:${lowerName}`]),
-    kv.run(['DEL', `player:cache:${lowerName}`])
-  ]);
+  // 1. Delete Stats
+  await kv.run(['DEL', `player:stats:${lowerName}`]);
 
   // 2. Remove from Radar
   const vipKey = 'stats:v2:tracked_players';
