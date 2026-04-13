@@ -71,8 +71,8 @@ jobs:
               FAILED=$((FAILED + 1))
             fi
             
-            # Stealth delay: random pause between 20 and 45 seconds
-            DELAY=$(( ( RANDOM % 26 ) + 20 ))
+            # API-optimized delay: random pause between 2 and 7 seconds
+            DELAY=$(( ( RANDOM % 6 ) + 2 ))
             echo "  ⏳ Waiting ${DELAY}s before next request..."
             sleep $DELAY
           done < players.txt
