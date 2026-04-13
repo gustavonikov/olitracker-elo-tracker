@@ -72,11 +72,11 @@ const PlayerService = {
         }
 
         // Dual rate-limit gate: respect independent gaps for API vs Scraper paths.
-        // API_MIN_GAP: 1-2s (their own endpoint, minimal courtesy delay)
+        // API_MIN_GAP: 10s (their own endpoint, minimal courtesy delay)
         // SCRAPER_MIN_GAP: 25s (external site, Cloudflare anti-ban)
         if (isOverlay) {
           const now = Date.now();
-          const apiGapMs = (CONFIG.SCRAPER.API_MIN_GAP || 1) * 1000;
+          const apiGapMs = (CONFIG.SCRAPER.API_MIN_GAP || 10) * 1000;
           const scraperGapMs = (CONFIG.SCRAPER.SCRAPER_MIN_GAP || 25) * 1000;
           const apiWait = Math.max(0, apiGapMs - (now - lastApiCallTimestamp));
           const scraperWait = Math.max(0, scraperGapMs - (now - lastScraperCallTimestamp));
@@ -131,14 +131,14 @@ const PlayerService = {
     // AUTOMATED ACCOUNT-LINKED TRACKING: Synchronize seasonal stats for tracked players.
     if (result.days && result.days.length > 0 && !isOverlay) {
       let isDirty = false;
-      
+
       // Step 1: Determine Tracked Status (ZSET score check)
       isTracked = await statsService.isPlayerTracked(username);
 
       // Step 2: If tracked, proceed with sync and stats retrieval
       if (isTracked) {
         persistentStats = await playerStatsService.getPlayerStats(username);
-        
+
         if (source === 'cron') {
           for (const day of result.days) {
             if (playerStatsService.applyDayUpdate(persistentStats, day)) isDirty = true;

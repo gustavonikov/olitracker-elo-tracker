@@ -19,11 +19,11 @@ const CONFIG = {
     RETRY_DELAY: 2000,
 
     // Rate limiting — source-aware gaps between consecutive data fetches:
-    // API_MIN_GAP: 1s  (Oli Tracker's own endpoint, minimal courtesy delay)
+    // API_MIN_GAP: 10s  (Oli Tracker's own endpoint, minimal courtesy delay)
     // SCRAPER_MIN_GAP: 25s (external scraping, Cloudflare anti-ban)
     // Floor: 8s hard-coded in controller ignores values below 8000ms.
     // Note: setting api.min=0 triggers full hibernation mode, not fast polling.
-    API_MIN_GAP: 1,                // SECONDS
+    API_MIN_GAP: 10,                // SECONDS
     SCRAPER_MIN_GAP: 25,           // SECONDS
 
     // Site-specific headers only. Browser fingerprint (UA, Accept, sec-ch-ua, etc)

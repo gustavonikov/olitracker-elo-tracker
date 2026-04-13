@@ -27,13 +27,13 @@ function renderHourlyRows(stats) {
     // total of all sources' totals
     const grandTotal = Object.values(sources).reduce((a, b) => a + (Number(b.total) || 0), 0);
 
-    const getVal = (key) => {
+    const getVal = (key, forceHideBreakdown = false) => {
       const data = sources[key];
       if (!data || data.total === 0) return '<span style="color:#333">-</span>';
 
       const { total, api, scraper } = data;
       // Format: "Total (API/Scraper)" if we have breakdown data, else just "Total"
-      const showBreakdown = api > 0 || scraper > 0;
+      const showBreakdown = !forceHideBreakdown && (api > 0 || scraper > 0);
 
       return `
         <div style="display:flex; flex-direction:column; gap:2px">
@@ -53,7 +53,7 @@ function renderHourlyRows(stats) {
         <td>${getVal('Lookup')}</td>
         <td>${getVal('Overlay')}</td>
         <td>${getVal('Compare')}</td>
-        <td style="color: #fbbf24">${getVal('Cron (Auto)')}</td>
+        <td style="color: #fbbf24">${getVal('Cron (Auto)', true)}</td>
         <td style="color: #c084fc">${getVal('Manual (Btn)')}</td>
         <td style="color: #60a5fa">${getVal('Boot')}</td>
         <td style="color: #34d399">${getVal('Auto-Sync')}</td>
@@ -299,10 +299,23 @@ function renderSectionOverlayManagement(stats, config, secret) {
   const effApiMax = Math.round(apiMax * mult);
   const effScraperMin = Math.round(scraperMin * mult);
   const effScraperMax = Math.round(scraperMax * mult);
+  
+  const apiJitter = effApiMax - effApiMin;
   const scraperJitter = effScraperMax - effScraperMin;
-  // Stealth gap = minimum safe anti-Cloudflare buffer between two scraper calls
-  const stealthGap = CONFIG.SCRAPER.SCRAPER_MIN_GAP; // seconds (canonical source: config.js)
-  const risk = N > 1 ? (1 - Math.pow(1 - (stealthGap / (scraperJitter || 1)), N - 1)) * 100 : 0;
+
+  // Stealth gaps (canonical source: config.js)
+  const apiGap = CONFIG.SCRAPER.API_MIN_GAP; 
+  const scraperGap = CONFIG.SCRAPER.SCRAPER_MIN_GAP;
+
+  const calculateRisk = (gap, jitter, players) => {
+    if (players <= 1 || jitter <= 0) return 0;
+    if (jitter <= gap) return 100; // Jitter window smaller than safety gap = guaranteed collision
+    const r = (1 - Math.pow(1 - (gap / jitter), players - 1)) * 100;
+    return Math.min(100, Math.max(0, r));
+  };
+
+  const apiRisk = calculateRisk(apiGap, apiJitter, N);
+  const scraperRisk = calculateRisk(scraperGap, scraperJitter, N);
 
   const sessions = stats.concurrentBreakdown?.members || [];
   let sessionBadges;
@@ -428,12 +441,20 @@ function renderSectionOverlayManagement(stats, config, secret) {
                     <span style="font-weight:700; color:var(--text)">${effScraperMin}s – ${effScraperMax}s</span>
                   </div>
                   <div style="display:flex; justify-content:space-between">
+                    <span style="font-size:0.8rem; color:var(--sub)">API Jitter Window:</span>
+                    <span style="font-weight:700; color:var(--text)">${apiJitter}s</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between">
+                    <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of two API calls firing within the ${apiGap}s safety buffer, based on API Valve jitter window.">🎯 API Collision Risk (?):</span>
+                    <span style="font-weight:700; color:${apiRisk > 50 ? 'var(--danger)' : apiRisk > 25 ? '#fbbf24' : 'var(--success)'}">${apiRisk.toFixed(1)}%</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px;">
                     <span style="font-size:0.8rem; color:var(--sub)">Scraper Jitter Window:</span>
                     <span style="font-weight:700; color:var(--text)">${scraperJitter}s</span>
                   </div>
                   <div style="display:flex; justify-content:space-between">
-                    <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of two scrapers firing within the ${stealthGap}s stealth safety buffer, based on Scraper Valve jitter window.">🎯 Scraper Collision Risk (?):</span>
-                    <span style="font-weight:700; color:${risk > 50 ? 'var(--danger)' : risk > 25 ? '#fbbf24' : 'var(--success)'}">${risk.toFixed(1)}%</span>
+                    <span style="font-size:0.8rem; color:var(--sub); cursor:help;" title="Probability of two scrapers firing within the ${scraperGap}s safety buffer, based on Scraper Valve jitter window.">🎯 Scraper Collision Risk (?):</span>
+                    <span style="font-weight:700; color:${scraperRisk > 50 ? 'var(--danger)' : scraperRisk > 25 ? '#fbbf24' : 'var(--success)'}">${scraperRisk.toFixed(1)}%</span>
                   </div>
                 </div>
               </div>
