@@ -115,7 +115,7 @@
       margin: 0 auto;
     }
 
-    #username-input, .compare-input {
+    [data-id="main-search-input"], .compare-input {
       flex: 1;
       height: 48px;
       box-sizing: border-box;
@@ -134,12 +134,12 @@
       -webkit-backdrop-filter: blur(12px);
     }
 
-    #username-input::placeholder {
+    [data-id="main-search-input"]::placeholder {
       color: var(--muted);
       font-weight: 400;
     }
 
-    #username-input:focus,
+    [data-id="main-search-input"]:focus,
     .compare-input:focus {
       border-color: rgba(168, 85, 247, 0.6) !important;
       box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2), 0 12px 32px rgba(0, 0, 0, 0.4) !important;

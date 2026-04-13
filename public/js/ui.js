@@ -10,7 +10,7 @@ const { MAX_PLAYERS, MIN_PLAYERS } = CONFIG.COMPARE;
  * Updates the visibility of the clear button and search tip.
  */
 function updateClearBtn() {
-  const input = document.getElementById('username-input');
+  const input = document.querySelector('[data-id="main-search-input"]');
   const clearBtn = document.getElementById('clear-input-btn');
 
   if (!input || !clearBtn) return;
@@ -22,7 +22,7 @@ function updateClearBtn() {
  * Clears the main username input.
  */
 function clearInput() {
-  const input = document.getElementById('username-input');
+  const input = document.querySelector('[data-id="main-search-input"]');
   const updatedAtBadge = document.getElementById('refresh-badge');
   if (!input) return;
 
@@ -64,6 +64,8 @@ function renderCompareInput(id, value = '') {
   const container = createEl('div', 'compare-input-group', { id: `compare-player-${id}` });
 
   const input = createEl('input', 'compare-input', {
+    id: `cp_field_${id}`,
+    name: `cp_q_${id}`,
     type: 'text',
     autocomplete: 'off',
     spellcheck: 'false',
