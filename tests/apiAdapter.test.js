@@ -131,4 +131,54 @@ describe('API Adapter - adaptToDayBuckets', () => {
     const result = adaptToDayBuckets(payload);
     expect(result.dayBuckets[0].entries.length).toBe(0); // Safely ignored
   });
+
+  describe('entry grouping from m.matches field', () => {
+    test('marks entries with m.matches > 1 as grouped with ×N raw prefix', () => {
+      const payload = generateMocks({
+        match_history: [{
+          date: '2026-04-11T00:00:00+00:00',
+          overall: { wins: 8, matches: 11 },
+          matches: [
+            {
+              last_modified: 2000, matches: 10, kills: 113, outlived: 671,
+              playlist_id: 'playlist_nobuildbr_habanero_duo',
+              ranked_data: { ranking_id: 'ranked-br-combined', elo: 50000, division: 15 }
+            },
+            {
+              last_modified: 1000, matches: 1, kills: 5, outlived: 40,
+              playlist_id: 'playlist_nobuildbr_habanero_duo',
+              ranked_data: { ranking_id: 'ranked-br-combined', elo: 49000, division: 15 }
+            }
+          ]
+        }]
+      });
+
+      const entries = adaptToDayBuckets(payload).dayBuckets[0].entries;
+
+      expect(entries[0].isGrouped).toBe(true);
+      expect(entries[0].hasManualDelta).toBe(true);
+      expect(entries[0].raw).toBe('×10');
+      expect(entries[0].groupedCount).toBe(10);
+    });
+
+    test('leaves individual entries (m.matches === 1) with raw undefined', () => {
+      const payload = generateMocks({
+        match_history: [{
+          date: '2026-04-11T00:00:00+00:00',
+          overall: { wins: 1, matches: 1 },
+          matches: [{
+            last_modified: 1000, matches: 1, kills: 5, outlived: 40,
+            playlist_id: 'playlist_nobuildbr_habanero_duo',
+            ranked_data: { ranking_id: 'ranked-br-combined', elo: 50000, division: 15 }
+          }]
+        }]
+      });
+
+      const entries = adaptToDayBuckets(payload).dayBuckets[0].entries;
+
+      expect(entries[0].isGrouped).toBe(false);
+      expect(entries[0].hasManualDelta).toBe(false);
+      expect(entries[0].raw).toBeUndefined();
+    });
+  });
 });

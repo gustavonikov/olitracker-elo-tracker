@@ -124,14 +124,22 @@ function adaptToDayBuckets(payload, url = '') {
       : '0%';
 
     // Build entry array (NEWEST FIRST — required by scraperTransformer)
-    const entries = rankedMatches.map(m => ({
-      elo: m.ranked_data.elo,          // Absolute ELO post-match
-      kills: m.kills ?? 0,
-      outlived: m.outlived ?? 0,
-      type: getTypeFromPlaylist(m.playlist_id),
-      hasManualDelta: false,            // Individual API matches, never grouped
-      isGrouped: false
-    }));
+    const entries = rankedMatches.map(m => {
+      const matchCount = m.matches ?? 1;
+      const isGrouped  = matchCount > 1;
+      return {
+        elo:            m.ranked_data.elo,     // Absolute ELO post-session
+        kills:          m.kills ?? 0,
+        outlived:       m.outlived ?? 0,
+        type:           getTypeFromPlaylist(m.playlist_id),
+        // Grouped sessions pre-set raw so scraperTransformer renders ×N:+delta.
+        // Individual entries leave raw undefined — computeEloDeltas fills it.
+        hasManualDelta: isGrouped,
+        isGrouped,
+        raw:          isGrouped ? `×${matchCount}` : undefined,
+        groupedCount: isGrouped ? matchCount : undefined
+      };
+    });
 
     return { label, rank, winRate, wins, entries };
   });
