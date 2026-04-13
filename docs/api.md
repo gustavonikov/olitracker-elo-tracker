@@ -55,23 +55,7 @@ Provides search suggestions from the global Unreal leaderboard cache.
 
 ---
 
-### `GET /api/tracking/status`
-Check if a player's seasonal radar is currently active.
 
-**Query Params:** `name` — Epic Games username.
-
-**Returns:** `{ "name": "...", "tracked": boolean }`
-
----
-
-### `POST /api/tracking/activate`
-Activate the permanent (30-day inactivity lease) radar for a player.
-
-**Body:** `{ "name": "string" }`
-
-**Returns:** `{ "success": true, "name": "...", "tracked": true }`
-
----
 
 ## 🛡️ Admin Endpoints (requireAdminKey)
 
@@ -105,4 +89,4 @@ One-shot, idempotent epicId seeder. Resolves and persists Oli Tracker `epicId` f
 Triggered by Vercel Cron to sync the Redis leaderboard cache.
 
 ### `GET /api/admin/sync-active-list`
-Returns VIP radar player list for GitHub Actions to consume.
+Returns the automated sync list (tracked players) for GitHub Actions to consume.

@@ -33,8 +33,8 @@ Based on telemetry analysis, the following commands are the most used:
 ### 3.2. Player & History Services
 *   **`player:cache:username`** ~~(String/JSON): Scraper result cache shared across lambdas.~~ — **Removed V6.3** (write-side was never implemented; GET hit rate below break-even for polling intervals).
 *   **`player:stats:username`** (String/JSON): Persistent ELO gains and daily history (Seasonal).
-*   **`stats:v2:tracked_players`** (Sorted Set): The "Radar/VIP" list.
-    *   *Score:* Last seen timestamp.
+*   **`stats:v2:tracked_players`** (Sorted Set): The automated sync list (Tracked players).
+    *   *Score:* Registration or activity timestamp.
     *   *Member:* `username`.
 
 ### 3.3. Application State & Config
@@ -44,8 +44,8 @@ Based on telemetry analysis, the following commands are the most used:
 ## 4. Interaction Flows
 
 ### Flow A: Scrape Lifecycle
-1.  **Request Initiated**: `statsService.recordScrape(...)` sets `HINCRBY` for the hour and day.
-2.  **Telemetry Sync**: `statsService.recordTrackedPlayer(...)` adds player to the VIP set via `ZADD`.
+1.  **Request Initiated**: `statsService.recordDataFetch(...)` sets `HINCRBY` for the hour and day.
+2.  **Telemetry Sync**: `UserService` automatically adds player to the sync set via `statsService.recordTrackedPlayer(...)` during account creation/update.
 3.  **Persistence**: `playerStatsService.saveStats(...)` commits history via `SET`.
 
 ### Flow B: Admin Dashboard View

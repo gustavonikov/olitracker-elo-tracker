@@ -20,7 +20,7 @@ Generates the full HTML string for a single day result card displayed in the loo
 | `context.showName` | `boolean` | ❌ (default: `false`) | Whether to render the player header section (name, rank, next rank chips). |
 | `context.nextRankInfo` | `Object\|null` | ❌ (default: `null`) | Next promotion rank info (`{ targetRank, targetElo, eloNeeded }`). |
 | `context.leadRankInfo` | `Object\|null` | ❌ (default: `null`) | Current rank defense info (`{ targetRank, targetElo, leadElo }`). |
-| `context.seasonal` | `Object\|null` | ❌ (default: `null`) | Seasonal stats for the Radar section. |
+| `context.seasonal` | `Object\|null` | ❌ (default: `null`) | Seasonal stats for the Automated Sync status. |
 
 ### Returns
 
@@ -61,7 +61,6 @@ window.buildDayCard(day, {
   showName: isFirst,
   nextRankInfo: isFirst ? data.nextRank : null,
   leadRankInfo: isFirst ? data.leadRank : null,
-  seasonal: isFirst ? data.seasonal : null,
-  usedFallback: data._usedFallback
+  seasonal: isFirst ? data.seasonal : null
 });
 ```
