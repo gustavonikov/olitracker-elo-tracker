@@ -59,10 +59,10 @@ router.post('/tracking/activate', requireAuth, async (req, res) => {
     }
 
     await recordTrackedPlayer(name);
-    
+
     // Initialize the 30-day discrete window in persistent stats
     const stats = await playerStatsService.getPlayerStats(name);
-    
+
     // Only set these if they don't exist yet to protect the original start date
     if (!stats.activationTimestamp) {
       stats.activationTimestamp = Date.now();
@@ -89,7 +89,7 @@ router.post('/tracking/activate', requireAuth, async (req, res) => {
 router.post('/tracking/visit', requireAuth, async (req, res) => {
   const { name } = req.body;
   if (!name) return res.status(400).json({ error: 'Username is required' });
-  
+
   try {
     const recorded = await playerStatsService.recordSiteVisit(name);
     res.json({ success: true, newVisit: recorded });
