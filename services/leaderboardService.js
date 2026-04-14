@@ -98,19 +98,17 @@ async function loadCacheFromFile() {
 
 /**
  * The core refresh logic (Scraping).
- * 
+ *
  * @param {string} [source='cron'] - The origin (cron, manual, boot, fallback).
  * @returns {Promise<void>}
- * @async
  */
-async function refreshCache(source = 'cron') {
+function refreshCache(source = 'cron') {
   // If a refresh is already in progress, return the existing promise so others can wait for it.
   if (refreshPromise) {
     logger.info(`[LeaderboardService] 🔄 Joining existing refresh process (Source: ${source})...`);
     return refreshPromise;
   }
 
-  isRefreshing = true;
   logger.info(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
 
   // Create the shared promise
@@ -139,7 +137,6 @@ async function refreshCache(source = 'cron') {
       logger.error(`[LeaderboardService] Scrape via ${source} failed: ${err.message}`);
       throw err; // Re-throw so caller (Admin/Cron) knows it failed
     } finally {
-      isRefreshing = false;
       refreshPromise = null; // Important: Clear the promise so it can run again later
     }
   })();
