@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const path = require('path');
-const { requireAuth, requireAdminKey } = require('../middlewares/auth');
+const { requireAdminKey, optionalAuth } = require('../middlewares/auth');
 const adminRoutes = require('./adminRoutes');
 const { isAdmin } = require('../utils/authUtils');
 
@@ -10,8 +10,8 @@ const { isAdmin } = require('../utils/authUtils');
  * Manages all HTML page delivery and view-level access control.
  */
 
-// Root Page (Private Dashboard) - Smart Redirect for Logged-In Users
-router.get('/', requireAuth, (req, res) => {
+// Root Page (Public Shell) - Smart Redirect for Logged-In Users, public HTML shell for guests
+router.get('/', optionalAuth, (req, res) => {
   const hasNameParam = !!req.query.name;
 
   // UX REFINERY:

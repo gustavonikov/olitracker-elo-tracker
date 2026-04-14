@@ -88,10 +88,9 @@ class PlayerController {
     const displayLabel = req.user?.playerName || username;
 
     const location = Utils.formatLocation(req.headers);
-    const trigger = req.query.trigger || 'unknown';
     const jwtLabel = displayLabel !== username ? ` (${displayLabel})` : '';
     // [Q1] Technical log (debug): identify the context but don't hijack the summary.
-    logger.debug(`[Overlay] Ident: ${username}${jwtLabel} | Trigger: ${req.query.trigger?.toUpperCase() || 'UNKNOWN'} | ${location}`);
+    logger.debug(`[Overlay] Ident: ${username}${jwtLabel} | Trigger: ${(req.query.trigger || 'unknown').toUpperCase()} | ${location}`);
 
     try {
       // 1. Fetch two-valve configuration
