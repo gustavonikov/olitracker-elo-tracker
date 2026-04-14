@@ -7,8 +7,32 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "jest",
+    "test:ci": "jest --coverage --ci --maxWorkers=2",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
+  },
+  "jest": {
+    "collectCoverageFrom": [
+      "services/**/*.js",
+      "utils/**/*.js",
+      "controllers/**/*.js",
+      "public/js/**/*.js",
+      "!**/node_modules/**"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 50,
+        "functions": 60,
+        "lines": 65,
+        "statements": 65
+      },
+      "./services/dataResolver/": {
+        "branches": 75,
+        "functions": 95,
+        "lines": 95,
+        "statements": 90
+      }
+    }
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
