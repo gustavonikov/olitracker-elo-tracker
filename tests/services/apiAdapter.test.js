@@ -2,7 +2,7 @@
  * apiAdapter.test.js - Multi-layered validation for data normalization.
  */
 
-const { adaptToDayBuckets, DIVISION_MAP } = require('../../services/dataResolver/apiAdapter');
+const { adaptToDayBuckets, DIVISION_MAP: _DIVISION_MAP } = require('../../services/dataResolver/apiAdapter');
 
 describe('ApiAdapter — Data Normalization Suite', () => {
   const now = new Date('2026-04-12T12:00:00Z'); // Fixed baseline for "Today/Yesterday" tests

@@ -46,7 +46,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     const p2 = playerService.getPlayerData('Nikov');
 
     resolveScraper({ username: 'Nikov', days: [], _usedFallback: false });
-    const [r1, r2] = await Promise.all([p1, p2]);
+    const [_r1, _r2] = await Promise.all([p1, p2]);
 
     expect(scraper.fetchPlayerData).toHaveBeenCalledTimes(1);
   });

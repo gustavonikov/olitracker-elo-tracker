@@ -17,7 +17,7 @@ jest.mock('../../services/statsService', () => ({
 let scraper;
 let kvStore;
 let fs;
-let statsService;
+let _statsService;
 let leaderboardService;
 
 describe('LeaderboardService - Full Suite', () => {

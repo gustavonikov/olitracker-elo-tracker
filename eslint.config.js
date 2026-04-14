@@ -32,7 +32,7 @@ module.exports = [
       'indent': ['error', 2, { 'SwitchCase': 1 }],
       'quotes': ['error', 'single', { 'avoidEscape': true }],
       'semi': ['error', 'always'],
-      'no-unused-vars': 'warn',
+      'no-unused-vars': ['warn', { 'varsIgnorePattern': '^_', 'argsIgnorePattern': '^_' }],
       'no-console': 'off',
       'comma-dangle': ['error', 'never']
     }

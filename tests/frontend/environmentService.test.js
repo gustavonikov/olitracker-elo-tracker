@@ -4,12 +4,12 @@
 
 describe('EnvironmentService', () => {
   let originalUserAgent;
-  let originalLocation;
+  let _originalLocation;
 
   beforeEach(() => {
     jest.resetModules();
     originalUserAgent = navigator.userAgent;
-    originalLocation = window.location;
+    _originalLocation = window.location;
     
     // Clear mocks
     delete window.obsstudio;

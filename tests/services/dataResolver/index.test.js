@@ -30,7 +30,6 @@ const userService = require('../../../services/userService');
 
 describe('Data Resolver Orchestrator (index.js)', () => {
   const EPIC_ID = 'e2922e0775964875bcf75f12fa2e3bea';
-  const MOCK_TRANSFORMED = { stats: 'ok', _usedFallback: false };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -97,7 +96,7 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         apiClient.fetchPlayerStats.mockResolvedValue({});
         apiAdapter.adaptToDayBuckets.mockReturnValue({});
 
-        const res = await fetchPlayerData('AnonPlayer');
+        const _res = await fetchPlayerData('AnonPlayer');
 
         expect(apiResolver.fetchEpicId).toHaveBeenCalledWith('AnonPlayer');
         expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID);

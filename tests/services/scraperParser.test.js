@@ -16,25 +16,25 @@ describe('ScraperParser — HTML Intelligence Suite', () => {
 
   describe('extractCanonicalUsername', () => {
     test('resolves name from h2 tag', () => {
-      const html = `<html><body><h2 class="text-3xl font-bold">RealName</h2></body></html>`;
+      const html = '<html><body><h2 class="text-3xl font-bold">RealName</h2></body></html>';
       const res = parsePlayerPage(html, 'fallback');
       expect(res.canonicalUsername).toBe('RealName');
     });
 
     test('resolves from title if h2 is missing (apostrophe Case)', () => {
-      const html = `<html><head><title>TitleName's Stats</title></head><body></body></html>`;
+      const html = '<html><head><title>TitleName\'s Stats</title></head><body></body></html>';
       const res = parsePlayerPage(html, 'fallback');
       expect(res.canonicalUsername).toBe('TitleName');
     });
 
     test('resolves from title if h2 is missing (bullet Case)', () => {
-      const html = `<html><head><title>BulletName • Tracker</title></head><body></body></html>`;
+      const html = '<html><head><title>BulletName • Tracker</title></head><body></body></html>';
       const res = parsePlayerPage(html, 'fallback');
       expect(res.canonicalUsername).toBe('BulletName');
     });
 
     test('avoids brand names and reverts to fallback', () => {
-      const html = `<html><body><h2 class="text-3xl font-bold">Oli Tracker</h2></body></html>`;
+      const html = '<html><body><h2 class="text-3xl font-bold">Oli Tracker</h2></body></html>';
       const res = parsePlayerPage(html, 'original');
       expect(res.canonicalUsername).toBe('original');
     });
@@ -143,12 +143,12 @@ describe('ScraperParser — HTML Intelligence Suite', () => {
     });
 
     test('handles empty leaderboard gracefully', () => {
-        const players = parseLeaderboardPage('<div>No players</div>');
-        expect(players).toEqual([]);
+      const players = parseLeaderboardPage('<div>No players</div>');
+      expect(players).toEqual([]);
     });
 
     test('filters out duplicates and sorts by rank', () => {
-        const html = `
+      const html = `
           <table><tbody>
             <tr class="leaderboard-player-row">
               <td class="leaderboard-rank-cell">#2</td>
@@ -167,9 +167,9 @@ describe('ScraperParser — HTML Intelligence Suite', () => {
             </tr>
           </tbody></table>
         `;
-        const players = parseLeaderboardPage(html);
-        expect(players).toHaveLength(2);
-        expect(players[0].rank).toBe(1);
+      const players = parseLeaderboardPage(html);
+      expect(players).toHaveLength(2);
+      expect(players[0].rank).toBe(1);
     });
   });
 });

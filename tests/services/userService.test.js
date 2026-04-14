@@ -2,9 +2,6 @@
  * userService.test.js - Comprehensive hardening for authentication and identity logic.
  */
 
-const bcrypt = require('bcryptjs');
-const kvStore = require('../../utils/kvStore');
-const logger = require('../../utils/logger');
 let UserService;
 let bcryptInstance;
 let kvStoreInstance;
