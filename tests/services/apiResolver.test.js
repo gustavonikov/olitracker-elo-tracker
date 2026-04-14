@@ -1,6 +1,6 @@
 jest.mock('../../utils/kvStore');
 jest.mock('../../utils/httpClient');
-jest.mock('../../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
+jest.mock('../../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 jest.mock('../../config/config', () => ({ URLS: { OLI_API_BASE: 'https://olitracker.com/api' } }));
 jest.mock('../../services/userService');
 

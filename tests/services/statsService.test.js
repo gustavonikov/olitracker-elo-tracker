@@ -14,7 +14,8 @@ describe('statsService — Telemetry & Aggregation', () => {
     jest.mock('../../utils/logger', () => ({
       info: jest.fn(),
       warn: jest.fn(),
-      error: jest.fn()
+      error: jest.fn(),
+      debug: jest.fn()
     }));
     jest.mock('../../utils/kvStore');
     kvStore = require('../../utils/kvStore');

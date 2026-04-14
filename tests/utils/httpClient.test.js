@@ -8,7 +8,8 @@ describe('HTTP Client - get', () => {
     // We mock logger to prevent console noise during tests
     jest.mock('../../utils/logger', () => ({
       info: jest.fn(),
-      error: jest.fn()
+      error: jest.fn(),
+      debug: jest.fn()
     }));
   });
 

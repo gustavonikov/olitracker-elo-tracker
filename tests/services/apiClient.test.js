@@ -10,7 +10,8 @@ jest.mock('../../utils/httpClient');
 jest.mock('../../utils/logger', () => ({
   info: jest.fn(),
   warn: jest.fn(),
-  error: jest.fn()
+  error: jest.fn(),
+  debug: jest.fn()
 }));
 
 describe('ApiClient — Official Stats Retrieval', () => {
