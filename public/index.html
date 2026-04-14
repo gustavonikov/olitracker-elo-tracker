@@ -6,13 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nikov Tracker | Fortnite BR Ranked</title>
   <meta name="description"
-    content="Level up your tracking. Monitor your daily Fortnite BR rank and ELO progress with precision." />
+    content="Nikov Tracker: Fortnite Ranked ELO tracking. Track your daily progress. | Rastreamento profissional de ELO e Rankeada do Fortnite. | Seguimiento profesional de ELO y Rankeada de Fortnite." />
+  <meta name="keywords"
+    content="Fortnite Tracker, Nikov Tracker, Ranked Fortnite, Fortnite Ranked, Rankeada Fortnite, Daily ELO, Oli Tracker, Fortnite Stats, Check Fortnite Rank, Fortnite Rank History, Seguimiento Fortnite, Tracker Fortnite ES, Tracker Fortnite PT" />
+  <link rel="canonical" href="https://nikovelotracker.vercel.app/" />
   <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="manifest" href="/manifest.json">
 
   <!-- Open Graph / Meta -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Nikov Tracker | Fortnite Daily ELO">
-  <meta property="og:description" content="Track your daily Fortnite BR Ranked ELO and performance with precision.">
+  <meta property="og:description" content="Nikov Tracker: Fortnite Ranked ELO tracking.">
   <meta property="og:image" content="/banner.png">
 
   <!-- Google Search Console -->
@@ -22,8 +26,25 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Nikov Tracker | Fortnite Daily ELO">
-  <meta name="twitter:description" content="Track your daily Fortnite BR Ranked ELO and performance with precision.">
+  <meta name="twitter:description" content="Fortnite Ranked ELO tracking tool.">
   <meta name="twitter:image" content="/banner.png">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Nikov Tracker",
+    "operatingSystem": "Web",
+    "applicationCategory": "StatsApplication",
+    "description": "Professional Fortnite Ranked ELO tracking tool. Track your daily progress.",
+    "url": "https://nikovelotracker.vercel.app/",
+    "author": {
+      "@type": "Person",
+      "name": "Nikov"
+    }
+  }
+  </script>
 
   <!-- Browser Theme Color -->
   <meta name="theme-color" content="#7c3aed">
@@ -127,7 +148,8 @@
 <body>
   <!-- === Autofill Shield (Improved Bait Form) === -->
   <!-- We keep this "visible" to Chrome heuristics but move it far off-screen. -->
-  <div style="position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden;" aria-hidden="true">
+  <div style="position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden;"
+    aria-hidden="true">
     <form autocomplete="on">
       <input type="text" name="username" autocomplete="username" tabindex="-1">
       <input type="password" name="password" autocomplete="current-password" tabindex="-1">
@@ -203,8 +225,8 @@
       <div id="lookup-view" class="search-card">
         <div class="input-group">
           <div class="input-wrapper">
-            <input type="search" data-id="main-search-input" placeholder="Epic Username..."
-              autocomplete="one-time-code" readonly spellcheck="false" role="presentation"
+            <input type="search" data-id="main-search-input" placeholder="Epic Username..." autocomplete="one-time-code"
+              readonly spellcheck="false" role="presentation"
               onfocus="this.removeAttribute('readonly'); showDropdown(this)" onblur="hideSearchDropdown()"
               oninput="updateClearBtn()" onkeydown="if(event.key==='Enter') lookup()" />
             <button id="clear-input-btn" class="clear-btn" onclick="clearInput()" title="Clear search">&times;</button>
@@ -320,17 +342,20 @@
         <div class="modal-body" style="padding: 0;">
           <div class="input-block">
             <label class="input-label">Current Password</label>
-            <input type="text" id="old-pass" class="modal-input" placeholder="••••••••" style="-webkit-text-security: disc;">
+            <input type="text" id="old-pass" class="modal-input" placeholder="••••••••"
+              style="-webkit-text-security: disc;">
           </div>
 
           <div class="input-block">
             <label class="input-label">New Password</label>
-            <input type="text" id="new-pass" class="modal-input" placeholder="••••••••" style="-webkit-text-security: disc;">
+            <input type="text" id="new-pass" class="modal-input" placeholder="••••••••"
+              style="-webkit-text-security: disc;">
           </div>
 
           <div class="input-block" style="margin-bottom: 0;">
             <label class="input-label">Confirm New Password</label>
-            <input type="text" id="confirm-pass" class="modal-input" placeholder="••••••••" style="-webkit-text-security: disc;">
+            <input type="text" id="confirm-pass" class="modal-input" placeholder="••••••••"
+              style="-webkit-text-security: disc;">
           </div>
         </div>
         <div class="modal-footer">
