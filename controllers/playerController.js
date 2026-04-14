@@ -90,9 +90,8 @@ class PlayerController {
     const location = Utils.formatLocation(req.headers);
     const trigger = req.query.trigger || 'unknown';
     const jwtLabel = displayLabel !== username ? ` (${displayLabel})` : '';
-    // [Q1] Log buffering: collect technical info but don't print yet.
-    // We want the FINAL summary to be the FIRST log output for Vercel summary listing.
-    const reqLogs = [`[Overlay] Ident: ${username}${jwtLabel} | Trigger: ${trigger.toUpperCase()} | ${location}`];
+    // [Q1] Technical log (debug): identify the context but don't hijack the summary.
+    logger.debug(`[Overlay] Ident: ${username}${jwtLabel} | Trigger: ${req.query.trigger?.toUpperCase() || 'UNKNOWN'} | ${location}`);
 
     try {
       // 1. Fetch two-valve configuration
@@ -147,7 +146,7 @@ class PlayerController {
         .map(p => p.trim().toLowerCase())
         .includes(finalName.toLowerCase());
 
-      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(finalName, platform, result, valveConfig, reqLogs);
+      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(finalName, platform, result, valveConfig);
       const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
 
       return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
@@ -301,7 +300,7 @@ class PlayerController {
    * @async
    * @private
    */
-  async _applyOverlayConcurrencyAndSync(username, platform, result, valveConfig, reqLogs = []) {
+  async _applyOverlayConcurrencyAndSync(username, platform, result, valveConfig) {
     const dynamicConfig = { ...valveConfig };
 
     // Register activity for concurrency tracking
@@ -339,10 +338,9 @@ class PlayerController {
 
     const syncMsg = this._predictiveSyncAlignment(username, platform, dynamicConfig, statusMsg !== '');
 
-    // [Q1] Flush order: The Summary line is logged FIRST, making it the "invocation description" in Vercel/Aggregators.
-    // Technical details are flushed as DEBUG level immediately after.
-    logger.info(`[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`);
-    reqLogs.forEach(msg => logger.debug(msg));
+    // [Q1] Sync Summary (Info): This will be the primary summary in Vercel as technical logs are Debug level.
+    const summary = `[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`;
+    logger.info(summary);
 
     return dynamicConfig;
   }

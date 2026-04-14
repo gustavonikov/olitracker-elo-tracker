@@ -183,6 +183,22 @@ describe('statsService — Telemetry & Aggregation', () => {
       expect(stats.summary).toBeDefined();
       expect(stats.uniquePlayersCount).toBe(0); 
     });
+
+    test('should physically prune errors older than 48 hours via LREM', async () => {
+      const oldTime = new Date(now - 172800001).toISOString(); // 48h + 1ms
+      const oldError = JSON.stringify({ msg: 'Stale', time: oldTime });
+      
+      kvStore.pipeline.mockResolvedValueOnce([
+        { result: [] }, { result: [] }, { result: [] }, { result: [] },
+        { result: [oldError] }, // Stale error in the list
+        { result: [] }, { result: [] }, { result: [] }, { result: [] }, { result: [] }, { result: [] }
+      ]);
+
+      await statsService.getAllStats();
+
+      // Should have triggered LREM for the stale error
+      expect(kvStore.run).toHaveBeenCalledWith(['LREM', 'stats:v2:recent_errors', '0', oldError]);
+    });
   });
 
   describe('recordError', () => {

@@ -238,8 +238,15 @@ async function getAllStats() {
       recentErrors: (errorLogRaw || []).map(e => {
         try { return JSON.parse(e); } catch { return { msg: 'Invalid Log', time: new Date().toISOString() }; }
       }).filter(e => {
-        // [Q2] Retention: Only show errors from the last 24 hours (86.4M ms)
-        return (now - new Date(e.time).getTime() < 86400000);
+        const isRecent = (now - new Date(e.time).getTime() < 172800000); // 48h
+        if (!isRecent) {
+          // [Q2] Physical Pruning: Remove old errors from Redis to keep database clean.
+          // Using raw entry string for LREM to ensure exact match.
+          // We don't await this to keep the dashboard response fast.
+          const raw = JSON.stringify(e);
+          kvStore.run(['LREM', 'stats:v2:recent_errors', '0', raw]).catch(() => {});
+        }
+        return isRecent;
       }),
       // Keep original keys for internal logic if needed
       dailyScrapes,
