@@ -27,13 +27,18 @@ app.use((req, res, next) => {
 });
 // --- ROUTES ---
 
+// 0. Public Metadata (No Auth) — satisfying bots/crawlers/favicon noise.
+app.get(['/favicon.ico', '/favicon.png', '/robots.txt', '/sitemap.xml'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', req.path));
+});
+
 // 1. API Layer
 app.use('/api', apiRoutes);
 
-// 2. View Layer (HTML)
+// 2. View Layer (HTML — protected routes)
 app.use('/', viewRoutes);
 
-// 3. Static Assets (Failsafe)
+// 3. Static Assets (Failsafe fallback for CSS/JS/Images)
 app.use(express.static(path.join(__dirname, 'public')));
 
 // --- BOOT ---
