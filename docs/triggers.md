@@ -46,6 +46,14 @@ The Overlay uses smart polling logic to minimize server load.
 | `visibility_wake` | Automated sync when the OBS source becomes visible/active. |
 | `web_view` | Single load when the overlay URL is opened in a standard web browser. |
 
+### 🤖 Automated Background Tasks (CRON)
+Centralized maintenance and stealth protocols.
+
+| Trigger | Description |
+| :--- | :--- |
+| `ghost_pulse_heartbeat` | Hourly proactive sync for all tracked players to maintain platform activity status. |
+| `cron_leaderboard_refresh` | Daily sync of the global top 100 cache from the Oli Tracker leaderboard. |
+
 ---
 
 ## 🔬 Telemetry Flow

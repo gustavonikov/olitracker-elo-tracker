@@ -90,3 +90,13 @@ Triggered by Vercel Cron to sync the Redis leaderboard cache.
 
 ### `GET /api/admin/sync-active-list`
 Returns the automated sync list (tracked players) for GitHub Actions to consume.
+
+### `GET /api/admin/ghost-pulse`
+**Ghost Protocol Heartbeat.** Proactively pulses all players in the `tracked_players` list with a random jitter (25s–45s) to maintain activity and prevent session grouping on the Oli Tracker.
+
+**Query Params:**
+- `key` — Master Admin Secret (if not passing header).
+- `source` — `'cron'` (default) | `'admin'` (for manual logs).
+
+**Response:**
+- `202 Accepted` — Pulse sequence initiated in background.
