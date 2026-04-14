@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-const StorageService = require('../public/js/services/storageService');
+const StorageService = require('../../public/js/services/storageService');
 
 describe('StorageService - Auth Helpers', () => {
 

@@ -1,4 +1,4 @@
-const { isAdmin, isOwner } = require('../utils/authUtils');
+const { isAdmin, isOwner } = require('../../utils/authUtils');
 
 describe('authUtils - Server-Side Auth Helpers', () => {
 

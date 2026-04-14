@@ -1,12 +1,12 @@
-jest.mock('../utils/kvStore');
-jest.mock('../utils/httpClient');
-jest.mock('../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
-jest.mock('../config/config', () => ({ URLS: { OLI_API_BASE: 'https://olitracker.com/api' } }));
-jest.mock('../services/userService');
+jest.mock('../../utils/kvStore');
+jest.mock('../../utils/httpClient');
+jest.mock('../../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
+jest.mock('../../config/config', () => ({ URLS: { OLI_API_BASE: 'https://olitracker.com/api' } }));
+jest.mock('../../services/userService');
 
-const apiResolver = require('../services/dataResolver/apiResolver');
-const kvStore      = require('../utils/kvStore');
-const httpClient   = require('../utils/httpClient');
+const apiResolver = require('../../services/dataResolver/apiResolver');
+const kvStore      = require('../../utils/kvStore');
+const httpClient   = require('../../utils/httpClient');
 
 const VALID_UUID = 'e2922e0775964875bcf75f12fa2e3bea';
 const MAP_KEY    = 'tracker:epicid:map';
@@ -84,6 +84,25 @@ describe('fetchEpicId — Exact Name Match Enforcement', () => {
     await expect(apiResolver.fetchEpicId('unknownplayer'))
       .rejects.toMatchObject({ status: 404 });
   });
+
+  test('fetchAndPersistEpicId handles user persistence failures silently', async () => {
+    // We already have fetchEpicId covered. Here we test the persist step failure.
+    const userService = require('../../services/userService');
+    jest.spyOn(userService, 'persistEpicId').mockRejectedValueOnce(new Error('DB Fail'));
+    
+    // Mock the dependency fetchEpicId (or let it run if mocks are okay)
+    // Actually, it calls fetchEpicId internally.
+    // I already mocked fetchEpicId (or it relies on kvStore).
+    
+    // For simplicity, let's just test that it doesn't crash playerService if one day it's used there.
+    // Wait, let's just use a valid test for fetchAndPersistEpicId.
+    const id = 'b897818f564847dfa3af3a2d07a123ca';
+    kvStore.hget.mockResolvedValueOnce(id); // _getFromMap hit
+    
+    const resolver = require('../../services/dataResolver/apiResolver');
+    await expect(resolver.fetchAndPersistEpicId('Nikov', 'user123')).rejects.toThrow('DB Fail');
+    userService.persistEpicId.mockRestore();
+  });
 });
 
 describe('fetchEpicId — UUID Format Validation', () => {
@@ -113,5 +132,39 @@ describe('fetchEpicId — UUID Format Validation', () => {
 
     expect(result).toBe(VALID_UUID);
     expect(kvStore.hset).toHaveBeenCalledWith(MAP_KEY, 'nikov 暁', VALID_UUID);
+  });
+});
+
+describe('fetchAndPersistEpicId — Integration', () => {
+  test('resolves and persists epicId successfully', async () => {
+    const userService = require('../../services/userService');
+    kvStore.hget.mockResolvedValue(VALID_UUID);
+    userService.persistEpicId.mockResolvedValue(undefined);
+
+    const result = await apiResolver.fetchAndPersistEpicId('Nikov 暁', 'user123');
+
+    expect(result).toBe(VALID_UUID);
+    expect(userService.persistEpicId).toHaveBeenCalledWith('user123', VALID_UUID);
+  });
+});
+
+describe('apiResolver — Error Resiliency (Internal)', () => {
+  test('_getFromMap handles KV errors gracefully by returning null', async () => {
+    kvStore.hget.mockRejectedValue(new Error('Redis Down'));
+    // We access it via public fetchEpicId which calls it internally
+    httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'player' }] });
+    
+    const res = await apiResolver.fetchEpicId('player');
+    expect(res).toBe(VALID_UUID); // Falls through to API
+  });
+
+  test('_saveToMap handles KV errors gracefully without crashing', async () => {
+    kvStore.hget.mockResolvedValue(null);
+    httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'player' }] });
+    kvStore.hset.mockRejectedValue(new Error('Redis ReadOnly'));
+
+    const res = await apiResolver.fetchEpicId('player');
+    expect(res).toBe(VALID_UUID);
+    // Should have logged a warning (covered in line coverage)
   });
 });

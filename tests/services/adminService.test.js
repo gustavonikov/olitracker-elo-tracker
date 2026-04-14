@@ -1,13 +1,13 @@
-const { getOverlayConfig, updateOverlayConfig } = require('../services/adminService');
-const kvStore = require('../utils/kvStore');
-const CONFIG = require('../config/config');
+const { getOverlayConfig, updateOverlayConfig } = require('../../services/adminService');
+const kvStore = require('../../utils/kvStore');
+const CONFIG = require('../../config/config');
 
-jest.mock('../utils/kvStore', () => ({
+jest.mock('../../utils/kvStore', () => ({
   hgetall: jest.fn(),
   run: jest.fn()
 }));
 
-jest.mock('../utils/logger', () => ({
+jest.mock('../../utils/logger', () => ({
   info: jest.fn(),
   warn: jest.fn(),
   error: jest.fn()

@@ -1,12 +1,12 @@
 const jwt = require('jsonwebtoken');
-const { requireAuth, optionalAuth, requireAdmin } = require('../middlewares/auth');
+const { requireAuth, optionalAuth, requireAdmin } = require('../../middlewares/auth');
 
 jest.mock('jsonwebtoken', () => ({
   verify: jest.fn(),
   sign: jest.fn()
 }));
 
-jest.mock('../utils/logger', () => ({
+jest.mock('../../utils/logger', () => ({
   warn: jest.fn()
 }));
 
