@@ -45,7 +45,7 @@ const PlayerService = {
     // 2. Local memory lookup (Free & Instant)
     const cachedEntry = searchCache.get(cacheKey);
     if (cachedEntry && (now - cachedEntry.timestamp < ttl)) {
-      logger.info(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
+      logger.debug(`[PlayerService] 🎯 CACHE HIT for ${username} (Source: ${source.toUpperCase()})`);
       const cachedCurrentElo = cachedEntry.data.days && cachedEntry.data.days[0] ? cachedEntry.data.days[0].currentElo : 0;
       const isActuallyChanged = previousEloOverride && previousEloOverride > 0 && cachedCurrentElo !== parseInt(previousEloOverride, 10);
 
@@ -59,7 +59,7 @@ const PlayerService = {
 
     // 3. Concurrency Lock: Atomic promise sharing
     if (activeScrapePromises.has(cacheKey)) {
-      logger.info(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
+      logger.debug(`[PlayerService] ⏳ SCRAPE BUSY: Waiting for existing fetch of ${username}...`);
       return activeScrapePromises.get(cacheKey);
     }
 
@@ -82,12 +82,12 @@ const PlayerService = {
           const scraperWait = Math.max(0, scraperGapMs - (now - lastScraperCallTimestamp));
           const waitTime = Math.max(apiWait, scraperWait);
           if (waitTime > 0) {
-            logger.info(`[PlayerService] 🛡️ Rate Gate: Waiting ${Math.ceil(waitTime / 1000)}s before fetch for ${username}...`);
+            logger.debug(`[PlayerService] 🛡️ Rate Gate: Waiting ${Math.ceil(waitTime / 1000)}s before fetch for ${username}...`);
             await new Promise(r => setTimeout(r, waitTime));
           }
         }
 
-        logger.info(`[PlayerService] 🧪 FETCHING: Fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
+        logger.debug(`[PlayerService] 🧪 FETCHING: Fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
         const data = await scraper.fetchPlayerData(username, source);
 
         // Update the appropriate timestamp based on which strategy path was used
@@ -146,7 +146,7 @@ const PlayerService = {
         }
 
         if (isDirty) {
-          logger.info(`[PlayerService] 💾 SYNCING persistent stats for ${username}...`);
+          logger.debug(`[PlayerService] 💾 SYNCING persistent stats for ${username}...`);
           await playerStatsService.saveStats(username, persistentStats);
         }
       }

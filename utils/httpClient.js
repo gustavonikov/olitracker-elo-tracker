@@ -28,7 +28,7 @@ async function get(url, options = {}) {
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
-    logger.info(`[HttpClient] GET ${url}`);
+    logger.debug(`[HttpClient] GET ${url}`);
 
     const response = await fetch(url, {
       method: 'GET',

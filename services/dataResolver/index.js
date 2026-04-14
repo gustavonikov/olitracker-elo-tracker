@@ -90,7 +90,7 @@ async function _getPersistedEpicId(username) {
  * @private
  */
 async function _useScraper(username, source) {
-  logger.info(`[Scraper] 🔄 Fallback path for '${username}'`);
+  logger.debug(`[Scraper] 🔄 Fallback path for '${username}'`);
   const { html, finalUrl } = await fetcher.fetchPlayerPage(username);
   await statsService.recordDataFetch(source, 'player', username, 'scraper');
   const parsed = parser.parsePlayerPage(html, username);
@@ -125,7 +125,7 @@ async function fetchPlayerData(username, source = 'web') {
       const displayName = payload.cached_username || epicId;
       await statsService.recordDataFetch(source, 'player', displayName, 'api');
 
-      logger.info(`[API] ✅ UUID Fast-Path hit for ${displayName} (epicId: ${epicId})`);
+      logger.debug(`[API] ✅ UUID Fast-Path hit for ${displayName} (epicId: ${epicId})`);
 
       const adapted = apiAdapter.adaptToDayBuckets(
         payload,
@@ -169,7 +169,7 @@ async function fetchPlayerData(username, source = 'web') {
   try {
     const payload = await apiClient.fetchPlayerStats(epicId);
     await statsService.recordDataFetch(source, 'player', username, 'api');
-    logger.info(`[API] ✅ Hit for '${username}' (epicId: ${epicId})`);
+    logger.debug(`[API] ✅ Hit for '${username}' (epicId: ${epicId})`);
 
     const adapted = apiAdapter.adaptToDayBuckets(
       payload,

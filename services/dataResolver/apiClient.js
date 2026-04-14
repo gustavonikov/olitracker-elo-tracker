@@ -21,7 +21,7 @@ const CONFIG = require('../../config/config');
 async function fetchPlayerStats(epicId) {
   const url = `${CONFIG.URLS.OLI_API_BASE}/stats/${epicId}`;
 
-  logger.info(`[ApiClient] Fetching stats for epicId: ${epicId}`);
+  logger.debug(`[ApiClient] Fetching stats for epicId: ${epicId}`);
   const { data } = await httpClient.get(url, { timeout: 12000 });
 
   return data;

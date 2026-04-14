@@ -90,7 +90,9 @@ class PlayerController {
     const location = Utils.formatLocation(req.headers);
     const trigger = req.query.trigger || 'unknown';
     const jwtLabel = displayLabel !== username ? ` (${displayLabel})` : '';
-    logger.info(`[🔍 ${platform}] Overlay: ${username}${jwtLabel} | Trigger: ${trigger.toUpperCase()} | ${location}`);
+    // [Q1] Log buffering: collect technical info but don't print yet.
+    // We want the FINAL summary to be the FIRST log output for Vercel summary listing.
+    const reqLogs = [`[Overlay] Ident: ${username}${jwtLabel} | Trigger: ${trigger.toUpperCase()} | ${location}`];
 
     try {
       // 1. Fetch two-valve configuration
@@ -141,14 +143,11 @@ class PlayerController {
       // Enrich displayLabel with result.username (cached_username from Oli API) —
       // this is the authoritative Fortnite name, available even if playerName is absent from JWT.
       const finalName = result.username || displayLabel;
-
-      // 5. isWhitelisted and activity recording use finalName —
-      //    the best available human-readable name at this point in the flow.
       const isWhitelisted = (overlayConfig.allowedPlayers || [])
         .map(p => p.trim().toLowerCase())
         .includes(finalName.toLowerCase());
 
-      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(finalName, platform, result, valveConfig);
+      const dynamicConfig = await this._applyOverlayConcurrencyAndSync(finalName, platform, result, valveConfig, reqLogs);
       const sanitized = this._sanitizeOverlayConfig(dynamicConfig);
 
       return res.json({ ...result, isWhitelisted, overlayConfig: sanitized });
@@ -176,7 +175,8 @@ class PlayerController {
     }
 
     const location = Utils.formatLocation(req.headers);
-    logger.info(`[🔍 WEB] Search: ${username} | ${location}`);
+    // [Q1] Log buffering for web search
+    const reqLogs = [`[Search] User: ${username} | ${location}`];
 
     try {
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
@@ -191,10 +191,12 @@ class PlayerController {
       res.setHeader('X-Cache', result._cached ? 'HIT' : 'MISS');
       delete result._cached;
 
-      // Expose epicId for frontend overlay link generation (admin viewing other players).
-      // Only set when the API path succeeded — scraper fallback has no epicId available.
       const epicId = result._epicId || null;
       delete result._epicId;
+
+      // [Q1] Flush logs: Status first, then details
+      logger.info(`[🔍 WEB] ${username} | 🏁 Finish | ${location}`);
+      reqLogs.forEach(msg => logger.debug(msg));
 
       return res.json({ ...result, isWhitelisted, isOwner, epicId });
 
@@ -294,11 +296,12 @@ class PlayerController {
    * @param {string} platform - Platform (e.g., TWITCH, YOUTUBE).
    * @param {Object} result - Player data with _usedFallback flag.
    * @param {{ min: number, max: number, step: number }} valveConfig - Selected valve.
+   * @param {string[]} reqLogs - Array to collect technical logs before final flush.
    * @returns {Promise<Object>} Updated valve configuration with forceNextPoll set.
    * @async
    * @private
    */
-  async _applyOverlayConcurrencyAndSync(username, platform, result, valveConfig) {
+  async _applyOverlayConcurrencyAndSync(username, platform, result, valveConfig, reqLogs = []) {
     const dynamicConfig = { ...valveConfig };
 
     // Register activity for concurrency tracking
@@ -336,7 +339,11 @@ class PlayerController {
 
     const syncMsg = this._predictiveSyncAlignment(username, platform, dynamicConfig, statusMsg !== '');
 
+    // [Q1] Flush order: The Summary line is logged FIRST, making it the "invocation description" in Vercel/Aggregators.
+    // Technical details are flushed as DEBUG level immediately after.
     logger.info(`[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`);
+    reqLogs.forEach(msg => logger.debug(msg));
+
     return dynamicConfig;
   }
 
