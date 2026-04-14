@@ -2,7 +2,7 @@ name: 🛠️ CI Pipeline
 
 on:
   push:
-    branches: [ main, "fix/*", "feat/*" ]
+    branches: [ main, "fix/*", "feat/*", "refactor/*", "perf/*" ]
   pull_request:
     branches: [ main ]
 
