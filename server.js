@@ -28,8 +28,9 @@ app.use((req, res, next) => {
 // --- ROUTES ---
 
 // 0. Public Metadata (No Auth) — satisfying bots/crawlers/favicon noise.
-app.get(['/favicon.ico', '/favicon.png', '/robots.txt', '/sitemap.xml'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', req.path));
+app.get(['/favicon.ico', '/favicon.png', '/robots.txt', '/sitemap.xml', '/manifest.json'], (req, res) => {
+  const filename = req.path.split('/').pop();
+  res.sendFile(path.join(__dirname, 'public', filename));
 });
 
 // 1. API Layer
