@@ -412,6 +412,15 @@ async function getTrackedPlayersList() {
   } catch { return []; }
 }
 
+/**
+ * Pings a player's profile to refresh their data and update their "last seen" timestamp.
+ * This is used by the GitHub Actions heartbeat to keep the "Active Players" list fresh.
+ * 
+ * @param {string} username - The player username to pulse.
+ * @param {string|null} [cookies=null] - Optional cookies for session persistence.
+ * @returns {Promise<{success: boolean, cookies?: string, error?: string}>} Result of the operation.
+ * @async
+ */
 async function pulsePlayer(username, cookies = null) {
   if (!username) return { success: false };
 
