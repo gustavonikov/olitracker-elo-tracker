@@ -434,7 +434,6 @@ async function pulsePlayer(username, cookies = null) {
   }
 }
 
-
 module.exports = {
   recordDataFetch,
   recordOverlayActivity,
