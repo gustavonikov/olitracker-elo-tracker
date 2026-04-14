@@ -76,6 +76,11 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         apiClient.fetchPlayerStats.mockRejectedValue({ status: 404, message: 'Not found' });
         await expect(fetchPlayerData(EPIC_ID)).rejects.toMatchObject({ status: 404 });
       });
+
+      test('throws 503 for retriable error in fast-path', async () => {
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 429 });
+        await expect(fetchPlayerData(EPIC_ID)).rejects.toMatchObject({ status: 503 });
+      });
     });
 
     describe('Strategy Selection', () => {
@@ -114,6 +119,17 @@ describe('Data Resolver Orchestrator (index.js)', () => {
 
         expect(res._usedFallback).toBe(true);
         expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('BrokenPlayer');
+      });
+
+      test('logs warning when search fails', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(null);
+        apiResolver.fetchEpicId.mockRejectedValue({ status: 404 });
+        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
+        parser.parsePlayerPage.mockReturnValue({ dayBuckets: [] });
+
+        await fetchPlayerData('WarnPlayer');
+        const logger = require('../../../utils/logger');
+        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Search failed for \'WarnPlayer\''));
       });
 
       test('falls back to scraper if stats API returns 429 (Rate Limit)', async () => {
