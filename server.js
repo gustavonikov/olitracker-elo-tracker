@@ -5,16 +5,17 @@ const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const logger = require('./utils/logger');
 
-const leaderboardService = require('./services/leaderboardService');
 const UserService = require('./services/userService');
 const apiRoutes = require('./routes/apiRoutes');
 const viewRoutes = require('./routes/viewRoutes');
+const trafficShield = require('./middlewares/trafficShield');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 const corsOptions = require('./config/cors');
 
+app.use(trafficShield);
 app.use(cors(corsOptions));
 
 // --- GLOBAL MIDDLEWARE ---
@@ -27,12 +28,6 @@ app.use((req, res, next) => {
 });
 // --- ROUTES ---
 
-// 0. Public Metadata (No Auth) — satisfying bots/crawlers/favicon noise.
-app.get(['/favicon.ico', '/favicon.png', '/robots.txt', '/sitemap.xml', '/manifest.json'], (req, res) => {
-  const filename = req.path.split('/').pop();
-  res.sendFile(path.join(__dirname, 'public', filename));
-});
-
 // 1. API Layer
 app.use('/api', apiRoutes);
 
@@ -44,10 +39,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // --- BOOT ---
 async function boot() {
-  await leaderboardService.initialize().catch(err => {
-    logger.error(`[LeaderboardService] Boot failed: ${err.message}`);
-  });
-
   await UserService.seedAdmin().catch(err => {
     logger.error(`[UserService] Admin seeding failed: ${err.message}`);
   });
