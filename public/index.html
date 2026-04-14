@@ -409,7 +409,7 @@
     let autoRefreshTimer = null;
     let dropdownTimeout = null;
     let comparePlayerIdCounter = 0;
-    const AUTO_REFRESH_MS = 7 * 60 * 1000; // 7 minutes
+    const AUTO_REFRESH_MS = 10 * 60 * 1000; // 10 minutes
     let isOverlayAuthorized = false; // 🔐 State Guard: Blocks UI manipulation hacks
     let SESSION_TOKEN = null; // 🔑 For authenticated Overlay URLs
     let SESSION_EPIC_ID = null; // [V6.0] Epic ID for Zero-Redis-Tax overlay links
