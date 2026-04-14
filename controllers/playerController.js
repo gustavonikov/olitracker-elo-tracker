@@ -338,7 +338,7 @@ class PlayerController {
     const syncMsg = this._predictiveSyncAlignment(username, platform, dynamicConfig, statusMsg !== '');
 
     // [Q1] Sync Summary (Info): This will be the primary summary in Vercel as technical logs are Debug level.
-    const summary = `[api:overlay] [🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`;
+    const summary = `[🔍 ${platform.toUpperCase()}] ${username}${statusMsg}${syncMsg}${throttleMsg} | Next: ${Math.round(dynamicConfig.forceNextPoll / 1000)}s`;
     logger.info(summary);
 
     return dynamicConfig;

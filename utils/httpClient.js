@@ -8,8 +8,6 @@
  * Interface: { get(url, options?) → Promise<{ data, status, headers }> }
  */
 
-const logger = require('./logger');
-
 /**
  * Performs an HTTP GET request using native fetch.
  *
@@ -28,8 +26,6 @@ async function get(url, options = {}) {
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
-    logger.debug(`[HttpClient] GET ${url}`);
-
     const response = await fetch(url, {
       method: 'GET',
       headers: {
