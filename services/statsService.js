@@ -426,30 +426,33 @@ async function pulseTrackedPlayers() {
   
   if (!players || players.length === 0) {
     logger.info('[StatsService] 👻 No players discovered for pulse. Skipping.');
-    return;
+    return { count: 0 };
   }
 
+  const startTime = Date.now();
   logger.info(`[StatsService] 👻 Starting Ghost Pulse for ${players.length} players...`);
 
   for (let i = 0; i < players.length; i++) {
     const username = players[i];
     
-    // Stealth Jitter (25s - 45s)
+    // Fast Presence Jitter (4s - 8s)
     if (i > 0) {
-      const jitter = Math.floor(Math.random() * (45000 - 25000 + 1)) + 25000;
-      logger.debug(`[StatsService] Gap delay: ${Math.round(jitter/1000)}s`);
+      const jitter = Math.floor(Math.random() * (8000 - 4000 + 1)) + 4000;
       await Utils.sleep(jitter);
     }
 
     try {
+      // Just hit the page (don't care about the return data, just the status to log)
       await scraperFetcher.fetchPlayerPage(username);
-      logger.info(`[StatsService] ✅ Pulse success: ${username} (${i + 1}/${players.length})`);
+      logger.info(`[StatsService] 👣 Presence hit: ${username} (${i + 1}/${players.length})`);
     } catch (err) {
-      logger.warn(`[StatsService] ❌ Pulse failed for ${username}: ${err.message}`);
+      logger.warn(`[StatsService] ❌ Pulse skipped for ${username}: ${err.message}`);
     }
   }
 
-  logger.info('[StatsService] 🏁 Pulse sequence complete.');
+  const duration = Math.round((Date.now() - startTime) / 1000);
+  logger.info(`[StatsService] 🏁 Pulse sequence complete. Duration: ${duration}s`);
+  return { count: players.length, duration };
 }
 
 module.exports = {

@@ -49,16 +49,16 @@ router.get('/refresh-leaderboard', async (req, res) => {
  * Protected by requireAdminKey (ADMIN_SECRET or INTERNAL_KEY).
  */
 router.get('/ghost-pulse', async (req, res) => {
-  // Immediate response to prevent Cron timeout
-  res.status(202).json({ 
-    message: 'Ghost pulse sequence initiated.',
-    source: req.query.source || 'cron'
-  });
-
   try {
-    await statsService.pulseTrackedPlayers();
+    const result = await statsService.pulseTrackedPlayers();
+    res.json({ 
+      status: 'Success', 
+      message: 'Ghost pulse sequence complete.',
+      ...result 
+    });
   } catch (err) {
-    logger.error(`[GhostPulse] Background sequence failed: ${err.message}`);
+    logger.error(`[GhostPulse] Sequence failed: ${err.message}`);
+    res.status(500).json({ status: 'Error', error: err.message });
   }
 });
 
