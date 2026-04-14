@@ -42,7 +42,7 @@ describe('KVStore — Redis REST Wrapper', () => {
       delete process.env.KV_REST_API_URL;
       delete process.env.KV_REST_API_TOKEN;
       process.env.REDIS_URL = 'redis://:mypass@mock-redis.com:6379';
-      
+
       jest.resetModules();
       const kvNew = require('../../utils/kvStore');
       expect(kvNew.isConfigured()).toBe(true);
@@ -54,7 +54,7 @@ describe('KVStore — Redis REST Wrapper', () => {
       delete process.env.REDIS_REST_API_URL;
       delete process.env.REDIS_REST_API_TOKEN;
       delete process.env.REDIS_URL;
-      
+
       jest.resetModules();
       const kvClean = require('../../utils/kvStore');
       expect(kvClean.isConfigured()).toBe(false);
@@ -63,7 +63,7 @@ describe('KVStore — Redis REST Wrapper', () => {
     test('should log warning on invalid REDIS_URL', () => {
       delete process.env.KV_REST_API_URL;
       process.env.REDIS_URL = 'not-a-url';
-      
+
       jest.resetModules();
       require('../../utils/kvStore');
       const logger = require('../../utils/logger');
@@ -141,7 +141,7 @@ describe('KVStore — Redis REST Wrapper', () => {
       global.fetch
         .mockRejectedValueOnce(new Error('Fail'))
         .mockResolvedValueOnce({ ok: true, json: async () => ({ result: 'ok' }) });
-      
+
       await kv.run(['CMD'], 1);
       const logger = require('../../utils/logger');
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('network error/timeout'));
@@ -183,7 +183,7 @@ describe('KVStore — Redis REST Wrapper', () => {
       global.fetch
         .mockResolvedValueOnce({ ok: false, status: 500 })
         .mockResolvedValueOnce({ ok: true, json: async () => [{ result: 'ok' }] });
-      
+
       const res = await kv.pipeline([['CMD']], 1);
       expect(res[0].result).toBe('ok');
     });
@@ -192,7 +192,7 @@ describe('KVStore — Redis REST Wrapper', () => {
       global.fetch
         .mockRejectedValueOnce(new Error('Network Fail'))
         .mockResolvedValueOnce({ ok: true, json: async () => [{ result: 'ok' }] });
-      
+
       const res = await kv.pipeline([['CMD']], 1);
       expect(res[0].result).toBe('ok');
     });
@@ -232,7 +232,7 @@ describe('KVStore — Redis REST Wrapper', () => {
 
     test('all wrappers should call run with correct parameters', async () => {
       global.fetch.mockResolvedValue({ ok: true, json: async () => ({ result: 'ok' }) });
-      
+
       const commands = [
         ['del', ['k']],
         ['zscore', ['z', 'm']],

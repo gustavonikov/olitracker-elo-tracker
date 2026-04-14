@@ -34,7 +34,10 @@ module.exports = [
       'semi': ['error', 'always'],
       'no-unused-vars': ['warn', { 'varsIgnorePattern': '^_', 'argsIgnorePattern': '^_' }],
       'no-console': 'off',
-      'comma-dangle': ['error', 'never']
+      'comma-dangle': ['error', 'never'],
+      'no-multiple-empty-lines': ['error', { 'max': 1, 'maxEOF': 0 }],
+      'no-trailing-spaces': 'error',
+      'eol-last': ['error', 'always']
     }
   }
 ];

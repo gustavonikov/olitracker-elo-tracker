@@ -18,7 +18,7 @@ describe('ModalManager', () => {
     const overlay = document.getElementById('modalOverlay');
     expect(overlay).not.toBeNull();
     expect(document.getElementById('modalTitle').textContent).toBe('Title');
-    
+
     // Check for delay
     jest.advanceTimersByTime(20);
     expect(overlay.classList.contains('active')).toBe(true);

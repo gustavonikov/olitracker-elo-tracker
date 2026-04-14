@@ -20,7 +20,7 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
         <div id="search-dropdown" style="display: none;"></div>
       </div>
     `;
-    
+
     // Mock storage globals used by search.js
     window.getFavorites = jest.fn(() => []);
     window.getHistory = jest.fn(() => []);
@@ -49,7 +49,7 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
     test('renders top players with correct high-fidelity badges', () => {
       const input = document.querySelector('[data-id="main-search-input"]');
       input.value = 'Nikov';
-      
+
       const topPlayers = [
         { name: 'Nikov', rank: 1 },
         { name: 'Nikov2', rank: 2 },
@@ -70,7 +70,7 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
     test('hides dropdown when no matches exist in favs, history, or tops', () => {
       const input = document.querySelector('[data-id="main-search-input"]');
       input.value = 'UnknownPlayer';
-      
+
       window.renderSearchDropdown(input, []);
 
       const dropdown = document.getElementById('search-dropdown');
@@ -80,16 +80,16 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
     test('renders categories (Favorites, Recent) in correct order', () => {
       window.getFavorites.mockReturnValue(['FavA']);
       window.getHistory.mockReturnValue(['HistB']);
-      
+
       const input = document.querySelector('[data-id="main-search-input"]');
       input.value = '';
-      
+
       window.renderSearchDropdown(input, []);
 
       const dropdown = document.getElementById('search-dropdown');
       expect(dropdown.innerHTML).toContain('FAVORITES');
       expect(dropdown.innerHTML).toContain('RECENT SEARCHES');
-      
+
       // Check order via index
       const favIdx = dropdown.innerHTML.indexOf('FAVORITES');
       const histIdx = dropdown.innerHTML.indexOf('RECENT SEARCHES');

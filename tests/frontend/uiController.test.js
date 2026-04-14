@@ -48,9 +48,9 @@ describe('UIController - Main Logic Suite', () => {
       username: 'PlayerX',
       days: [{ label: 'Older Date', currentElo: 1000, entries: [] }]
     };
-    
+
     UIController.setResult(mockData, 'lookup');
-    
+
     // window.buildDayCard should have been called TWICE (one for the dummy today date and one for the real data)
     expect(window.buildDayCard).toHaveBeenCalledTimes(2);
   });
@@ -98,7 +98,7 @@ describe('UIController - Main Logic Suite', () => {
     // Grinder should have the Grinder phrase (or the ⚡ icon)
     expect(html).toContain('Grinder');
     expect(html).toContain('⚡');
-    
+
     // First place should have the Golden gradient
     expect(html).toContain('#d4af37'); // Gold color
   });

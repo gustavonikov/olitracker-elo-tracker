@@ -24,7 +24,7 @@ describe('Logger Utility', () => {
   test('uses console.log in Vercel environment (Clear Text Mode)', () => {
     process.env.VERCEL = '1';
     const logger = require('../../utils/logger');
-    
+
     logger.info('Test Info');
     expect(console.log).toHaveBeenCalledWith('Test Info', '');
 
@@ -46,7 +46,7 @@ describe('Logger Utility', () => {
 
     const logger = require('../../utils/logger');
     logger.info('Pino Info');
-    
+
     // Success depends on whether require() returns the pino instance
     // Since we mock it, we can check if the mock was called.
     expect(pino).toHaveBeenCalled();

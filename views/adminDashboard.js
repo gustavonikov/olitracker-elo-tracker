@@ -553,8 +553,6 @@ function renderSectionAdminOperations(config, secret) {
   `;
 }
 
-
-
 /**
  * § 9. Maintenance & Danger Zone — destructive seasonal/telemetry resets.
  */

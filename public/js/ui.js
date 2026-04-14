@@ -50,12 +50,9 @@ function showRefreshedAt(currentTab) {
   updatedAtBadge.classList.add('visible');
 }
 
-
-
 /**
  * Renders the lookup results in the UI.
  */
-
 
 /**
  * Creates a compare input DOM element.

@@ -9,7 +9,7 @@ const logger = require('../../utils/logger');
 /**
  * Lazy-loads the got-scraping v4 ESM module into our CommonJS project.
  * Cached after first load to avoid repeated dynamic imports.
- * 
+ *
  * @returns {Promise<Function>} The got-scraping function instance.
  * @async
  */
@@ -24,7 +24,7 @@ async function getGotScraping() {
 /**
  * INTERNAL USE ONLY (Testing): Overrides the got-scraping instance.
  * Kept here so the test suite (__injectMockInstance) continues to work.
- * 
+ *
  * @param {Function} instance - The mock instance to inject.
  * @returns {void}
  */
@@ -35,7 +35,7 @@ function __injectMockInstance(instance) {
 /**
  * Picks a random browser profile from the pool for got-scraping's native fingerprinting.
  * Delegates UA + header + TLS generation to got-scraping, ensuring a fully consistent fingerprint.
- * 
+ *
  * @returns {{ name: string, minVersion: number, maxVersion?: number }} Browser profile configuration.
  */
 function getRandomBrowserProfile() {
@@ -71,7 +71,7 @@ async function fetchPlayerPage(username, existingCookies = null) {
   for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
     try {
       const browser = getRandomBrowserProfile();
-      
+
       const options = {
         url,
         headerGeneratorOptions: {
@@ -79,7 +79,7 @@ async function fetchPlayerPage(username, existingCookies = null) {
           operatingSystems: ['windows'],
           locales: ['en-US', 'en']
         },
-        headers: { 
+        headers: {
           ...CONFIG.SCRAPER.BASE_HEADERS
         },
         timeout: { request: CONFIG.SCRAPER.TIMEOUT },
@@ -133,8 +133,8 @@ async function fetchPlayerPage(username, existingCookies = null) {
   }
 
   // Extract cookies to return them for session persistence
-  const setCookie = response.headers['set-cookie'];
-  
+  const setCookie = response.headers ? response.headers['set-cookie'] : null;
+
   return { html, finalUrl, cookies: setCookie };
 }
 

@@ -61,7 +61,6 @@ class SeasonRenderer {
       peakDateFormatted = `${month} ${day}`;
     }
 
-
     return `
             <div class="season-container">
                 <div class="season-stats-header">
@@ -105,7 +104,7 @@ class SeasonRenderer {
 
   /**
      * Groups the history array by month and year.
-     * @param {Array} history 
+     * @param {Array} history
      * @param {number} seasonAvg - Global average to calculate relative performance
      */
   static _groupHistoryByMonth(history, seasonAvg) {

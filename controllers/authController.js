@@ -12,7 +12,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-for-dev-only'; // 
 class AuthController {
   /**
    * Validates credentials and issues a JWT cookie.
-   * 
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}
@@ -79,7 +79,7 @@ class AuthController {
 
   /**
    * Clears the authentication cookie.
-   * 
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}
@@ -94,7 +94,7 @@ class AuthController {
 
   /**
    * Returns information about the currently logged in user.
-   * 
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}
@@ -136,7 +136,7 @@ class AuthController {
   }
   /**
    * Securely changes password for the currently authenticated user.
-   * 
+   *
    * @param {import('express').Request} req - Express request object.
    * @param {import('express').Response} res - Express response object.
    * @returns {Promise<void>}

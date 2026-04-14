@@ -7,7 +7,7 @@ class StorageService {
 
   /**
    * Gets favorite players from localStorage.
-   * 
+   *
    * @returns {string[]} Array of favorite usernames.
    */
   static getFavorites() {
@@ -16,7 +16,7 @@ class StorageService {
 
   /**
    * Gets search history from localStorage, pruning expired items.
-   * 
+   *
    * @returns {string[]} Array of usernames in history.
    */
   static getHistory() {
@@ -39,7 +39,7 @@ class StorageService {
 
   /**
    * Saves a name to search history with a 7-day expiry.
-   * 
+   *
    * @param {string} name - Player username to save.
    * @returns {void}
    */
@@ -65,7 +65,7 @@ class StorageService {
 
   /**
    * Clears all search history from localStorage.
-   * 
+   *
    * @returns {void}
    */
   static clearHistory() {
@@ -74,7 +74,7 @@ class StorageService {
 
   /**
    * Removes a specific name from search history.
-   * 
+   *
    * @param {string} name - Player username to remove.
    * @returns {void}
    */
@@ -89,7 +89,7 @@ class StorageService {
 
   /**
    * Toggles a favorite player in storage.
-   * 
+   *
    * @param {string} name - Player username.
    * @returns {boolean} True if the player was added to favorites, false if removed.
    */
@@ -112,7 +112,7 @@ class StorageService {
 
   /**
    * Client-Side Cache Layer: Saves data with a TTL (Default 30s).
-   * 
+   *
    * @param {string} username - Player username.
    * @param {Object} data - The data to cache.
    * @returns {void}
@@ -129,7 +129,7 @@ class StorageService {
 
   /**
    * Client-Side Cache Layer: Retrieves data if still fresh (Default < 30s).
-   * 
+   *
    * @param {string} username - Player username.
    * @param {number} [ttlMs=30000] - Specific TTL in milliseconds.
    * @returns {Object|null} Cached data if fresh, otherwise null.
@@ -155,7 +155,7 @@ class StorageService {
 
   /**
    * Client-Side Cache Layer: Proactively removes ALL expired cache entries from localStorage.
-   * 
+   *
    * @param {number} [ttlMs=30000] - TTL threshold in milliseconds.
    * @returns {void}
    */
@@ -182,7 +182,7 @@ class StorageService {
 
   /**
    * Client-Side Cache Layer: Forces deletion of a specific user cache.
-   * 
+   *
    * @param {string} username - Player username.
    * @returns {void}
    */
@@ -192,7 +192,7 @@ class StorageService {
   }
   /**
    * Session Management: Gets current logged in user object from storage.
-   * 
+   *
    * @returns {Object|null} User session object or null.
    */
   static getCurrentUser() {

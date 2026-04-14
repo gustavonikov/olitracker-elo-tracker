@@ -26,12 +26,12 @@ function fetchUrl(url) {
     console.log(`Status: ${res2.status}`);
     const parsedData = JSON.parse(res2.data);
     console.log('Corpo Completo:\n', JSON.stringify(parsedData, null, 2));
-        
+
     if (res2.status === 200 && res2.data.length > 5) {
       const arr = JSON.parse(res2.data);
       const epicId = arr[0].id;
       console.log(`✔️ EPIC ID Encontrado: ${epicId}\n`);
-            
+
       console.log(`➡️ TESTE 3: Tentando puxar stats pelo EPIC ID (/api/stats/${epicId})`);
       const res3 = await fetchUrl(`https://olitracker.com/api/stats/${epicId}`);
       console.log(`Status: ${res3.status}`);

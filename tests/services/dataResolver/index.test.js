@@ -58,7 +58,7 @@ describe('Data Resolver Orchestrator (index.js)', () => {
   });
 
   describe('fetchPlayerData() — Logic Paths', () => {
-    
+
     describe('UUID Fast-Path', () => {
       test('bypasses resolution and hits API directly if username is valid UUID', async () => {
         apiClient.fetchPlayerStats.mockResolvedValue({ cached_username: 'FastPlayer' });

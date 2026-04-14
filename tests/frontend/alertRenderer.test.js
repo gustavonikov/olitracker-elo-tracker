@@ -13,7 +13,7 @@ describe('AlertRenderer', () => {
     global.escapeHtml = (str) => str.replace(/</g, '&lt;');
 
     const html = window.AlertRenderer.renderServiceBlock('<script>', 'External Block');
-    
+
     expect(html).toContain('&lt;script>');
     expect(html).toContain('External Block');
     expect(html).toContain('Connectivity Issue');

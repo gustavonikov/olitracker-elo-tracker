@@ -96,7 +96,7 @@ const AuthStrategies = {
 /**
  * Unified Pipeline Executor.
  * Iterates through available strategies until one provides an identity.
- * 
+ *
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
  * @returns {AuthUser|null} The authenticated user object or null.
@@ -114,7 +114,7 @@ function attemptAuthentication(req, res) {
 /**
  * Middleware: Verify identity but do not block a guest visitor.
  * Attaches req.user if authentication succeeds.
- * 
+ *
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.
@@ -128,7 +128,7 @@ function optionalAuth(req, res, next) {
 /**
  * Middleware: Enforce identity. Blocks unauthorized access.
  * Implements [GHOST PROTOCOL] returns 404 for sensitive paths to unauthenticated users.
- * 
+ *
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.
@@ -168,7 +168,7 @@ function requireAuth(req, res, next) {
 /**
  * Middleware: Enforce Administrative role.
  * Wraps requireAuth and additionally checks user role.
- * 
+ *
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.
@@ -188,7 +188,7 @@ function requireAdmin(req, res, next) {
 
 /**
  * Legacy Support Proxy: Maps to requireAdmin for backward compatibility.
- * 
+ *
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.

@@ -16,7 +16,7 @@ let _loadPromise = null; // Guards against race condition on cold start: request
 
 /**
  * Persists cache to Vercel KV (Redis) or Local File.
- * 
+ *
  * @returns {Promise<void>}
  * @async
  */
@@ -49,7 +49,7 @@ async function saveCacheToFile() {
 
 /**
  * Loads cache from Vercel KV or local disk on startup.
- * 
+ *
  * @returns {Promise<boolean|string>} True if loaded, false if empty, or 'TECHNICAL_ERROR'.
  * @async
  */
@@ -73,7 +73,7 @@ async function loadCacheFromFile() {
     } catch (err) {
       logger.error(`[LeaderboardService] TECHNICAL ERROR fetching from Vercel KV: ${err.message}`);
       // Return 'error' instead of false to signify technical failure vs empty data
-      return 'TECHNICAL_ERROR'; 
+      return 'TECHNICAL_ERROR';
     }
   }
 
@@ -146,7 +146,7 @@ function refreshCache(source = 'cron') {
 
 /**
  * Initial startup: Load from KV and start the first background refresh if needed.
- * 
+ *
  * @returns {Promise<void>}
  * @async
  */
@@ -160,7 +160,7 @@ async function initialize() {
 
   // 2. Initial check: If cache is very old or empty, trigger refresh
   // CRITICAL: We only trigger 'boot' if we are SURE the cache is missing (loadResult === false).
-  // If loadResult is 'TECHNICAL_ERROR', we DO NOT trigger boot immediately to avoid 
+  // If loadResult is 'TECHNICAL_ERROR', we DO NOT trigger boot immediately to avoid
   // redundant scrapes during transient network issues.
   const now = Date.now();
   const isCacheEmpty = leaderboardCache.length === 0;
@@ -177,7 +177,7 @@ async function initialize() {
 
 /**
  * Returns the desired next rank info from the in-memory cache.
- * 
+ *
  * @param {string} currentRankStr - Current rank string (e.g., "#123").
  * @param {number} playerElo - Current ELO of the player.
  * @param {string} [source='web'] - The source of the request.
@@ -234,7 +234,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
 
 /**
  * Returns rank info of the player immediately behind (The person you are leading).
- * 
+ *
  * @param {string} currentRankStr - Current rank string (e.g., "#123").
  * @param {number} playerElo - Current ELO of the player.
  * @param {string} [source='web'] - The source of the request.
@@ -275,7 +275,7 @@ async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
 
 /**
  * Returns a list of player names for search suggestions.
- * 
+ *
  * @returns {Promise<Array<{name: string, rank: number}>>}
  * @async
  */

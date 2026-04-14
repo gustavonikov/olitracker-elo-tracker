@@ -10,7 +10,7 @@ describe('EnvironmentService', () => {
     jest.resetModules();
     originalUserAgent = navigator.userAgent;
     _originalLocation = window.location;
-    
+
     // Clear mocks
     delete window.obsstudio;
     delete window.ttwebview;
@@ -56,18 +56,18 @@ describe('EnvironmentService', () => {
   test('isStreamingEnv respects platform params in chromeless windows', () => {
     Object.defineProperty(window, 'outerHeight', { value: 600, configurable: true });
     Object.defineProperty(window, 'innerHeight', { value: 600, configurable: true });
-    
+
     // Test with platform=twitch
     window.NavigationService = { getSearch: () => '?platform=twitch' };
-    
+
     expect(window.EnvironmentService.isStreamingEnv()).toBe(true);
   });
 
   test('sendRemoteLog sends POST request with payload', async () => {
     window.NavigationService = { getSearch: () => '?id=nikov&platform=test' };
-    
+
     await window.EnvironmentService.sendRemoteLog('INFO', 'Test msg', { extra: 1 });
-    
+
     expect(global.fetch).toHaveBeenCalledWith('/api/telemetry/log', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({

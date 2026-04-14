@@ -22,13 +22,13 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
       winRate: '100%',
       wins: 1,
       entries: [
-        { 
-          elo: 1100, 
-          kills: 2, 
-          outlived: 99, 
-          type: 'Duos', 
-          hasManualDelta: true, 
-          raw: '×3', 
+        {
+          elo: 1100,
+          kills: 2,
+          outlived: 99,
+          type: 'Duos',
+          hasManualDelta: true,
+          raw: '×3',
           groupedCount: 3,
           manualDelta: 30 // Custom grouped delta
         },
@@ -38,18 +38,18 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
   ];
 
   test('calculates ELO deltas correctly across buckets', () => {
-    const res = transformPlayerData({ 
-      canonicalUsername: 'Player', 
-      dayBuckets: mockDayBuckets, 
-      url: 'http://test.com' 
+    const res = transformPlayerData({
+      canonicalUsername: 'Player',
+      dayBuckets: mockDayBuckets,
+      url: 'http://test.com'
     });
 
     // Check Today's newest match
     const today = res.days[0];
     // Next elo was 1150. 1200 - 1150 = +50
     expect(today.entries[0]).toBe('+50|10|90|Solo');
-    
-    // Check Today's second match 
+
+    // Check Today's second match
     // Next elo was 1100 (from yesterday's bucket). 1150 - 1100 = +50
     expect(today.entries[1]).toBe('+50|5|95|Solo');
 
@@ -70,10 +70,10 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     mockGroupedOldest[1].entries[1].isGrouped = true;
     mockGroupedOldest[1].entries[1].raw = '×2';
 
-    const res = transformPlayerData({ 
-      canonicalUsername: 'Player', 
-      dayBuckets: mockGroupedOldest, 
-      url: 'url' 
+    const res = transformPlayerData({
+      canonicalUsername: 'Player',
+      dayBuckets: mockGroupedOldest,
+      url: 'url'
     });
 
     expect(res.days[1].netIsEstimated).toBe(true);
@@ -82,32 +82,32 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
   });
 
   test('builds accurate progression for charts (Oldest to Newest)', () => {
-    const res = transformPlayerData({ 
-      canonicalUsername: 'Player', 
-      dayBuckets: mockDayBuckets, 
-      url: 'url' 
+    const res = transformPlayerData({
+      canonicalUsername: 'Player',
+      dayBuckets: mockDayBuckets,
+      url: 'url'
     });
 
     const prog = res.progression;
     expect(prog).toHaveLength(4);
-    
+
     expect(prog[0].elo).toBe(1000); // Absolute oldest
     expect(prog[0].matchCount).toBe(1);
-    
+
     expect(prog[1].elo).toBe(1100); // Grouped
     expect(prog[1].matchCount).toBe(4); // 1 + 3
-    
+
     expect(prog[3].elo).toBe(1200); // Newest
     expect(prog[3].matchCount).toBe(6); // 4 + 1 + 1
   });
 
   test('handles zero matches with safe fallback', () => {
-    const res = transformPlayerData({ 
-      canonicalUsername: 'Empty', 
-      dayBuckets: [], 
+    const res = transformPlayerData({
+      canonicalUsername: 'Empty',
+      dayBuckets: [],
       headerRank: 'Elite',
       headerElo: 1200,
-      url: 'url' 
+      url: 'url'
     });
 
     expect(res.days).toHaveLength(1);
@@ -116,12 +116,12 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
   });
 
   test('correctly calculates avgKills and totalMatches for mixed buckets', () => {
-    const res = transformPlayerData({ 
-      canonicalUsername: 'X', 
-      dayBuckets: mockDayBuckets, 
-      url: 'url' 
+    const res = transformPlayerData({
+      canonicalUsername: 'X',
+      dayBuckets: mockDayBuckets,
+      url: 'url'
     });
-    
+
     const yesterday = res.days[1];
     // Yesterday: matches = 3 (grouped) + 1 (oldest) = 4
     // Yesterday: kills = 2 (grouped) + 0 = 2
@@ -141,10 +141,10 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
       }
     ];
 
-    const res = transformPlayerData({ 
-      canonicalUsername: 'APIPlayer', 
-      dayBuckets: apiStyleMock, 
-      url: 'url' 
+    const res = transformPlayerData({
+      canonicalUsername: 'APIPlayer',
+      dayBuckets: apiStyleMock,
+      url: 'url'
     });
 
     const today = res.days[0];

@@ -12,7 +12,7 @@
 /**
  * logger.js
  * Unified logging interface that adapts to development and production (Vercel) environments.
- * 
+ *
  * @module logger
  */
 const logger = require('./logger');
@@ -36,7 +36,7 @@ logger.info(`[LeaderboardService] Storage Configuration Detected: URL=${KV_URL ?
 
 /**
  * Returns true when KV credentials (URL and Token) are available.
- * 
+ *
  * @returns {boolean} True if configured.
  */
 function isConfigured() {
@@ -46,7 +46,7 @@ function isConfigured() {
 /**
  * Executes multiple Redis commands in a single HTTP request via the /pipeline endpoint.
  * Returns an array of results. Throws on network or API error.
- * 
+ *
  * @param {Array<Array<string>>} commands - Array of command arrays, e.g. [['GET', 'a'], ['GET', 'b']].
  * @param {number} [retries=0] - Number of retries on failure.
  * @returns {Promise<Array<Object>>} Results from each command in the pipeline.
@@ -149,7 +149,7 @@ async function run(cmd, retries = 0) {
 
 /**
  * Gets a value from KV by key.
- * 
+ *
  * @param {string} key - The Redis key.
  * @param {number} [retries=0] - Number of retries on failure.
  * @returns {Promise<any|null>} The value associated with the key, or null.
@@ -164,7 +164,7 @@ async function get(key, retries = 0) {
 
 /**
  * Sets a value in KV. Objects are JSON-serialized automatically.
- * 
+ *
  * @param {string} key - The Redis key.
  * @param {any} value - The value to store.
  * @returns {Promise<any>} Upstash result.
@@ -177,7 +177,7 @@ async function set(key, value) {
 
 /**
  * Deletes a value from KV by key.
- * 
+ *
  * @param {string} key - The Redis key to delete.
  * @returns {Promise<any>} Upstash result.
  * @async
@@ -211,7 +211,7 @@ async function zremrangebyscore(key, min, max) { return run(['ZREMRANGEBYSCORE',
 async function sismember(key, member) { return run(['SISMEMBER', key, member]); }
 async function sadd(key, member) { return run(['SADD', key, member]); }
 async function smembers(key) { return run(['SMEMBERS', key]); }
-async function hgetall(key) { 
+async function hgetall(key) {
   const res = await run(['HGETALL', key]);
   return redisArrayToObject(res);
 }
@@ -219,25 +219,25 @@ async function hget(key, field) { return run(['HGET', key, field]); }
 async function hincrby(key, field, increment) { return run(['HINCRBY', key, field, increment.toString()]); }
 async function hset(key, field, val) { return run(['HSET', key, field, val.toString()]); }
 
-module.exports = { 
-  isConfigured, 
-  run, 
-  get, 
-  set, 
-  del, 
-  pipeline, 
-  zadd, 
-  zscore, 
-  zrem, 
-  zcount, 
-  zrange, 
-  zremrangebyscore, 
-  sismember, 
-  sadd, 
-  smembers, 
-  hgetall, 
+module.exports = {
+  isConfigured,
+  run,
+  get,
+  set,
+  del,
+  pipeline,
+  zadd,
+  zscore,
+  zrem,
+  zcount,
+  zrange,
+  zremrangebyscore,
+  sismember,
+  sadd,
+  smembers,
+  hgetall,
   hget,
-  hincrby, 
-  hset, 
-  redisArrayToObject 
+  hincrby,
+  hset,
+  redisArrayToObject
 };

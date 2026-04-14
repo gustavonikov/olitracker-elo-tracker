@@ -26,7 +26,7 @@ describe('ApiClient — Official Stats Retrieval', () => {
     httpClient.get.mockResolvedValueOnce(mockResponse);
 
     const data = await fetchPlayerStats(MOCK_EPIC_ID, 'overlay');
-    
+
     expect(httpClient.get).toHaveBeenCalledWith(
       expect.stringContaining(MOCK_EPIC_ID),
       expect.objectContaining({ timeout: 12000 })

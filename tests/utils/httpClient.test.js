@@ -37,7 +37,7 @@ describe('HTTP Client - get', () => {
     });
 
     const response = await get('https://api.test/data');
-    
+
     expect(response.status).toBe(200);
     expect(response.data).toEqual({ success: true });
     expect(response.headers.get('x-test-header')).toBe('abc');
@@ -68,7 +68,7 @@ describe('HTTP Client - get', () => {
   test('handles abort timeouts gracefully, throwing 408', async () => {
     // Simulate the AbortController triggering an AbortError from fetch
     global.fetch.mockRejectedValueOnce({ name: 'AbortError' });
-    
+
     try {
       await get('https://api.test/timeout-sim');
       fail('Should have thrown timeout error');

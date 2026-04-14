@@ -5,9 +5,9 @@
 jest.mock('../../services/dataResolver');
 jest.mock('fs', () => ({
   ...jest.requireActual('fs'),
-  writeFileSync: jest.fn(), 
+  writeFileSync: jest.fn(),
   readFileSync: jest.fn(),
-  existsSync:   jest.fn(() => false) 
+  existsSync: jest.fn(() => false)
 }));
 jest.mock('../../utils/kvStore');
 jest.mock('../../services/statsService', () => ({
@@ -28,7 +28,7 @@ describe('LeaderboardService - Full Suite', () => {
     jest.clearAllMocks();
     jest.useFakeTimers();
     jest.setSystemTime(now);
-    
+
     scraper = require('../../services/dataResolver');
     kvStore = require('../../utils/kvStore');
     fs = require('fs');
@@ -74,7 +74,7 @@ describe('LeaderboardService - Full Suite', () => {
     test('refreshCache saves to KV if configured', async () => {
       kvStore.isConfigured.mockReturnValue(true);
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 1000 }]);
-      
+
       await leaderboardService.refreshCache();
       expect(kvStore.set).toHaveBeenCalled();
     });
@@ -82,7 +82,7 @@ describe('LeaderboardService - Full Suite', () => {
     test('initialize loads from KV if possible', async () => {
       kvStore.isConfigured.mockReturnValue(true);
       kvStore.get.mockResolvedValue({ data: [{ rank: 1, elo: 500 }], timestamp: now });
-      
+
       await leaderboardService.initialize();
       const info = await leaderboardService.getLeaderboardSuggestions();
       expect(info).toHaveLength(1);
@@ -109,7 +109,7 @@ describe('LeaderboardService - Full Suite', () => {
       kvStore.isConfigured.mockReturnValue(true);
       kvStore.set.mockRejectedValue(new Error('KV Fail'));
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 1000 }]);
-      
+
       await expect(leaderboardService.refreshCache()).resolves.not.toThrow();
     });
 
@@ -117,7 +117,7 @@ describe('LeaderboardService - Full Suite', () => {
       kvStore.isConfigured.mockReturnValue(false);
       fs.existsSync.mockReturnValue(true);
       fs.readFileSync.mockReturnValue('not json');
-      
+
       await expect(leaderboardService.initialize()).resolves.not.toThrow();
     });
   });
@@ -125,23 +125,23 @@ describe('LeaderboardService - Full Suite', () => {
   describe('Ranking Logic Edge Cases - Precision', () => {
     test('getNextRankInfo triggers fallback refresh on old data', async () => {
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 5000 }]);
-      await leaderboardService.refreshCache(); 
-      jest.setSystemTime(now + 86400000); 
-      
+      await leaderboardService.refreshCache();
+      jest.setSystemTime(now + 86400000);
+
       await leaderboardService.getNextRankInfo('#50', 3000);
-      
+
       await Promise.resolve();
       await Promise.resolve();
-      expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(2); 
+      expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(2);
     });
 
     test('getLeadRankInfo triggers fallback refresh on old data', async () => {
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 5000 }]);
       await leaderboardService.refreshCache();
       jest.setSystemTime(now + 86400000);
-      
+
       await leaderboardService.getLeadRankInfo('#10', 4000);
-      
+
       await Promise.resolve();
       await Promise.resolve();
       expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(2);
@@ -166,7 +166,7 @@ describe('LeaderboardService - Full Suite', () => {
       kvStore.isConfigured.mockReturnValue(false);
       fs.existsSync.mockReturnValue(true);
       fs.readFileSync.mockReturnValue(JSON.stringify({ data: [{ rank: 1, elo: 100 }], timestamp: now }));
-      
+
       await leaderboardService.initialize();
       expect(await leaderboardService.getLeaderboardSuggestions()).toHaveLength(1);
     });

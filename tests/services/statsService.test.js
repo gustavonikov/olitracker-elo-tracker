@@ -102,7 +102,7 @@ describe('statsService — Telemetry & Aggregation', () => {
   describe('getActiveUniquePlayersCount', () => {
     test('should return count of unique players from ZSET members', async () => {
       kvStore.run.mockResolvedValueOnce(['p1:twitch', 'p1:tiktok', 'p2:twitch']);
-      
+
       const count = await statsService.getActiveUniquePlayersCount();
       expect(count).toBe(2);
       expect(kvStore.run).toHaveBeenCalledWith(['ZRANGE', 'stats:v2:activeOverlays', expect.any(String), '+inf', 'BYSCORE']);
@@ -117,10 +117,10 @@ describe('statsService — Telemetry & Aggregation', () => {
     test('should return cached value if called within 30s', async () => {
       kvStore.run.mockResolvedValueOnce(['p1']);
       await statsService.getActiveUniquePlayersCount();
-      
+
       // Second call immediately
       const count = await statsService.getActiveUniquePlayersCount();
-      expect(kvStore.run).toHaveBeenCalledTimes(1); 
+      expect(kvStore.run).toHaveBeenCalledTimes(1);
       expect(count).toBe(1);
     });
   });
@@ -178,20 +178,20 @@ describe('statsService — Telemetry & Aggregation', () => {
     test('should remain resilient to partial pipeline failures', async () => {
       kvStore.pipeline.mockResolvedValueOnce([
         { result: [today, '100'] },
-        { error: 'Redis Timeout' }, 
+        { error: 'Redis Timeout' },
         { result: ['totalScrapes', '500'] },
         { result: [] }, { result: [] }, { result: [] }, { result: [] }, { result: [] }, { result: [] }, { result: [] }, { result: [] }
       ]);
 
       const stats = await statsService.getAllStats();
       expect(stats.summary).toBeDefined();
-      expect(stats.uniquePlayersCount).toBe(0); 
+      expect(stats.uniquePlayersCount).toBe(0);
     });
 
     test('should physically prune errors older than 48 hours via LREM', async () => {
       const oldTime = new Date(now - 172800001).toISOString(); // 48h + 1ms
       const oldError = JSON.stringify({ msg: 'Stale', time: oldTime });
-      
+
       kvStore.pipeline.mockResolvedValueOnce([
         { result: [] }, { result: [] }, { result: [] }, { result: [] },
         { result: [oldError] }, // Stale error in the list
@@ -258,15 +258,15 @@ describe('statsService — Telemetry & Aggregation', () => {
   describe('pulsePlayer (Ghost Protocol)', () => {
     let scraperFetcher;
     let Utils;
- 
+
     beforeEach(() => {
       scraperFetcher = require('../../services/dataResolver/scraperFetcher');
       Utils = require('../../utils/utils');
-      
+
       scraperFetcher.fetchPlayerPage.mockResolvedValue({ status: 200 });
       Utils.sleep.mockResolvedValue();
     });
- 
+
     it('should execute an atomic pulse hit and return cookies', async () => {
       const mockCookies = ['test-cookie=123'];
       scraperFetcher.fetchPlayerPage.mockResolvedValue({ success: true, cookies: mockCookies });
@@ -278,10 +278,10 @@ describe('statsService — Telemetry & Aggregation', () => {
       expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledTimes(1);
       expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledWith('niko', null);
     });
- 
+
     test('should return success: false if a hit fails', async () => {
       scraperFetcher.fetchPlayerPage.mockRejectedValueOnce(new Error('Blocked'));
- 
+
       const result = await statsService.pulsePlayer('niko');
       expect(result.success).toBe(false);
     });

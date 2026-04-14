@@ -79,7 +79,7 @@ async function recordDataFetch(source = 'unknown', method = 'player', identifier
 
 /**
  * Records a heartbeat from an overlay instance to track concurrency.
- * 
+ *
  * @param {string} identifier - Player username.
  * @param {string} [platform='UNKNOWN'] - Streaming platform.
  * @returns {Promise<void>}
@@ -102,7 +102,7 @@ async function recordOverlayActivity(identifier, platform = 'UNKNOWN') {
 /**
  * Aggregates all telemetry metrics for the Admin Dashboard.
  * Consolidates hourly data, live sessions, and error logs into one payload.
- * 
+ *
  * @returns {Promise<Object>} Object containing all statistics and metrics.
  * @async
  */
@@ -263,7 +263,7 @@ async function getAllStats() {
 /**
  * Returns the number of UNIQUE sessions (identifier:platform) active in the last N seconds.
  * OPTIMIZED: Uses local cache (30s) with Redis ZCOUNT fallback.
- * 
+ *
  * @param {number} [windowSeconds=300] - Window size in seconds.
  * @returns {Promise<number>} Count of active concurrent sessions.
  * @async
@@ -286,7 +286,7 @@ async function getActiveConcurrencyCount(windowSeconds = 300) {
 
 /**
  * Returns the number of UNIQUE players active in the last N seconds.
- * 
+ *
  * @param {number} [windowSeconds=300] - Window size in seconds.
  * @returns {Promise<number>} Count of unique active players.
  * @async
@@ -332,7 +332,7 @@ async function getActiveUniquePlayersCount(windowSeconds = 300) {
 
 /**
  * Records critical errors (403/429) for security monitoring and circuit breaking.
- * 
+ *
  * @param {string} source - Request source.
  * @param {string} method - Operation type.
  * @param {number} code - HTTP status code.
@@ -371,7 +371,7 @@ const TRACKED_PLAYERS_KEY = 'stats:v2:tracked_players';
 
 /**
  * Checks if a player is currently in the automated sync list.
- * 
+ *
  * @param {string} identifier - Player username.
  * @returns {Promise<boolean>} True if currently tracked.
  * @async
@@ -386,7 +386,7 @@ async function isPlayerTracked(identifier) {
 
 /**
  * Adds a player to the automated sync list.
- * 
+ *
  * @param {string} identifier - Player username.
  * @returns {Promise<void>}
  * @async
@@ -400,7 +400,7 @@ async function recordTrackedPlayer(identifier) {
 
 /**
  * Retrieves the list of currently tracked players.
- * 
+ *
  * @returns {Promise<string[]>} Array of player usernames.
  * @async
  */
@@ -415,7 +415,7 @@ async function getTrackedPlayersList() {
 /**
  * Pings a player's profile to refresh their data and update their "last seen" timestamp.
  * This is used by the GitHub Actions heartbeat to keep the "Active Players" list fresh.
- * 
+ *
  * @param {string} username - The player username to pulse.
  * @param {string|null} [cookies=null] - Optional cookies for session persistence.
  * @returns {Promise<{success: boolean, cookies?: string, error?: string}>} Result of the operation.

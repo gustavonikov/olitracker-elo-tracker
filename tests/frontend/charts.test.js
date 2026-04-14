@@ -15,7 +15,7 @@ describe('ChartService', () => {
       destroy: jest.fn(),
       update: jest.fn()
     }));
-    
+
     // Mock getContext
     HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue({
       createLinearGradient: jest.fn().mockReturnValue({

@@ -5,7 +5,7 @@
 describe('UI Utilities', () => {
   beforeEach(() => {
     jest.resetModules();
-    
+
     // Global Mocks MUST come before require
     window.CONFIG = { COMPARE: { MAX_PLAYERS: 5, MIN_PLAYERS: 2 } };
     window.createEl = (tag, cls, attrs = {}, text = '') => {
@@ -48,7 +48,7 @@ describe('UI Utilities', () => {
   test('hardenSearchInputs randomizes ID and Name', () => {
     const input = document.querySelector('[data-id="main-search-input"]');
     const oldId = input.id;
-    
+
     window.hardenSearchInputs();
 
     expect(input.id).not.toBe(oldId);

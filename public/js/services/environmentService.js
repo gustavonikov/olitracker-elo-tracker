@@ -40,10 +40,10 @@ class EnvironmentService {
     const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
     const urlParams = new URLSearchParams(search);
     const isPlatformExplicit = ['twitch', 'tiktok'].includes(urlParams.get('platform')?.toLowerCase());
-    
-    return this.isOBS() || 
-           this.isStreamlabs() || 
-           this.isTikTokStudio() || 
+
+    return this.isOBS() ||
+           this.isStreamlabs() ||
+           this.isTikTokStudio() ||
            (isPlatformExplicit && this.isChromeless());
   }
 

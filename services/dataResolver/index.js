@@ -118,10 +118,10 @@ async function fetchPlayerData(username, source = 'web') {
   if (Utils.isEpicId(username)) {
     try {
       const epicId = username.toLowerCase();
-      
+
       // [V6.1] EpicID Fast-Path: We skip resolution because we already have the target ID.
       logger.debug(`[api:stats] ⚡ EpicID Fast-Path match for: ${epicId}`);
-      
+
       const payload = await apiClient.fetchPlayerStats(epicId, source);
 
       const displayName = payload.cached_username || epicId;

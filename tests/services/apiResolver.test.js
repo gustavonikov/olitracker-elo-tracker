@@ -89,16 +89,16 @@ describe('fetchEpicId — Exact Name Match Enforcement', () => {
     // We already have fetchEpicId covered. Here we test the persist step failure.
     const userService = require('../../services/userService');
     jest.spyOn(userService, 'persistEpicId').mockRejectedValueOnce(new Error('DB Fail'));
-    
+
     // Mock the dependency fetchEpicId (or let it run if mocks are okay)
     // Actually, it calls fetchEpicId internally.
     // I already mocked fetchEpicId (or it relies on kvStore).
-    
+
     // For simplicity, let's just test that it doesn't crash playerService if one day it's used there.
     // Wait, let's just use a valid test for fetchAndPersistEpicId.
     const id = 'b897818f564847dfa3af3a2d07a123ca';
     kvStore.hget.mockResolvedValueOnce(id); // _getFromMap hit
-    
+
     const resolver = require('../../services/dataResolver/apiResolver');
     await expect(resolver.fetchAndPersistEpicId('Nikov', 'user123')).rejects.toThrow('DB Fail');
     userService.persistEpicId.mockRestore();
@@ -153,7 +153,7 @@ describe('apiResolver — Error Resiliency (Internal)', () => {
     kvStore.hget.mockRejectedValue(new Error('Redis Down'));
     // We access it via public fetchEpicId which calls it internally
     httpClient.get.mockResolvedValue({ data: [{ id: VALID_UUID, username: 'player' }] });
-    
+
     const res = await apiResolver.fetchEpicId('player');
     expect(res).toBe(VALID_UUID); // Falls through to API
   });

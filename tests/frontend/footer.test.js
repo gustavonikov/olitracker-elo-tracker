@@ -20,7 +20,7 @@ describe('FooterComponent', () => {
     const trigger = document.createElement('div');
     trigger.setAttribute('data-tooltip', 'Helpful Tip');
     document.body.appendChild(trigger);
-    
+
     const tip = document.getElementById('app-tooltip');
 
     const event = new MouseEvent('mouseover', {
@@ -28,7 +28,7 @@ describe('FooterComponent', () => {
       cancelable: true,
       view: window
     });
-    
+
     trigger.dispatchEvent(event);
 
     expect(tip.innerHTML).toBe('Helpful Tip');

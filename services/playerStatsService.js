@@ -2,7 +2,7 @@ const kv = require('../utils/kvStore');
 
 /**
  * playerStatsService.js
- * 
+ *
  * Manages persistent ELO statistics for players, including:
  * - Seasonal Average Daily Gain
  * - All-time Peak Gain (Record)
@@ -11,7 +11,7 @@ const kv = require('../utils/kvStore');
 
 /**
  * Gets or initializes stats for a player from Redis.
- * 
+ *
  * @param {string} username - Player username.
  * @returns {Promise<Object>} The player's seasonal stats object.
  * @async
@@ -37,11 +37,11 @@ async function getPlayerStats(username) {
 /**
  * Updates a player's stats based on a completed day's data.
  * Applies a day update to the stats object in-memory.
- * 
+ *
  * Peak is always recalculated by scanning the full history on each change, ensuring
  * it matches the final daily gain stored in chips and never reflects intraday highs
  * that were subsequently lost before day-close.
- * 
+ *
  * @param {Object} stats - The current stats object to be modified in-place.
  * @param {Object} day - The day data from the scraper/API.
  * @param {string} day.label - Human-readable date label (e.g. "April 3").
@@ -100,7 +100,7 @@ function applyDayUpdate(stats, day) {
 
 /**
  * Commits the stats object to Redis.
- * 
+ *
  * @param {string} username - Player username.
  * @param {Object} stats - The stats object to persist.
  * @returns {Promise<void>}
@@ -113,7 +113,7 @@ async function saveStats(username, stats) {
 /**
  * Batch deletes all player stats keys from Redis.
  * Uses SCAN to handle large numbers of keys without timing out.
- * 
+ *
  * @returns {Promise<number>} Number of deleted keys.
  * @async
  */
@@ -141,7 +141,7 @@ async function resetAllSeasonalStats() {
 
 /**
  * Resets telemetry totals and active player logs in Redis.
- * 
+ *
  * @returns {Promise<boolean>} True if successful.
  * @async
  */
@@ -168,7 +168,7 @@ async function resetTelemetry() {
  * Migrates all player data from an old name to a new one.
  * Transfers seasonal stats, history, and automated sync status.
  * Deletes the old records after a successful transfer.
- * 
+ *
  * @param {string} oldName - Original username.
  * @param {string} newName - Target username.
  * @returns {Promise<{success: boolean, unchanged?: boolean}>} Result status.
@@ -209,7 +209,7 @@ async function migratePlayerData(oldName, newName) {
  * - Seasonal Stats / History
  * - Scraper Cache
  * - Automated Sync status
- * 
+ *
  * @param {string} username - Player username.
  * @returns {Promise<{success: boolean}>} Result status.
  * @async

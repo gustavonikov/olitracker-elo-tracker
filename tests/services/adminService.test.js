@@ -31,7 +31,7 @@ describe('Admin Service - Config & Migration', () => {
       });
 
       // To clear internal cache since it persists across test runs of the same process
-      await updateOverlayConfig({ apiMin: 0, scraperMin: 0 }); 
+      await updateOverlayConfig({ apiMin: 0, scraperMin: 0 });
 
       const config = await getOverlayConfig();
 
@@ -95,7 +95,7 @@ describe('Admin Service - Config & Migration', () => {
       const result = await updateOverlayConfig(payload);
 
       expect(result).toBe(true);
-      
+
       const setArray = kvStore.run.mock.calls[0][0];
       expect(setArray).toContain('HSET');
       expect(setArray).toContain('8000');

@@ -129,7 +129,7 @@ function extractDayBuckets($, { headerRank, headerElo }) {
       // --- Normalize Relative Dates to Absolute ---
       const now = new Date();
       const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-      
+
       if (dayLabel.toLowerCase() === 'today') {
         dayLabel = `${months[now.getMonth()]} ${now.getDate()}`;
       } else if (dayLabel.toLowerCase() === 'yesterday') {
@@ -137,7 +137,7 @@ function extractDayBuckets($, { headerRank, headerElo }) {
         yesterday.setDate(now.getDate() - 1);
         dayLabel = `${months[yesterday.getMonth()]} ${yesterday.getDate()}`;
       }
-      
+
       dayLabel = dayLabel.replace(/ 0(\d)/, ' $1'); // Normalize: "April 01" → "April 1"
 
       const wrMatch      = cleanText.match(/Win Rate\s*[:|]?\s*([\d.]+%)/i) || cleanText.match(/\b([\d.]+%)\s+Win Rate\b/i);

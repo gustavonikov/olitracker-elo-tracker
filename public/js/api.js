@@ -53,7 +53,7 @@
       // Add a small jitter (100-500ms) to stagger concurrent tab starts
       const jitter = Math.floor(Math.random() * 400) + 100;
       await new Promise(r => setTimeout(r, jitter));
-      
+
       // Re-check cache after jitter in case someone else finished
       if (isCacheValid()) return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
 
@@ -63,7 +63,7 @@
       const data = await response.json();
       localStorage.setItem(TOP_PLAYERS_CACHE_KEY, JSON.stringify(data));
       localStorage.setItem(TOP_PLAYERS_CACHE_TIME_KEY, Date.now().toString());
-      
+
       return data;
     } catch (error) {
       console.error('[API] Failed to fetch top players:', error);
@@ -83,7 +83,7 @@
    */
   window.fetchPlayerData = async function(username, trigger = 'unknown') {
     const url = `/api/search/${encodeURIComponent(username)}?trigger=${trigger}`;
-    
+
     const res = await fetch(url);
     const data = await res.json().catch(() => ({}));
 
@@ -93,7 +93,7 @@
       const pathname = window.NavigationService ? window.NavigationService.getPathname() : window.location.pathname;
       const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
       const redirect = encodeURIComponent(pathname + search);
-      
+
       if (window.NavigationService) {
         window.NavigationService.redirectToLogin(redirect, reason);
       } else {

@@ -34,7 +34,7 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       const result = adaptToDayBuckets(payload);
       expect(result.headerRank).toBe('#42 Unreal');
     });
-    
+
     test('fallbacks to Unknown for invalid division', () => {
       const payload = {
         ranked_stats: { 'ranked-br-combined': { division: 99 } }
@@ -97,13 +97,13 @@ describe('ApiAdapter — Data Normalization Suite', () => {
           date: '2026-04-12T00:00:00Z',
           overall: { wins: 1, matches: 2 },
           matches: [
-            { 
-              last_modified: 1000, 
-              kills: 5, 
+            {
+              last_modified: 1000,
+              kills: 5,
               ranked_data: { ranking_id: 'ranked-br-combined', elo: 1150, division: 16 }
             },
-            { 
-              last_modified: 2000, 
+            {
+              last_modified: 2000,
               kills: 10,
               matches: 3, // Grouped session
               ranked_data: { ranking_id: 'ranked-br-combined', elo: 1200, division: 16 }
@@ -120,7 +120,7 @@ describe('ApiAdapter — Data Normalization Suite', () => {
     test('filters and sorts matches NEWEST FIRST', () => {
       const result = adaptToDayBuckets(complexPayload);
       const bucket = result.dayBuckets[0];
-      
+
       expect(bucket.entries).toHaveLength(2); // Filtered out 'unranked'
       // Sort verify: 2000 (newest) should be index 0
       expect(bucket.entries[0].kills).toBe(10);
@@ -130,7 +130,7 @@ describe('ApiAdapter — Data Normalization Suite', () => {
     test('handles grouped sessions correctly', () => {
       const result = adaptToDayBuckets(complexPayload);
       const groupedEntry = result.dayBuckets[0].entries[0];
-      
+
       expect(groupedEntry.isGrouped).toBe(true);
       expect(groupedEntry.hasManualDelta).toBe(true);
       expect(groupedEntry.raw).toBe('×3');

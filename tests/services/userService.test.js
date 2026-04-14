@@ -32,19 +32,19 @@ describe('UserService - Authentication & Identity Suite', () => {
   beforeEach(() => {
     jest.resetModules();
     jest.clearAllMocks();
-    
+
     // Re-acquire fresh mock instances
     bcryptInstance = require('bcryptjs');
     kvStoreInstance = require('../../utils/kvStore');
     loggerInstance = require('../../utils/logger');
     UserService = require('../../services/userService');
-    
+
     // Default mock behaviors
     kvStoreInstance.hgetall.mockResolvedValue({});
     kvStoreInstance.hget.mockResolvedValue(null);
     kvStoreInstance.hset.mockResolvedValue('OK');
     kvStoreInstance.run.mockResolvedValue(1);
-    
+
     bcryptInstance.hash.mockResolvedValue('hashed_pwd');
     bcryptInstance.compare.mockResolvedValue(true);
   });
@@ -54,9 +54,9 @@ describe('UserService - Authentication & Identity Suite', () => {
       kvStoreInstance.hgetall.mockResolvedValue({
         'testuser': JSON.stringify(mockUser)
       });
-      
+
       const result = await UserService.authenticate(' TESTUSER ', 'password123');
-      
+
       expect(result.username).toBe('testuser');
       expect(result.passwordHash).toBeUndefined();
       expect(bcryptInstance.compare).toHaveBeenCalledWith('password123', 'hashed_pwd');
@@ -67,7 +67,7 @@ describe('UserService - Authentication & Identity Suite', () => {
         'testuser': JSON.stringify(mockUser)
       });
       bcryptInstance.compare.mockResolvedValue(false);
-      
+
       const result = await UserService.authenticate('testuser', 'wrong');
       expect(result).toBeNull();
       expect(loggerInstance.warn).toHaveBeenCalled();
@@ -98,15 +98,15 @@ describe('UserService - Authentication & Identity Suite', () => {
     test('upsertUser() creates a new account and handles auto-tracking', async () => {
       // 1. Uniqueness check mock (listUsers called internally)
       kvStoreInstance.hgetall.mockResolvedValue({});
-      
+
       const res = await UserService.upsertUser('NewUser', 'pwd', 'NewPlayer', 'player');
-      
+
       expect(res.success).toBe(true);
       expect(bcryptInstance.hash).toHaveBeenCalled();
       // Verify HDEL and ZADD for tracking
       expect(kvStoreInstance.hset).toHaveBeenCalledWith(USERS_KEY, 'newuser', expect.any(String));
       expect(kvStoreInstance.run).toHaveBeenCalledWith(expect.arrayContaining(['ZADD', 'stats:v2:tracked_players']));
-      
+
       // Verify displayUsername preservation
       const savedData = JSON.parse(kvStoreInstance.hset.mock.calls[0][2]);
       expect(savedData.displayUsername).toBe('NewUser');
@@ -116,7 +116,7 @@ describe('UserService - Authentication & Identity Suite', () => {
       kvStoreInstance.hgetall.mockResolvedValue({
         'existing': JSON.stringify({ playerName: 'Taken' })
       });
-      
+
       const res = await UserService.upsertUser('User2', 'pwd', 'Taken');
       expect(res.success).toBe(false);
       expect(res.error).toContain('already linked');
@@ -124,9 +124,9 @@ describe('UserService - Authentication & Identity Suite', () => {
 
     test('deleteUser() cleans up ZSET and HASH', async () => {
       kvStoreInstance.hget.mockResolvedValue(JSON.stringify(mockUser));
-      
+
       const res = await UserService.deleteUser('testuser');
-      
+
       expect(res).toBe(true);
       expect(kvStoreInstance.run).toHaveBeenCalledWith(expect.arrayContaining(['ZREM', 'stats:v2:tracked_players', 'playerone']));
       expect(kvStoreInstance.run).toHaveBeenCalledWith(expect.arrayContaining(['HDEL', USERS_KEY, 'testuser']));
@@ -136,9 +136,9 @@ describe('UserService - Authentication & Identity Suite', () => {
       kvStoreInstance.hgetall.mockResolvedValue({
         'testuser': JSON.stringify({ playerName: 'OldName' })
       });
-      
+
       const res = await UserService.updateUserPlayerName('testuser', ' NewName ');
-      
+
       expect(res.success).toBe(true);
       // Verify ZREM old and ZADD new
       expect(kvStoreInstance.run).toHaveBeenCalledWith(expect.arrayContaining(['ZREM', 'stats:v2:tracked_players', 'oldname']));
@@ -150,7 +150,7 @@ describe('UserService - Authentication & Identity Suite', () => {
         'user1': JSON.stringify({ playerName: 'Taken' }),
         'user2': JSON.stringify({ playerName: 'Other' })
       });
-      
+
       const res = await UserService.updateUserPlayerName('user2', 'Taken');
       expect(res.success).toBe(false);
       expect(res.error).toContain('already linked');
@@ -162,9 +162,9 @@ describe('UserService - Authentication & Identity Suite', () => {
       kvStoreInstance.hgetall.mockResolvedValue({
         'testuser': JSON.stringify({ playerName: 'P1', other: 'data' })
       });
-      
+
       await UserService.persistEpicId('testuser', 'epic-uuid-123');
-      
+
       const saved = JSON.parse(kvStoreInstance.hset.mock.calls[0][2]);
       expect(saved.epicId).toBe('epic-uuid-123');
       expect(saved.other).toBe('data');
@@ -174,7 +174,7 @@ describe('UserService - Authentication & Identity Suite', () => {
       kvStoreInstance.hgetall.mockResolvedValue({
         'bot': JSON.stringify({ skipEpicId: true })
       });
-      
+
       await UserService.persistEpicId('bot', 'some-id');
       expect(kvStoreInstance.hset).not.toHaveBeenCalled();
     });
@@ -184,7 +184,7 @@ describe('UserService - Authentication & Identity Suite', () => {
         'u1': JSON.stringify({ playerName: 'Alex', epicId: 'id-alex' }),
         'u2': JSON.stringify({ playerName: 'Bob', epicId: 'id-bob' })
       });
-      
+
       const id = await UserService.getEpicIdByPlayerName(' BOB ');
       expect(id).toBe('id-bob');
     });
@@ -194,9 +194,9 @@ describe('UserService - Authentication & Identity Suite', () => {
     test('seedAdmin() creates initial account if missing and secret exists', async () => {
       process.env.ADMIN_SECRET = 'secret123';
       kvStoreInstance.hgetall.mockResolvedValue({}); // No users
-      
+
       await UserService.seedAdmin();
-      
+
       expect(kvStoreInstance.hset).toHaveBeenCalledWith(USERS_KEY, 'nikov', expect.stringContaining('admin'));
       delete process.env.ADMIN_SECRET;
     });
@@ -211,9 +211,9 @@ describe('UserService - Authentication & Identity Suite', () => {
       kvStoreInstance.hgetall.mockResolvedValue({
         'user': JSON.stringify({ passwordHash: 'old_hash' })
       });
-      
+
       const res = await UserService.changePassword('user', 'current', 'newbie');
-      
+
       expect(res.success).toBe(true);
       expect(bcryptInstance.compare).toHaveBeenCalledWith('current', 'old_hash');
       expect(bcryptInstance.hash).toHaveBeenCalledWith('newbie', 12);
@@ -224,7 +224,7 @@ describe('UserService - Authentication & Identity Suite', () => {
         'user': JSON.stringify({ passwordHash: 'old_hash' })
       });
       bcryptInstance.compare.mockResolvedValue(false);
-      
+
       const res = await UserService.changePassword('user', 'wrong', 'new');
       expect(res.success).toBe(false);
       expect(res.error).toBe('Incorrect current password');
@@ -232,9 +232,9 @@ describe('UserService - Authentication & Identity Suite', () => {
 
     test('updateLastActivity() surgically updates timestamp', async () => {
       kvStoreInstance.hget.mockResolvedValue(JSON.stringify({ some: 'data' }));
-      
+
       await UserService.updateLastActivity('user');
-      
+
       const saved = JSON.parse(kvStoreInstance.hset.mock.calls[0][2]);
       expect(saved.lastActivity).toBeDefined();
       expect(saved.some).toBe('data');

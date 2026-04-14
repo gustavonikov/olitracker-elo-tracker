@@ -29,9 +29,9 @@ describe('SeasonRenderer', () => {
 
   test('buildSeasonView renders correct stats and history groups', () => {
     const html = window.SeasonRenderer.buildSeasonView(mockSeasonal, 'Player1');
-    
+
     // Average calculation: 250 / 3 = 83
-    expect(html).toContain('+83'); 
+    expect(html).toContain('+83');
     expect(html).toContain('FEBRUARY 10'); // Peak date
     expect(html).toContain('JANUARY 2026'); // Month keys
     expect(html).toContain('FEBRUARY 2026');
@@ -39,7 +39,7 @@ describe('SeasonRenderer', () => {
 
   test('_groupHistoryByMonth groups data correctly', () => {
     const groups = window.SeasonRenderer._groupHistoryByMonth(mockSeasonal.history, 83);
-    
+
     const janKey = `JANUARY ${new Date().getFullYear()}`;
     expect(groups[janKey].days.length).toBe(2);
     expect(groups[janKey].totalGain).toBe(50);

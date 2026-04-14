@@ -65,7 +65,7 @@ const isLocal = window.location.hostname === 'localhost' ||
  * @returns {void}
  */
 window.trackTrackerEvent = function (eventName, eventParams = {}) {
-  // [SECURITY GUARD: TELEMETRY SHIELDING] 
+  // [SECURITY GUARD: TELEMETRY SHIELDING]
   // Ensure we never leak roles or permissions to third-party dashboards.
   const secureParams = { ...eventParams };
   delete secureParams.role;
@@ -79,6 +79,6 @@ window.trackTrackerEvent = function (eventName, eventParams = {}) {
     });
   }
 
-  // Vercel handles standard page views and web vitals automatically, 
+  // Vercel handles standard page views and web vitals automatically,
   // but we can push custom events if necessary.
 };

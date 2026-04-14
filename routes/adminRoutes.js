@@ -20,7 +20,7 @@ const MASTER_KEY = process.env.ADMIN_SECRET;
  * Has its own auth logic because it uses Bearer token from cron (not standard admin key).
  */
 router.get('/refresh-leaderboard', async (req, res) => {
-  // Security: requireAdminKey middleware (mounted in apiRoutes.js) already ensures 
+  // Security: requireAdminKey middleware (mounted in apiRoutes.js) already ensures
   // that only MASTER_KEY, INTERNAL_KEY or a Admin JWT can reach this point.
 
   const source = req.query.source || 'cron';
@@ -55,15 +55,15 @@ router.get('/pulse-player/:username', async (req, res) => {
 
   try {
     const result = await statsService.pulsePlayer(username, existingCookies);
-    
+
     if (result.success) {
       // Use standard Set-Cookie headers so curl -c/--cookie-jar can handle it natively
       if (result.cookies && Array.isArray(result.cookies)) {
         res.setHeader('Set-Cookie', result.cookies);
       }
-      
-      res.json({ 
-        status: 'Success', 
+
+      res.json({
+        status: 'Success',
         username,
         type: existingCookies ? 'refresh' : 'initial'
       });
@@ -105,7 +105,7 @@ router.post('/track-player', requireAdminKey, async (req, res) => {
  */
 router.get('/tracked-players', async (req, res) => {
   // Security: requireAdminKey middleware handles auth.
- 
+
   try {
     const players = await getTrackedPlayersList();
     res.json({ players, count: players.length });

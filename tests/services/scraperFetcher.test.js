@@ -22,7 +22,7 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
-    
+
     // Create a mock gotScraping instance
     mockGot = jest.fn();
     // Inject it into the service
@@ -43,7 +43,8 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
       mockGot.mockResolvedValueOnce({
         url: 'https://olitracker.com/stats/RealNikov/',
         body: '<html><title>RealNikov Stats</title><body>Data</body></html>',
-        statusCode: 200
+        statusCode: 200,
+        headers: {}
       });
 
       const result = await scraperFetcher.fetchPlayerPage(username);
@@ -58,15 +59,16 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
         .mockRejectedValueOnce(new Error('Network Error'))
         .mockResolvedValueOnce({
           url: 'https://olitracker.com/stats/RealNikov/',
-          body: '<html><title>Success</title></html>'
+          body: '<html><title>Success</title></html>',
+          headers: {}
         });
 
       // We need to handle the async nature of the loop + await Utils.sleep
       const fetchPromise = scraperFetcher.fetchPlayerPage(username);
-      
+
       // Advance timers for first retry
       await jest.runAllTimersAsync();
-      
+
       const result = await fetchPromise;
 
       expect(result.html).toContain('Success');
@@ -77,7 +79,8 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
     test('throws 403 when redirected to a non-stats page (IP block/NotFound)', async () => {
       mockGot.mockResolvedValueOnce({
         url: 'https://olitracker.com/login', // Redirected!
-        body: '<html>Redirected</html>'
+        body: '<html>Redirected</html>',
+        headers: {}
       });
 
       await expect(scraperFetcher.fetchPlayerPage(username))
@@ -87,7 +90,8 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
     test('detects Cloudflare challenge in title', async () => {
       mockGot.mockResolvedValueOnce({
         url: 'https://olitracker.com/stats/RealNikov/',
-        body: '<html><title>Just a moment...</title></html>'
+        body: '<html><title>Just a moment...</title></html>',
+        headers: {}
       });
 
       await expect(scraperFetcher.fetchPlayerPage(username))
@@ -97,11 +101,23 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
     test('detects Cloudflare verification strings in body', async () => {
       mockGot.mockResolvedValueOnce({
         url: 'https://olitracker.com/stats/RealNikov/',
-        body: '<html><body>Checking your browser before accessing...</body></html>'
+        body: '<html><body>Checking your browser before accessing...</body></html>',
+        headers: {}
       });
 
       await expect(scraperFetcher.fetchPlayerPage(username))
         .rejects.toThrow('Anti-bot challenge detected.');
+    });
+    
+    test('returns null cookies if response.headers is missing', async () => {
+      mockGot.mockResolvedValueOnce({
+        url: 'https://olitracker.com/stats/RealNikov/',
+        body: '<html><title>Success</title></html>'
+        // headers is explicitly missing
+      });
+
+      const result = await scraperFetcher.fetchPlayerPage(username);
+      expect(result.cookies).toBeNull();
     });
   });
 

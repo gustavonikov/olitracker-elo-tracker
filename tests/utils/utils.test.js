@@ -68,10 +68,10 @@ describe('Utils — General Helpers', () => {
       jest.useFakeTimers();
       const spy = jest.fn();
       Utils.sleep(100).then(spy);
-      
+
       expect(spy).not.toHaveBeenCalled();
       jest.advanceTimersByTime(100);
-      
+
       await Promise.resolve(); // flush microtasks
       expect(spy).toHaveBeenCalled();
       jest.useRealTimers();

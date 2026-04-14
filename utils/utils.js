@@ -7,7 +7,7 @@ const logger = require('./logger');
 const Utils = {
   /**
    * Asynchronous wait/sleep helper.
-   * 
+   *
    * @param {number} ms - Milliseconds to wait.
    * @returns {Promise<void>}
    * @async
@@ -16,7 +16,7 @@ const Utils = {
 
   /**
    * Formats location information from Vercel edge headers.
-   * 
+   *
    * @param {Object} headers - Request headers object.
    * @returns {string} Formatted city, country and IP string.
    */
@@ -29,7 +29,7 @@ const Utils = {
 
   /**
    * Extends basic error logging with module prefixes.
-   * 
+   *
    * @param {string} module - The name of the module reporting the error.
    * @param {string} message - Contextual message.
    * @param {Error|string} err - The error object or message.

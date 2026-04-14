@@ -15,7 +15,7 @@ const corsOptions = {
   origin: (origin, callback) => {
     // 1. Same-Origin or Non-Browser tools (Postman/cURL)
     if (!origin) return callback(null, true);
-    
+
     // 2. Multi-Platform Compatibility: TikTok Studio/OBS often send 'null'
     if (origin === 'null') return callback(null, true);
 

@@ -7,7 +7,7 @@
 class AlertRenderer {
   /**
    * Builds a premium alert card for service interruptions (e.g., Cloudflare blocks).
-   * 
+   *
    * @param {string} username - The player name that was being searched.
    * @param {string} message - The main warning message (e.g. from the API).
    * @param {string} [submessage] - Optional secondary context/action advice.
@@ -16,7 +16,7 @@ class AlertRenderer {
   static renderServiceBlock(username, message, submessage) {
     const safeUser = typeof escapeHtml === 'function' ? escapeHtml(username) : username;
     const safeMsg = typeof escapeHtml === 'function' ? escapeHtml(message) : message;
-    
+
     return `
       <div class="result-card alert-card-blocked" style="
         background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(239, 68, 68, 0.05) 100%);

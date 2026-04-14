@@ -1,11 +1,11 @@
-const { 
-  applyDayUpdate, 
-  getPlayerStats, 
-  saveStats, 
-  resetAllSeasonalStats, 
-  resetTelemetry, 
-  migratePlayerData, 
-  deletePlayerData 
+const {
+  applyDayUpdate,
+  getPlayerStats,
+  saveStats,
+  resetAllSeasonalStats,
+  resetTelemetry,
+  migratePlayerData,
+  deletePlayerData
 } = require('../../services/playerStatsService');
 const kv = require('../../utils/kvStore');
 
@@ -240,7 +240,7 @@ describe('playerStatsService — Backend Persistence', () => {
       .mockResolvedValueOnce('OK')                  // 1st UNLINK
       .mockResolvedValueOnce(['0', ['k3']])         // 2nd SCAN
       .mockResolvedValueOnce('OK');                 // 2nd UNLINK
-    
+
     const count = await resetAllSeasonalStats();
     expect(count).toBe(3);
   });
@@ -262,7 +262,7 @@ describe('playerStatsService — Backend Persistence', () => {
       .mockResolvedValueOnce('1000')    // ZSCORE
       .mockResolvedValueOnce(1)         // ZADD
       .mockResolvedValueOnce(1);        // ZREM
-    
+
     const res = await migratePlayerData('old', 'new');
     expect(res.success).toBe(true);
     expect(kv.set).toHaveBeenCalledWith('player:stats:new', { gain: 500 });

@@ -23,7 +23,7 @@ const PlayerService = {
 
   /**
    * Fetches and processes player data including ELO history and next rank info.
-   * 
+   *
    * @param {string} username - Player username.
    * @param {string} [source='web'] - Request origin (e.g., 'overlay', 'admin', 'lookup').
    * @param {number|null} [previousEloOverride=null] - Last known ELO to detect changes.
@@ -205,7 +205,7 @@ const PlayerService = {
 
   /**
    * Clears all cache (Memory + Redis) for a specific user.
-   * 
+   *
    * @param {string} username - Player username.
    * @returns {Promise<void>}
    * @async

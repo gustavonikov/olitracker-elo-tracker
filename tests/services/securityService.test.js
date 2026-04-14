@@ -118,7 +118,7 @@ describe('SecurityService — Circuit Breaker', () => {
 
     SecurityService.resetLockdown();
     expect(SecurityService.getLockdownRemaining()).toBe(0);
-    
+
     // Should allow re-checking Redis immediately after reset
     statsService.getAllStats.mockResolvedValueOnce({ recentErrors: [] });
     await SecurityService.isLockdownActive();

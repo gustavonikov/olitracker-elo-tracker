@@ -15,7 +15,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     playerService.__clearCache();
-    
+
     statsService.isPlayerTracked.mockResolvedValue(false);
     statsService.recordError.mockReturnValue(Promise.resolve({}));
     playerStatsService.getPlayerStats.mockResolvedValue({
@@ -63,13 +63,13 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
     // This call should be immediate because it's a fresh module
     await ps.getPlayerData('P1', 'overlay');
-    
+
     // This call should trigger wait
     const p2Promise = ps.getPlayerData('P2', 'overlay');
-    
+
     // Advance timers
     jest.advanceTimersByTime(30000);
-    
+
     await p2Promise;
     expect(sc.fetchPlayerData).toHaveBeenCalledTimes(2);
   }, 10000);

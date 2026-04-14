@@ -63,14 +63,14 @@ describe('ScraperParser — HTML Intelligence Suite', () => {
       `;
       const res = parsePlayerPage(html, 'user');
       const bucket = res.dayBuckets.find(b => b.label === 'April 12');
-      
+
       expect(bucket).toBeDefined();
       expect(bucket.winRate).toBe('100%');
       expect(bucket.wins).toBe(1);
       expect(bucket.entries[0].type).toBe('Victory (Solo)');
       expect(bucket.entries[0].elo).toBe(1250);
       expect(bucket.entries[0].change).toBe(0); // Format A sets change to 0
-      
+
       jest.useRealTimers();
     });
 
@@ -134,7 +134,7 @@ describe('ScraperParser — HTML Intelligence Suite', () => {
         `;
       }
       html += '</tbody></table>';
-      
+
       const players = parseLeaderboardPage(html);
       expect(players).toHaveLength(3);
       expect(players[0].name).toBe('Player1');

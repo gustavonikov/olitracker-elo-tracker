@@ -15,7 +15,7 @@ const SecurityService = {
   /**
    * Checks if the system is currently in Lockdown mode.
    * Periodically verifies with Redis if any critical error bursts occurred.
-   * 
+   *
    * @returns {Promise<boolean>} True if lockdown is active.
    * @async
    */
@@ -27,19 +27,19 @@ const SecurityService = {
 
     // 2. Throttle Redis checks (Only check Redis once every 2 minutes)
     if (now - lastCheckTime < 120000) return false;
-    
+
     lastCheckTime = now;
 
     try {
       // 3. Analyze recent errors from Telemetry
       const stats = await statsService.getAllStats();
       const recentErrors = stats.recentErrors || [];
-      
+
       if (recentErrors.length >= 3) {
         const newest = new Date(recentErrors[0].time).getTime();
         const second = new Date(recentErrors[1].time).getTime();
         const third  = new Date(recentErrors[2].time).getTime();
-        
+
         // Time between errors = MAX(stealth_gap 12-22s, overlay_poll 50-100s).
         // With 1 streamer at 100s poll: 3 errors take ~300s → need 5min window.
         // With 5 streamers: errors come every 12-22s → 5min still catches instantly.
@@ -62,7 +62,7 @@ const SecurityService = {
 
   /**
    * Returns how many milliseconds are left for the current lockdown.
-   * 
+   *
    * @returns {number} Remaining time in milliseconds.
    */
   getLockdownRemaining() {
@@ -71,7 +71,7 @@ const SecurityService = {
 
   /**
    * Manually clears the lockdown. Called from the Admin Dashboard.
-   * 
+   *
    * @returns {void}
    */
   resetLockdown() {

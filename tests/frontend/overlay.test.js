@@ -7,7 +7,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
   beforeEach(() => {
     jest.resetModules();
-    
+
     // Mock EnvironmentService and StorageService BEFORE requiring overlay.js
     window.EnvironmentService = {
       isStreamingEnv: jest.fn(() => true),
@@ -27,14 +27,14 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     // Mock fetch
     originalFetch = global.fetch;
     global.fetch = jest.fn();
-    
+
     document.body.innerHTML = `
       <div id="overlay-industrial" class="hidden"></div>
       <div id="overlay-floating" class="hidden"></div>
     `;
 
     jest.useFakeTimers();
-    
+
     require('../../public/js/utils');
     require('../../public/js/overlay');
   });

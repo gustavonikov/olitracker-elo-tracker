@@ -15,7 +15,7 @@ class ToastManager {
    */
   _ensureContainer() {
     if (this.container) return;
-    
+
     this.container = document.createElement('div');
     this.container.id = 'toast-container';
     document.body.appendChild(this.container);
@@ -30,7 +30,7 @@ class ToastManager {
 
     const toast = document.createElement('div');
     toast.className = `toast-item toast-${type}`;
-    
+
     // Icons mapping
     const icons = {
       success: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
@@ -62,10 +62,10 @@ class ToastManager {
     // Auto-hide controller
     let hideTimeout = setTimeout(() => this.hide(toast), duration);
 
-    // Interaction behavior: pause on hover? 
-    // Usually toasts are short and interactive enough that we don't need pause, 
+    // Interaction behavior: pause on hover?
+    // Usually toasts are short and interactive enough that we don't need pause,
     // but we support clicking the close button or the toast itself.
-    
+
     toast.querySelector('.toast-close').onclick = (e) => {
       e.stopPropagation();
       clearTimeout(hideTimeout);
@@ -85,10 +85,10 @@ class ToastManager {
    */
   hide(toast) {
     if (!toast || toast.classList.contains('hiding')) return;
-    
+
     toast.classList.add('hiding');
     toast.classList.remove('visible');
-    
+
     // Wait for the transition to finish before removing from DOM
     setTimeout(() => {
       if (toast.parentNode) {
@@ -123,7 +123,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = Toast;
 } else {
   window.Toast = Toast;
-  
+
   // --- Global Legacy Helper (UX Bridge) ---
   // Provides a simple named global access point for better debugging and stack traces
   window.showToast = function showToast(msg, type = 'info') {

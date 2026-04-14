@@ -9,7 +9,7 @@ describe('Frontend API Client (api.js)', () => {
 
   beforeEach(() => {
     jest.resetModules();
-    
+
     // Mock fetch
     originalFetch = global.fetch;
     global.fetch = jest.fn();
@@ -44,7 +44,7 @@ describe('Frontend API Client (api.js)', () => {
       });
 
       await window.fetchPlayerData('Nikov');
-      
+
       expect(window.NavigationService.redirectToLogin).toHaveBeenCalled();
       expect(redirectCaptured).toContain(encodeURIComponent('/tracker'));
       expect(reasonCaptured).toContain('expired');

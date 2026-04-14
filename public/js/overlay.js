@@ -58,7 +58,7 @@ function renderErrorState({ title, message, hint, color }) {
 /**
  * Checks if the OBS stream is currently live.
  * Returns true in non-OBS environments (browser/preview) to avoid false pauses.
- * 
+ *
  * @returns {Promise<boolean>} True if streaming is active.
  * @async
  */
@@ -80,7 +80,7 @@ async function isStreamingActive() {
 
 /**
  * Calculates a randomized interval based on server rules (or failsafe).
- * 
+ *
  * @returns {number} Delay in milliseconds.
  */
 function getRandomInterval() {
@@ -98,7 +98,7 @@ function getRandomInterval() {
 /**
  * Fetches player data from the API.
  * Handles diverse status codes (403, 503) and configures local polling.
- * 
+ *
  * @param {string} [trigger='scheduled_refresh'] - Reason for the fetch.
  * @returns {Promise<number|null>} Forced next poll interval or null.
  * @async
@@ -254,7 +254,7 @@ const UI_CACHE_KEY = 'overlay_last_valid_state';
 /**
  * Updates the physical DOM of the overlay with new player data.
  * Implements persistent fallback for ELO and rank.
- * 
+ *
  * @param {Object} data - Processed player data from the API.
  * @returns {void}
  */
@@ -376,7 +376,7 @@ function updateOverlay(data) {
 
 /**
  * Tries to restore the UI from the last known state to avoid 'Zero Jitter' on load.
- * 
+ *
  * @returns {void}
  */
 function restoreLastValidState() {
@@ -423,7 +423,7 @@ let isRefreshing = false;
 /**
  * The main recursive state machine for the overlay refresh cycle.
  * Handles OBS pauses, visibility changes, and jitter windows.
- * 
+ *
  * @param {string} [trigger='scheduled_refresh'] - The internal event triggering this cycle.
  * @returns {Promise<void>}
  * @async
