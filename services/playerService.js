@@ -87,7 +87,6 @@ const PlayerService = {
           }
         }
 
-        logger.debug(`[PlayerService] 🧪 FETCHING: Fresh data for ${username}... [SOURCE: ${source.toUpperCase()}]`);
         const data = await scraper.fetchPlayerData(username, source);
 
         // Update the appropriate timestamp based on which strategy path was used

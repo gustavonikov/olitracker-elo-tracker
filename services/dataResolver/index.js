@@ -115,17 +115,17 @@ async function _useScraper(username, source) {
  * @async
  */
 async function fetchPlayerData(username, source = 'web') {
-  // [V6.0] UUID Fast-Path: If caller already passes a 32-char epicId (overlay),
-  // skip ALL resolution (Redis + Oli Search) and go straight to Stats API.
   if (Utils.isEpicId(username)) {
     try {
       const epicId = username.toLowerCase();
-      const payload = await apiClient.fetchPlayerStats(epicId);
+      
+      // [V6.1] EpicID Fast-Path: We skip resolution because we already have the target ID.
+      logger.debug(`[api:stats] ⚡ EpicID Fast-Path match for: ${epicId}`);
+      
+      const payload = await apiClient.fetchPlayerStats(epicId, source);
 
       const displayName = payload.cached_username || epicId;
       await statsService.recordDataFetch(source, 'player', displayName, 'api');
-
-      logger.debug(`[API] ✅ UUID Fast-Path hit for ${displayName} (epicId: ${epicId})`);
 
       const adapted = apiAdapter.adaptToDayBuckets(
         payload,
@@ -167,7 +167,7 @@ async function fetchPlayerData(username, source = 'web') {
 
   // Step 3: Try the API path (primary strategy)
   try {
-    const payload = await apiClient.fetchPlayerStats(epicId);
+    const payload = await apiClient.fetchPlayerStats(epicId, source);
     await statsService.recordDataFetch(source, 'player', username, 'api');
     logger.debug(`[API] ✅ Hit for '${username}' (epicId: ${epicId})`);
 

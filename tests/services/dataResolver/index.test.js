@@ -69,7 +69,7 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         expect(res._usedFallback).toBe(false);
         expect(res._epicId).toBe(EPIC_ID);
         expect(apiResolver.fetchEpicId).not.toHaveBeenCalled();
-        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID);
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID, 'web');
       });
 
       test('throws non-retriable error even in fast-path', async () => {
@@ -87,7 +87,7 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         const res = await fetchPlayerData('RegisteredPlayer');
 
         expect(res._usedFallback).toBe(false);
-        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID);
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID, 'web');
       });
 
       test('resolves anonymous players via search API before hitting stats', async () => {
@@ -99,7 +99,7 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         const _res = await fetchPlayerData('AnonPlayer');
 
         expect(apiResolver.fetchEpicId).toHaveBeenCalledWith('AnonPlayer');
-        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID);
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID, 'web');
       });
     });
 

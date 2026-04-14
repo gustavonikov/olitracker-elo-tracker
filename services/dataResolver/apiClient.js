@@ -12,16 +12,18 @@ const CONFIG = require('../../config/config');
 
 /**
  * Fetches the complete player stats payload for a given Epic ID.
+ * Refined to use standard 'EpicID' terminology and include request source.
  *
- * @param {string} epicId - The player's Epic Games ID (UUID format).
+ * @param {string} epicId - The player's Epic Games ID (32-char hex).
+ * @param {string} source - The request origin (e.g., 'overlay', 'web').
  * @returns {Promise<Object>} Raw API payload (ranked_stats, match_history, etc.).
  * @throws {Error} Normalized HTTP error with `.status` property.
  * @async
  */
-async function fetchPlayerStats(epicId) {
+async function fetchPlayerStats(epicId, source = 'web') {
   const url = `${CONFIG.URLS.OLI_API_BASE}/stats/${epicId}`;
 
-  logger.debug(`[api:stats] Fetching player stats for epicId: ${epicId}`);
+  logger.debug(`[api:stats] [${source.toUpperCase()}] Fetching player stats for EpicID: ${epicId}`);
   const { data } = await httpClient.get(url, { timeout: 12000 });
 
   return data;

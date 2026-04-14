@@ -40,7 +40,7 @@ const Utils = {
   },
 
   /**
-   * Returns true if the given string is a valid Epic Games UUID (32-char hex).
+   * Returns true if the given string is a valid Epic Games EpicID (32-char hex).
    * Used to detect whether an identifier is an epicId or a display name.
    *
    * @param {string} str - The string to check.
