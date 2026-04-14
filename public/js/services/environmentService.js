@@ -37,7 +37,8 @@ class EnvironmentService {
    * or a platform-explicit chromeless window.
    */
   static isStreamingEnv() {
-    const urlParams = new URLSearchParams(window.location.search);
+    const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+    const urlParams = new URLSearchParams(search);
     const isPlatformExplicit = ['twitch', 'tiktok'].includes(urlParams.get('platform')?.toLowerCase());
     
     return this.isOBS() || 
@@ -136,7 +137,8 @@ class EnvironmentService {
    */
   static async sendRemoteLog(level, message, context = {}) {
     try {
-      const urlParams = new URLSearchParams(window.location.search);
+      const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+      const urlParams = new URLSearchParams(search);
       const payload = {
         level,
         message,

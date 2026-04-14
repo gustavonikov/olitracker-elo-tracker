@@ -1,11 +1,25 @@
-/**
- * @file playerStatsService.test.js
- * @description Unit tests for playerStatsService — specifically the applyDayUpdate logic,
- * including the peak recalculation bug fix that ensures Peak ELO always matches
- * the highest final daily gain value in history (not intraday highs).
- */
+const { 
+  applyDayUpdate, 
+  getPlayerStats, 
+  saveStats, 
+  resetAllSeasonalStats, 
+  resetTelemetry, 
+  migratePlayerData, 
+  deletePlayerData 
+} = require('../../services/playerStatsService');
+const kv = require('../../utils/kvStore');
 
-const { applyDayUpdate } = require('../services/playerStatsService');
+jest.mock('../../utils/kvStore');
+jest.mock('../../utils/logger', () => ({
+  info: jest.fn(),
+  warn: jest.fn(),
+  error: jest.fn()
+}));
+jest.mock('../../utils/logger', () => ({
+  info: jest.fn(),
+  warn: jest.fn(),
+  error: jest.fn()
+}));
 
 /**
  * Factory: builds a clean stats object (mirrors getPlayerStats default shape).
@@ -17,8 +31,6 @@ function buildStats(overrides = {}) {
     activeDays: 0,
     peak: { value: 0, date: null },
     history: [],
-    activationDate: null,
-    activationTimestamp: null,
     lastUpdate: null,
     ...overrides
   };
@@ -70,18 +82,6 @@ describe('applyDayUpdate — New Day Insertion', () => {
     expect(stats.activeDays).toBe(1);
     expect(stats.history).toHaveLength(1);
     expect(stats.history[0]).toMatchObject({ date: 'April 3', gain: 3501, matches: 42 });
-  });
-
-  test('should set activationDate on first-ever insertion', () => {
-    const stats = buildStats();
-    applyDayUpdate(stats, buildDay('April 2', '+2000', '20'));
-    expect(stats.activationDate).toBe('April 2');
-  });
-
-  test('should NOT overwrite activationDate on subsequent insertions', () => {
-    const stats = buildStats({ activationDate: 'April 1' });
-    applyDayUpdate(stats, buildDay('April 3', '+3500', '40'));
-    expect(stats.activationDate).toBe('April 1');
   });
 
   test('should insert at the front of the history array (latest-first)', () => {
@@ -215,5 +215,77 @@ describe('applyDayUpdate — Boundary & Edge Cases', () => {
     });
     applyDayUpdate(stats, buildDay('April 6', '+1500', '15'));
     expect(stats.lastUpdate).toBe(1000); // Unchanged
+  });
+});
+
+describe('playerStatsService — Backend Persistence', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('getPlayerStats returns default if missing', async () => {
+    kv.get.mockResolvedValueOnce(null);
+    const s = await getPlayerStats('niko');
+    expect(s.totalGain).toBe(0);
+  });
+
+  test('saveStats calls kv.set', async () => {
+    await saveStats('niko', { gain: 100 });
+    expect(kv.set).toHaveBeenCalledWith('player:stats:niko', { gain: 100 });
+  });
+
+  test('resetAllSeasonalStats uses SCAN and UNLINK', async () => {
+    kv.run
+      .mockResolvedValueOnce(['next', ['k1', 'k2']]) // 1st SCAN
+      .mockResolvedValueOnce('OK')                  // 1st UNLINK
+      .mockResolvedValueOnce(['0', ['k3']])         // 2nd SCAN
+      .mockResolvedValueOnce('OK');                 // 2nd UNLINK
+    
+    const count = await resetAllSeasonalStats();
+    expect(count).toBe(3);
+  });
+
+  test('resetTelemetry deletes totals and scans others with keys', async () => {
+    kv.run
+      .mockResolvedValueOnce('OK')                  // DEL totals
+      .mockResolvedValueOnce(['next', ['t1', 't2']]) // 1st SCAN
+      .mockResolvedValueOnce('OK')                  // 1st UNLINK
+      .mockResolvedValueOnce(['0', []]);            // 2nd SCAN (finish)
+    await resetTelemetry();
+    expect(kv.run).toHaveBeenCalledWith(['UNLINK', 't1', 't2']);
+  });
+
+  test('migratePlayerData transfers stats and sync status', async () => {
+    kv.get.mockResolvedValueOnce({ gain: 500 });
+    kv.run
+      .mockResolvedValueOnce('OK')      // DEL stats
+      .mockResolvedValueOnce('1000')    // ZSCORE
+      .mockResolvedValueOnce(1)         // ZADD
+      .mockResolvedValueOnce(1);        // ZREM
+    
+    const res = await migratePlayerData('old', 'new');
+    expect(res.success).toBe(true);
+    expect(kv.set).toHaveBeenCalledWith('player:stats:new', { gain: 500 });
+    expect(kv.run).toHaveBeenCalledWith(['ZADD', 'stats:v2:tracked_players', '1000', 'new']);
+  });
+
+  test('migratePlayerData skips sync if no score exists', async () => {
+    kv.get.mockResolvedValueOnce(null);
+    kv.run.mockResolvedValueOnce(null); // ZSCORE
+    const res = await migratePlayerData('old', 'new');
+    expect(res.success).toBe(true);
+    expect(kv.run).not.toHaveBeenCalledWith(expect.arrayContaining(['ZADD']));
+  });
+
+  test('deletePlayerData removes stats and sync', async () => {
+    await deletePlayerData('niko');
+    expect(kv.run).toHaveBeenCalledWith(['DEL', 'player:stats:niko']);
+    expect(kv.run).toHaveBeenCalledWith(['ZREM', 'stats:v2:tracked_players', 'niko']);
+  });
+
+  test('getPlayerStats should handle raw string result from KV', async () => {
+    kv.get.mockResolvedValueOnce('{"totalGain": 123}');
+    const stats = await getPlayerStats('niko');
+    expect(stats.totalGain).toBe(123);
   });
 });

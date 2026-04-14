@@ -1,118 +1,111 @@
-let _topPlayersPromise = null;
-const TOP_PLAYERS_CACHE_KEY = 'top_players_cache';
-const TOP_PLAYERS_TIME_KEY = 'top_players_cache_time';
-const LOCK_KEY = 'top_players_fetch_lock';
-const CACHE_TTL_MS = 1800000; // 30 minutes
-const LOCK_TTL = 15000; // 15s safety timeout
-
 /**
- * Fetches the TOP 100 players for search suggestions.
- * @param {string} [trigger='leaderboard_suggestions'] - The trigger for this fetch.
+ * Oli Tracker API Client
+ * Optimized for high-throughput polling and cross-tab lock management.
  */
-async function getTopPlayers(trigger = 'leaderboard_suggestions') {
-  // 1. Check in-memory promise (for this session/tab)
-  if (_topPlayersPromise) return _topPlayersPromise;
 
-  // Helper to verify cache validity
+(function() {
+  const TOP_PLAYERS_CACHE_KEY = 'top_players_cache';
+  const TOP_PLAYERS_CACHE_TIME_KEY = 'top_players_cache_time';
+  const TOP_PLAYERS_LOCK_KEY = 'top_players_fetch_lock';
+  const CACHE_TTL = 30000; // 30 seconds
+
+  // [V6.0] Cache and Lock Helpers
   const isCacheValid = () => {
-    try {
-      const cachedTime = localStorage.getItem(TOP_PLAYERS_TIME_KEY);
-      const cachedData = localStorage.getItem(TOP_PLAYERS_CACHE_KEY);
-      if (!cachedTime || !cachedData) return false;
-      const ageMs = Date.now() - parseInt(cachedTime);
-      return ageMs < CACHE_TTL_MS;
-    } catch { return false; }
+    const time = localStorage.getItem(TOP_PLAYERS_CACHE_TIME_KEY);
+    return time && (Date.now() - parseInt(time) < CACHE_TTL);
   };
 
-  // 2. Initial Cache Check (Fast path)
-  if (isCacheValid()) {
-    console.log('[API] ⚡ Using cached Top 100 list');
-    return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
-  }
-
-  // 3. Coordinate with other tabs (Locking mechanism)
   const hasLock = () => {
-    const lock = localStorage.getItem(LOCK_KEY);
-    if (!lock) return false;
-    const isStale = (Date.now() - parseInt(lock)) > LOCK_TTL;
-    if (isStale) {
-      localStorage.removeItem(LOCK_KEY);
+    const lockTime = localStorage.getItem(TOP_PLAYERS_LOCK_KEY);
+    if (!lockTime) return false;
+    // Auto-release lock after 5 seconds if fetching tab crashed
+    if (Date.now() - parseInt(lockTime) > 5000) {
+      localStorage.removeItem(TOP_PLAYERS_LOCK_KEY);
       return false;
     }
     return true;
   };
 
-  let attempts = 0;
-  while (hasLock() && attempts < 10) {
-    console.log('[API] 🔒 Fetch is locked by another tab. Waiting...');
-    await new Promise(r => setTimeout(r, 1000));
-    if (isCacheValid()) return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
-    attempts++;
-  }
+  const setLock = () => localStorage.setItem(TOP_PLAYERS_LOCK_KEY, Date.now().toString());
+  const releaseLock = () => localStorage.removeItem(TOP_PLAYERS_LOCK_KEY);
 
-  // 4. Singleton Fetch (Lock and Load)
-  _topPlayersPromise = (async () => {
+  /**
+   * Fetches top players with cross-tab locking.
+   * Prevents multiple tabs from hammering the API at once.
+   */
+  window.getTopPlayers = async function(triggerSource = 'periodic') {
+    if (isCacheValid()) {
+      return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
+    }
+
+    if (hasLock()) {
+      // Passive wait: let the other tab finish the fetch
+      let attempts = 0;
+      while (hasLock() && attempts < 10) {
+        await new Promise(r => setTimeout(r, 1000));
+        if (isCacheValid()) return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
+        attempts++;
+      }
+    }
+
+    setLock();
     try {
-      localStorage.setItem(LOCK_KEY, Date.now().toString());
-
-      // Jitter delay (extra safety against thundering herd)
+      // Add a small jitter (100-500ms) to stagger concurrent tab starts
       const jitter = Math.floor(Math.random() * 400) + 100;
       await new Promise(r => setTimeout(r, jitter));
-
+      
+      // Re-check cache after jitter in case someone else finished
       if (isCacheValid()) return JSON.parse(localStorage.getItem(TOP_PLAYERS_CACHE_KEY));
 
-      console.log(`%c[API] 🌐 Fetching fresh Top 100 list... (Wait: ${jitter}ms) [Trigger: ${trigger.toUpperCase()}]`, 'color: #8b5cf6; font-weight: bold;');
-      const r = await fetch(`/api/top-players?source=web&trigger=${trigger}`);
-      if (r.ok) {
-        const data = await r.json();
-        if (Array.isArray(data) && data.length > 0) {
-          localStorage.setItem(TOP_PLAYERS_CACHE_KEY, JSON.stringify(data));
-          localStorage.setItem(TOP_PLAYERS_TIME_KEY, Date.now().toString());
-          return data;
-        }
-      }
-    } catch (e) {
-      console.error('[API] Error: getTopPlayers failed', e);
+      const response = await fetch(`/api/top-players?source=web&trigger=${triggerSource}`);
+      if (!response.ok) throw new Error('API_FETCH_FAILED');
+
+      const data = await response.json();
+      localStorage.setItem(TOP_PLAYERS_CACHE_KEY, JSON.stringify(data));
+      localStorage.setItem(TOP_PLAYERS_CACHE_TIME_KEY, Date.now().toString());
+      
+      return data;
+    } catch (error) {
+      console.error('[API] Failed to fetch top players:', error);
+      return [];
     } finally {
-      localStorage.removeItem(LOCK_KEY);
-      _topPlayersPromise = null;
+      releaseLock();
     }
-    return [];
-  })();
+  };
 
-  return _topPlayersPromise;
-}
+  /**
+   * Universal fetch with identity verification.
+   * Centralizes 401/403 handling for all player-based requests.
+   *
+   * @param {string} username - The player username or epicId to look up.
+   * @param {string} [trigger='unknown'] - The trigger source for telemetry.
+   * @returns {Promise<Object|null>} Player data, or null on 401 (redirect already fired).
+   */
+  window.fetchPlayerData = async function(username, trigger = 'unknown') {
+    const url = `/api/search/${encodeURIComponent(username)}?trigger=${trigger}`;
+    
+    const res = await fetch(url);
+    const data = await res.json().catch(() => ({}));
 
-/**
- * Fetches ELO data for a specific username via the web search endpoint.
- * Requires an active session (cookie-based auth for browser, JWT for API).
- * @param {string} username - The epic username to fetch.
- * @param {string} [trigger='unknown'] - Detailed trigger for analytics.
- * @param {string|null} [hintTracked=null] - Optional 'true'/'false' hint from localStorage to save Redis tax.
- * @returns {Promise<Object>} A promise that resolves to the player data object.
- */
-async function fetchPlayerData(username, trigger = 'unknown') {
-  let url = `/api/search/${encodeURIComponent(username)}?trigger=${trigger}`;
-  const res = await fetch(url);
-  const data = await res.json();
+    // [V6.2] Session expired or unauthorized: redirect to login preserving reason.
+    if (res.status === 401) {
+      const reason = data.reason ? `&reason=${data.reason}` : '&reason=session_expired';
+      const pathname = window.NavigationService ? window.NavigationService.getPathname() : window.location.pathname;
+      const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+      const redirect = encodeURIComponent(pathname + search);
+      
+      if (window.NavigationService) {
+        window.NavigationService.redirectToLogin(redirect, reason);
+      } else {
+        window.location.href = `/login?redirect=${redirect}${reason}`;
+      }
+      return null;
+    }
 
-  // [V6.2] Session expired or unauthorized: redirect to login preserving reason.
-  // This handles the case where the cookie was cleared by a previous API response
-  // (so the subsequent page reload would have no cookie to detect expiry from).
-  if (res.status === 401) {
-    const reason = data.reason ? `&reason=${data.reason}` : '';
-    const redirect = encodeURIComponent(window.location.pathname + window.location.search);
-    window.location.href = `/login?redirect=${redirect}${reason}`;
-    return;
-  }
+    if (!res.ok) {
+      throw new Error(data.error || 'FETCH_ERROR');
+    }
 
-  if (!res.ok) {
-    throw new Error(data.error || 'Server error occurred during fetch');
-  }
-
-  return data;
-}
-
-// Global Exposure
-window.getTopPlayers = getTopPlayers;
-window.fetchPlayerData = fetchPlayerData;
+    return data;
+  };
+})();

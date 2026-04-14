@@ -15,7 +15,7 @@ global.StorageService = {
   isOwner: jest.fn(() => false)
 };
 
-const UIController = require('../public/js/controllers/uiController');
+const UIController = require('../../public/js/controllers/uiController');
 
 describe('UIController - Main Logic Suite', () => {
 

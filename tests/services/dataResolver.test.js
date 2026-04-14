@@ -9,25 +9,25 @@
  * Internal strategy decisions are verified via the _usedFallback flag.
  */
 
-jest.mock('../services/dataResolver/apiClient');
-jest.mock('../services/dataResolver/apiResolver');
-jest.mock('../services/dataResolver/scraperFetcher');
-jest.mock('../services/dataResolver/scraperParser');
-jest.mock('../services/dataResolver/scraperTransformer');
-jest.mock('../services/dataResolver/apiAdapter');
-jest.mock('../utils/kvStore');
-jest.mock('../services/statsService');
-jest.mock('../services/userService');
+jest.mock('../../services/dataResolver/apiClient');
+jest.mock('../../services/dataResolver/apiResolver');
+jest.mock('../../services/dataResolver/scraperFetcher');
+jest.mock('../../services/dataResolver/scraperParser');
+jest.mock('../../services/dataResolver/scraperTransformer');
+jest.mock('../../services/dataResolver/apiAdapter');
+jest.mock('../../utils/kvStore');
+jest.mock('../../services/statsService');
+jest.mock('../../services/userService');
 
-const scraper       = require('../services/dataResolver');
-const apiClient     = require('../services/dataResolver/apiClient');
-const apiResolver   = require('../services/dataResolver/apiResolver');
-const fetcher       = require('../services/dataResolver/scraperFetcher');
-const parser        = require('../services/dataResolver/scraperParser');
-const transformer   = require('../services/dataResolver/scraperTransformer');
-const apiAdapter    = require('../services/dataResolver/apiAdapter');
-const statsService  = require('../services/statsService');
-const UserService   = require('../services/userService');
+const scraper       = require('../../services/dataResolver');
+const apiClient     = require('../../services/dataResolver/apiClient');
+const apiResolver   = require('../../services/dataResolver/apiResolver');
+const fetcher       = require('../../services/dataResolver/scraperFetcher');
+const parser        = require('../../services/dataResolver/scraperParser');
+const transformer   = require('../../services/dataResolver/scraperTransformer');
+const apiAdapter    = require('../../services/dataResolver/apiAdapter');
+const statsService  = require('../../services/statsService');
+const UserService   = require('../../services/userService');
 
 // --- Shared mock DTOs ---
 const MOCK_API_PAYLOAD = { data: 'api-stats' };
@@ -192,7 +192,7 @@ describe('Scraper — scrapeTopPlayers (leaderboard)', () => {
     const players = await scraper.scrapeTopPlayers('cron');
 
     expect(players[0]).toEqual({ rank: 1, name: 'RealNikov', elo: 45000 });
-    expect(statsService.recordDataFetch).toHaveBeenCalledWith('cron', 'leaderboard');
+    expect(statsService.recordDataFetch).toHaveBeenCalledWith('cron', 'leaderboard', null, 'scraper');
   });
 
   test('propagates errors from fetcher', async () => {

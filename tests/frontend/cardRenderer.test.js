@@ -6,7 +6,7 @@
 global.escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 global.getFavorites = () => [];
 
-const CardRenderer = require('../public/js/renderers/cardRenderer');
+const CardRenderer = require('../../public/js/renderers/cardRenderer');
 
 describe('CardRenderer - Final UI Suite', () => {
 

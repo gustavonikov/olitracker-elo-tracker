@@ -18,9 +18,12 @@ function computeEloDeltas(allMatches) {
   for (let i = 0; i < allMatches.length - 1; i++) {
     const current = allMatches[i];
     const previous = allMatches[i + 1];
-    const diff = current.elo - previous.elo;
-    current.change = diff;
-    if (!current.hasManualDelta) {
+
+    if (current.hasManualDelta) {
+      current.change = current.manualDelta || 0;
+    } else {
+      const diff = current.elo - previous.elo;
+      current.change = diff;
       current.raw = (diff >= 0 ? '+' : '') + diff;
     }
   }

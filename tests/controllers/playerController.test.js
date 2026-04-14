@@ -7,28 +7,28 @@
  *   - Ownership Guard: non-admins restricted to their own epicId (with Redis migration fallback)
  */
 
-jest.mock('../utils/logger', () => ({
+jest.mock('../../utils/logger', () => ({
   info: jest.fn(),
   warn: jest.fn(),
   error: jest.fn()
 }));
-jest.mock('../services/playerService');
-jest.mock('../services/adminService', () => ({
+jest.mock('../../services/playerService');
+jest.mock('../../services/adminService', () => ({
   getOverlayConfig: jest.fn()
 }));
-jest.mock('../services/statsService', () => ({
+jest.mock('../../services/statsService', () => ({
   recordOverlayActivity:       jest.fn(),
   getActiveUniquePlayersCount: jest.fn()
 }));
-jest.mock('../utils/utils', () => ({
+jest.mock('../../utils/utils', () => ({
   formatLocation: jest.fn().mockReturnValue('Test | IP: 0.0.0.0'),
   isEpicId:       (str) => /^[0-9a-f]{32}$/i.test(str)
 }));
 
-const playerController = require('../controllers/playerController');
-const playerService    = require('../services/playerService');
-const adminService     = require('../services/adminService');
-const statsService     = require('../services/statsService');
+const playerController = require('../../controllers/playerController');
+const playerService    = require('../../services/playerService');
+const adminService     = require('../../services/adminService');
+const statsService     = require('../../services/statsService');
 
 // --- Shared helpers ---
 const MOCK_UUID       = 'b897818f564847dfa3af3a2d07a123ca'; // 32-char hex
@@ -113,7 +113,7 @@ describe('PlayerController — getOverlayStats (UUID Guard)', () => {
     await playerController.getOverlayStats(req, res);
 
     expect(playerService.getPlayerData).toHaveBeenCalledWith(
-      MOCK_UUID, 'overlay', null, undefined
+      MOCK_UUID, 'overlay', null
     );
     expect(res.json).toHaveBeenCalled();
     expect(res.status).not.toHaveBeenCalled(); // 200 implicit

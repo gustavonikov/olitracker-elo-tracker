@@ -258,8 +258,11 @@ class PlayerController {
       });
     }
 
+    const status = err.status || 500;
+    const message = (status === 500) ? 'Internal server error or Oli Tracker unavailable.' : err.message;
+
     logger.error(`[API] Fetch failed for ${username}: ${err.message}`);
-    return res.status(500).json({ error: 'Internal server error or Oli Tracker unavailable.' });
+    return res.status(status).json({ error: message });
   }
 
   /**

@@ -49,8 +49,8 @@ function extractHeaderInfo($) {
     if ($el.hasClass('bg-base-600') || $el.closest('.bg-base-600').length) return;
 
     const text = $el.text().trim();
-    if (text.match(/#\d+\s+\w+/) && !headerRank) {
-      headerRank = text.match(/#\d+\s+\w+/)[0];
+    if (text.match(/#\d+\s+[\w\s]+/) && !headerRank) {
+      headerRank = text.match(/#\d+\s+[\w\s]+/)[0].trim();
     }
     const eloMatch = text.match(/\b(\d{3,6})\s+ELO\b/);
     if (eloMatch && !headerElo) {
@@ -165,7 +165,17 @@ function extractDayBuckets($, { headerRank, headerElo }) {
 
     // --- Match Row ---
     const fullText  = $el.text().replace(/\s+/g, ' ').trim();
-    const rawStatus = $el.find('div').first().text().trim();
+    // Improved rawStatus: find the div that contains actual status text (Victory, Top, etc.)
+    // Skip divs that are just match counts or ELO displays
+    let statusDiv = $el.find('div').filter((_, d) => {
+      const t = $(d).text().toLowerCase();
+      return !t.includes('match') && !t.includes('elo');
+    }).first();
+
+    if (!statusDiv.length) {
+      statusDiv = $el.find('div').first();
+    }
+    const rawStatus = statusDiv.text().trim();
     const status    = resolveMatchStatus(rawStatus, matchType, fullText);
 
     const matchKills    = fullText.match(/\bKills\s+(\d+)\b/i);

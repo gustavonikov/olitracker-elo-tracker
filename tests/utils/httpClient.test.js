@@ -1,4 +1,4 @@
-const { get } = require('../utils/httpClient');
+const { get } = require('../../utils/httpClient');
 
 describe('HTTP Client - get', () => {
   let originalFetch;
@@ -6,7 +6,7 @@ describe('HTTP Client - get', () => {
   beforeAll(() => {
     originalFetch = global.fetch;
     // We mock logger to prevent console noise during tests
-    jest.mock('../utils/logger', () => ({
+    jest.mock('../../utils/logger', () => ({
       info: jest.fn(),
       error: jest.fn()
     }));
@@ -14,7 +14,7 @@ describe('HTTP Client - get', () => {
 
   afterAll(() => {
     global.fetch = originalFetch;
-    jest.unmock('../utils/logger');
+    jest.unmock('../../utils/logger');
   });
 
   beforeEach(() => {

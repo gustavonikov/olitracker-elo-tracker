@@ -1,0 +1,149 @@
+/**
+ * index.test.js - Orchestrator Validation Suite
+ */
+
+const { fetchPlayerData, scrapeTopPlayers } = require('../../../services/dataResolver/index');
+
+// Mocking the entire ecosystem
+jest.mock('../../../services/dataResolver/scraperFetcher');
+jest.mock('../../../services/dataResolver/scraperParser');
+jest.mock('../../../services/dataResolver/scraperTransformer');
+jest.mock('../../../services/dataResolver/apiResolver');
+jest.mock('../../../services/dataResolver/apiClient');
+jest.mock('../../../services/dataResolver/apiAdapter');
+jest.mock('../../../services/statsService');
+jest.mock('../../../services/userService');
+jest.mock('../../../utils/logger', () => ({
+  info: jest.fn(),
+  warn: jest.fn(),
+  error: jest.fn(),
+  debug: jest.fn()
+}));
+
+const fetcher = require('../../../services/dataResolver/scraperFetcher');
+const parser = require('../../../services/dataResolver/scraperParser');
+const transformer = require('../../../services/dataResolver/scraperTransformer');
+const apiResolver = require('../../../services/dataResolver/apiResolver');
+const apiClient = require('../../../services/dataResolver/apiClient');
+const apiAdapter = require('../../../services/dataResolver/apiAdapter');
+const userService = require('../../../services/userService');
+
+describe('Data Resolver Orchestrator (index.js)', () => {
+  const EPIC_ID = 'e2922e0775964875bcf75f12fa2e3bea';
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    // Default transformer behavior
+    transformer.transformPlayerData.mockImplementation(data => ({ ...data, _mocked: true }));
+  });
+
+  describe('scrapeTopPlayers()', () => {
+    test('orchestrates leaderboard fetching and parsing', async () => {
+      fetcher.fetchLeaderboardPage.mockResolvedValue({ html: '<table></table>' });
+      parser.parseLeaderboardPage.mockReturnValue([{ rank: 1, name: 'P1' }]);
+
+      const res = await scrapeTopPlayers('boot');
+
+      expect(res).toHaveLength(1);
+      expect(parser.parseLeaderboardPage).toHaveBeenCalledWith('<table></table>');
+    });
+
+    test('rethrows errors but logs status if present', async () => {
+      const err = new Error('Block');
+      err.response = { statusCode: 403 };
+      fetcher.fetchLeaderboardPage.mockRejectedValue(err);
+
+      await expect(scrapeTopPlayers()).rejects.toThrow('Block');
+    });
+  });
+
+  describe('fetchPlayerData() — Logic Paths', () => {
+    
+    describe('UUID Fast-Path', () => {
+      test('bypasses resolution and hits API directly if username is valid UUID', async () => {
+        apiClient.fetchPlayerStats.mockResolvedValue({ cached_username: 'FastPlayer' });
+        apiAdapter.adaptToDayBuckets.mockReturnValue({ dayBuckets: [] });
+
+        const res = await fetchPlayerData(EPIC_ID);
+
+        expect(res._usedFallback).toBe(false);
+        expect(res._epicId).toBe(EPIC_ID);
+        expect(apiResolver.fetchEpicId).not.toHaveBeenCalled();
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID);
+      });
+
+      test('throws non-retriable error even in fast-path', async () => {
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 404, message: 'Not found' });
+        await expect(fetchPlayerData(EPIC_ID)).rejects.toMatchObject({ status: 404 });
+      });
+    });
+
+    describe('Strategy Selection', () => {
+      test('uses primary API path for registered players', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockResolvedValue({ cached_username: 'Registered' });
+        apiAdapter.adaptToDayBuckets.mockReturnValue({});
+
+        const res = await fetchPlayerData('RegisteredPlayer');
+
+        expect(res._usedFallback).toBe(false);
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID);
+      });
+
+      test('resolves anonymous players via search API before hitting stats', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(null);
+        apiResolver.fetchEpicId.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockResolvedValue({});
+        apiAdapter.adaptToDayBuckets.mockReturnValue({});
+
+        const _res = await fetchPlayerData('AnonPlayer');
+
+        expect(apiResolver.fetchEpicId).toHaveBeenCalledWith('AnonPlayer');
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID);
+      });
+    });
+
+    describe('Failover Logic', () => {
+      test('falls back to scraper if search resolution fails (retriable)', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(null);
+        apiResolver.fetchEpicId.mockRejectedValue({ status: 500 }); // Retriable search error
+        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
+        parser.parsePlayerPage.mockReturnValue({ dayBuckets: [] });
+
+        const res = await fetchPlayerData('BrokenPlayer');
+
+        expect(res._usedFallback).toBe(true);
+        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('BrokenPlayer');
+      });
+
+      test('falls back to scraper if stats API returns 429 (Rate Limit)', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 429 });
+        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
+        parser.parsePlayerPage.mockReturnValue({});
+
+        const res = await fetchPlayerData('LimitedPlayer');
+
+        expect(res._usedFallback).toBe(true);
+        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('LimitedPlayer');
+      });
+
+      test('throws unified error if both API and Scraper fail', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
+        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403 });
+
+        await expect(fetchPlayerData('UnluckyPlayer'))
+          .rejects.toThrow(/Both API and scraper failed/);
+      });
+
+      test('does not fallback and rethrows for 404 (Not Found) non-retriable', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 404, message: 'DNE' });
+
+        await expect(fetchPlayerData('MissingPlayer')).rejects.toMatchObject({ status: 404 });
+        expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
+      });
+    });
+  });
+});

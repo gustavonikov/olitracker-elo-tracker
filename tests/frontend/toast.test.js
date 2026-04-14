@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-const Toast = require('../public/js/components/toast');
+const Toast = require('../../public/js/components/toast');
 
 describe('Toast Component Suite', () => {
   
