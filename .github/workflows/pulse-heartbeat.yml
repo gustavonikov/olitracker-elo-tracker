@@ -2,8 +2,8 @@ name: 👻 Ghost Protocol Pulse (Heartbeat)
 
 on:
 #  schedule:
-#    # Fires every 2 hours
-#    - cron: '0 */2 * * *'
+#    # Fires every hour
+#    - cron: '0 * * * *'
   workflow_dispatch: # Allow manual trigger from GitHub UI
 
 jobs:
@@ -46,44 +46,21 @@ jobs:
             echo "--------------------------------------------------------"
             echo "👤 Player: $username"
             
-            # Step 1: Initial Hit (Enter page and capture cookies)
-            # -c: write cookies to file
+            # Execute Pulse Hit
             HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
               "https://nikovelotracker.vercel.app/api/admin/pulse-player/$username" \
-              -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
-              -c cookies.txt)
+              -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}")
             
             if [[ "$HTTP_STATUS" -eq 200 ]]; then
-              echo "  👣 Hit 1 (Initial): ✅ $HTTP_STATUS"
-            else
-              echo "  👣 Hit 1 (Initial): ❌ $HTTP_STATUS"
-              FAILED=$((FAILED + 1))
-              rm -f cookies.txt
-              continue
-            fi
-            
-            echo "  ⏳ Dwell time: Sleeping 2s..."
-            sleep 2
-            
-            # Step 2: Refresh Hit (Simulate F5 using captured cookies)
-            # -b: read cookies from file
-            HTTP_STATUS_REFRESH=$(curl -s -o /dev/null -w "%{http_code}" \
-              "https://nikovelotracker.vercel.app/api/admin/pulse-player/$username" \
-              -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
-              -b cookies.txt)
-            
-            if [[ "$HTTP_STATUS_REFRESH" -eq 200 ]]; then
-              echo "  🔄 Hit 2 (Refresh): ✅ $HTTP_STATUS_REFRESH"
+              echo "  👣 Pulse Hit: ✅ $HTTP_STATUS"
               SUCCESS=$((SUCCESS + 1))
             else
-              echo "  🔄 Hit 2 (Refresh): ❌ $HTTP_STATUS_REFRESH"
+              echo "  👣 Pulse Hit: ❌ $HTTP_STATUS"
               FAILED=$((FAILED + 1))
             fi
-
-            rm -f cookies.txt
             
-            # Step 3: Stealth Jitter (4s to 8s) before next player
-            JITTER=$((4 + RANDOM % 5))
+            # Step 2: Stealth Jitter (10s to 25s) before next player
+            JITTER=$((10 + RANDOM % 16))
             echo "  🕶️ Stealth jitter: Sleeping ${JITTER}s..."
             sleep $JITTER
 
