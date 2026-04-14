@@ -423,7 +423,7 @@ async function getTrackedPlayersList() {
  */
 async function pulseTrackedPlayers() {
   const players = await getTrackedPlayersList();
-  
+
   if (!players || players.length === 0) {
     logger.info('[StatsService] 👻 No players discovered for pulse. Skipping.');
     return { count: 0 };
@@ -434,7 +434,7 @@ async function pulseTrackedPlayers() {
 
   for (let i = 0; i < players.length; i++) {
     const username = players[i];
-    
+
     // Fast Presence Jitter (4s - 8s)
     if (i > 0) {
       const jitter = Math.floor(Math.random() * (8000 - 4000 + 1)) + 4000;
@@ -442,11 +442,18 @@ async function pulseTrackedPlayers() {
     }
 
     try {
-      // Just hit the page (don't care about the return data, just the status to log)
+      // Step 1: Initial Hit (Set session/cookies)
       await scraperFetcher.fetchPlayerPage(username);
-      logger.info(`[StatsService] 👣 Presence hit: ${username} (${i + 1}/${players.length})`);
+
+      // Step 2: Dwell Time (Wait for session stabilization)
+      await Utils.sleep(2000);
+
+      // Step 3: Refresh Hit (Confirm presence)
+      await scraperFetcher.fetchPlayerPage(username);
+
+      logger.info(`[StatsService] 👣 Double-Pulse success: ${username} (${i + 1}/${players.length})`);
     } catch (err) {
-      logger.warn(`[StatsService] ❌ Pulse skipped for ${username}: ${err.message}`);
+      logger.warn(`[StatsService] ❌ Double-Pulse failed for ${username}: ${err.message}`);
     }
   }
 
