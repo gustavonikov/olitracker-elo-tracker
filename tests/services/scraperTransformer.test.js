@@ -129,4 +129,28 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(yesterday.totalMatches).toBe(4);
     expect(yesterday.avgKills).toBe('0.50');
   });
+
+  test('ELO calculation fallback: handles grouped matches without manualDelta (API path)', () => {
+    const apiStyleMock = [
+      {
+        label: 'Today',
+        entries: [
+          { elo: 32009, hasManualDelta: true, raw: '×4', groupedCount: 4 }, // Newest
+          { elo: 31959, hasManualDelta: false }                             // Oldest in bucket
+        ]
+      }
+    ];
+
+    const res = transformPlayerData({ 
+      canonicalUsername: 'APIPlayer', 
+      dayBuckets: apiStyleMock, 
+      url: 'url' 
+    });
+
+    const today = res.days[0];
+    // Delta should be 32009 - 31959 = +50
+    // Format should preserve raw prefix: '×4:+50'
+    expect(today.entries[0]).toContain('×4:+50');
+    expect(today.netChange).toBe('+50');
+  });
 });

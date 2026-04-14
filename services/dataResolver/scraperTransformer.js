@@ -7,8 +7,17 @@
 
 /**
  * Calculates the ELO change (delta) between consecutive matches.
- * Mutates each entry's `change` and `raw` fields based on the difference
- * between adjacent entries across all day buckets.
+ * Mutates each entry's `change` and `raw` fields based on adjacency.
+ *
+ * Dual-path contract:
+ *  - **Scraper path** (`hasManualDelta: true` + `manualDelta: number`): uses the
+ *    pre-computed delta from the parser (scraperParser Format C). The `raw` display
+ *    string (e.g. '×3') is preserved unchanged.
+ *  - **API path**   (`hasManualDelta: true`, no `manualDelta`): falls back to the
+ *    mathematical difference between adjacent ELO snapshots. The `raw` display
+ *    string (e.g. '×4') is also preserved — only `change` is populated.
+ *  - **Standard path** (`hasManualDelta: false`): computes diff and overwrites `raw`
+ *    with the formatted delta string (e.g. '+50').
  *
  * @param {Array<Object>} allMatches - Flat array of all match entries, newest first.
  * @returns {void}
@@ -19,10 +28,13 @@ function computeEloDeltas(allMatches) {
     const current = allMatches[i];
     const previous = allMatches[i + 1];
 
+    const diff = current.elo - previous.elo;
     if (current.hasManualDelta) {
-      current.change = current.manualDelta || 0;
+      // Prefer pre-computed manualDelta (scraper path) but fall back
+      // to the ELO diff when the adapter did not supply it (API path).
+      current.change = current.manualDelta ?? diff;
+      // Preserve raw display string (e.g. '×4') — do NOT overwrite
     } else {
-      const diff = current.elo - previous.elo;
       current.change = diff;
       current.raw = (diff >= 0 ? '+' : '') + diff;
     }
