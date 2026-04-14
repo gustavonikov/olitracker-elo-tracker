@@ -7,7 +7,6 @@
 const logger = require('../utils/logger');
 const kvStore = require('../utils/kvStore');
 const scraperFetcher = require('./dataResolver/scraperFetcher');
-const Utils = require('../utils/utils');
 
 // Local cache to avoid redundant calls in the same execution cycle
 const localExpCache = new Set();
@@ -413,54 +412,19 @@ async function getTrackedPlayersList() {
   } catch { return []; }
 }
 
-/**
- * Ghost Protocol Heartbeat logic. 
- * Sequentially pulses all players in the tracked_players list with stealthy jitter.
- * Minimalist version: No Redis telemetry, logs only.
- * 
- * @returns {Promise<void>}
- * @async
- */
-async function pulseTrackedPlayers() {
-  const players = await getTrackedPlayersList();
+async function pulsePlayer(username, cookies = null) {
+  if (!username) return { success: false };
 
-  if (!players || players.length === 0) {
-    logger.info('[StatsService] 👻 No players discovered for pulse. Skipping.');
-    return { count: 0 };
+  try {
+    const result = await scraperFetcher.fetchPlayerPage(username, cookies);
+    logger.info(`[StatsService] 👣 Pulse success: ${username}${cookies ? ' (Refresh)' : ' (Initial)'}`);
+    return { success: true, cookies: result.cookies };
+  } catch (err) {
+    logger.warn(`[StatsService] ❌ Pulse failed for ${username}: ${err.message}`);
+    return { success: false, error: err.message };
   }
-
-  const startTime = Date.now();
-  logger.info(`[StatsService] 👻 Starting Ghost Pulse for ${players.length} players...`);
-
-  for (let i = 0; i < players.length; i++) {
-    const username = players[i];
-
-    // Fast Presence Jitter (4s - 8s)
-    if (i > 0) {
-      const jitter = Math.floor(Math.random() * (8000 - 4000 + 1)) + 4000;
-      await Utils.sleep(jitter);
-    }
-
-    try {
-      // Step 1: Initial Hit (Set session/cookies)
-      await scraperFetcher.fetchPlayerPage(username);
-
-      // Step 2: Dwell Time (Wait for session stabilization)
-      await Utils.sleep(2000);
-
-      // Step 3: Refresh Hit (Confirm presence)
-      await scraperFetcher.fetchPlayerPage(username);
-
-      logger.info(`[StatsService] 👣 Double-Pulse success: ${username} (${i + 1}/${players.length})`);
-    } catch (err) {
-      logger.warn(`[StatsService] ❌ Double-Pulse failed for ${username}: ${err.message}`);
-    }
-  }
-
-  const duration = Math.round((Date.now() - startTime) / 1000);
-  logger.info(`[StatsService] 🏁 Pulse sequence complete. Duration: ${duration}s`);
-  return { count: players.length, duration };
 }
+
 
 module.exports = {
   recordDataFetch,
@@ -472,5 +436,5 @@ module.exports = {
   recordTrackedPlayer,
   getTrackedPlayersList,
   isPlayerTracked,
-  pulseTrackedPlayers
+  pulsePlayer
 };

@@ -45,19 +45,33 @@ router.get('/refresh-leaderboard', async (req, res) => {
 });
 
 /**
- * CRON/INTERNAL ENDPOINT: Trigger Ghost Pulse sequence for all tracked players.
+ * CRON/INTERNAL ENDPOINT: Trigger Ghost Pulse for a SINGLE player.
  * Protected by requireAdminKey (ADMIN_SECRET or INTERNAL_KEY).
+ * GET /api/admin/pulse-player/:username
  */
-router.get('/ghost-pulse', async (req, res) => {
+router.get('/pulse-player/:username', async (req, res) => {
+  const { username } = req.params;
+  const existingCookies = req.headers['x-pulse-cookies'] || null;
+
   try {
-    const result = await statsService.pulseTrackedPlayers();
-    res.json({ 
-      status: 'Success', 
-      message: 'Ghost pulse sequence complete.',
-      ...result 
-    });
+    const result = await statsService.pulsePlayer(username, existingCookies);
+    
+    if (result.success) {
+      // Use standard Set-Cookie headers so curl -c/--cookie-jar can handle it natively
+      if (result.cookies && Array.isArray(result.cookies)) {
+        res.setHeader('Set-Cookie', result.cookies);
+      }
+      
+      res.json({ 
+        status: 'Success', 
+        username,
+        type: existingCookies ? 'refresh' : 'initial'
+      });
+    } else {
+      res.status(500).json({ status: 'Error', error: result.error });
+    }
   } catch (err) {
-    logger.error(`[GhostPulse] Sequence failed: ${err.message}`);
+    logger.error(`[GhostPulse] Singular pulse failed for ${username}: ${err.message}`);
     res.status(500).json({ status: 'Error', error: err.message });
   }
 });
@@ -86,12 +100,12 @@ router.post('/track-player', requireAdminKey, async (req, res) => {
 });
 
 /**
- * CRON ENDPOINT: Returns the Sync List for GitHub Actions to sync.
- * GET /api/admin/sync-active-list
+ * CRON/INTERNAL ENDPOINT: Returns the Automated Sync List (Tracked Players) for GitHub Actions.
+ * GET /api/admin/tracked-players
  */
-router.get('/sync-active-list', async (req, res) => {
+router.get('/tracked-players', async (req, res) => {
   // Security: requireAdminKey middleware handles auth.
-
+ 
   try {
     const players = await getTrackedPlayersList();
     res.json({ players, count: players.length });

@@ -1,0 +1,95 @@
+name: 👻 Ghost Protocol Pulse (Heartbeat)
+
+on:
+  schedule:
+    # Fires every 3 hours
+    - cron: '0 */3 * * *'
+  workflow_dispatch: # Allow manual trigger from GitHub UI
+
+jobs:
+  pulse:
+    name: Pulse Tracked Players
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 🚀 Execute Pulse Sequence
+        run: |
+          echo "🌐 Fetching tracked players list..."
+          RESPONSE=$(curl -s -X GET \
+            "https://nikovelotracker.vercel.app/api/admin/tracked-players" \
+            -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
+            -H "Content-Type: application/json")
+          
+          # Check if API call was successful
+          if [[ $(echo "$RESPONSE" | jq -r '.status') != "success" ]]; then
+            echo "❌ Failed to fetch player list. Response: $RESPONSE"
+            exit 1
+          fi
+
+          PLAYERS=$(echo "$RESPONSE" | jq -r '.players[]' 2>/dev/null || echo "")
+          COUNT=$(echo "$RESPONSE" | jq -r '.count' 2>/dev/null || echo "0")
+          
+          if [[ -z "$PLAYERS" ]]; then
+            echo "👻 No active players discovered. Pulse skipped."
+            exit 0
+          fi
+
+          echo "📊 Total players to pulse: $COUNT"
+          
+          SUCCESS=0
+          FAILED=0
+
+          while IFS= read -r username; do
+            if [[ -z "$username" ]]; then continue; fi
+            
+            echo "--------------------------------------------------------"
+            echo "👤 Player: $username"
+            
+            # Step 1: Initial Hit (Enter page and capture cookies)
+            # -c: write cookies to file
+            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+              "https://nikovelotracker.vercel.app/api/admin/pulse-player/$username" \
+              -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
+              -c cookies.txt)
+            
+            if [[ "$HTTP_STATUS" -eq 200 ]]; then
+              echo "  👣 Hit 1 (Initial): ✅ $HTTP_STATUS"
+            else
+              echo "  👣 Hit 1 (Initial): ❌ $HTTP_STATUS"
+              FAILED=$((FAILED + 1))
+              rm -f cookies.txt
+              continue
+            fi
+            
+            echo "  ⏳ Dwell time: Sleeping 2s..."
+            sleep 2
+            
+            # Step 2: Refresh Hit (Simulate F5 using captured cookies)
+            # -b: read cookies from file
+            HTTP_STATUS_REFRESH=$(curl -s -o /dev/null -w "%{http_code}" \
+              "https://nikovelotracker.vercel.app/api/admin/pulse-player/$username" \
+              -H "Authorization: Bearer ${{ secrets.INTERNAL_KEY }}" \
+              -b cookies.txt)
+            
+            if [[ "$HTTP_STATUS_REFRESH" -eq 200 ]]; then
+              echo "  🔄 Hit 2 (Refresh): ✅ $HTTP_STATUS_REFRESH"
+              SUCCESS=$((SUCCESS + 1))
+            else
+              echo "  🔄 Hit 2 (Refresh): ❌ $HTTP_STATUS_REFRESH"
+              FAILED=$((FAILED + 1))
+            fi
+
+            rm -f cookies.txt
+            
+            # Step 3: Stealth Jitter (4s to 8s) before next player
+            JITTER=$((4 + RANDOM % 5))
+            echo "  🕶️ Stealth jitter: Sleeping ${JITTER}s..."
+            sleep $JITTER
+
+          done <<< "$PLAYERS"
+
+          echo ""
+          echo "=== 📊 Final Summary ==="
+          echo "✅ Successful Pulses: $SUCCESS"
+          echo "❌ Failed Pulses: $FAILED"

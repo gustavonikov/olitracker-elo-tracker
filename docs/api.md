@@ -88,8 +88,8 @@ One-shot, idempotent epicId seeder. Resolves and persists Oli Tracker `epicId` f
 ### `GET /api/admin/refresh-leaderboard`
 Triggered by Vercel Cron to sync the Redis leaderboard cache.
 
-### `GET /api/admin/sync-active-list`
-Returns the automated sync list (tracked players) for GitHub Actions to consume.
+### `GET /api/admin/tracked-players`
+Returns the automated tracked player list for GitHub Actions to consume.
 
 ### `GET /api/admin/ghost-pulse`
 **Ghost Protocol Heartbeat.** Proactively pulses all players in the `tracked_players` list with a random jitter (25s–45s) to maintain activity and prevent session grouping on the Oli Tracker.

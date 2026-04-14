@@ -63,7 +63,7 @@ function getJitteredDelay() {
  * @throws {AppError} Throws with status 403 on anti-bot challenge or 404 on redirect (player not found/blocked).
  * @async
  */
-async function fetchPlayerPage(username) {
+async function fetchPlayerPage(username, existingCookies = null) {
   const url = `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(username)}${CONFIG.URLS.PLAYER_QUERY}`;
   const gotScraping = await getGotScraping();
 
@@ -71,17 +71,27 @@ async function fetchPlayerPage(username) {
   for (let attempt = 1; attempt <= CONFIG.SCRAPER.RETRIES; attempt++) {
     try {
       const browser = getRandomBrowserProfile();
-      response = await gotScraping({
+      
+      const options = {
         url,
         headerGeneratorOptions: {
           browsers: [browser],
           operatingSystems: ['windows'],
           locales: ['en-US', 'en']
         },
-        headers: CONFIG.SCRAPER.BASE_HEADERS,
+        headers: { 
+          ...CONFIG.SCRAPER.BASE_HEADERS
+        },
         timeout: { request: CONFIG.SCRAPER.TIMEOUT },
         retry: { limit: 0 } // Retries are handled manually with jittered delay
-      });
+      };
+
+      // Inject existing cookies if provided (Simulates Refresh)
+      if (existingCookies) {
+        options.headers.cookie = existingCookies;
+      }
+
+      response = await gotScraping(options);
       break;
     } catch (err) {
       if (attempt === CONFIG.SCRAPER.RETRIES) {
@@ -122,7 +132,10 @@ async function fetchPlayerPage(username) {
     throw new AppError(403, 'Anti-bot challenge detected. Retrying...');
   }
 
-  return { html, finalUrl };
+  // Extract cookies to return them for session persistence
+  const setCookie = response.headers['set-cookie'];
+  
+  return { html, finalUrl, cookies: setCookie };
 }
 
 /**

@@ -255,8 +255,7 @@ describe('statsService — Telemetry & Aggregation', () => {
       expect(kvStore.zadd).not.toHaveBeenCalled();
     });
   });
- 
-  describe('pulseTrackedPlayers (Ghost Protocol)', () => {
+  describe('pulsePlayer (Ghost Protocol)', () => {
     let scraperFetcher;
     let Utils;
  
@@ -266,45 +265,28 @@ describe('statsService — Telemetry & Aggregation', () => {
       
       scraperFetcher.fetchPlayerPage.mockResolvedValue({ status: 200 });
       Utils.sleep.mockResolvedValue();
-      
-      kvStore.zrange.mockResolvedValue(['player1', 'player2']);
     });
  
-    test('should execute Double-Pulse (2 hits) for each player', async () => {
-      const result = await statsService.pulseTrackedPlayers();
+    test('should execute Double-Pulse (2 hits) with 2s dwell time', async () => {
+      const result = await statsService.pulsePlayer('niko');
  
-      expect(result.count).toBe(2);
-      // 2 players * 2 hits = 4 calls
-      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledTimes(4);
-      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledWith('player1');
-      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledWith('player2');
-    });
- 
-    test('should wait 2s between pulses for each player', async () => {
-      await statsService.pulseTrackedPlayers();
-      
-      // 2s dwell time * 2 players = 2 calls to sleep(2000)
-      // + jitter for the second player (1 call)
+      expect(result.success).toBe(true);
+      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledTimes(2);
+      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledWith('niko', null);
       expect(Utils.sleep).toHaveBeenCalledWith(2000);
     });
  
-    test('should remain resilient if one player pulse fails', async () => {
-      scraperFetcher.fetchPlayerPage
-        .mockRejectedValueOnce(new Error('Hit 1 Fail'))
-        .mockResolvedValue({ status: 200 }); // Sequential hits continue
+    test('should return success: false if a hit fails', async () => {
+      scraperFetcher.fetchPlayerPage.mockRejectedValueOnce(new Error('Blocked'));
  
-      const result = await statsService.pulseTrackedPlayers();
- 
-      expect(result.count).toBe(2);
-      // Even if player1 fails, it should attempt player2
-      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledWith('player2');
+      const result = await statsService.pulsePlayer('niko');
+      expect(result.success).toBe(false);
     });
- 
-    test('should skip correctly if no players are tracked', async () => {
-      kvStore.zrange.mockResolvedValueOnce([]);
-      const result = await statsService.pulseTrackedPlayers();
-      expect(result.count).toBe(0);
-      expect(scraperFetcher.fetchPlayerPage).not.toHaveBeenCalled();
+
+    test('should handle missing identifier', async () => {
+      const result = await statsService.pulsePlayer(null);
+      expect(result.success).toBe(false);
     });
   });
+
 });

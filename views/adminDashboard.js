@@ -959,7 +959,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               if (type === 'sync') {
                 if (window.Toast) Toast.success('Retrieving sync list...', 2000);
                 try {
-                  const res = await fetch('/api/admin/sync-active-list?key=' + encodeURIComponent(key));
+                  const res = await fetch('/api/admin/tracked-players?key=' + encodeURIComponent(key));
                   const data = await res.json();
                   const players = data.players || [];
                   
