@@ -237,6 +237,9 @@ async function getAllStats() {
       concurrentBreakdown: instanceBreakdown,
       recentErrors: (errorLogRaw || []).map(e => {
         try { return JSON.parse(e); } catch { return { msg: 'Invalid Log', time: new Date().toISOString() }; }
+      }).filter(e => {
+        // [Q2] Retention: Only show errors from the last 24 hours (86.4M ms)
+        return (now - new Date(e.time).getTime() < 86400000);
       }),
       // Keep original keys for internal logic if needed
       dailyScrapes,
