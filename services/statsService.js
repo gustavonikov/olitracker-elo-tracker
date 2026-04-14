@@ -6,6 +6,8 @@
 
 const logger = require('../utils/logger');
 const kvStore = require('../utils/kvStore');
+const scraperFetcher = require('./dataResolver/scraperFetcher');
+const Utils = require('../utils/utils');
 
 // Local cache to avoid redundant calls in the same execution cycle
 const localExpCache = new Set();
@@ -244,7 +246,7 @@ async function getAllStats() {
           // Using raw entry string for LREM to ensure exact match.
           // We don't await this to keep the dashboard response fast.
           const raw = JSON.stringify(e);
-          kvStore.run(['LREM', 'stats:v2:recent_errors', '0', raw]).catch(() => {});
+          kvStore.run(['LREM', 'stats:v2:recent_errors', '0', raw]).catch(() => { });
         }
         return isRecent;
       }),
@@ -411,9 +413,44 @@ async function getTrackedPlayersList() {
   } catch { return []; }
 }
 
+/**
+ * Ghost Protocol Heartbeat logic. 
+ * Sequentially pulses all players in the tracked_players list with stealthy jitter.
+ * Minimalist version: No Redis telemetry, logs only.
+ * 
+ * @returns {Promise<void>}
+ * @async
+ */
+async function pulseTrackedPlayers() {
+  const players = await getTrackedPlayersList();
+  
+  if (!players || players.length === 0) {
+    logger.info('[StatsService] 👻 No players discovered for pulse. Skipping.');
+    return;
+  }
 
+  logger.info(`[StatsService] 👻 Starting Ghost Pulse for ${players.length} players...`);
 
+  for (let i = 0; i < players.length; i++) {
+    const username = players[i];
+    
+    // Stealth Jitter (25s - 45s)
+    if (i > 0) {
+      const jitter = Math.floor(Math.random() * (45000 - 25000 + 1)) + 25000;
+      logger.debug(`[StatsService] Gap delay: ${Math.round(jitter/1000)}s`);
+      await Utils.sleep(jitter);
+    }
 
+    try {
+      await scraperFetcher.fetchPlayerPage(username);
+      logger.info(`[StatsService] ✅ Pulse success: ${username} (${i + 1}/${players.length})`);
+    } catch (err) {
+      logger.warn(`[StatsService] ❌ Pulse failed for ${username}: ${err.message}`);
+    }
+  }
+
+  logger.info('[StatsService] 🏁 Pulse sequence complete.');
+}
 
 module.exports = {
   recordDataFetch,
@@ -424,5 +461,6 @@ module.exports = {
   getActiveConcurrencyCount,
   recordTrackedPlayer,
   getTrackedPlayersList,
-  isPlayerTracked
+  isPlayerTracked,
+  pulseTrackedPlayers
 };

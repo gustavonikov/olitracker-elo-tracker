@@ -23,7 +23,6 @@ router.get('/refresh-leaderboard', async (req, res) => {
   // Security: requireAdminKey middleware (mounted in apiRoutes.js) already ensures 
   // that only MASTER_KEY, INTERNAL_KEY or a Admin JWT can reach this point.
 
-
   const source = req.query.source || 'cron';
   try {
     logger.info(`[Leaderboard] Sync triggered via ${source.toUpperCase()}...`);
@@ -46,6 +45,24 @@ router.get('/refresh-leaderboard', async (req, res) => {
 });
 
 /**
+ * CRON/INTERNAL ENDPOINT: Trigger Ghost Pulse sequence for all tracked players.
+ * Protected by requireAdminKey (ADMIN_SECRET or INTERNAL_KEY).
+ */
+router.get('/ghost-pulse', async (req, res) => {
+  // Immediate response to prevent Cron timeout
+  res.status(202).json({ 
+    message: 'Ghost pulse sequence initiated.',
+    source: req.query.source || 'cron'
+  });
+
+  try {
+    await statsService.pulseTrackedPlayers();
+  } catch (err) {
+    logger.error(`[GhostPulse] Background sequence failed: ${err.message}`);
+  }
+});
+
+/**
  * ADMIN ENDPOINT: Add a player to the Automated Sync List (Tracked).
  * POST /api/admin/track-player
  * Body: { username }
@@ -56,7 +73,7 @@ router.post('/track-player', requireAdminKey, async (req, res) => {
 
   try {
     const name = username.toLowerCase();
-    
+
     // 1. Add to the Tracked Sorted Set (ZSET)
     await recordTrackedPlayer(name);
 
@@ -225,7 +242,7 @@ router.post('/delete-player', requireAdminKey, async (req, res) => {
 router.post('/users', requireAdminKey, async (req, res) => {
   const { username, password, playerName, role } = req.body;
   if (!username || !password) return res.status(400).json({ error: 'Username and password are required' });
-  
+
   try {
     const result = await UserService.upsertUser(username, password, playerName || '', role || 'player');
     if (result.success) {
@@ -244,7 +261,7 @@ router.post('/users', requireAdminKey, async (req, res) => {
 router.patch('/users/:username/player', requireAdminKey, async (req, res) => {
   const { username } = req.params;
   const { playerName } = req.body;
-  
+
   try {
     const result = await UserService.updateUserPlayerName(username, playerName);
     if (result.success) {
@@ -263,7 +280,7 @@ router.patch('/users/:username/player', requireAdminKey, async (req, res) => {
 router.delete('/users/:username', requireAdminKey, async (req, res) => {
   const { username } = req.params;
   if (username.toLowerCase() === 'nikov') return res.status(400).json({ error: 'Cannot delete root admin.' });
-  
+
   try {
     const success = await UserService.deleteUser(username);
     if (success) {
