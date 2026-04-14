@@ -267,13 +267,16 @@ describe('statsService — Telemetry & Aggregation', () => {
       Utils.sleep.mockResolvedValue();
     });
  
-    test('should execute Double-Pulse (2 hits) with 2s dwell time', async () => {
+    it('should execute an atomic pulse hit and return cookies', async () => {
+      const mockCookies = ['test-cookie=123'];
+      scraperFetcher.fetchPlayerPage.mockResolvedValue({ success: true, cookies: mockCookies });
+
       const result = await statsService.pulsePlayer('niko');
- 
+
       expect(result.success).toBe(true);
-      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledTimes(2);
+      expect(result.cookies).toEqual(mockCookies);
+      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledTimes(1);
       expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledWith('niko', null);
-      expect(Utils.sleep).toHaveBeenCalledWith(2000);
     });
  
     test('should return success: false if a hit fails', async () => {
