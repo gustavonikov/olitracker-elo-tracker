@@ -104,7 +104,8 @@ function getRandomInterval() {
  * @async
  */
 async function fetchOverlayData(trigger = 'scheduled_refresh') {
-  const urlParams = new URLSearchParams(window.location.search);
+  const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+  const urlParams = new URLSearchParams(search);
   const epicId = urlParams.get('id');
   const token = urlParams.get('token'); // JWT token for authenticated overlay sessions
 
@@ -195,6 +196,17 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
         message: 'Your session has expired. Please log in to the dashboard and copy your new overlay link.',
         hint:    'Dashboard → Overlay Tab → Copy Link → Update OBS'
       });
+
+      const pathname = window.NavigationService ? window.NavigationService.getPathname() : window.location.pathname;
+      const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+      const redirect = encodeURIComponent(pathname + search);
+      const reason = '&reason=session_expired';
+
+      if (window.NavigationService) {
+        window.NavigationService.redirectToLogin(redirect, reason);
+      } else {
+        window.location.href = `/login?redirect=${redirect}${reason}`;
+      }
       return null; // Signal to STOP the loop entirely
     }
 
@@ -371,7 +383,8 @@ function restoreLastValidState() {
   // [V5.6] Only restore state in streaming environments
   if (!EnvironmentService.isStreamingEnv()) return;
 
-  const urlParams = new URLSearchParams(window.location.search);
+  const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+  const urlParams = new URLSearchParams(search);
   const epicId = urlParams.get('id');
   if (!epicId) return;
 
@@ -460,7 +473,6 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 
     console.log(`[OBS Overlay] 🛰️ Syncing data... [Trigger: ${trigger.toUpperCase()}]`);
 
-    const urlParams = new URLSearchParams(window.location.search);
     const cooldownOverride = await fetchOverlayData(trigger);
 
     // If fetchOverlayData returns null (Ghost Mode or Stop Trigger), we terminate the loop.
@@ -487,7 +499,8 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     // 🛡️ PREVIEW GUARD: Do not poll in Preview mode or maintenance mode
-    const urlParams = new URLSearchParams(window.location.search);
+    const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+    const urlParams = new URLSearchParams(search);
     const isPreview = urlParams.get('preview') === 'true';
     if (isPreview || CURRENT_MIN_POLL === 0) return;
 
@@ -501,7 +514,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Start the loop and detect environment
-window.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () => {
   if (EnvironmentService.isBot()) {
     console.warn('[OBS Overlay] 🛑 Anti-Bot: Automated browser detected. Sync blocked.');
     return;
@@ -545,3 +558,14 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => runRefreshLoop('initial_overlay_load'), initialJitter);
   }
 });
+
+// -- EXPOSURE BRIDGE (For Testing & Global Interop) --
+window.fetchOverlayData = fetchOverlayData;
+window.updateOverlay = updateOverlay;
+window.runRefreshLoop = runRefreshLoop;
+window.renderErrorState = renderErrorState;
+window.getRandomInterval = getRandomInterval;
+window.restoreLastValidState = restoreLastValidState;
+window.isStreamingActive = isStreamingActive;
+window.CURRENT_MIN_POLL = () => CURRENT_MIN_POLL;
+window.CURRENT_MAX_POLL = () => CURRENT_MAX_POLL;
