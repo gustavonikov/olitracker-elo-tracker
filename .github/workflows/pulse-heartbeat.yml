@@ -1,9 +1,9 @@
 name: 👻 Ghost Protocol Pulse (Heartbeat)
 
 on:
-  schedule:
-    # Fires every 2 hours
-    - cron: '0 */2 * * *'
+#  schedule:
+#    # Fires every 2 hours
+#    - cron: '0 */2 * * *'
   workflow_dispatch: # Allow manual trigger from GitHub UI
 
 jobs:
