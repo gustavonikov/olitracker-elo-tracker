@@ -576,7 +576,7 @@ function renderSectionDangerZone() {
                 <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
                   <div>
                     <div style="font-weight:700; font-size:1rem">Clear Monthly Telemetry</div>
-                    <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Scrapes/Day" metrics.</div>
+                    <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Hits/Day" metrics.</div>
                   </div>
                   <button onclick="confirmReset('telemetry')" class="btn btn-danger btn-md btn-list">Clear Analytics</button>
                 </div>
@@ -792,15 +792,15 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           
           <div class="admin-stats-grid">
             <div class="admin-metric-card">
-              <div class="card-label">Avg Scrapes/Day (All Time)</div>
+              <div class="card-label">Avg Hits/Day (All Time)</div>
               <div class="card-value">${summary.daily_avg || 0}</div>
             </div>
             <div class="admin-metric-card">
-              <div class="card-label">Total Scrapes (Last 48h)</div>
+              <div class="card-label">Total Hits (Last 48h)</div>
               <div class="card-value">${summary.total_48h_scrapes || 0}</div>
             </div>
             <div class="admin-metric-card">
-              <div class="card-label">Avg Scrapes/Hour (Last 48h)</div>
+              <div class="card-label">Avg Hits/Hour (Last 48h)</div>
               <div class="card-value">${summary.avg_48h_hourly || 0}</div>
             </div>
             <div class="admin-metric-card" style="border-color: ${(stats.uniquePlayersCount || 0) > 1 ? 'var(--p)' : 'var(--border)'}">
