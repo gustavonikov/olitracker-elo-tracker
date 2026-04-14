@@ -293,12 +293,14 @@ function renderSectionOverlayManagement(stats, config, secret) {
   const apiMax = Math.round((config.api?.max ?? 30000) / 1000);
   const scraperMin = Math.round((config.scraper?.min ?? 30000) / 1000);
   const scraperMax = Math.round((config.scraper?.max ?? 110000) / 1000);
-  const step = config.concurrencyStep || 0.3;
-  const mult = N > 1 ? (1 + (N - 1) * step) : 1;
-  const effApiMin = Math.round(apiMin * mult);
-  const effApiMax = Math.round(apiMax * mult);
-  const effScraperMin = Math.round(scraperMin * mult);
-  const effScraperMax = Math.round(scraperMax * mult);
+  const apiStep = config.api?.step ?? config.concurrencyStep ?? 0.25;
+  const scraperStep = config.scraper?.step ?? config.concurrencyStep ?? 0.3;
+  const apiMult = N > 1 ? (1 + (N - 1) * apiStep) : 1;
+  const scraperMult = N > 1 ? (1 + (N - 1) * scraperStep) : 1;
+  const effApiMin = Math.round(apiMin * apiMult);
+  const effApiMax = Math.round(apiMax * apiMult);
+  const effScraperMin = Math.round(scraperMin * scraperMult);
+  const effScraperMax = Math.round(scraperMax * scraperMult);
 
   const apiJitter = effApiMax - effApiMin;
   const scraperJitter = effScraperMax - effScraperMin;
@@ -425,19 +427,19 @@ function renderSectionOverlayManagement(stats, config, secret) {
                     <span style="font-size:0.8rem; color:var(--sub)">Unique Players:</span>
                     <span style="font-weight:700; color:var(--text)">${N}</span>
                   </div>
-                  <div style="display:flex; justify-content:space-between">
+                  <div style="display:flex; justify-content:space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px;">
                     <span style="font-size:0.8rem; color:var(--sub)">Total Instances:</span>
                     <span style="font-weight:700; color:var(--sub)">${totalSessions}</span>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px;">
-                    <span style="font-size:0.8rem; color:var(--sub)">Current Multiplier:</span>
-                    <span style="font-weight:700; color:${N > 1 ? 'var(--p)' : 'var(--text)'}">${mult.toFixed(2)}x</span>
                   </div>
 
                   <!-- API Section -->
                   <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:var(--p)">🚀 API Valve:</span>
                     <span style="font-weight:700; color:var(--text)">${effApiMin}s – ${effApiMax}s</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between">
+                    <span style="font-size:0.8rem; color:var(--sub)">↳ Multiplier:</span>
+                    <span style="font-weight:700; color:${N > 1 ? 'var(--p)' : 'var(--sub)'}">${apiMult.toFixed(2)}x</span>
                   </div>
                   <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:var(--sub)">API Jitter Window:</span>
@@ -452,6 +454,10 @@ function renderSectionOverlayManagement(stats, config, secret) {
                   <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:#f87171">🛡️ Scraper Valve:</span>
                     <span style="font-weight:700; color:var(--text)">${effScraperMin}s – ${effScraperMax}s</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between">
+                    <span style="font-size:0.8rem; color:var(--sub)">↳ Multiplier:</span>
+                    <span style="font-weight:700; color:${N > 1 ? '#f87171' : 'var(--sub)'}">${scraperMult.toFixed(2)}x</span>
                   </div>
                   <div style="display:flex; justify-content:space-between">
                     <span style="font-size:0.8rem; color:var(--sub)">Scraper Jitter Window:</span>
@@ -806,7 +812,6 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                 Total instances: <b>${stats.concurrentCount || 0}</b>
                 ${renderConcurrentPlatforms(stats.concurrentBreakdown)}
               </div>
-              ${(stats.uniquePlayersCount || 0) > 1 ? `<div style="font-size:0.7rem; color:var(--text); margin-top:8px; background: rgba(139, 92, 246, 0.1); padding: 4px 8px; border-radius: 4px; display: inline-block;">🚦 Multiplier: <b>${(1 + (stats.uniquePlayersCount - 1) * (config.concurrencyStep || 0.3)).toFixed(2)}x</b></div>` : ''}
             </div>
           </div>
 
