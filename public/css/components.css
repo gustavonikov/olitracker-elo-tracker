@@ -829,7 +829,7 @@
 
     .dropdown-item {
       padding: 10px 16px;
-      padding-left: 16px; 
+      padding-left: 16px;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -892,25 +892,34 @@
       color: var(--muted);
       cursor: pointer;
       font-size: 1.1rem;
-      padding: 0 4px;
+      padding: 0;
       opacity: 0;
-      transition: all 0.2s;
+      /* Collapse in flow — zero space reserved, badge not displaced */
+      width: 0;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s;
       display: flex;
       align-items: center;
       justify-content: center;
       line-height: 1;
       height: 22px;
-      width: 22px;
       border-radius: 4px;
     }
 
     .dropdown-item:hover .dropdown-item-remove {
+      width: 22px;
       opacity: 1;
     }
 
     .dropdown-item-remove:hover {
       background: rgba(239, 68, 68, 0.1);
       color: var(--loss);
+    }
+
+    /* Suppress native browser X on type="search" — our custom clear-btn is used instead */
+    input[type="search"]::-webkit-search-cancel-button {
+      display: none;
     }
 
     /* Result header fav button */
