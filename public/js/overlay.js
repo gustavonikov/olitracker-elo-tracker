@@ -141,14 +141,14 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
       const errData = await response.json().catch(() => ({}));
-      const isSessionExpired  = errData.action === 'relogin';
-      const isNotConfigured   = errData.action === 'contact_admin';
+      const isSessionExpired = errData.action === 'relogin';
+      const isNotConfigured = errData.action === 'contact_admin';
 
-      const title   = isSessionExpired ? 'Session Expired'
-        : isNotConfigured  ? 'Overlay Not Configured'
+      const title = isSessionExpired ? 'Session Expired'
+        : isNotConfigured ? 'Overlay Not Configured'
           : '403 Forbidden';
 
-      const color   = isSessionExpired || isNotConfigured ? '#f59e0b' : '#ef4444';
+      const color = isSessionExpired || isNotConfigured ? '#f59e0b' : '#ef4444';
       const message = isSessionExpired
         ? 'Your session has expired. Please log in to the dashboard and copy your new overlay link.'
         : isNotConfigured
@@ -191,10 +191,10 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // Always means session expired in overlay context: no ownership check is possible.
     if (response.status === 401) {
       renderErrorState({
-        title:   'Session Expired',
-        color:   '#f59e0b',
+        title: 'Session Expired',
+        color: '#f59e0b',
         message: 'Your session has expired. Please log in to the dashboard and copy your new overlay link.',
-        hint:    'Dashboard → Overlay Tab → Copy Link → Update OBS'
+        hint: 'Dashboard → Overlay Tab → Copy Link → Update OBS'
       });
 
       const pathname = window.NavigationService ? window.NavigationService.getPathname() : window.location.pathname;
@@ -431,6 +431,10 @@ let isRefreshing = false;
 async function runRefreshLoop(trigger = 'scheduled_refresh') {
   if (isRefreshing) return;
   isRefreshing = true;
+
+  // urlParams is needed for the preview guard below — must be in this scope, not fetchOverlayData's
+  const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
+  const urlParams = new URLSearchParams(search);
 
   try {
     if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
