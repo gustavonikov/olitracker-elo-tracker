@@ -50,11 +50,19 @@ async function getPlayerStats(username) {
  * @returns {boolean} True if any changes were applied to the stats object.
  */
 function applyDayUpdate(stats, day) {
-  const label = day.label;
+  let label = day.label;
   const gain = parseInt(day.netChange?.toString().replace(/[^+-\d]/g, '') || '0', 10);
   const matches = parseInt(day.totalMatches?.toString().replace(/\D/g, '') || '0', 10);
 
   if (!label || label === 'Live Session' || matches === 0) return false;
+
+  // Convert relative labels directly to absolute dates so the persistent store
+  // (and the UI mapper) can correctly organize them by Month and Day.
+  if (label === 'Today' || label === 'Yesterday') {
+    const d = new Date();
+    if (label === 'Yesterday') d.setUTCDate(d.getUTCDate() - 1);
+    label = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  }
 
   const existingIndex = stats.history.findIndex(h => h.date === label);
   let changed = false;
