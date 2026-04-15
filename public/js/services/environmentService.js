@@ -15,7 +15,7 @@ class EnvironmentService {
    * Note: Streamlabs often exposes OBS objects as well.
    */
   static isStreamlabs() {
-    return navigator.userAgent.includes('Streamlabs');
+    return navigator.userAgent.includes('Streamlabs') || navigator.userAgent.includes('SLD');
   }
 
   /**
