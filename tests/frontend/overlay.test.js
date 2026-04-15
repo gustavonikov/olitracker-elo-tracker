@@ -112,4 +112,26 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(document.querySelector('.o-elo-daily').classList.contains('negative')).toBe(true);
     });
   });
+
+  describe('Polling Loop Orchestrator', () => {
+    test('runRefreshLoop schedules next poll after a successful fetch', async () => {
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'testplayer',
+          days: [{ currentElo: 1100, rank: 'Silver #1', netChange: '+10', label: 'Today' }],
+          overlayConfig: { forceNextPoll: 60000, minPoll: 45000, maxPoll: 75000 }
+        })
+      });
+
+      jest.clearAllTimers(); // clear the initial jitter timer from DOMContentLoaded
+      await window.runRefreshLoop('initial_overlay_load');
+
+      // If any unhandled error occurs inside runRefreshLoop (e.g., undeclared variable),
+      // the finally block resets isRefreshing but no timer is scheduled.
+      // getTimerCount() > 0 confirms the full cycle completed and the next poll was scheduled.
+      expect(jest.getTimerCount()).toBeGreaterThan(0);
+    });
+  });
 });
