@@ -32,7 +32,7 @@ describe('LeaderboardService - Full Suite', () => {
     scraper = require('../../services/dataResolver');
     kvStore = require('../../utils/kvStore');
     fs = require('fs');
-    statsService = require('../../services/statsService');
+    _statsService = require('../../services/statsService');
     leaderboardService = require('../../services/leaderboardService');
 
     kvStore.isConfigured.mockReturnValue(false);
