@@ -12,9 +12,10 @@ The Nikov Tracker uses a **Triple-Throttled Architecture** to ensure ultra-fast 
 | **L2: RAM** | Server Node Memory | **7s - 30s** | `{user}` | High-concurrency protection within a single worker. |
 
 ### 🛠️ Invalidation Rules
--   **Admin Bypass**: Admin requests always use `TTL=0`, forcing a fresh scrape.
--   **Overlay Mode**: Overlay requests use a strict **30s L2 TTL** to enforce stealth gaps and protect server reputation.
--   **Account-Linked History Sync**: To minimize Redis costs ("Zero-Redis Tax"), match history **writes** are strictly restricted to the background `cron` process. Tracking is automatically enabled for all registered accounts.
+
+- **Admin Bypass**: Admin requests always use `TTL=0`, forcing a fresh scrape.
+- **Overlay Mode**: Overlay requests use a strict **30s L2 TTL** to enforce stealth gaps and protect server reputation.
+- **Account-Linked History Sync**: To minimize Redis costs ("Zero-Redis Tax"), match history **writes** are strictly restricted to the background `cron` process. Tracking is automatically enabled for all registered accounts.
 
 ---
 
@@ -22,21 +23,21 @@ The Nikov Tracker uses a **Triple-Throttled Architecture** to ensure ultra-fast 
 
 When a request is initiated, the system follows this journey:
 
-1.  **L1 - Browser Check**:
-    -   Examines `localStorage`. If data is within the 30s TTL, it renders instantly (0ms).
-    -   **Exception**: Background syncs bypass L1 to ensure the latest state is fetched.
+1. **L1 - Browser Check**:
+    - Examines `localStorage`. If data is within the 30s TTL, it renders instantly (0ms).
+    - **Exception**: Background syncs bypass L1 to ensure the latest state is fetched.
 
-2.  **L2 - Server RAM Check**:
-    -   The request hits the Vercel server. We check the local execution context memory for a recent (7s) entry.
-    -   Protects the scraper from **"Request Storms"** (multiple concurrent refreshes from different users/tabs).
+2. **L2 - Server RAM Check**:
+    - The request hits the Vercel server. We check the local execution context memory for a recent (7s) entry.
+    - Protects the scraper from **"Request Storms"** (multiple concurrent refreshes from different users/tabs).
 
-3.  **Scraper Engine (Origin)**:
-    -   If all caches miss, fetches fresh data from the Oli Tracker API.
-    -   Reconstructs ELO deltas with 99% accuracy.
+3. **Scraper Engine (Origin)**:
+    - If all caches miss, fetches fresh data from the Oli Tracker API.
+    - Reconstructs ELO deltas with 99% accuracy.
 
-4.  **Cache Backfill**:
-    -   Upon return, updates RAM (L2) and sends data to the browser (L1).
-    -   > **Note (V6.3):** The L3 Redis shared cache (`player:cache:*`) was removed after analysis showed the hit rate (~20-30%) was below the 40% break-even threshold for the current polling intervals.
+4. **Cache Backfill**:
+    - Upon return, updates RAM (L2) and sends data to the browser (L1).
+    - > **Note (V6.3):** The L3 Redis shared cache (`player:cache:*`) was removed after analysis showed the hit rate (~20-30%) was below the 40% break-even threshold for the current polling intervals.
 
 ---
 
