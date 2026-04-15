@@ -147,10 +147,19 @@ describe('Data Resolver Orchestrator (index.js)', () => {
       test('throws unified error if both API and Scraper fail', async () => {
         userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
         apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
-        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403 });
+        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Scraper Block' });
 
         await expect(fetchPlayerData('UnluckyPlayer'))
           .rejects.toThrow(/Both API and scraper failed/);
+      });
+
+      test('throws unified error if search fails AND scraper fails (line 163)', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(null);
+        apiResolver.fetchEpicId.mockRejectedValue({ status: 500, message: 'Search Down' });
+        fetcher.fetchPlayerPage.mockRejectedValue({ status: 503, message: 'Scraper Down' });
+
+        await expect(fetchPlayerData('TotalFailure'))
+          .rejects.toThrow(/Scraper Down/);
       });
 
       test('does not fallback and rethrows for 404 (Not Found) non-retriable', async () => {
@@ -160,6 +169,30 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         await expect(fetchPlayerData('MissingPlayer')).rejects.toMatchObject({ status: 404 });
         expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('__injectMockInstance()', () => {
+    test('forwards mock instance to fetcher (line 38)', () => {
+      const mock = jest.fn();
+      const { __injectMockInstance: inject } = require('../../../services/dataResolver/index');
+      inject(mock);
+      expect(fetcher.__injectMockInstance).toHaveBeenCalledWith(mock);
+    });
+  });
+
+  describe('Internal Helper: _getPersistedEpicId (line 80)', () => {
+    test('returns null if UserService throws', async () => {
+      userService.getEpicIdByPlayerName.mockRejectedValue(new Error('DB Down'));
+      // Using fetchPlayerData to trigger _getPersistedEpicId
+      // and mocking subsequent path to avoid extra errors
+      apiResolver.fetchEpicId.mockResolvedValue('some-id');
+      apiClient.fetchPlayerStats.mockResolvedValue({});
+      apiAdapter.adaptToDayBuckets.mockReturnValue({});
+
+      await fetchPlayerData('some-player');
+      expect(userService.getEpicIdByPlayerName).toHaveBeenCalledWith('some-player');
+      expect(apiResolver.fetchEpicId).toHaveBeenCalled();
     });
   });
 });
