@@ -58,6 +58,16 @@ A vibe do site é **limpeza e clareza primeiro** — espaço bem usado, sem elem
 | **Interações** | Aqui entra a personalidade: micro-animations, shimmer, slide-ins, transitions precisas |
 | **Densidade** | Informação densa onde faz sentido (card de stats), respiro onde o usuário precisa focar |
 
+### Badge Hierarchy — Nikov Tracker Mapping
+Seguindo o princípio global da skill `premium-ux-ui` (Identity → Status → Action):
+
+| Tier | Badge(s) | Quando aparece |
+| :--- | :--- | :--- |
+| **Identity** | `GRINDER` | Sempre no item ME — identidade padrão do usuário autenticado |
+| **Status** | `RANK 1`, `RANK 2`, `RANK 3`, `TOP 5`, `TOP 10`, `TOP 25` | Quando o usuário está no top 100 do leaderboard |
+
+> *Exemplo: usuário autenticado no top 100 → `[GRINDER] [RANK 1]`. Se não estiver no top 100 → apenas `[GRINDER]`.*
+
 > **Resumo:** *"Clean na base, vivo nas interações."* — O usuário não vê floreios visuais em repouso. Ele os descobre ao interagir.
 
 > 🔍 **Pesquisa de inspiração (para o agente):** Quando precisar de referência visual ou validar uma tendência de UX/UI para este projeto, pesquisar:
