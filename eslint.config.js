@@ -13,6 +13,7 @@ module.exports = [
         exports: 'readonly',
         console: 'readonly',
         __filename: 'readonly',
+        AbortController: 'readonly',
         // Browser globals
         window: 'readonly',
         document: 'readonly',
@@ -42,6 +43,25 @@ module.exports = [
       'no-multiple-empty-lines': ['error', { 'max': 1, 'maxEOF': 0 }],
       'no-trailing-spaces': 'error',
       'eol-last': ['error', 'always']
+    }
+  },
+  {
+    // Jest globals — declared explicitly since eslint-plugin-jest is not installed.
+    // Covers all test runner APIs used across the test suite.
+    files: ['tests/**/*.js'],
+    languageOptions: {
+      globals: {
+        describe: 'readonly',
+        test: 'readonly',
+        it: 'readonly',
+        expect: 'readonly',
+        beforeEach: 'readonly',
+        afterEach: 'readonly',
+        beforeAll: 'readonly',
+        afterAll: 'readonly',
+        jest: 'readonly',
+        fail: 'readonly'
+      }
     }
   }
 ];
