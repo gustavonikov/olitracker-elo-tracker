@@ -255,41 +255,5 @@ describe('statsService — Telemetry & Aggregation', () => {
       expect(kvStore.zadd).not.toHaveBeenCalled();
     });
   });
-  describe('pulsePlayer (Ghost Protocol)', () => {
-    let scraperFetcher;
-    let Utils;
-
-    beforeEach(() => {
-      scraperFetcher = require('../../services/dataResolver/scraperFetcher');
-      Utils = require('../../utils/utils');
-
-      scraperFetcher.fetchPlayerPage.mockResolvedValue({ status: 200 });
-      Utils.sleep.mockResolvedValue();
-    });
-
-    it('should execute an atomic pulse hit and return cookies', async () => {
-      const mockCookies = ['test-cookie=123'];
-      scraperFetcher.fetchPlayerPage.mockResolvedValue({ success: true, cookies: mockCookies });
-
-      const result = await statsService.pulsePlayer('niko');
-
-      expect(result.success).toBe(true);
-      expect(result.cookies).toEqual(mockCookies);
-      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledTimes(1);
-      expect(scraperFetcher.fetchPlayerPage).toHaveBeenCalledWith('niko', null);
-    });
-
-    test('should return success: false if a hit fails', async () => {
-      scraperFetcher.fetchPlayerPage.mockRejectedValueOnce(new Error('Blocked'));
-
-      const result = await statsService.pulsePlayer('niko');
-      expect(result.success).toBe(false);
-    });
-
-    test('should handle missing identifier', async () => {
-      const result = await statsService.pulsePlayer(null);
-      expect(result.success).toBe(false);
-    });
-  });
 
 });

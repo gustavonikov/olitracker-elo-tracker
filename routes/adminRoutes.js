@@ -45,38 +45,6 @@ router.get('/refresh-leaderboard', async (req, res) => {
 });
 
 /**
- * CRON/INTERNAL ENDPOINT: Trigger Ghost Pulse for a SINGLE player.
- * Protected by requireAdminKey (ADMIN_SECRET or INTERNAL_KEY).
- * GET /api/admin/pulse-player/:username
- */
-router.get('/pulse-player/:username', async (req, res) => {
-  const { username } = req.params;
-  const existingCookies = req.headers['x-pulse-cookies'] || null;
-
-  try {
-    const result = await statsService.pulsePlayer(username, existingCookies);
-
-    if (result.success) {
-      // Use standard Set-Cookie headers so curl -c/--cookie-jar can handle it natively
-      if (result.cookies && Array.isArray(result.cookies)) {
-        res.setHeader('Set-Cookie', result.cookies);
-      }
-
-      res.json({
-        status: 'Success',
-        username,
-        type: existingCookies ? 'refresh' : 'initial'
-      });
-    } else {
-      res.status(500).json({ status: 'Error', error: result.error });
-    }
-  } catch (err) {
-    logger.error(`[GhostPulse] Singular pulse failed for ${username}: ${err.message}`);
-    res.status(500).json({ status: 'Error', error: err.message });
-  }
-});
-
-/**
  * ADMIN ENDPOINT: Add a player to the Automated Sync List (Tracked).
  * POST /api/admin/track-player
  * Body: { username }

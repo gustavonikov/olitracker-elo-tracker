@@ -6,7 +6,6 @@
 
 const logger = require('../utils/logger');
 const kvStore = require('../utils/kvStore');
-const scraperFetcher = require('./dataResolver/scraperFetcher');
 
 // Local cache to avoid redundant calls in the same execution cycle
 const localExpCache = new Set();
@@ -412,28 +411,6 @@ async function getTrackedPlayersList() {
   } catch { return []; }
 }
 
-/**
- * Pings a player's profile to refresh their data and update their "last seen" timestamp.
- * This is used by the GitHub Actions heartbeat to keep the "Active Players" list fresh.
- *
- * @param {string} username - The player username to pulse.
- * @param {string|null} [cookies=null] - Optional cookies for session persistence.
- * @returns {Promise<{success: boolean, cookies?: string, error?: string}>} Result of the operation.
- * @async
- */
-async function pulsePlayer(username, cookies = null) {
-  if (!username) return { success: false };
-
-  try {
-    const result = await scraperFetcher.fetchPlayerPage(username, cookies);
-    logger.info(`[StatsService] 👣 Pulse success: ${username}${cookies ? ' (Refresh)' : ' (Initial)'}`);
-    return { success: true, cookies: result.cookies };
-  } catch (err) {
-    logger.warn(`[StatsService] ❌ Pulse failed for ${username}: ${err.message}`);
-    return { success: false, error: err.message };
-  }
-}
-
 module.exports = {
   recordDataFetch,
   recordOverlayActivity,
@@ -443,6 +420,5 @@ module.exports = {
   getActiveConcurrencyCount,
   recordTrackedPlayer,
   getTrackedPlayersList,
-  isPlayerTracked,
-  pulsePlayer
+  isPlayerTracked
 };

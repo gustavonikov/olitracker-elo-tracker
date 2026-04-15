@@ -5,6 +5,7 @@ This document defines the **Request Context** used by the Nikov Tracker backend.
 ---
 
 ## 🌍 Request Sources (`source`)
+
 Identifies where the request originated from a structural perspective.
 
 | Source | Description | Priority |
@@ -18,9 +19,11 @@ Identifies where the request originated from a structural perspective.
 ---
 
 ## 🔍 Interaction Triggers (`trigger`)
+
 Specific events that initiated the request.
 
 ### 💻 Website
+
 The Website appends context to triggers based on the active tab (e.g., `manual_click_on_today`).
 
 | Trigger | Description |
@@ -35,6 +38,7 @@ The Website appends context to triggers based on the active tab (e.g., `manual_c
 | `admin_manual_sync` | Manual per-player sync triggered from the Admin Activity Log. |
 
 ### 🎥 Overlay (OBS / Streaming)
+
 The Overlay uses smart polling logic to minimize server load.
 
 | Trigger | Description |
@@ -48,17 +52,18 @@ The Overlay uses smart polling logic to minimize server load.
 | `web_view` | Single load when the overlay URL is opened in a standard web browser. |
 
 ### 🤖 Automated Background Tasks (CRON)
+
 Centralized maintenance and stealth protocols.
 
 | Trigger | Description |
 | :--- | :--- |
-| `ghost_pulse_heartbeat` | Hourly proactive sync for all tracked players to maintain platform activity status. |
 | `cron_leaderboard_refresh` | Daily sync of the global top 100 cache from the Oli Tracker leaderboard. |
 
 ---
 
 ## 🔬 Telemetry Flow
-Every request is passed through the `fetchPlayerData(username, source, trigger)` utility. 
+
+Every request is passed through the `fetchPlayerData(username, source, trigger)` utility.
 
 ```javascript
 // Example Overlay Refresh Call
