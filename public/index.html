@@ -576,7 +576,6 @@
 
       // [UX REFINERY] Unified Identity Logic
       const currentUser = StorageService.getCurrentUser();
-      const loggedInName = currentUser ? currentUser.username : '';
 
       // [V5.5] Multi-Tenant Intersection: Account Permission + Ownership + Whitelist
       const hasPermission = currentUser && currentUser.hasOverlayPermission;
@@ -622,6 +621,11 @@
       // Proactive State Update: mark attempt BEFORE starting
       lastLookupName = username;
       lastFetchAttemptTime = now;
+
+      // Persist to Recent Searches — block only known background triggers.
+      // Any new user-facing trigger saves automatically without list maintenance.
+      const BACKGROUND_TRIGGERS = ['initial_page_load'];
+      if (!BACKGROUND_TRIGGERS.includes(trigger)) StorageService.saveToHistory(username);
 
       // --- CLIENT-SIDE CACHE LAYER ---
       // Uses StorageService to check for a fresh copy (< 30s) in localStorage
@@ -909,6 +913,7 @@
       activeInputForDropdown.value = name;
       if (activeInputForDropdown === input) {
         updateClearBtn();
+        StorageService.saveToHistory(name);
         lookup(false, 'dropdown_select');
       } else {
         updateCompareInputsState();
