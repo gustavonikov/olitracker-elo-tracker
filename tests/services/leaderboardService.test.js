@@ -102,36 +102,6 @@ describe('LeaderboardService - Full Suite', () => {
       await r1;
       expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(1);
     });
-
-    test('Lazy initialization: getLeaderboardSuggestions triggers initialization if not called', async () => {
-      kvStore.isConfigured.mockReturnValue(true);
-      kvStore.get.mockResolvedValue({ data: [{ rank: 1, elo: 500 }], timestamp: now });
-
-      // Call suggestion WITHOUT calling initialize first
-      const info = await leaderboardService.getLeaderboardSuggestions();
-
-      expect(kvStore.get).toHaveBeenCalledWith('leaderboard', 1);
-      expect(info).toHaveLength(1);
-    });
-
-    test('Lazy initialization: Concurrent requests join the same load promise', async () => {
-      kvStore.isConfigured.mockReturnValue(true);
-
-      let resolveKv;
-      const kvPromise = new Promise(resolve => { resolveKv = resolve; });
-      kvStore.get.mockReturnValue(kvPromise);
-
-      // Fire multiple concurrent requests on a fresh instance
-      const p1 = leaderboardService.getLeaderboardSuggestions();
-      const p2 = leaderboardService.getNextRankInfo('#10', 1000);
-
-      resolveKv({ data: [{ rank: 1, elo: 5000 }], timestamp: now });
-
-      await Promise.all([p1, p2]);
-
-      // kvStore.get should only be called ONCE
-      expect(kvStore.get).toHaveBeenCalledTimes(1);
-    });
   });
 
   describe('Storage Failure Resilience', () => {

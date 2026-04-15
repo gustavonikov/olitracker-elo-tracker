@@ -13,7 +13,6 @@ let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
 let refreshPromise = null;
 let _loadPromise = null; // Guards against race condition on cold start: requests await KV load before checking timestamps
-let _initialized = false;
 
 /**
  * Persists cache to Vercel KV (Redis) or Local File.
@@ -186,16 +185,9 @@ async function initialize() {
  * @async
  */
 async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
-  // --- LAZY INITIALIZATION GUARD ---
-  if (!_initialized) {
-    _initialized = true;
-    _loadPromise = initialize(); // Fire and don't re-entry
-    await _loadPromise;
-  } else if (_loadPromise) {
-    // Wait for initial KV load to complete (fast, ~50-200ms) before checking lastFetchTime.
-    // Prevents cold-start race where lastFetchTime=0 triggers a spurious fallback refresh.
-    await _loadPromise;
-  }
+  // Wait for initial KV load to complete (fast, ~50-200ms) before checking lastFetchTime.
+  // Prevents cold-start race where lastFetchTime=0 triggers a spurious fallback refresh.
+  if (_loadPromise) await _loadPromise;
 
   // ACTIVE REFRESH: Only if data is > 1h old (Fallback since Cron handles 15m refreshes)
   const now = Date.now();
@@ -250,15 +242,8 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
  * @async
  */
 async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
-  // --- LAZY INITIALIZATION GUARD ---
-  if (!_initialized) {
-    _initialized = true;
-    _loadPromise = initialize();
-    await _loadPromise;
-  } else if (_loadPromise) {
-    // Same cold-start guard as getNextRankInfo
-    await _loadPromise;
-  }
+  // Same cold-start guard as getNextRankInfo
+  if (_loadPromise) await _loadPromise;
 
   const now = Date.now();
   // GUARD: Same as getNextRankInfo
@@ -295,15 +280,6 @@ async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
  * @async
  */
 async function getLeaderboardSuggestions() {
-  // --- LAZY INITIALIZATION GUARD ---
-  if (!_initialized) {
-    _initialized = true;
-    _loadPromise = initialize();
-    await _loadPromise;
-  } else if (_loadPromise) {
-    await _loadPromise;
-  }
-
   return leaderboardCache.map(p => ({
     name: p.name,
     rank: p.rank

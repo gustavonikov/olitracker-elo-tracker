@@ -141,14 +141,14 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
       const errData = await response.json().catch(() => ({}));
-      const isSessionExpired = errData.action === 'relogin';
-      const isNotConfigured = errData.action === 'contact_admin';
+      const isSessionExpired  = errData.action === 'relogin';
+      const isNotConfigured   = errData.action === 'contact_admin';
 
-      const title = isSessionExpired ? 'Session Expired'
-        : isNotConfigured ? 'Overlay Not Configured'
+      const title   = isSessionExpired ? 'Session Expired'
+        : isNotConfigured  ? 'Overlay Not Configured'
           : '403 Forbidden';
 
-      const color = isSessionExpired || isNotConfigured ? '#f59e0b' : '#ef4444';
+      const color   = isSessionExpired || isNotConfigured ? '#f59e0b' : '#ef4444';
       const message = isSessionExpired
         ? 'Your session has expired. Please log in to the dashboard and copy your new overlay link.'
         : isNotConfigured
@@ -187,27 +187,14 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
       return cooldown;
     }
 
-    // [V6.2] JWT Secret Rotated or expired — token invalid in overlay context.
-    // OBS Strategy: enter slow retry loop (5min) — auto-recovers when user updates the OBS URL with a fresh token.
-    // Browser Strategy: redirect to login so the user can copy a new overlay link.
+    // [V6.2] JWT Secret Rotated — token is valid in structure but signed with old secret.
+    // Always means session expired in overlay context: no ownership check is possible.
     if (response.status === 401) {
-      const isStreamingEnv = typeof EnvironmentService !== 'undefined' && EnvironmentService.isStreamingEnv();
-
-      if (isStreamingEnv) {
-        // In OBS: redirecting to /login is useless (browser source can't log in).
-        // Enter hibernation — the overlay will self-recover when the user refreshes the OBS source.
-        const RETRY_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
-        console.warn(`[OBS Overlay] 🔑 401: Token expired. Retrying in ${RETRY_INTERVAL_MS / 60000}min. Update your OBS overlay URL to recover.`);
-        EnvironmentService.sendRemoteLog('WARN', '401 Token expired in OBS. Entering retry hibernation.', { trigger });
-        return RETRY_INTERVAL_MS; // Keep the loop alive — slow retry
-      }
-
-      // Browser: redirect to login so the user can generate a new link.
       renderErrorState({
-        title: 'Session Expired',
-        color: '#f59e0b',
+        title:   'Session Expired',
+        color:   '#f59e0b',
         message: 'Your session has expired. Please log in to the dashboard and copy your new overlay link.',
-        hint: 'Dashboard → Overlay Tab → Copy Link → Update OBS'
+        hint:    'Dashboard → Overlay Tab → Copy Link → Update OBS'
       });
 
       const pathname = window.NavigationService ? window.NavigationService.getPathname() : window.location.pathname;
