@@ -7,9 +7,22 @@ html, body#overlay-body {
   overflow: hidden !important;
 }
 
-/* Restores Dark theme & Grid patterns ONLY when viewing via normal Browser (Web) */
+/* Restores Dark theme, Grid patterns & depth shadows ONLY when viewing via normal Browser (Web) */
 body#overlay-body.is-web {
   background: #0b0c10 !important; /* Premium Obsidian Dark */
+}
+
+/* Restores premium card depth — hidden in OBS to avoid black halo */
+body#overlay-body.is-web .overlay-container {
+  box-shadow:
+    0 25px 60px rgba(0, 0, 0, 0.95),
+    inset 0 0 15px rgba(139, 92, 246, 0.05);
+  animation: glow-pulse-web 6s infinite ease-in-out;
+}
+
+@keyframes glow-pulse-web {
+  0%, 100% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9); }
+  50%       { box-shadow: 0 25px 70px rgba(0, 0, 0, 0.95); }
 }
 
 body#overlay-body.is-web::before {
@@ -87,8 +100,7 @@ body#overlay-body {
   overflow: hidden; 
   
   box-shadow: 
-    0 25px 60px rgba(0, 0, 0, 0.95), 
-    inset 0 0 15px rgba(139, 92, 246, 0.05); /* Very subtle internal glow only */
+    inset 0 0 15px rgba(139, 92, 246, 0.05); /* OBS-safe: no outer black shadow */
   
   transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   animation: glow-pulse 6s infinite ease-in-out; 
@@ -112,8 +124,8 @@ body#overlay-body {
 }
 
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9); }
-  50%       { box-shadow: 0 25px 70px rgba(0, 0, 0, 0.95); }
+  0%, 100% { box-shadow: inset 0 0 12px rgba(139, 92, 246, 0.04); }
+  50%       { box-shadow: inset 0 0 18px rgba(139, 92, 246, 0.08); }
 }
 
 .overlay-container.hidden {
