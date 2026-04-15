@@ -281,3 +281,59 @@ describe('PlayerController — getSearchStats (epicId propagation)', () => {
     expect(res.json.mock.calls[0][0].isOwner).toBe(false);
   });
 });
+
+describe('PlayerController — getSearchStats (trusted-caller source resolution)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    adminService.getOverlayConfig.mockResolvedValue(MOCK_OVERLAY_CONFIG);
+    playerService.getPlayerData.mockResolvedValue({ ...MOCK_PLAYER_DATA });
+  });
+
+  test('[CRON] admin caller with ?source=cron forwards "cron" to playerService', async () => {
+    const req = {
+      params:  { username: MOCK_USERNAME },
+      query:   { source: 'cron' },
+      headers: {},
+      user:    { role: 'admin', playerName: MOCK_USERNAME }
+    };
+    const res = mockRes();
+
+    await playerController.getSearchStats(req, res);
+
+    expect(playerService.getPlayerData).toHaveBeenCalledWith(
+      MOCK_USERNAME, 'cron', null
+    );
+  });
+
+  test('[SECURITY] regular user with ?source=cron is clamped to "lookup"', async () => {
+    const req = {
+      params:  { username: MOCK_USERNAME },
+      query:   { source: 'cron' },
+      headers: {},
+      user:    { role: 'user', playerName: MOCK_USERNAME }
+    };
+    const res = mockRes();
+
+    await playerController.getSearchStats(req, res);
+
+    expect(playerService.getPlayerData).toHaveBeenCalledWith(
+      MOCK_USERNAME, 'lookup', null
+    );
+  });
+
+  test('[DEFAULT] admin caller without ?source defaults to "lookup"', async () => {
+    const req = {
+      params:  { username: MOCK_USERNAME },
+      query:   {},
+      headers: {},
+      user:    { role: 'admin', playerName: MOCK_USERNAME }
+    };
+    const res = mockRes();
+
+    await playerController.getSearchStats(req, res);
+
+    expect(playerService.getPlayerData).toHaveBeenCalledWith(
+      MOCK_USERNAME, 'lookup', null
+    );
+  });
+});

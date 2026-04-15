@@ -178,7 +178,13 @@ class PlayerController {
 
     try {
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
-      const result = await playerService.getPlayerData(username, 'lookup', previousElo);
+
+      // Respect ?source=cron from trusted callers (internal_service / admin) only.
+      // Regular web users always get 'lookup' regardless of query param to prevent sync abuse.
+      const isTrustedCaller = req.user?.role === 'admin';
+      const requestedSource = isTrustedCaller ? (req.query.source || 'lookup') : 'lookup';
+
+      const result = await playerService.getPlayerData(username, requestedSource, previousElo);
 
       const overlayConfig = await adminService.getOverlayConfig();
       const isWhitelisted = (overlayConfig.allowedPlayers || [])
