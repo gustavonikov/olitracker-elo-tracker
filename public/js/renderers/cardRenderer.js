@@ -183,13 +183,16 @@ class CardRenderer {
    * @param {Object|null} seasonal
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner) {
     const safeUser = escapeHtml(username);
+    const playerBadge = isOwner
+      ? ''
+      : `<button class="fav-btn ${isFav ? 'active' : ''}" data-name="${safeUser}" onclick="window.toggleFavorite('${safeUser}')" title="Favorite player">
+            ${isFav ? '★' : '☆'}
+          </button>`;
     return `<div class="result-player">
         <div class="result-player-header">
-          <button class="fav-btn ${isFav ? 'active' : ''}" data-name="${safeUser}" onclick="window.toggleFavorite('${safeUser}')" title="Favorite player">
-            ${isFav ? '★' : '☆'}
-          </button>
+          ${playerBadge}
           <div class="result-player-name">${safeUser}</div>
           ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
         </div>
@@ -306,6 +309,7 @@ class CardRenderer {
       : '';
 
     const isFav = getFavorites().includes(username);
+    const isOwner = typeof StorageService !== 'undefined' && StorageService.isOwner(username);
 
     const resetDate = new Date();
     resetDate.setUTCHours(0, 0, 0, 0);
@@ -314,7 +318,7 @@ class CardRenderer {
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo) : ''}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">

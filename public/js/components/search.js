@@ -13,6 +13,9 @@ class SearchComponent {
 
     const filter = targetInput.value;
     const val = filter.toLowerCase();
+    const currentUser = window.StorageService?.getCurrentUser?.();
+    const mePlayerName = currentUser?.playerName ?? null;
+    const meMatch = mePlayerName && mePlayerName.toLowerCase().includes(val);
 
     const getBadgeUI = (name) => {
       const playerObj = topUnrealPlayers.find(p => p.name === name);
@@ -34,13 +37,13 @@ class SearchComponent {
       return { html: '' };
     };
 
-    const favs = getFavorites().filter(f => f.toLowerCase().includes(val));
-    const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h));
+    const favs = getFavorites().filter(f => f.toLowerCase().includes(val) && !window.StorageService.isOwner(f));
+    const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h) && !window.StorageService.isOwner(h));
     const top100 = topUnrealPlayers.filter(p =>
-      p.name.toLowerCase().includes(val) && !favs.includes(p.name) && !history.includes(p.name)
+      p.name.toLowerCase().includes(val) && !favs.includes(p.name) && !history.includes(p.name) && !window.StorageService.isOwner(p.name)
     ).slice(0, 10).map(p => p.name);
 
-    if (favs.length === 0 && history.length === 0 && top100.length === 0) {
+    if (!meMatch && favs.length === 0 && history.length === 0 && top100.length === 0) {
       dropdown.style.display = 'none';
       return;
     }
@@ -50,6 +53,19 @@ class SearchComponent {
     }
 
     let html = '';
+
+    if (meMatch) {
+      const badge = getBadgeUI(mePlayerName);
+      const youBadge = '<div style="font-size: 0.6rem; color: #a78bfa; background: rgba(167, 139, 250, 0.12); border: 1px solid rgba(167, 139, 250, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 4px; font-weight: 800; opacity: 1; letter-spacing: 0.05em;">YOU</div>';
+
+      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon">👤</span> ME</span></div>';
+      html += `<div class="dropdown-item" onmousedown="window.applySuggestion('${escapeHtml(mePlayerName)}')">
+        <span class="dropdown-icon">👤</span>
+        <span style="flex: 1">${escapeHtml(mePlayerName)}</span>
+        ${badge.html}${youBadge}
+      </div>`;
+    }
+
     if (favs.length > 0) {
       html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon" style="color:#fbbf24">★</span> FAVORITES</span></div>';
       favs.forEach(f => {

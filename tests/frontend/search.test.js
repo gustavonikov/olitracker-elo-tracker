@@ -12,7 +12,8 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
     // Mock StorageService before each test
     window.StorageService = {
       isAdmin: jest.fn(() => false),
-      isOwner: jest.fn(() => false)
+      isOwner: jest.fn(() => false),
+      getCurrentUser: jest.fn(() => null)
     };
     document.body.innerHTML = `
       <div id="search-container">
@@ -94,6 +95,79 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
       const favIdx = dropdown.innerHTML.indexOf('FAVORITES');
       const histIdx = dropdown.innerHTML.indexOf('RECENT SEARCHES');
       expect(favIdx).toBeLessThan(histIdx);
+    });
+  });
+
+  describe('"ME" section (authenticated user)', () => {
+    test('TC-01: renders ME section at the top when user is logged in', () => {
+      window.StorageService.getCurrentUser.mockReturnValue({ playerName: 'Nikov', role: 'user' });
+      const input = document.querySelector('[data-id="main-search-input"]');
+      input.value = '';
+
+      window.renderSearchDropdown(input, []);
+
+      const dropdown = document.getElementById('search-dropdown');
+      // Should contain the section title
+      expect(dropdown.innerHTML).toContain('ME');
+      // Should contain the player name
+      expect(dropdown.innerHTML).toContain('Nikov');
+      // Should contain the YOU badge
+      expect(dropdown.innerHTML).toContain('YOU');
+      // Check it is at the very top (before any other potential content)
+      expect(dropdown.innerHTML.indexOf('ME')).toBeLessThan(dropdown.innerHTML.indexOf('FAVORITES') === -1 ? 9999 : dropdown.innerHTML.indexOf('FAVORITES'));
+    });
+
+    test('TC-03: excludes logged-in user from FAVORITES to avoid duplication', () => {
+      window.StorageService.getCurrentUser.mockReturnValue({ playerName: 'Nikov', role: 'user' });
+      // isOwner must mirror StorageService.isOwner: true only for the logged-in player's name
+      window.StorageService.isOwner.mockImplementation(
+        (name) => name.toLowerCase() === 'nikov'
+      );
+      window.getFavorites.mockReturnValue(['Nikov', 'OtherPlayer']);
+
+      const input = document.querySelector('[data-id="main-search-input"]');
+      input.value = '';
+
+      window.renderSearchDropdown(input, []);
+
+      const dropdown = document.getElementById('search-dropdown');
+      const html = dropdown.innerHTML;
+
+      // MY PROFILE section must exist and contain Nikov
+      const myProfileSectionEnd = html.indexOf('FAVORITES');
+      expect(myProfileSectionEnd).toBeGreaterThan(-1);
+      const myProfileHtml = html.slice(0, myProfileSectionEnd);
+      expect(myProfileHtml).toContain('Nikov');
+
+      // The FAVORITES section must NOT contain Nikov (no duplication)
+      const favoritesHtml = html.slice(myProfileSectionEnd);
+      expect(favoritesHtml).not.toContain("applySuggestion('Nikov')");
+
+      // Verify OtherPlayer is still rendered in Favorites
+      expect(dropdown.innerHTML).toContain('OtherPlayer');
+    });
+
+    test('TC-05: does not render ME section when user is not logged in', () => {
+      window.StorageService.getCurrentUser.mockReturnValue(null);
+      const input = document.querySelector('[data-id="main-search-input"]');
+      input.value = '';
+
+      window.renderSearchDropdown(input, []);
+
+      const dropdown = document.getElementById('search-dropdown');
+      expect(dropdown.innerHTML).not.toContain('ME');
+      expect(dropdown.innerHTML).not.toContain('YOU');
+    });
+
+    test('TC-06: does not render ME section if filter does not match username', () => {
+      window.StorageService.getCurrentUser.mockReturnValue({ playerName: 'Nikov', role: 'user' });
+      const input = document.querySelector('[data-id="main-search-input"]');
+      input.value = 'Xyz'; // Does not match Nikov
+
+      window.renderSearchDropdown(input, []);
+
+      const dropdown = document.getElementById('search-dropdown');
+      expect(dropdown.innerHTML).not.toContain('ME');
     });
   });
 });
