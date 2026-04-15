@@ -38,6 +38,11 @@ describe('EnvironmentService', () => {
     expect(window.EnvironmentService.isStreamlabs()).toBe(true);
   });
 
+  test('isStreamlabs identifies via SLD signature (Streamlabs Desktop)', () => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Windows NT 6.2; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.5060.134 OBS/30.2.3 SLD Safari/537.36', configurable: true });
+    expect(window.EnvironmentService.isStreamlabs()).toBe(true);
+  });
+
   test('isTikTokStudio identifies via ttwebview', () => {
     window.ttwebview = {};
     expect(window.EnvironmentService.isTikTokStudio()).toBe(true);
