@@ -58,14 +58,25 @@ function renderErrorState({ title, message, hint, color }) {
 /**
  * Checks if the OBS stream is currently live.
  * Returns true in non-OBS environments (browser/preview) to avoid false pauses.
+ * Returns true unconditionally for Streamlabs — their window.obsstudio.getStatus()
+ * compatibility layer does not reliably report streaming=true, which would permanently
+ * activate Smart Pause and block all data refreshes.
  *
- * @returns {Promise<boolean>} True if streaming is active.
+ * @returns {Promise<boolean>} True if streaming is active (or environment is non-OBS/Streamlabs).
  * @async
  */
 async function isStreamingActive() {
   if (!window.obsstudio || typeof window.obsstudio.getStatus !== 'function') {
     return true; // Not inside OBS — always active (browser/preview mode)
   }
+
+  // Streamlabs injects window.obsstudio for OBS compatibility, but their getStatus()
+  // implementation doesn't reliably report streaming=true even when live.
+  // Bypassing the check here prevents Smart Pause from permanently throttling Streamlabs overlays.
+  if (EnvironmentService.isStreamlabs()) {
+    return true;
+  }
+
   return new Promise(resolve => {
     try {
       window.obsstudio.getStatus(status => {
