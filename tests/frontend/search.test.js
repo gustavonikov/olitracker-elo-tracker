@@ -111,8 +111,8 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
       expect(dropdown.innerHTML).toContain('ME');
       // Should contain the player name
       expect(dropdown.innerHTML).toContain('Nikov');
-      // Should contain the YOU badge
-      expect(dropdown.innerHTML).toContain('YOU');
+      // Should contain the GRINDER badge (default identity for authenticated user)
+      expect(dropdown.innerHTML).toContain('GRINDER');
       // Check it is at the very top (before any other potential content)
       expect(dropdown.innerHTML.indexOf('ME')).toBeLessThan(dropdown.innerHTML.indexOf('FAVORITES') === -1 ? 9999 : dropdown.innerHTML.indexOf('FAVORITES'));
     });
@@ -157,6 +157,7 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
       const dropdown = document.getElementById('search-dropdown');
       expect(dropdown.innerHTML).not.toContain('ME');
       expect(dropdown.innerHTML).not.toContain('YOU');
+      expect(dropdown.innerHTML).not.toContain('GRINDER');
     });
 
     test('TC-06: does not render ME section if filter does not match username', () => {
@@ -168,6 +169,22 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
 
       const dropdown = document.getElementById('search-dropdown');
       expect(dropdown.innerHTML).not.toContain('ME');
+    });
+
+    test('TC-07: renders GRINDER + rank badge when user is in top 100', () => {
+      window.StorageService.getCurrentUser.mockReturnValue({ playerName: 'Nikov', role: 'user' });
+      window.StorageService.isOwner.mockReturnValue(false);
+      const input = document.querySelector('[data-id="main-search-input"]');
+      input.value = '';
+
+      window.renderSearchDropdown(input, [{ name: 'Nikov', rank: 1 }]);
+
+      const dropdown = document.getElementById('search-dropdown');
+      // Both badges must coexist in the ME item
+      expect(dropdown.innerHTML).toContain('GRINDER');
+      expect(dropdown.innerHTML).toContain('RANK 1');
+      // GRINDER must appear before RANK 1 (identity before status)
+      expect(dropdown.innerHTML.indexOf('GRINDER')).toBeLessThan(dropdown.innerHTML.indexOf('RANK 1'));
     });
   });
 });

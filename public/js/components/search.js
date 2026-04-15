@@ -55,14 +55,15 @@ class SearchComponent {
     let html = '';
 
     if (meMatch) {
-      const badge = getBadgeUI(mePlayerName);
-      const youBadge = '<div style="font-size: 0.6rem; color: #a78bfa; background: rgba(167, 139, 250, 0.12); border: 1px solid rgba(167, 139, 250, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 4px; font-weight: 800; opacity: 1; letter-spacing: 0.05em;">YOU</div>';
+      const meBadge = getBadgeUI(mePlayerName);
+      const grindBadge = '<div style="font-size: 0.6rem; color: #a78bfa; background: rgba(167, 139, 250, 0.12); border: 1px solid rgba(167, 139, 250, 0.3); padding: 1px 4px; border-radius: 4px; margin-left: 8px; font-weight: 800; opacity: 1; letter-spacing: 0.05em;">GRINDER</div>';
+      const meBadgeHtml = grindBadge + meBadge.html;
 
-      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon">👤</span> ME</span></div>';
+      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon">🧑</span> ME</span></div>';
       html += `<div class="dropdown-item" onmousedown="window.applySuggestion('${escapeHtml(mePlayerName)}')">
-        <span class="dropdown-icon">👤</span>
+        <span class="dropdown-icon">🧑</span>
         <span style="flex: 1">${escapeHtml(mePlayerName)}</span>
-        ${badge.html}${youBadge}
+        ${meBadgeHtml}
       </div>`;
     }
 
