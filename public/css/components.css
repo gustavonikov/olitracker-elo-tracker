@@ -894,11 +894,14 @@
       font-size: 1.1rem;
       padding: 0;
       opacity: 0;
-      /* Collapse in flow — zero space reserved, badge not displaced */
+      /* Collapse in flow — cancel flex gap when hidden so badge aligns with other sections */
       width: 0;
+      margin-left: -12px;
       overflow: hidden;
       flex-shrink: 0;
-      transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s;
+      transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                  margin-left 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.15s;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -909,6 +912,7 @@
 
     .dropdown-item:hover .dropdown-item-remove {
       width: 22px;
+      margin-left: 0;
       opacity: 1;
     }
 
