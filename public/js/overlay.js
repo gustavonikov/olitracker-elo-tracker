@@ -494,6 +494,10 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 
     // Explicit anonymous function to prevent environment from passing timeout ID as the first arg
     refreshTimeoutId = setTimeout(() => runRefreshLoop('scheduled_refresh'), nextInterval);
+  } catch (e) {
+    // Surface client-side errors to the server — critical for OBS/WebView where DevTools are inaccessible.
+    // Without this, a ReferenceError or TypeError silently kills the loop with zero server-side evidence.
+    EnvironmentService.sendRemoteLog('ERROR', `[runRefreshLoop] Unhandled: ${e.message}`, { trigger });
   } finally {
     isRefreshing = false;
   }

@@ -25,6 +25,9 @@ module.exports = [
         setTimeout: 'readonly',
         clearTimeout: 'readonly',
         clearInterval: 'readonly',
+        // Project-specific frontend service globals (loaded via <script> tags in HTML)
+        EnvironmentService: 'readonly',
+        StorageService: 'readonly',
         alert: 'readonly'
       }
     },
@@ -32,6 +35,7 @@ module.exports = [
       'indent': ['error', 2, { 'SwitchCase': 1 }],
       'quotes': ['error', 'single', { 'avoidEscape': true }],
       'semi': ['error', 'always'],
+      'no-undef': 'error',
       'no-unused-vars': ['warn', { 'varsIgnorePattern': '^_', 'argsIgnorePattern': '^_' }],
       'no-console': 'off',
       'comma-dangle': ['error', 'never'],
