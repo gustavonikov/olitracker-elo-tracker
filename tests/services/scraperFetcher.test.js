@@ -108,7 +108,7 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
       await expect(scraperFetcher.fetchPlayerPage(username))
         .rejects.toThrow('Anti-bot challenge detected.');
     });
-    
+
     test('returns null cookies if response.headers is missing', async () => {
       mockGot.mockResolvedValueOnce({
         url: 'https://olitracker.com/stats/RealNikov/',

@@ -27,7 +27,8 @@ The Website appends context to triggers based on the active tab (e.g., `manual_c
 | :--- | :--- |
 | `manual_click` | User clicked the "Track" or "Compare" button. |
 | `enter_key` | User pressed the Enter key in the search input. |
-| `dropdown_select` | User selected a player from the Top 100 suggestions. |
+| `dropdown_select` | User selected a player from any dropdown section (ME, Favorites, Recent Searches, or Top 100). |
+| `initial_page_load` | Auto-lookup triggered on page load when a player name is pre-filled in the URL or session. Does **not** write to Recent Searches history. |
 | `leaderboard_suggestions` | Initial fetch of the Top 100 list for search suggestions. |
 | `compare_lookup` | Individual player fetch within a comparison request. |
 | `compare_search_on_compare` | Multi-player comparison request initiated from the Compare tab. |
