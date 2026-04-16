@@ -17,7 +17,7 @@
 .season-stats-header {
     display: flex;
     justify-content: space-around;
-    padding: 32px 24px;
+    padding: 24px 16px;
     background: linear-gradient(135deg, rgba(88, 28, 135, 0.2), rgba(15, 23, 42, 0.6));
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -32,8 +32,9 @@
 .stat-box {
     display: flex;
     flex-direction: column;
+    justify-content: center;
+    align-items: center; /* Garante que sigam centralizados sem o flex: 1 */
     gap: 4px;
-    flex: 1;
 }
 
 .stat-box .label {
@@ -50,10 +51,11 @@
 }
 
 .peak-label-date {
-    font-size: 0.65rem;
+    font-size: 0.6rem;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.7); /* Increased Opacity for readability */
-    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.7);
+    letter-spacing: 0.06em;
+    white-space: nowrap; /* Prevents wrap on any month name length */
 }
 
 .stat-box .value {
@@ -61,6 +63,22 @@
     font-weight: 950; 
     color: #fff;
     line-height: 1;
+}
+
+/* 5-card layout: tighter value size */
+.stat-box .stat-value-sm {
+    font-size: 1.8rem;
+    font-weight: 950;
+    color: #fff;
+    line-height: 1;
+}
+
+.stat-unit {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-left: 4px;
+    letter-spacing: 0.05em;
+    font-weight: 800;
 }
 
 /* Monthly Sections */
@@ -72,7 +90,7 @@
 }
 
 .month-title {
-    font-size: 1.15rem;
+    font-size: 1rem;
     font-weight: 950;
     text-transform: uppercase;
     letter-spacing: 0.2em;
@@ -90,7 +108,7 @@
     background: linear-gradient(90deg, rgba(139, 92, 246, 0.3), transparent);
 }
 
-.month-total, .month-avg, .month-perf {
+.month-total, .month-avg, .month-perf, .month-winrate {
     font-size: 0.85rem;
     font-weight: 900;
     padding: 6px 18px;
@@ -109,6 +127,16 @@
     color: #4ade80; 
     background: rgba(74, 222, 128, 0.08); /* Standardized Green */
     border: 1px solid rgba(74, 222, 128, 0.2);
+}
+
+.month-total span, .month-avg span, .month-winrate span {
+    font-size: 0.7rem;
+}
+
+.month-winrate {
+    color: #60a5fa;
+    background: rgba(96, 165, 250, 0.08);
+    border: 1px solid rgba(96, 165, 250, 0.2);
 }
 
 .month-perf.perf-up {
@@ -197,6 +225,23 @@
     opacity: 0.7;
     line-height: 1;
     color: rgba(255, 255, 255, 0.9);
+}
+
+.super-chip .chip-rank {
+    font-size: 0.55rem;
+    font-weight: 800;
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    opacity: 0.75;
+    letter-spacing: 0.03em;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 4px;
 }
 
 /* Chip Colors */

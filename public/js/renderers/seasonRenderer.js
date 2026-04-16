@@ -44,9 +44,14 @@ class SeasonRenderer {
     const activeDays = seasonal.activeDays || 1;
     const seasonAvg = Math.round(totalGain / activeDays);
 
-    // --- ENRICHMENT: VOLUME METRICS ---
     const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
     const avgMatchesPerDay = (totalMatches / activeDays).toFixed(1);
+
+    // --- WIN RATE: Season average (only days with wins data) ---
+    const daysWithWins = seasonal.history.filter(d => d.wins != null && d.matches > 0);
+    const seasonWinPct = daysWithWins.length > 0
+      ? Math.round(daysWithWins.reduce((acc, d) => acc + (d.wins / d.matches), 0) / daysWithWins.length * 100)
+      : null;
 
     const monthlyGroups = this._groupHistoryByMonth(historySorted, seasonAvg);
     const sortedMonthKeys = Object.keys(monthlyGroups).sort(() => 0);
@@ -56,9 +61,17 @@ class SeasonRenderer {
     let peakDateFormatted = 'N/A';
     if (peak.date && peak.date !== 'N/A') {
       const parts = peak.date.split(' ');
-      const month = parts[0].toUpperCase();
+      const month = parts[0].slice(0, 3).toUpperCase(); // Abbrev: APR, NOV, etc.
       const day = parseInt(parts[1], 10);
       peakDateFormatted = `${month} ${day}`;
+    }
+
+    // --- PEAK WIN RATE ---
+    const peakWR = seasonal.peakWinRate || null;
+    let peakWRDateFormatted = 'N/A';
+    if (peakWR && peakWR.date && peakWR.date !== 'N/A') {
+      const parts = peakWR.date.split(' ');
+      peakWRDateFormatted = `${parts[0].slice(0, 3).toUpperCase()} ${parseInt(parts[1], 10)}`;
     }
 
     return `
@@ -66,15 +79,23 @@ class SeasonRenderer {
                 <div class="season-stats-header">
                     <div class="stat-box">
                         <span class="label">DAILY AVG</span>
-                        <span class="value" style="color: #4ade80">${seasonAvg >= 0 ? '+' : ''}${seasonAvg}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
+                        <span class="value stat-value-sm" style="color: #4ade80">${seasonAvg >= 0 ? '+' : ''}${seasonAvg}<span class="stat-unit">ELO</span></span>
                     </div>
                     <div class="stat-box">
                         <span class="label">AVG MATCHES</span>
-                        <span class="value" style="color: #4ade80">${avgMatchesPerDay}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; font-weight: 800; letter-spacing: 0.05em;">/&nbsp;DAY</span></span>
+                        <span class="value stat-value-sm" style="color: #4ade80">${avgMatchesPerDay}<span class="stat-unit">/&nbsp;DAY</span></span>
                     </div>
                     <div class="stat-box">
                         <span class="label">🏆 PEAK ELO <span class="peak-label-date">(${peakDateFormatted})</span></span>
-                        <span class="value gain" style="color: #4ade80">${peak.value >= 0 ? '+' : ''}${peak.value}<span style="font-size: 1rem; opacity: 0.9; margin-left: 4px; letter-spacing: 0.05em; font-weight: 800;">ELO</span></span>
+                        <span class="value stat-value-sm gain" style="color: #4ade80">${peak.value >= 0 ? '+' : ''}${peak.value}<span class="stat-unit">ELO</span></span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">AVG WIN %</span>
+                        <span class="value stat-value-sm" style="color: #4ade80">${seasonWinPct != null ? seasonWinPct + '%' : 'N/A'}</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">PEAK WIN % <span class="peak-label-date">${peakWR ? '(' + peakWRDateFormatted + ')' : ''}</span></span>
+                        <span class="value stat-value-sm" style="color: #4ade80">${peakWR ? peakWR.pct + '%' : 'N/A'}${peakWR ? '<span class="stat-unit">(' + peakWR.wins + 'W)</span>' : ''}</span>
                     </div>
                 </div>
 
@@ -88,8 +109,9 @@ class SeasonRenderer {
                             <div class="month-section">
                                 <h3 class="month-title">
                                     <span>${monthKey}</span>
-                                    <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain} TOTAL GAIN</span>
-                                    <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} AVG GAIN</span>
+                                    <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain} <span>TOTAL GAIN</span></span>
+                                    <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} <span>AVG GAIN</span></span>
+                                    ${data.avgWinPct != null ? `<span class="month-winrate">${data.avgWinPct}% <span>WIN</span></span>` : ''}
                                     ${sortedMonthKeys.length > 1 ? `<span class="month-perf ${perfClass}">${perfSign}${data.perf}% PERF</span>` : ''}
                                 </h3>
                                 <div class="chips-grid">
@@ -114,15 +136,22 @@ class SeasonRenderer {
       const year = new Date().getFullYear();
       const key = `${month} ${year}`;
 
-      if (!groups[key]) groups[key] = { days: [], totalGain: 0 };
+      if (!groups[key]) groups[key] = { days: [], totalGain: 0, totalWins: 0, totalMatchesWithWins: 0 };
       groups[key].days.push(entry);
       groups[key].totalGain += (entry.gain || 0);
+      if (entry.wins != null && entry.matches > 0) {
+        groups[key].totalWins += entry.wins;
+        groups[key].totalMatchesWithWins += entry.matches;
+      }
     });
 
-    // Calculate avg and performance delta for each group
+    // Calculate avg, win rate, and performance delta for each group
     for (const key in groups) {
       const data = groups[key];
       data.avg = Math.round(data.totalGain / data.days.length);
+      data.avgWinPct = data.totalMatchesWithWins > 0
+        ? Math.round((data.totalWins / data.totalMatchesWithWins) * 100)
+        : null;
 
       // Avoid division by zero, calculate delta % vs season
       if (seasonAvg > 0) {
@@ -161,7 +190,7 @@ class SeasonRenderer {
     const gain = day.gain;
     const dateRaw = day.date;
     const dayNumRaw = parseInt(dateRaw.split(' ')[1], 10) || 0;
-    const dayNum = dayNumRaw; // Clean numeric look
+    const dayNum = dayNumRaw;
 
     let colorClass = 'chip-zero';
     if (gain >= 500) colorClass = 'chip-high-gain';
@@ -169,11 +198,16 @@ class SeasonRenderer {
     else if (gain < 0) colorClass = 'chip-loss';
 
     const displayGain = `${gain >= 0 ? '+' : ''}${gain}`;
-    const tooltip = `${dateRaw}: ${displayGain} ELO (${day.matches} matches)`;
+    const winPctStr = (day.wins != null && day.matches > 0)
+      ? ` · ${Math.round((day.wins / day.matches) * 100)}% WR (${day.wins}W)`
+      : '';
+    const tooltip = `${dateRaw}: ${displayGain} ELO · ${day.matches} matches${winPctStr}`;
+    const rankBadge = day.rank ? `<span class="chip-rank">${day.rank}</span>` : '';
 
     return `
             <div class="super-chip ${colorClass}" data-tooltip="${tooltip}">
                 <span class="day-num">${dayNum}</span>
+                ${rankBadge}
                 <span class="chip-val">
                     ${displayGain}<span class="chip-unit">ELO</span>
                 </span>

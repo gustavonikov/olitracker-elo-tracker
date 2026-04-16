@@ -32,7 +32,7 @@ describe('SeasonRenderer', () => {
 
     // Average calculation: 250 / 3 = 83
     expect(html).toContain('+83');
-    expect(html).toContain('FEBRUARY 10'); // Peak date
+    expect(html).toContain('FEB 10'); // Peak date (Now abbreviated to 3 chars)
     expect(html).toContain('JANUARY 2026'); // Month keys
     expect(html).toContain('FEBRUARY 2026');
   });

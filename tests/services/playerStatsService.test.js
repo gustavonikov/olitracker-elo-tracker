@@ -39,8 +39,8 @@ function buildStats(overrides = {}) {
 /**
  * Factory: builds a minimal day object that satisfies applyDayUpdate.
  */
-function buildDay(label, netChange, totalMatches) {
-  return { label, netChange: netChange.toString(), totalMatches: totalMatches.toString() };
+function buildDay(label, netChange, totalMatches, wins, rank) {
+  return { label, netChange: netChange.toString(), totalMatches: totalMatches.toString(), wins: wins ?? undefined, rank: rank ?? undefined };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -57,6 +57,13 @@ describe('applyDayUpdate — Guard Clauses', () => {
   test('should return false when label is "Live Session"', () => {
     const stats = buildStats();
     const result = applyDayUpdate(stats, buildDay('Live Session', '+500', '5'));
+    expect(result).toBe(false);
+    expect(stats.history).toHaveLength(0);
+  });
+
+  test('should return false when label is "Today" (incomplete day guard)', () => {
+    const stats = buildStats();
+    const result = applyDayUpdate(stats, buildDay('Today', '+800', '8'));
     expect(result).toBe(false);
     expect(stats.history).toHaveLength(0);
   });
@@ -210,11 +217,43 @@ describe('applyDayUpdate — Boundary & Edge Cases', () => {
     const stats = buildStats({
       totalGain: 1500,
       activeDays: 1,
-      history: [{ date: 'April 6', gain: 1500, matches: 15 }],
+      history: [{ date: 'April 6', gain: 1500, matches: 15, wins: null, rank: null }],
       lastUpdate: 1000
     });
     applyDayUpdate(stats, buildDay('April 6', '+1500', '15'));
     expect(stats.lastUpdate).toBe(1000); // Unchanged
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 6: Wins & peakWinRate
+// ─────────────────────────────────────────────────────────────
+describe('applyDayUpdate — Wins & peakWinRate', () => {
+  test('should persist wins and rank in history entry', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 3', '+3501', '42', 16, '#4 Unreal'));
+    expect(stats.history[0]).toMatchObject({ date: 'April 3', gain: 3501, matches: 42, wins: 16, rank: '#4 Unreal' });
+  });
+
+  test('should calculate peakWinRate for the day with highest win%', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 2', '+1000', '10', 5, null)); // 50%
+    applyDayUpdate(stats, buildDay('April 3', '+1500', '8', 7, null));  // 87.5%
+    applyDayUpdate(stats, buildDay('April 4', '+800', '12', 6, null));  // 50%
+    expect(stats.peakWinRate).toMatchObject({ pct: 88, wins: 7, date: 'April 3' });
+  });
+
+  test('should set peakWinRate to null when no days have wins data', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 3', '+3501', '42')); // wins: undefined
+    expect(stats.peakWinRate).toBeNull();
+  });
+
+  test('should exclude days without wins from peakWinRate calculation', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 2', '+1000', '10'));        // no wins
+    applyDayUpdate(stats, buildDay('April 3', '+1500', '8', 4, null)); // 50%
+    expect(stats.peakWinRate).toMatchObject({ pct: 50, wins: 4, date: 'April 3' });
   });
 });
 

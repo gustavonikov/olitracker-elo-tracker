@@ -21,7 +21,7 @@ The overlay UI is optically balanced for clarity at any scale:
 
 Overlay URLs use **JWT token** authentication via the `?token=` query parameter.
 
-```
+```text
 /overlay.html?id=<epicId>&token=<jwt>&platform=twitch
 ```
 
@@ -43,14 +43,45 @@ The overlay fetches data via `GET /api/overlay/:id`. The `:id` param **must be a
 
 The overlay uses two independent refresh rate "valves" to balance freshness with server safety:
 
-| Valve | Trigger | Default Range | Purpose |
-|---|---|---|---|
-| 🚀 API Valve | When Oli API responded | 8s – 30s | Fast, safe polling — API is free and reliable |
-| 🛡️ Scraper Valve | When fallback activated | 30s – 110s | Conservative — avoids Cloudflare detection |
+| Valve | Trigger | Purpose |
+| --- | --- | --- |
+| 🚀 API Valve | When Oli API responded | Fast, safe polling — API is free and reliable |
+| 🛡️ Scraper Valve | When fallback activated | Conservative — avoids Cloudflare detection |
 
-Each valve has its own `min`, `max`, and `step` (concurrency multiplier), all configurable live from the Admin Dashboard without a server restart.
+Each valve has its own `min`, `max`, and `step` parameters, all configurable live from the Admin Dashboard without a server restart.
 
 **Kill-Switch:** Setting API Min = `0` forces all overlays into maintenance hibernation (10-minute loop).
+
+### 4.1 Concurrency Multiplier (Step)
+
+When more than one overlay is active simultaneously, the server automatically stretches the polling intervals to reduce load. The formula applied per response is:
+
+```text
+multiplier = 1 + (activePlayers - 1) * step
+effectiveMin = baseMin * multiplier
+effectiveMax = baseMax * multiplier
+```
+
+* `activePlayers` = unique players detected in the concurrency window (5-minute sliding ZSET).
+* `step` controls how aggressively intervals grow per extra active player.
+  * Higher step → faster interval growth → more conservative under load.
+  * Lower step → slower growth → more responsive under load at the cost of more API calls.
+* The multiplier is applied server-side and sent back to the client via `overlayConfig.forceNextPoll` — the client never decides its own interval.
+* Hard floor: `min` is always clamped to at least 8000ms regardless of valve config.
+
+### 4.2 Rate Gate — The Hard Serialization Floor
+
+Independent of the overlay polling interval, the server enforces a minimum gap between consecutive external API calls via the **Rate Gate** (`playerService.js`):
+
+```text
+waitTime = max(apiGap - timeSinceLastApiCall, scraperGap - timeSinceLastScraperCall)
+if waitTime > 0: await sleep(waitTime)
+```
+
+* `API_MIN_GAP`: minimum seconds between consecutive Oli API calls.
+* `SCRAPER_MIN_GAP`: minimum seconds between consecutive scraper calls (more conservative — Cloudflare risk).
+* The Rate Gate is **in-process** (Node.js memory). In serverless environments (Vercel), each warm instance has its own independent gate — it does not coordinate across instances.
+* With a single active overlay and long polling intervals, the Rate Gate is never triggered. It only acts as a hard floor when **multiple overlays fire within the same gap window** — serializing the burst and preventing concurrent hits on the external API.
 
 ---
 
@@ -59,7 +90,7 @@ Each valve has its own `min`, `max`, and `step` (concurrency multiplier), all co
 The `isStreamingActive()` function governs whether the Smart Pause throttles polling. Behavior varies by environment:
 
 | Environment | Detection | Smart Pause Behavior |
-|---|---|---|
+| --- | --- | --- |
 | **Browser / Preview** | No `window.obsstudio` | Always active — never pauses |
 | **OBS Studio** | `window.obsstudio` + UA `OBS` | Uses `getStatus()` — pauses when recording-only |
 | **Streamlabs Desktop** | UA contains `SLD` (e.g. `OBS/30.2.3 SLD`) | Always active — bypasses `getStatus()` (their implementation returns `streaming: false` even when live) |
