@@ -27,12 +27,18 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       expect(result.headerRank).toBe('Elite');
     });
 
-    test('handles Unreal placement ranking (#Rank Unreal)', () => {
-      const payload = {
+    test('handles Unreal placement ranking (#Rank Unreal) for both legacy and new divisions', () => {
+      const payloadLegacy = {
         ranked_stats: { 'ranked-br-combined': { division: 17, unreal_placement: 42, elo: 5000 } }
       };
-      const result = adaptToDayBuckets(payload);
-      expect(result.headerRank).toBe('#42 Unreal');
+      const resultLegacy = adaptToDayBuckets(payloadLegacy);
+      expect(resultLegacy.headerRank).toBe('#42 Unreal');
+
+      const payloadNew = {
+        ranked_stats: { 'ranked-br-combined': { division: 21, unreal_placement: 84, elo: 5000 } }
+      };
+      const resultNew = adaptToDayBuckets(payloadNew);
+      expect(resultNew.headerRank).toBe('#84 Unreal');
     });
 
     test('fallbacks to Unknown for invalid division', () => {

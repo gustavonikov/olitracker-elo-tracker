@@ -27,7 +27,8 @@ const DIVISION_MAP = {
   6: 'Gold III',   7: 'Gold II',    8: 'Gold I',
   9: 'Platinum III', 10: 'Platinum II', 11: 'Platinum I',
   12: 'Diamond III', 13: 'Diamond II', 14: 'Diamond I',
-  15: 'Elite', 16: 'Champion', 17: 'Unreal'
+  15: 'Elite', 16: 'Champion', 17: 'Unreal',
+  21: 'Unreal' // Fortnite API changed Unreal from 17 to 21. Remove 17 once match_history is fully migrated.
 };
 
 /**
@@ -55,6 +56,8 @@ function getLabel(dateStr) {
 
 /**
  * Maps ranked_data fields to a human-readable rank string.
+ * Supports both division 17 (legacy) and division 21 (current Fortnite Unreal tier).
+ * Remove division 17 handling once match_history is fully migrated.
  *
  * @param {{ division: number, unreal_placement: number|null }} rankedData
  * @returns {string|null} e.g. '#8 Unreal', 'Gold III', or null if no data.
@@ -63,7 +66,7 @@ function getLabel(dateStr) {
 function getRankString(rankedData) {
   if (!rankedData) return null;
   const { division, unreal_placement } = rankedData;
-  if (division === 17 && unreal_placement != null) {
+  if ((division === 21 || division === 17) && unreal_placement != null) {
     return `#${unreal_placement} Unreal`;
   }
   return DIVISION_MAP[division] ?? 'Unknown';
