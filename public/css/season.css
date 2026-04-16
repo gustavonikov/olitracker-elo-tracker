@@ -124,8 +124,8 @@
 }
 
 .month-avg {
-    color: #4ade80; 
-    background: rgba(74, 222, 128, 0.08); /* Standardized Green */
+    color: var(--gain-bright);
+    background: rgba(74, 222, 128, 0.08); /* intentional: rgba variant of --gain-bright */
     border: 1px solid rgba(74, 222, 128, 0.2);
 }
 
@@ -134,27 +134,27 @@
 }
 
 .month-winrate {
-    color: #60a5fa;
-    background: rgba(96, 165, 250, 0.08);
-    border: 1px solid rgba(96, 165, 250, 0.2);
+    color: var(--blue); /* Electric Blue — 71° from green, champion stats */
+    background: rgba(96, 165, 250, 0.1);
+    border: 1px solid rgba(96, 165, 250, 0.25);
 }
 
 .month-perf.perf-up {
-    color: #4ade80;
-    background: rgba(74, 222, 128, 0.12);
+    color: var(--gain-bright);
+    background: rgba(74, 222, 128, 0.12); /* intentional: rgba variant of --gain-bright */
     border: 1px solid rgba(74, 222, 128, 0.25);
 }
 
 .month-perf.perf-down {
-    color: #f87171;
-    background: rgba(248, 113, 113, 0.1);
+    color: var(--loss-soft);
+    background: rgba(248, 113, 113, 0.1); /* intentional: rgba variant of --loss-soft */
     border: 1px solid rgba(248, 113, 113, 0.2);
 }
 
 /* Trend Coloring (Elite Palette) */
-.trend-up { color: #4ade80; }
-.trend-down { color: #f87171; }
-.trend-neutral { color: #4ade80; opacity: 0.85; } /* Consistent Green but slightly softer */
+.trend-up { color: var(--gain-bright); }
+.trend-down { color: var(--loss-soft); }
+.trend-neutral { color: var(--gain-bright); opacity: 0.85; } /* Consistent Green but slightly softer */
 
 .stat-box .value.trend-value {
     letter-spacing: -0.04em;
@@ -171,7 +171,7 @@
 /* Super Chips Grid */
 .chips-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
     gap: 16px;
 }
 
@@ -228,20 +228,20 @@
 }
 
 .super-chip .chip-rank {
-    font-size: 0.55rem;
+    font-size: 0.58rem;
     font-weight: 800;
     position: absolute;
-    bottom: 6px;
-    left: 0;
-    right: 0;
-    text-align: center;
-    opacity: 0.75;
-    letter-spacing: 0.03em;
-    color: rgba(255, 255, 255, 0.85);
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 8px;
+    background: var(--teal); /* Solid Teal background for rank */
+    border-radius: 12px;
+    opacity: 0.95;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.95); /* White text restored */
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0 4px;
+    text-transform: uppercase;
 }
 
 /* Chip Colors */

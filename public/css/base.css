@@ -47,6 +47,11 @@
       --gain: #22c55e;
       --loss: #ef4444;
       --warning: #f59e0b;
+      --cyan: #22d3ee;     /* Electric Cyan — complementary accent, open semantic */
+      --teal: #2dd4bf;     /* Teal — reserved for future use; too close to green for win badge */
+      --blue: #60a5fa;     /* Electric Blue — win rate badge, champion stats, hsl(213°) */
+      --gain-bright: #4ade80; /* Brighter gain variant — used in season view for dark chip contrast */
+      --loss-soft: #f87171;   /* Softer loss variant — used in season view */
       --text: #e2e8f0;
       --muted: #94a3b8;
       --card-bg: rgba(19, 21, 28, 0.82);
