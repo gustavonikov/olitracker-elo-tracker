@@ -1,9 +1,11 @@
 # Redis Interaction & Telemetry Audit (Nikow Tracker)
 
 ## 1. Overview
+
 This document maps all Redis (Vercel KV / Upstash) interactions within the application. The goal is to identify high-traffic commands and keys to optimize API consumption and costs.
 
 ## 2. Command Frequency & Logic
+
 Based on telemetry analysis, the following commands are the most used:
 
 | Command | Usage Context | Files |
@@ -18,44 +20,54 @@ Based on telemetry analysis, the following commands are the most used:
 ## 3. Key Mapping
 
 ### 3.1. Telemetry & Analytics (`statsService.js`)
-*   **`stats:v2:data:YYYY-MM-DD`** (Hash): Stores hourly scrape/error counts. 
-    *   *Fields:* `H:HH:src:method` (Scrapes), `E:HH:code` (Errors).
-    *   *Expiration:* 48 hours.
-*   **`stats:v2:totals`** (Hash): Stores persistent daily totals for the "Avg/Day" metric.
-    *   *Fields:* `YYYY-MM-DD`.
-*   **`stats:v2:active:YYYY-MM-DD`** (Set): Tracks unique player identifiers active on a specific day.
-    *   *Expiration:* 48 hours.
-*   **`stats:v2:recent_errors`** (List): A capped list (last 5) of critical errors (403/429).
-*   **`stats:v2:concurrency`** (Sorted Set): Sliding window (300s) of active overlay sessions.
-    *   *Score:* Timestamp (ms).
-    *   *Member:* `identifier:platform`.
+
+* **`stats:v2:data:YYYY-MM-DD`** (Hash): Stores hourly scrape/error counts.
+  * *Fields:* `H:HH:src:method` (Scrapes), `E:HH:code` (Errors).
+  * *Expiration:* 48 hours.
+* **`stats:v2:totals`** (Hash): Stores persistent daily totals for the "Avg/Day" metric.
+  * *Fields:* `YYYY-MM-DD`.
+* **`stats:v2:active:YYYY-MM-DD`** (Set): Tracks unique player identifiers active on a specific day.
+  * *Expiration:* 48 hours.
+* **`stats:v2:recent_errors`** (List): A capped list (last 5) of critical errors (403/429).
+* **`stats:v2:concurrency`** (Sorted Set): Sliding window (300s) of active overlay sessions.
+  * *Score:* Timestamp (ms).
+  * *Member:* `identifier:platform`.
 
 ### 3.2. Player & History Services
-*   **`player:cache:username`** ~~(String/JSON): Scraper result cache shared across lambdas.~~ — **Removed V6.3** (write-side was never implemented; GET hit rate below break-even for polling intervals).
-*   **`player:stats:username`** (String/JSON): Persistent ELO gains and daily history (Seasonal).
-*   **`stats:v2:tracked_players`** (Sorted Set): The automated sync list (Tracked players).
-    *   *Score:* Registration or activity timestamp.
-    *   *Member:* `username`.
+
+* **`player:cache:username`** ~~(String/JSON): Scraper result cache shared across lambdas.~~ — **Removed V6.3** (write-side was never implemented; GET hit rate below break-even for polling intervals).
+* **`player:stats:username`** (String/JSON): Persistent ELO gains and daily history (Seasonal).
+  * *Root fields:* `totalGain`, `activeDays`, `peak: {value, date}`, `peakWinRate: {pct, wins, date}`, `history[]`, `lastUpdate`.
+  * *History entry fields:* `{ date, gain, matches, wins, rank, timestamp }`.
+  * `wins` and `rank` are `null` for entries persisted before the Win Rate feature (graceful degradation — excluded from averages, display as N/A).
+  * `Today` label is explicitly blocked from persistence; only completed days are saved.
+* **`stats:v2:tracked_players`** (Sorted Set): The automated sync list (Tracked players).
+  * *Score:* Registration or activity timestamp.
+  * *Member:* `username`.
 
 ### 3.3. Application State & Config
-*   **`leaderboard`** (String/JSON): Cache of the official Top 100 players.
-*   **`config:overlay`** (Hash): Dynamic runtime settings (Refresh rates, Allowlist).
+
+* **`leaderboard`** (String/JSON): Cache of the official Top 100 players.
+* **`config:overlay`** (Hash): Dynamic runtime settings (Refresh rates, Allowlist).
 
 ## 4. Interaction Flows
 
 ### Flow A: Scrape Lifecycle
-1.  **Request Initiated**: `statsService.recordDataFetch(...)` sets `HINCRBY` for the hour and day.
-2.  **Telemetry Sync**: `UserService` automatically adds player to the sync set via `statsService.recordTrackedPlayer(...)` during account creation/update.
-3.  **Persistence**: `playerStatsService.saveStats(...)` commits history via `SET`.
+
+1. **Request Initiated**: `statsService.recordDataFetch(...)` sets `HINCRBY` for the hour and day.
+2. **Telemetry Sync**: `UserService` automatically adds player to the sync set via `statsService.recordTrackedPlayer(...)` during account creation/update.
+3. **Persistence**: `playerStatsService.saveStats(...)` commits history via `SET`.
 
 ### Flow B: Admin Dashboard View
-1.  **Summary Cards**: `getAllStats()` calls `HGETALL` for Today, Yesterday, and Totals.
-2.  **Concurrency**: `getActiveConcurrencyCount()` calls `ZCOUNT`.
-3.  **Table Buffers**: `SMEMBERS` and `LRANGE` fetch active players and recent errors.
+
+1. **Summary Cards**: `getAllStats()` calls `HGETALL` for Today, Yesterday, and Totals.
+2. **Concurrency**: `getActiveConcurrencyCount()` calls `ZCOUNT`.
+3. **Table Buffers**: `SMEMBERS` and `LRANGE` fetch active players and recent errors.
 
 ### Flow C: Overlay Heartbeat
-1.  **Ping**: `recordOverlayActivity(...)` performs `ZADD`.
-2.  **Cleanup**: Randomly (20% prob) performs `ZREMRANGEBYSCORE` to prune old sessions.
+
+1. **Ping**: `recordOverlayActivity(...)` performs `ZADD`.
+2. **Cleanup**: Randomly (20% prob) performs `ZREMRANGEBYSCORE` to prune old sessions.
 
 ---
 *Created on 2026-04-06 as part of the Optimization Audit.*

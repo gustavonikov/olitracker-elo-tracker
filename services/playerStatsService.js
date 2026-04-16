@@ -6,6 +6,8 @@ const kv = require('../utils/kvStore');
  * Manages persistent ELO statistics for players, including:
  * - Seasonal Average Daily Gain
  * - All-time Peak Gain (Record)
+ * - Daily Win % and Season Peak Win Rate
+ * - End-of-day Rank
  * - 30-day History
  */
 
@@ -26,7 +28,8 @@ async function getPlayerStats(username) {
       totalGain: 0,
       activeDays: 0,
       peak: { value: 0, date: null },
-      history: [], // [{ date, gain, matches }]
+      peakWinRate: null, // { pct, wins, date } — highest win% day
+      history: [], // [{ date, gain, matches, wins, rank }]
       lastUpdate: null
     };
   }
@@ -47,14 +50,19 @@ async function getPlayerStats(username) {
  * @param {string} day.label - Human-readable date label (e.g. "April 3").
  * @param {string|number} day.netChange - Net ELO gain/loss string (e.g. "+3501").
  * @param {string|number} day.totalMatches - Total match count for the day.
+ * @param {number|null} [day.wins] - Number of wins for the day (from overall summary).
+ * @param {string|null} [day.rank] - End-of-day rank string (e.g. '#4 Unreal').
  * @returns {boolean} True if any changes were applied to the stats object.
  */
 function applyDayUpdate(stats, day) {
   let label = day.label;
   const gain = parseInt(day.netChange?.toString().replace(/[^+-\d]/g, '') || '0', 10);
   const matches = parseInt(day.totalMatches?.toString().replace(/\D/g, '') || '0', 10);
+  const wins = (typeof day.wins === 'number') ? day.wins : null;
+  const rank = day.rank || null;
 
-  if (!label || label === 'Live Session' || matches === 0) return false;
+  const shouldSkipUpdate = !label || label === 'Live Session' || label === 'Today' || matches === 0;
+  if (shouldSkipUpdate) return false;
 
   // Convert relative labels directly to absolute dates so the persistent store
   // (and the UI mapper) can correctly organize them by Month and Day.
@@ -69,17 +77,21 @@ function applyDayUpdate(stats, day) {
 
   if (existingIndex !== -1) {
     const existing = stats.history[existingIndex];
-    if (existing.gain !== gain || existing.matches !== matches) {
+    const existingWins = existing.wins ?? null;
+    const existingRank = existing.rank ?? null;
+    if (existing.gain !== gain || existing.matches !== matches || existingWins !== wins || existingRank !== rank) {
       const oldGain = existing.gain;
       stats.totalGain += (gain - oldGain);
       existing.gain = gain;
       existing.matches = matches;
+      existing.wins = wins;
+      existing.rank = rank;
       changed = true;
     }
   } else {
     stats.totalGain += gain;
     stats.activeDays += 1;
-    stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches: matches });
+    stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches, wins, rank });
     changed = true;
   }
 
@@ -99,6 +111,26 @@ function applyDayUpdate(stats, day) {
     if (maxDate !== null) {
       stats.peak = { value: maxGain, date: maxDate };
     }
+
+    // Recalculate peakWinRate — highest win% day with known wins
+    let topWinPct = -1;
+    let topWinDate = null;
+    let topWinCount = 0;
+
+    for (const h of stats.history) {
+      if (h.wins != null && h.matches > 0) {
+        const pct = h.wins / h.matches;
+        if (pct > topWinPct) {
+          topWinPct = pct;
+          topWinDate = h.date;
+          topWinCount = h.wins;
+        }
+      }
+    }
+
+    stats.peakWinRate = topWinDate
+      ? { pct: Math.round(topWinPct * 100), wins: topWinCount, date: topWinDate }
+      : null;
 
     stats.lastUpdate = Date.now();
   }

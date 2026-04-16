@@ -170,6 +170,7 @@ const PlayerService = {
         activeDays: (isTracked && persistentStats) ? persistentStats.activeDays : 0,
         avgGain: (isTracked && persistentStats && persistentStats.activeDays > 0) ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,
         peak: (isTracked && persistentStats) ? persistentStats.peak : { value: 0, date: 'N/A' },
+        peakWinRate: (isTracked && persistentStats) ? persistentStats.peakWinRate ?? null : null,
         history: (isTracked && persistentStats) ? persistentStats.history : []
       }
     };
