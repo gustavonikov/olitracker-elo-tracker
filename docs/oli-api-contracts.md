@@ -106,6 +106,8 @@ The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserSer
 | Oli returns fuzzy name match (different player) | Exact name comparison rejects result with 404 — no false epicId seeded | ✅ Hardened V6.1 |
 | Stale/wrong value in `tracker:epicid:map` | UUID format check discards it — forces fresh Oli API resolution | ✅ Hardened V6.1 |
 | Test/service account seeded with real epicId | `skipEpicId: true` flag blocks persistence at both seed and account creation | ✅ Hardened V6.1 |
+| `match_history` returns `division: 17` for Unreal after Fortnite update | `DIVISION_MAP` + `getRankString` accept both `17` (legacy) and `21` (current). Remove `17` once Oli fully migrates `match_history`. | ✅ Fallback active |
+
 
 ---
 
