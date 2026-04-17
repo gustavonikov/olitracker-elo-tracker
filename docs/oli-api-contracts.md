@@ -7,7 +7,7 @@
 
 ## 📡 Base URL
 
-```
+```text
 https://olitracker.com/api
 ```
 
@@ -20,11 +20,13 @@ https://olitracker.com/api
 Fetchs the epicId of the searched username.
 
 **⚠️ Critical Limitations (confirmed by Oli dev):**
+
 1. Does **NOT** query Epic Games servers — searches OliTracker's own DB.
 2. Players who have **never been looked up on OliTracker** will not appear.
 3. **Does NOT return ranked/ELO data.** Only returns basic identity fields.
 
 **Response shape:**
+
 ```json
 [
   {
@@ -44,25 +46,110 @@ Fetchs the epicId of the searched username.
 Fetches **live ranked stats** for a player using their Epic Games UUID.
 
 **⚠️ Critical Limitations:**
+
 1. **Only accepts Epic Game UUIDs** (32-char hex). Passing a username returns `400`.
 2. Forces a **live lookup** on Epic Games servers — data is always fresh.
 3. The Epic API has "semi-harsh rate limits on display name lookups" (Oli dev quote). OliTracker routes `/stats` through Epic to avoid their own rate limit issues.
 
 **Error if you pass a username:**
+
 ```json
 { "error": "invalid uuid, make sure it is 32 characters long (this endpoint only accepts epic account ids, not usernames)" }
 ```
 
-**Response shape (partial):**
+**Response shape — full confirmed payload (April 2026):**
+
 ```json
 {
   "user_id": "b897818f564847dfa3af3a2d07a123ca",
   "cached_username": "nazctrl",
   "cached_avatar": "https://olitracker.com/cdn/...",
-  "ranked_stats": { ... },
-  "match_history": [ ... ]
+  "ranked_stats": {
+    "ranked-br-combined": {
+      "division": 21,
+      "promotion_progression": 100,
+      "unreal_placement": 9,
+      "elo": 34049
+    }
+  },
+  "match_history": [
+    {
+      "date": "2026-04-17T00:00:00+00:00",
+      "overall": { "wins": 8, "matches": 21, "top_3_5_10": 9, "top_6_12_25": 12, "kills": 153, "outlived": 1171, "time_played": 242 },
+      "matches": [
+        {
+          "playlist_id": "playlist_nobuildbr_habanero_solo",
+          "wins": 1,
+          "matches": 3,
+          "top_3_5_10": 1,
+          "top_6_12_25": 2,
+          "kills": 19,
+          "outlived": 169,
+          "time_played": 37,
+          "last_modified": 1776396123,
+          "ranked_data": {
+            "ranking_id": "ranked-br-combined",
+            "division": 21,
+            "promotion_progression": 100,
+            "unreal_placement": 9,
+            "elo": 34049
+          }
+        }
+      ]
+    }
+  ]
 }
 ```
+
+**Match-level field reference:**
+
+| Field | Type | Semantics |
+| --- | --- | --- |
+| `playlist_id` | `string` | Mode encoded at suffix: `..._solo`, `..._duo`, `..._squad`, `..._trio` |
+| `wins` | `number` | Victory Royales in this session block |
+| `matches` | `number` | Total matches grouped (1 = individual match) |
+| `top_3_5_10` | `number` | **Cumulative** finishes in top 3/5/10 — **includes wins** |
+| `top_6_12_25` | `number` | **Cumulative** finishes in top 6/12/25 — **includes top_3_5_10** |
+| `kills` | `number` | Total kills in the block |
+| `outlived` | `number` | Total players outlived |
+| `last_modified` | `number` | Unix timestamp — used for NEWEST-FIRST sorting |
+| `ranked_data.elo` | `number` | Absolute ELO **after** this block |
+
+> [!IMPORTANT]
+> **There is NO `team_placement` field.** Placement must be inferred from `wins`, `top_3_5_10`, and `top_6_12_25`.
+
+### Match Type Inference Rule (`resolveMatchType` in `apiAdapter.js`)
+
+The fields are **cumulative** (inclusive): `wins ≤ top_3_5_10 ≤ top_6_12_25 ≤ matches`.
+To avoid double-counting, **exclusive** per-category counts are derived:
+
+```text
+victories = wins
+top10     = top_3_5_10 - wins          ← top 10 but NOT a win
+top25     = top_6_12_25 - top_3_5_10  ← top 25 but NOT top 10
+defeats   = matches - top_6_12_25
+```
+
+**Single match** (`matches === 1`) — straight hierarchy check:
+
+| Condition | Type string |
+| --- | --- |
+| `wins >= 1` | `"Victory (Solos)"` |
+| `top_3_5_10 >= 1` (wins=0) | `"Top 10 (Solos)"` |
+| `top_6_12_25 >= 1` (top_3_5_10=0) | `"Top 25 (Solos)"` |
+| all zeros | `"Defeat (Solos)"` |
+
+**Grouped block** (`matches > 1`) — non-zero segments joined by ` · `:
+
+| Example payload | Type string |
+| --- | --- |
+| `wins=1, top310=1, top625=1, matches=1` | `"Victory (Solos)"` |
+| `wins=2, top310=2, top625=2, matches=3` | `"2 Wins · 1 Defeat (Solos)"` |
+| `wins=0, top310=1, top625=1, matches=3` | `"1 Top 10 · 2 Defeats (Solos)"` |
+| `wins=1, top310=2, top625=2, matches=2` | `"1 Win · 1 Top 10 (Solos)"` |
+| `wins=0, top310=0, top625=1, matches=2` | `"1 Top 25 · 1 Defeat (Solos)"` |
+
+Mode label is extracted from `playlist_id` suffix: `solo→Solos`, `duo→Duos`, `squad→Squads`, `trio→Trios`. Defaults to `Solos`.
 
 ---
 
@@ -70,7 +157,7 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 
 Because `/stats` requires an `epicId` and `/search` doesn't return ELO data, **we are forced into a two-step flow** for any player without a cached ID:
 
-```
+```text
 Step 1: GET /search?name=<username>   → returns epicId
 Step 2: GET /stats/<epicId>           → returns ranked stats
 ```
@@ -85,6 +172,7 @@ To avoid hitting `/search` on every request (costly, slower, consumes Oli's rate
 The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserService.getEpicIdByPlayerName()` which reads from `auth:users`. If not found (anonymous player), `fetchEpicId()` in `apiResolver.js` checks the global `tracker:epicid:map` hash before hitting the Oli Search API.
 
 **Resolution Hardening (V6.1):**
+
 - `_getFromMap`: cached values are validated as 32-char hex UUIDs before use — stale/malformed cache entries are discarded and force a fresh API resolution.
 - `fetchEpicId`: after receiving `data[0]` from Oli, the returned `username` is compared case-insensitively to the queried name — fuzzy matches from Oli's search ranking are rejected with a 404.
 - `persistEpicId`: users with `skipEpicId: true` in `auth:users` are permanently excluded from epicId persistence (test accounts, service accounts).
@@ -94,7 +182,7 @@ The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserSer
 ## 🚨 Known Edge Cases
 
 | Scenario | Behavior | Status |
-|---|---|---|
+| --- | --- | --- |
 | Player never looked up on OliTracker | `/search` returns `[]` → system falls back to HTML scraper | ✅ Handled |
 | Oli API returns 429 (rate limited) | System silently falls back to HTML scraper | ✅ Handled |
 | Oli API returns 5xx | System silently falls back to HTML scraper | ✅ Handled |
@@ -108,12 +196,11 @@ The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserSer
 | Test/service account seeded with real epicId | `skipEpicId: true` flag blocks persistence at both seed and account creation | ✅ Hardened V6.1 |
 | `match_history` returns `division: 17` for Unreal after Fortnite update | `DIVISION_MAP` + `getRankString` accept both `17` (legacy) and `21` (current). Remove `17` once Oli fully migrates `match_history`. | ✅ Fallback active |
 
-
 ---
 
 ## 🏗️ Fallback Strategy (Two-Path Architecture)
 
-```
+```text
 Request for "chavinho"
   ↓
 _getPersistedEpicId("chavinho")
@@ -136,5 +223,5 @@ GET /stats/<epicId>
 ## 📝 Dev Communication Reference
 
 > *"The API currently does not support searching by name because Epic has semi-harsh rate limits on display name lookups which would affect my website at its scale. You could always use the unofficial endpoint that the search bar uses which is `/api/search?name=` but the issue with this is that it searches internally in the database, meaning that profiles that have never been looked up on OliTracker won't show up."*
-> 
+>
 > — Oli Tracker Developer
