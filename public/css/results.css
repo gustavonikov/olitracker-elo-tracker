@@ -114,6 +114,72 @@
       margin-right: -1px;
     }
 
+    /* ── Rank Chip: Semantic Variants ── */
+    /* Both chips aligned with brand purple — cohesive with the UNREAL badge above */
+
+    .next-rank-chip,
+    .lead-rank-chip {
+      width: 158px;
+      background: rgba(168, 85, 247, 0.18);
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* Next — standard purple border, cool-tinted label */
+    .next-rank-chip {
+      border-color: rgba(168, 85, 247, 0.42);
+    }
+
+    /* Threat — stronger border signals urgency, warm-tinted label */
+    .lead-rank-chip {
+      border-color: rgba(168, 85, 247, 0.62);
+    }
+
+    .next-rank-chip strong,
+    .lead-rank-chip strong {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* Label word: cool tint for Next, warm tint for Threat */
+    .next-rank-chip .rank-chip-label {
+      color: rgba(190, 215, 255, 0.82);
+    }
+
+    .lead-rank-chip .rank-chip-label {
+      color: rgba(255, 210, 175, 0.82);
+    }
+
+    /* Delta value: full white, highest weight — it's the protagonist */
+    .next-rank-chip .rank-chip-value,
+    .lead-rank-chip .rank-chip-value {
+      color: #fff;
+      font-weight: 900;
+    }
+
+    .next-rank-chip:hover,
+    .lead-rank-chip:hover {
+      background: rgba(168, 85, 247, 0.28);
+      border-color: rgba(168, 85, 247, 0.75);
+      box-shadow: 0 6px 18px rgba(168, 85, 247, 0.2),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    /* Skeleton state — shown when leaderboard cache is cold */
+    .rank-chip.skeleton {
+      height: 30px;
+      background: linear-gradient(
+        90deg,
+        rgba(168, 85, 247, 0.05) 25%,
+        rgba(168, 85, 247, 0.12) 50%,
+        rgba(168, 85, 247, 0.05) 75%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite linear;
+      border-color: rgba(168, 85, 247, 0.2);
+      cursor: default;
+      pointer-events: none;
+    }
+
     .search-tip {
       font-size: 0.8rem;
       color: var(--muted);
