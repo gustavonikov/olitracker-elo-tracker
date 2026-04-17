@@ -12,7 +12,7 @@ Generates the full HTML string for a single day result card displayed in the loo
 ### Parameters
 
 | Param | Type | Required | Description |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `day` | `Object` | ✅ | Day data object from the API response. |
 | `context` | `Object` | ✅ | Rendering context (Parameter Object pattern). |
 | `context.username` | `string` | ✅ | Epic Games username. |
@@ -31,6 +31,7 @@ Generates the full HTML string for a single day result card displayed in the loo
 ## Conditional Rendering: Match Grouping Tooltip
 
 The `info-icon` explaining match grouping differences renders whenever:
+
 1. `matchCount !== day.entries.length` (there is a discrepancy between session records and individual match count).
 
 **Rationale:** Both the scraper and the Oli Tracker API can return session groups (entries representing N individual matches). When the API returns a group with `m.matches > 1`, `apiAdapter` marks it with `isGrouped: true` and the transformer emits a `×N:+delta` chip — producing a `totalMatches` higher than `entries.length`. The tooltip is contextual: it only appears when it has something to explain.
@@ -44,6 +45,7 @@ The `info-icon` explaining match grouping differences renders whenever:
 When the leaderboard cache is cold (first render after server start), `nextRankInfo` and `leadRankInfo` may be `null` even for Unreal-ranked players.
 
 **Rendering rules:**
+
 - `day.rank` exists + `nextRankInfo` is `null` → skeleton chip rendered (shimmer animation, `height: 30px`)
 - `UIController.setResult` schedules a 4-second retry via `fetchPlayerData(username, 'rank-chip-retry')`
 - On retry success: `setResult` re-renders the card replacing skeletons with real chips
@@ -56,7 +58,8 @@ When the leaderboard cache is cold (first render after server start), `nextRankI
 The "View full stats on Oli Tracker" link uses `context.url`, which is set by `scraper/index.js` at data-fetch time.
 
 **URL format (set in `scraper/index.js`):**
-```
+
+```text
 https://olitracker.com/stats/{encodeURIComponent(username)}?timestamp=seasonal&group=ranked
 ```
 

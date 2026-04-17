@@ -5,6 +5,7 @@ This document outlines the **User Behavior Tracking** system. Unlike [Triggers](
 ---
 
 ## 🧭 Behavior Events (`GA4 Events`)
+
 Events triggered via the `window.trackTrackerEvent(eventName, params)` utility. All events now include the exact `trigger` (intent) to correlate behavior with API usage.
 
 | Event | Description | Context |
@@ -20,14 +21,16 @@ Events triggered via the `window.trackTrackerEvent(eventName, params)` utility. 
 ---
 
 ## 🔬 Event Mapping Logic (Centralized Service)
+
 The `telemetryService.js` component wraps GA4 `gtag` and Vercel Insights, ensuring data privacy and architectural integrity. Local development environments are in **Silent Mode** to prevent data pollution.
 
 ---
 
 ## 🛡️ Privacy & Telemetry Shielding
-*   **Architectural Privacy:** Roles, permissions, and system scopes are automatically stripped before being sent to GA4/Vercel (Telemetry Shielding).
-*   **Behavioral Focus:** Tracking focuses on what the user does (searches, logins), not who they are in the auth hierarchy.
-*   **Compliance:** No personal data (Epic ID, IP, or Email) is sent to external trackers.
+
+- **Architectural Privacy:** Roles, permissions, and system scopes are automatically stripped before being sent to GA4/Vercel (Telemetry Shielding).
+- **Behavioral Focus:** Tracking focuses on what the user does (searches, logins), not who they are in the auth hierarchy.
+- **Compliance:** No personal data (Epic ID, IP, or Email) is sent to external trackers.
 
 ```javascript
 // Tracking a search action
@@ -38,11 +41,13 @@ window.trackTrackerEvent('search_player', {
 ```
 
 ### Flow Separation
-*   **Trigger:** Sent via API to the backend (e.g., `manual_click`).
-*   **Event:** Sent directly to Google Analytics (e.g., `search_player`).
+
+- **Trigger:** Sent via API to the backend (e.g., `manual_click`).
+- **Event:** Sent directly to Google Analytics (e.g., `search_player`).
 
 ---
 
 ## 🛡️ Privacy & Compliance
-*   No personal data (Epic ID, IP, or Email) is sent to GA4.
-*   The `project` parameter is always set to `NikovTracker` for multi-app sorting.
+
+- No personal data (Epic ID, IP, or Email) is sent to GA4.
+- The `project` parameter is always set to `NikovTracker` for multi-app sorting.

@@ -1,9 +1,11 @@
 # Redis Performance Audit (V4.1)
 
 ## 1. Intelligence Summary (The "Redis Tax")
+
 Every command sent to Redis (Vercel KV/Upstash) contributes to the "Redis Tax" — latency on serverless lambdas and API consumption limits. Our architecture prioritizes **Minimalism** and **Single-Round-Trip** logic.
 
 ### Efficiency Baseline
+
 | Metric | Status | Note |
 | :--- | :--- | :--- |
 | **Idle Heartbeats** | 1 command | `ZADD` only. |
@@ -13,6 +15,7 @@ Every command sent to Redis (Vercel KV/Upstash) contributes to the "Redis Tax" �
 ---
 
 ## 2. Command Inventory
+
 The current codebase utilizes a diverse set of Redis data structures to balance speed and queryability.
 
 | Command | Frequency | Usage Context | Performance Risk |
@@ -28,6 +31,7 @@ The current codebase utilizes a diverse set of Redis data structures to balance 
 ---
 
 ## 3. Key Schema & TTL Architecture
+
 We use a prefix-based segmentation strategy to ensure clean data separation.
 
 | Namespace | Key Pattern | Type | TTL | Purpose |
@@ -45,54 +49,64 @@ We use a prefix-based segmentation strategy to ensure clean data separation.
 ## 4. Operational Flow Analysis
 
 ### 4.1. The "Heartbeat" Flow (Overlay Sync)
+
 Executed by every active overlay instance based on specific refresh intervals.
-1.  **Handshake**: `recordOverlayActivity(id, platform)`
-    *   `ZADD stats:v2:concurrency [timestamp] [id:platform]`
-    *   *(Probabilistic 20%)* `ZREMRANGEBYSCORE` to prune sessions older than 300s.
-2.  **Verification**: 
-    *   `ZSCORE stats:v2:tracked_players [username]` (Passive read).
+
+1. **Handshake**: `recordOverlayActivity(id, platform)`
+    - `ZADD stats:v2:concurrency [timestamp] [id:platform]`
+    - *(Probabilistic 20%)* `ZREMRANGEBYSCORE` to prune sessions older than 300s.
+2. **Verification**:
+    - `ZSCORE stats:v2:tracked_players [username]` (Passive read).
 
 ### 4.2. The "Administration" Flow (Dashboard Refresh)
+
 Currently, the Dashboard consolidation is the most command-heavy part of the telemetry.
-1.  **Aggregation**: `getAllStats()`
-    *   `HGETALL stats:v2:data:YYYY-MM-DD` (Today)
-    *   `HGETALL stats:v2:data:YYYY-MM-DD` (Yesterday)
-    *   `HGETALL stats:v2:totals`
-    *   `SMEMBERS stats:v2:active:YYYY-MM-DD`
-    *   `LRANGE stats:v2:recent_errors 0 4`
-    *   `ZCOUNT` (Total Concurrency)
-    *   `ZRANGE` (Tracked Players)
-2.  **Config**: `getOverlayConfig()`
-    *   `HGETALL config:overlay`
+
+1. **Aggregation**: `getAllStats()`
+    - `HGETALL stats:v2:data:YYYY-MM-DD` (Today)
+    - `HGETALL stats:v2:data:YYYY-MM-DD` (Yesterday)
+    - `HGETALL stats:v2:totals`
+    - `SMEMBERS stats:v2:active:YYYY-MM-DD`
+    - `LRANGE stats:v2:recent_errors 0 4`
+    - `ZCOUNT` (Total Concurrency)
+    - `ZRANGE` (Tracked Players)
+2. **Config**: `getOverlayConfig()`
+    - `HGETALL config:overlay`
 
 ### 4.3. The "Scrape" Flow (Persistence)
+
 Triggered when the scraper successfully fetches data.
-1.  **Counters**: `recordScrape()`
-    *   `HINCRBY [hourly/daily field]`
-    *   `HINCRBY [totals field]`
-2.  **Activation**: `SADD stats:v2:active:YYYY-MM-DD [username]`
-3.  **Persistence**: `saveStats(username, stats)`
-    *   `kv.set player:stats:username [JSON]`
+
+1. **Counters**: `recordScrape()`
+    - `HINCRBY [hourly/daily field]`
+    - `HINCRBY [totals field]`
+2. **Activation**: `SADD stats:v2:active:YYYY-MM-DD [username]`
+3. **Persistence**: `saveStats(username, stats)`
+    - `kv.set player:stats:username [JSON]`
 
 ---
 
 ## 5. Critical Optimization Analysis (V4.1 Implementation Status)
 
 ### A. Consolidating `getAllStats` (Dashboard View) - [COMPLETED]
+
 - **Implementation**: Replaced multiple parallel requests with a single **Redis Pipeline** via HTTP.
 - **Impact**: All telemetry data (Today, Yesterday, Totals, Active Players, Errors, Concurrency) now fetches in **1 Round-Trip**.
 - **Self-Healing**: Added "On-Demand Sync" to update historical totals only when a discrepancy is detected during the dashboard view.
 
 ### B. Heartbeat Jitter & Concurrency Audit - [COMPLETED]
+
 - **Implementation**: Removed `ZREMRANGEBYSCORE` cleanup from the `recordOverlayActivity` path.
 - **Backgrounding**: The cleanup is now piggybacked on the `getAllStats` pipeline, ensuring heartbeats remain "Write-Only" and ultra-fast.
 
 ### C. Unified Telemetry Increment - [COMPLETED]
+
 - **Implementation**: Eliminated the redundant `HINCRBY` for daily totals in `recordScrape`.
-- **Logic**: Today's total is now derived by summing the fields of the hourly hash in `getAllStats`. 
+- **Logic**: Today's total is now derived by summing the fields of the hourly hash in `getAllStats`.
 - **Tax Reduction**: Redução de **50% nos comandos de escrita** por scrape.
 
 ### D. Overlay Config Cache - [UPDATED V6.3]
+
 - **Implementation**: Server-RAM cache for config lookups, TTL increased from 60s to **5 minutes** (`CONFIG.CACHE.ADMIN_CONFIG_CACHE_TTL`).
 - **Rationale**: Serverless instances benefit from longer TTL when warm. Write-invalidation on admin save ensures emergency changes (e.g. hibernation) take effect immediately.
 - **Consistency**: The cache is automatically invalidated when a user updates settings via the Admin UI.

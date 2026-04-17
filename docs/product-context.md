@@ -59,6 +59,7 @@ A vibe do site é **limpeza e clareza primeiro** — espaço bem usado, sem elem
 | **Densidade** | Informação densa onde faz sentido (card de stats), respiro onde o usuário precisa focar |
 
 ### Badge Hierarchy — Nikov Tracker Mapping
+
 Seguindo o princípio global da skill `premium-ux-ui` (Identity → Status → Action):
 
 | Tier | Badge(s) | Quando aparece |
@@ -71,6 +72,7 @@ Seguindo o princípio global da skill `premium-ux-ui` (Identity → Status → A
 > **Resumo:** *"Clean na base, vivo nas interações."* — O usuário não vê floreios visuais em repouso. Ele os descobre ao interagir.
 
 > 🔍 **Pesquisa de inspiração (para o agente):** Quando precisar de referência visual ou validar uma tendência de UX/UI para este projeto, pesquisar:
+>
 > - **Behance** — "gamer website UI", "gaming dashboard design"
 > - **Dribbble** — "gaming UX", "esports UI", "game tracker interface"
 > - **Termos de pesquisa úteis:** "gaming UX/UI trends", "esports dashboard best practices", "gamer website design patterns"
@@ -81,14 +83,18 @@ Seguindo o princípio global da skill `premium-ux-ui` (Identity → Status → A
 > ⚠️ **O projeto já supera o mercado.** As referências abaixo representam o contexto do gênero — não o bar de qualidade. O padrão interno do Nikov Tracker (shimmer no login, animações de overlay, micro-animations nos cards, backgrounds animados, toasts, transições de close) é **propositalmente mais avançado** que os concorrentes. Ao tomar decisões visuais, mantenha ou supere esse padrão — nunca reduza a ele.
 
 ### 🏆 Referência primária — o próprio projeto
+
 Ao avaliar qualquer decisão visual, a referência principal é o design já implementado no Nikov Tracker:
+
 - **Login:** shimmer no título e no "Powered by", background com partículas animadas
 - **Overlay:** animações de entrada/saída dos cards, live indicators, transições de estado
 - **Cards:** micro-animations em badges, variações de ELO, estados de loading
 - **Componentes:** toasts com slide + fade, X de fechar com micro-animation, dropdowns com transitions suaves
 
 ### 📌 Referências secundárias — contexto do gênero Fortnite tracker
+
 Usadas para entender **o que o usuário já conhece**, não como modelo a copiar:
+
 - **fortnitetracker.com / tracker.gg** — layout denso, rank colors, stat grids
 - **Discord** — dark mode, roxo, badge system, densidade
 - **Twitch** — gradientes, live indicators, purple branding
