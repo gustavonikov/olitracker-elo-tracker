@@ -36,6 +36,7 @@ The Website appends context to triggers based on the active tab (e.g., `manual_c
 | `compare_lookup` | Individual player fetch within a comparison request. |
 | `compare_search_on_compare` | Multi-player comparison request initiated from the Compare tab. |
 | `admin_manual_sync` | Manual per-player sync triggered from the Admin Activity Log. |
+| `rank-chip-retry` | **Auto-retry:** Fired 4s after a player lookup when leaderboard cache was cold and rank chip data (`nextRank`/`leadRank`) was missing from the initial response. Transparent to the user — skeleton chips are replaced with real data on success. |
 
 ### 🎥 Overlay (OBS / Streaming)
 
