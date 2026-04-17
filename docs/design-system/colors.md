@@ -25,31 +25,33 @@ Camada base da paleta. Os tokens semânticos referenciam esses primitivos via `v
 
 ## Tokens Oficiais (Semânticos)
 
-| Token | Hex | HSL | Semantic / Usage |
-| --- | --- | --- | --- |
-| `--bg` | `#0b0c10` | — | Page background |
-| `--surface` | `rgba(13,15,20,0.82)` | — | Card / container surface |
-| `--surface2` | `rgba(26,29,40,0.9)` | — | Elevated surface (modals, dropdowns) |
-| `--border` | `rgba(124,58,237,0.2)` | — | Default border, subtle dividers |
-| `--accent` | `var(--purple-500)` | `hsl(263°, 70%, 46%)` | Primary brand — buttons, focus rings |
-| `--accent2` | `var(--purple-400)` | `hsl(271°, 91%, 65%)` | Secondary brand — info alerts, highlights |
-| `--gain` | `var(--green-500)` | `hsl(142, 71%, 45%)` | Positive ELO, gains, tips |
-| `--gain-bright` | `var(--green-400)` | `hsl(142, 96%, 59%)` | Brighter gain variant — season chips/badges on dark surfaces |
-| `--loss` | `var(--red-500)` | `hsl(0, 83%, 60%)` | Negative ELO, losses, errors |
-| `--loss-soft` | `var(--red-400)` | `hsl(0, 93%, 68%)` | Softer loss variant — season view trend labels |
-| `--warning` | `var(--amber-400)` | `hsl(38, 92%, 50%)` | Policy warnings, cautionary badges |
-| `--cyan` | `var(--cyan-400)` | `hsl(189, 84%, 53%)` | Electric Cyan — complementary accent, open semantic |
-| `--teal` | `var(--teal-400)` | `hsl(174, 62%, 50%)` | Teal — chip-rank badge background; dark text required (WCAG AA) |
-| `--blue` | `var(--blue-400)` | `hsl(213, 93%, 67%)` | Electric Blue — win rate badge, champion stats |
-| `--star` | `var(--gold-400)` | `hsl(43, 96%, 56%)` | Fav-btn active state, dropdown RANK 1 badge |
-| `--text` | `#e2e8f0` | — | Primary body text |
-| `--muted` | `#94a3b8` | — | Secondary / label text |
+| Token | Hex | HSL | WCAG vs `--bg` | Semantic / Usage |
+| --- | --- | --- | --- | --- |
+| `--bg` | `#0b0c10` | — | — structural | Page background |
+| `--surface` | `rgba(13,15,20,0.82)` | — | — structural | Card / container surface |
+| `--surface2` | `rgba(26,29,40,0.9)` | — | — structural | Elevated surface (modals, dropdowns) |
+| `--border` | `rgba(124,58,237,0.2)` | — | — structural | Default border, subtle dividers |
+| `--accent` | `var(--purple-500)` | `hsl(263°, 70%, 46%)` | 3.43:1 ⚠️ AA large¹ | Primary brand — buttons, focus rings |
+| `--accent2` | `var(--purple-400)` | `hsl(271°, 91%, 65%)` | 4.94:1 ✅ AA | Secondary brand — info alerts, highlights |
+| `--gain` | `var(--green-500)` | `hsl(142, 71%, 45%)` | 8.58:1 ✅ AAA | Positive ELO, gains, tips |
+| `--gain-bright` | `var(--green-400)` | `hsl(142, 96%, 59%)` | 11.22:1 ✅ AAA | Brighter gain variant — season chips/badges on dark surfaces |
+| `--loss` | `var(--red-500)` | `hsl(0, 83%, 60%)` | 5.20:1 ✅ AA | Negative ELO, losses, errors |
+| `--loss-soft` | `var(--red-400)` | `hsl(0, 93%, 68%)` | 7.07:1 ✅ AA | Softer loss variant — season view trend labels |
+| `--warning` | `var(--amber-400)` | `hsl(38, 92%, 50%)` | 9.10:1 ✅ AAA | Policy warnings, cautionary badges |
+| `--cyan` | `var(--cyan-400)` | `hsl(189, 84%, 53%)` | 10.82:1 ✅ AAA | Electric Cyan — complementary accent, open semantic |
+| `--teal` | `var(--teal-400)` | `hsl(174, 62%, 50%)` | 10.50:1 ✅ AAA | Teal — chip-rank badge background; dark text required (WCAG AA) |
+| `--blue` | `var(--blue-400)` | `hsl(213, 93%, 67%)` | 7.69:1 ✅ AA | Electric Blue — win rate badge, champion stats |
+| `--star` | `var(--gold-400)` | `hsl(43, 96%, 56%)` | 11.71:1 ✅ AAA | Fav-btn active state, dropdown RANK 1 badge |
+| `--text` | `#e2e8f0` | — | 15.86:1 ✅ AAA | Primary body text |
+| `--muted` | `#94a3b8` | — | 7.62:1 ✅ AA | Secondary / label text |
+
+> ¹ `--accent` como texto direto não atinge AA small (3.43:1 < 4.5:1). Padrão correto: texto branco sobre `--accent` como fundo de botão = **5.70:1 ✅ AA**.
 
 ## Third-party Brand Tokens
 
-| Token | Hex | Semantic |
-| --- | --- | --- |
-| `--brand-discord` | `#5865f2` | Discord brand color — `.discord-link` in footer/login. Isolated from palette to prevent hue pollution. |
+| Token | Hex | WCAG vs `--bg` | Semantic |
+| --- | --- | --- | --- |
+| `--brand-discord` | `#5865f2` | 4.25:1 ⚠️ AA large | Discord brand color — `.discord-link` in footer/login. Isolated from palette to prevent hue pollution. |
 
 ## Metal Palette (Leaderboard Ranks)
 
@@ -108,12 +110,19 @@ Valores hardcoded que **devem permanecer assim** — são variantes de opacidade
 | ~~`--card-bg` alias órfão sem consumers~~ | ~~Dead token no `:root`~~ | ✅ **DONE** (Phase 2) |
 | ~~Sem documentação de Toast, Typography, Spacing, Motion~~ | ~~Developer Experience~~ | ✅ **DONE** (Phase 2) |
 | ~~Paleta de rank (sky-400, orange-400, metal) sem primitivos no DS~~ | ~~Cores de leaderboard/badges na camada primitiva~~ | ✅ **DONE** (Phase 2) |
-| Sem contraste WCAG documentado por token | Acessibilidade não garantida | Média |
-| `rgba()` hardcoded para fundos — deveria usar `color-mix()` ou channel vars | Consistência | Baixa |
-| Sem variantes de estado (`--gain-disabled`, `--gain-hover`) | UX de interação incompleta | Baixa |
-| Sem camada de tokens de componente — cada componente usa tokens semânticos diretamente | Escalabilidade | Baixa |
+| ~~Sem contraste WCAG documentado por token~~ | ~~Acessibilidade não garantida~~ | ✅ **DONE** (Phase 3) |
+| `rgba()` hardcoded para fundos | Consistência | 🚫 **Won't Fix** — By Design (ver Extended Palette) |
 
-> Phase 2 tokenizou 100% dos hex de paleta expostos em CSS e JS, adicionou documentação completa do sistema (Toast, Typography, Spacing, Motion) e amarrou todas as cores de leaderboard/rank na camada primitiva.
+> Phase 2 tokenizou 100% dos hex de paleta expostos em CSS e JS, adicionou documentação completa do sistema (Toast, Typography, Spacing, Motion) e amarrou todas as cores de leaderboard/rank na camada primitiva. Phase 3 adicionou WCAG contrast ratios calculados por token semântico.
+
+### Phase 3 Backlog
+
+Itens identificados sem caso de uso concreto — retornar quando houver demanda real.
+
+| Item | Impacto | Gatilho recomendado |
+| --- | --- | --- |
+| Variantes de estado (`--gain-disabled`, `--gain-hover`) | UX de interação incompleta | Ao criar o primeiro componente interativo com estado visual explícito |
+| Camada de tokens de componente (component-level tokens) | Escalabilidade | Ao ter 3+ componentes com overrides repetitivos do mesmo token semântico |
 
 ## Semantic Color Utility Classes
 
