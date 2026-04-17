@@ -174,13 +174,15 @@ class CardRenderer {
 
   /**
    * Builds the player header section:
-   * favorite button, name, rank badge, source link, and next/lead rank chips.
+   * favorite button, name, rank badge, source link, and next/threat rank chips.
    *
    * @param {Object} day
    * @param {string} username
    * @param {string} url
    * @param {boolean} isFav
-   * @param {Object|null} seasonal
+   * @param {Object|null} nextRankInfo - Rank above the player (promotion target).
+   * @param {Object|null} leadRankInfo - Rank below the player (threat to current position).
+   * @param {boolean} isOwner
    * @returns {string}
    */
   static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner) {
@@ -199,20 +201,25 @@ class CardRenderer {
         <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
           🔗 View full stats on Oli Tracker
         </a>
-        ${(nextRankInfo || leadRankInfo) ? `
+        ${(() => {
+    const hasRankPosition = !!day.rank;
+    if (!nextRankInfo && !leadRankInfo && !hasRankPosition) return '';
+    return `
           <div class="rank-badges-container">
-            ${nextRankInfo ? `
-              <div class="rank-chip next-rank-chip" data-tooltip="Target: ${nextRankInfo.targetElo} ELO (Rank ${nextRankInfo.targetRank})">
-                Next: <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span class="rank-chip-value">(+${nextRankInfo.eloNeeded})</span>
-              </div>
-            ` : ''}
-            ${leadRankInfo ? `
-              <div class="rank-chip lead-rank-chip" data-tooltip="Defense: ${leadRankInfo.targetElo} ELO (Rank ${leadRankInfo.targetRank})">
-                Lead: <strong>${escapeHtml(leadRankInfo.targetRank)}</strong> <span class="rank-chip-value">(${leadRankInfo.leadElo >= 0 ? '-' : '+'}${Math.abs(leadRankInfo.leadElo)})</span>
-              </div>
-            ` : ''}
-          </div>
-        ` : ''}
+            ${nextRankInfo
+      ? `<div class="rank-chip next-rank-chip" data-tooltip="Rank ${nextRankInfo.targetRank} is +${nextRankInfo.eloNeeded} ELO ahead of you">
+                  <span class="rank-chip-label">Next:</span> <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span class="rank-chip-value">(+${nextRankInfo.eloNeeded})</span>
+                </div>`
+      : (hasRankPosition ? '<div class="rank-chip next-rank-chip skeleton"></div>' : '')
+    }
+            ${leadRankInfo
+      ? `<div class="rank-chip lead-rank-chip" data-tooltip="Threat: Rank ${leadRankInfo.targetRank} is ${Math.abs(leadRankInfo.leadElo)} ELO behind you">
+                  <span class="rank-chip-label">Threat:</span> <strong>${escapeHtml(leadRankInfo.targetRank)}</strong> <span class="rank-chip-value">(${leadRankInfo.leadElo >= 0 ? '-' : '+'}${Math.abs(leadRankInfo.leadElo)})</span>
+                </div>`
+      : (hasRankPosition ? '<div class="rank-chip lead-rank-chip skeleton"></div>' : '')
+    }
+          </div>`;
+  })()}
       </div>
       <div class="divider"></div>`;
   }
@@ -281,8 +288,8 @@ class CardRenderer {
    * @param {string} context.username - Epic username.
    * @param {string} context.url - Profile URL to Oli Tracker.
    * @param {boolean} [context.showName=false] - Whether to render the player header section.
-   * @param {Object|null} [context.nextRankInfo=null] - Next rank promotion info.
-   * @param {Object|null} [context.leadRankInfo=null] - Current rank defense info.
+   * @param {Object|null} [context.nextRankInfo=null] - Next rank promotion info (the rank above).
+   * @param {Object|null} [context.leadRankInfo=null] - Threat info — the rank below chasing the player's position.
    * @param {Object|null} [context.seasonal=null] - Seasonal stats for the Automated Sync status.
    * @returns {string} The rendered card HTML.
    */

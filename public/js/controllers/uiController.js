@@ -99,6 +99,8 @@ class UIController {
    * Renders the lookup/season results in the UI.
    */
   static setResult(data, currentTab) {
+    clearTimeout(UIController._rankRetryTimer); // Cancel any pending rank-chip cold-start retry
+
     const area = document.getElementById('result-area');
     const chartSection = document.getElementById('chart-section');
     const updatedAtBadge = document.getElementById('refresh-badge');
@@ -196,6 +198,22 @@ class UIController {
       area.innerHTML = `<div class="days-wrapper">${cards}</div>`;
       if (window.showRefreshedAt) window.showRefreshedAt(currentTab);
       if (window.renderChart) window.renderChart(data.progression);
+
+      // Rank-chip cold-start retry: leaderboard may not be ready on first render.
+      // If the player has a rank but chip data is missing, retry after 4s (silent).
+      const firstDay = displayDays[0];
+      if (firstDay?.rank && !data.nextRank && !data.leadRank) {
+        clearTimeout(UIController._rankRetryTimer);
+        UIController._rankRetryTimer = setTimeout(async () => {
+          if (!document.querySelector('.rank-chip.skeleton')) return;
+          try {
+            const freshData = await window.fetchPlayerData(data.username, 'rank-chip-retry');
+            if (freshData && (freshData.nextRank || freshData.leadRank)) {
+              UIController.setResult(freshData, currentTab);
+            }
+          } catch { /* silent — user can refresh manually if retry fails */ }
+        }, 4000);
+      }
     }
   }
 

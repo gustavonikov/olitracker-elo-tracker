@@ -29,7 +29,7 @@ describe('CardRenderer - Final UI Suite', () => {
     // Verify EVERYTHING: Name, Rank, Badges, and Status Icons
     expect(html).toContain('RealNikov');
     expect(html).toContain('#5 Elite');
-    expect(html).toContain('Next: <strong>#4</strong>');
+    expect(html).toContain('<span class="rank-chip-label">Next:</span> <strong>#4</strong>');
     expect(html).toContain('🏆'); // Victory Icon (detected via split[3] === 'Victory Royale')
     expect(html).toContain('✨'); // Top Placement Icon
   });

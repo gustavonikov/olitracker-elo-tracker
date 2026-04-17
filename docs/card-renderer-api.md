@@ -1,6 +1,6 @@
 # CardRenderer — API Reference
 
-> Last updated: April 12, 2026
+> Last updated: April 17, 2026
 > Pattern: Parameter Object (refactored from Long Parameter List)
 
 ---
@@ -19,7 +19,7 @@ Generates the full HTML string for a single day result card displayed in the loo
 | `context.url` | `string` | ✅ | Player profile URL to Oli Tracker (web-facing). |
 | `context.showName` | `boolean` | ❌ (default: `false`) | Whether to render the player header section (name, rank, next rank chips). |
 | `context.nextRankInfo` | `Object\|null` | ❌ (default: `null`) | Next promotion rank info (`{ targetRank, targetElo, eloNeeded }`). |
-| `context.leadRankInfo` | `Object\|null` | ❌ (default: `null`) | Current rank defense info (`{ targetRank, targetElo, leadElo }`). |
+| `context.leadRankInfo` | `Object\|null` | ❌ (default: `null`) | **Threat** chip: the player ranked just below who is chasing you (`{ targetRank, targetElo, leadElo }`). Label renders as "Threat" in the UI. |
 | `context.seasonal` | `Object\|null` | ❌ (default: `null`) | Seasonal stats for the Automated Sync status. |
 
 ### Returns
@@ -36,6 +36,18 @@ The `info-icon` explaining match grouping differences renders whenever:
 **Rationale:** Both the scraper and the Oli Tracker API can return session groups (entries representing N individual matches). When the API returns a group with `m.matches > 1`, `apiAdapter` marks it with `isGrouped: true` and the transformer emits a `×N:+delta` chip — producing a `totalMatches` higher than `entries.length`. The tooltip is contextual: it only appears when it has something to explain.
 
 > Last updated: April 13, 2026 — `usedFallback` parameter removed; info icon now unconditionally driven by matchCount discrepancy, applicable to both API and scraper-sourced data.
+
+---
+
+## Rank Chip Cold-Start Behavior (Skeleton + Retry)
+
+When the leaderboard cache is cold (first render after server start), `nextRankInfo` and `leadRankInfo` may be `null` even for Unreal-ranked players.
+
+**Rendering rules:**
+- `day.rank` exists + `nextRankInfo` is `null` → skeleton chip rendered (shimmer animation, `height: 30px`)
+- `UIController.setResult` schedules a 4-second retry via `fetchPlayerData(username, 'rank-chip-retry')`
+- On retry success: `setResult` re-renders the card replacing skeletons with real chips
+- On retry failure (network, 401): skeletons remain; user can refresh manually
 
 ---
 
