@@ -82,6 +82,7 @@ if waitTime > 0: await sleep(waitTime)
 * `SCRAPER_MIN_GAP`: minimum seconds between consecutive scraper calls (more conservative — Cloudflare risk).
 * The Rate Gate is **in-process** (Node.js memory). In serverless environments (Vercel), each warm instance has its own independent gate — it does not coordinate across instances.
 * With a single active overlay and long polling intervals, the Rate Gate is never triggered. It only acts as a hard floor when **multiple overlays fire within the same gap window** — serializing the burst and preventing concurrent hits on the external API.
+* **Concurrency Escape Valve (Race Condition):** The gate contains an intentional race condition for millisecond-level concurrency. Because `lastApiCallTimestamp` is only updated *after* the fetch completes, simultaneous requests arriving <500ms apart will read the stale timestamp and bypass the gate together. This is maintained as a deliberate "escape valve" — enforcing strict serial queuing would cause exponential wait times during burst loads, inevitably triggering `504 Gateway Timeouts` on Vercel.
 
 ---
 

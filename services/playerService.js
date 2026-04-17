@@ -72,8 +72,7 @@ const PlayerService = {
         }
 
         // Dual rate-limit gate: respect independent gaps for API vs Scraper paths.
-        // API_MIN_GAP: 10s (their own endpoint, minimal courtesy delay)
-        // SCRAPER_MIN_GAP: 25s (external site, Cloudflare anti-ban)
+        // See docs/features/overlay.md
         if (isOverlay) {
           const now = Date.now();
           const apiGapMs = (CONFIG.SCRAPER.API_MIN_GAP || 10) * 1000;
