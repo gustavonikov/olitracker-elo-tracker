@@ -153,4 +153,66 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(today.entries[0]).toContain('×4:+50');
     expect(today.netChange).toBe('+50');
   });
+
+  describe('apiNetChange override for daily netChange', () => {
+    test('uses apiNetChange from bucket when present, bypassing the per-match sum', () => {
+      // Simulate API path where per-match ELO had a transient zero (would sum to +33983 without override)
+      const bucketWithApiNet = [{
+        label: 'Today',
+        apiNetChange: 477,
+        entries: [
+          { elo: 34526, hasManualDelta: false },
+          { elo: 0, hasManualDelta: false }  // Corrupted snapshot — ELO zeroed transiently
+        ]
+      }];
+
+      const res = transformPlayerData({
+        canonicalUsername: 'ApiPlayer',
+        dayBuckets: bucketWithApiNet,
+        url: 'url'
+      });
+
+      // Without override: 34526 - 0 = +34526. With override: exact +477 from Oli.
+      expect(res.days[0].netChange).toBe('+477');
+      expect(res.days[0].netIsEstimated).toBe(false);
+    });
+
+    test('falls back to per-match sum when apiNetChange is absent (scraper path)', () => {
+      const scraperBucket = [{
+        label: 'Today',
+        entries: [
+          { elo: 1200, hasManualDelta: false },
+          { elo: 1150, hasManualDelta: false }
+        ]
+      }];
+
+      const res = transformPlayerData({
+        canonicalUsername: 'ScraperPlayer',
+        dayBuckets: scraperBucket,
+        url: 'url'
+      });
+
+      // 1200 - 1150 = +50. Oldest entry change = 0. Net = 50.
+      expect(res.days[0].netChange).toBe('+50');
+    });
+
+    test('falls back to per-match sum when apiNetChange is null', () => {
+      const nullApiNetBucket = [{
+        label: 'Today',
+        apiNetChange: null,
+        entries: [
+          { elo: 1100, hasManualDelta: false },
+          { elo: 1050, hasManualDelta: false }
+        ]
+      }];
+
+      const res = transformPlayerData({
+        canonicalUsername: 'NullApiPlayer',
+        dayBuckets: nullApiNetBucket,
+        url: 'url'
+      });
+
+      expect(res.days[0].netChange).toBe('+50');
+    });
+  });
 });

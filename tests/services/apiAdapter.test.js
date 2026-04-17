@@ -195,4 +195,36 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       expect(result.dayBuckets).toEqual([]);
     });
   });
+
+  describe('apiNetChange extraction from bucket.elo', () => {
+    const mkBucketPayload = (eloObj) => ({
+      match_history: [{
+        date: '2026-04-12T00:00:00Z',
+        elo: eloObj,
+        matches: [{
+          last_modified: 1000,
+          kills: 3,
+          ranked_data: { ranking_id: 'ranked-br-combined', elo: 34526, division: 21, unreal_placement: 9 }
+        }]
+      }]
+    });
+
+    test('extracts apiNetChange from bucket.elo["ranked-br-combined"].change when present', () => {
+      const payload = mkBucketPayload({ 'ranked-br-combined': { start: 34049, end: 34526, change: 477 } });
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].apiNetChange).toBe(477);
+    });
+
+    test('apiNetChange is undefined when bucket.elo is absent', () => {
+      const payload = mkBucketPayload(undefined);
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].apiNetChange).toBeUndefined();
+    });
+
+    test('apiNetChange is undefined when ranked-br-combined key missing in elo', () => {
+      const payload = mkBucketPayload({ 'some-other-mode': { change: 100 } });
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].apiNetChange).toBeUndefined();
+    });
+  });
 });

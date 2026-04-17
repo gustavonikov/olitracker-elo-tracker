@@ -149,4 +149,41 @@ describe('CardRenderer - Final UI Suite', () => {
       expect(html).toContain('🏆');
     });
   });
+
+  // -----------------------------------------------------------------------
+  // Skeleton rank-chip logic (expectsNextRank / expectsLeadRank)
+  // Mirrors the backend leaderboardService rules:
+  //   - nextRank exists only if rankNum > 1
+  //   - leadRank exists only if rankNum < 100
+  // -----------------------------------------------------------------------
+  describe('Rank skeleton chip rendering', () => {
+    const mkDayRank = (rank) => ({
+      label: 'Today', netChange: '+100', entries: [], rank
+    });
+    const showCtx = { username: 'P', url: 'http://x', showName: true };
+
+    test('#1 Unreal: no next-skeleton, lead-skeleton present', () => {
+      const html = CardRenderer.buildDayCard(mkDayRank('#1 Unreal'), showCtx);
+      expect(html).not.toContain('next-rank-chip skeleton');
+      expect(html).toContain('lead-rank-chip skeleton');
+    });
+
+    test('#99 Unreal: next-skeleton present, lead-skeleton present', () => {
+      const html = CardRenderer.buildDayCard(mkDayRank('#99 Unreal'), showCtx);
+      expect(html).toContain('next-rank-chip skeleton');
+      expect(html).toContain('lead-rank-chip skeleton');
+    });
+
+    test('#100 Unreal: next-skeleton present, no lead-skeleton (>=100)', () => {
+      const html = CardRenderer.buildDayCard(mkDayRank('#100 Unreal'), showCtx);
+      expect(html).toContain('next-rank-chip skeleton');
+      expect(html).not.toContain('lead-rank-chip skeleton');
+    });
+
+    test('non-numeric rank ("Elite"): no skeleton chips rendered', () => {
+      const html = CardRenderer.buildDayCard(mkDayRank('Elite'), showCtx);
+      expect(html).not.toContain('next-rank-chip skeleton');
+      expect(html).not.toContain('lead-rank-chip skeleton');
+    });
+  });
 });

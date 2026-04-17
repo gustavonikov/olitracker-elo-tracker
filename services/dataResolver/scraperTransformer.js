@@ -107,6 +107,13 @@ function transformBucket(bucket, allMatches) {
     netNum += entry.change;
   }
 
+  // Override with the API's definitive daily ELO change if available
+  // This bypasses any intra-day anomalies where ELO temporarily zeros out
+  if (bucket.apiNetChange !== undefined && bucket.apiNetChange !== null) {
+    netNum = bucket.apiNetChange;
+    netIsEstimated = false;
+  }
+
   const chips = bucket.entries
     .map(e => buildChipString(e, e === oldestMatch))
     .filter(Boolean);

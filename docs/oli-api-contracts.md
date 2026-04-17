@@ -1,6 +1,6 @@
 # 🎯 Oli Tracker API — Contracts & Behavior (Confirmed)
 
-> Last updated: April 12, 2026  
+> Last updated: April 17, 2026  
 > Status: Production evidence + direct dev communication
 
 ---
@@ -76,6 +76,9 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
     {
       "date": "2026-04-17T00:00:00+00:00",
       "overall": { "wins": 8, "matches": 21, "top_3_5_10": 9, "top_6_12_25": 12, "kills": 153, "outlived": 1171, "time_played": 242 },
+      "elo": {
+        "ranked-br-combined": { "start": 34049, "end": 34526, "change": 477 }
+      },
       "matches": [
         {
           "playlist_id": "playlist_nobuildbr_habanero_solo",
@@ -101,7 +104,21 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 }
 ```
 
-**Match-level field reference:**
+**Bucket-level field reference (per day):**
+
+| Field | Type | Semantics |
+| --- | --- | --- |
+| `date` | `string` | ISO 8601 UTC date for this day bucket |
+| `overall` | `object` | Daily aggregate across **all** game modes (wins, matches, kills, etc.) |
+| `elo['ranked-br-combined'].start` | `number` | ELO at the **start** of the day (00:00 UTC) |
+| `elo['ranked-br-combined'].end` | `number` | ELO at the **end** of the day (last recorded match) |
+| `elo['ranked-br-combined'].change` | `number` | **Net ELO change for the day** — authoritative, immune to intra-day snapshot anomalies |
+| `matches` | `array` | Individual or grouped session blocks (see match-level table below) |
+
+> [!IMPORTANT]
+> `elo['ranked-br-combined'].change` is the **canonical daily net ELO** and must be preferred over summing individual match deltas. Transient API/Fortnite server anomalies can zero-out a mid-session ELO snapshot, causing mathematical sum to be wildly wrong (e.g. `+33983` instead of `+477`). The adapter reads this field directly via `bucket.elo?.['ranked-br-combined']?.change` and passes it as `apiNetChange` to the transformer.
+
+**Match-level field reference (per `matches[]` entry):**
 
 | Field | Type | Semantics |
 | --- | --- | --- |

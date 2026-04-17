@@ -207,20 +207,31 @@ class CardRenderer {
         </a>
         ${(() => {
     const hasRankPosition = !!day.rank;
+    const rankMatch = day.rank ? day.rank.match(/#(\d+)/) : null;
+    const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
+
+    // Mirror backend logic: Next rank only exists if rank > 1. Threat only exists if rank < 100.
+    const expectsNextRank = rankNum !== null && rankNum > 1;
+    const expectsLeadRank = rankNum !== null && rankNum < 100;
+
     if (!nextRankInfo && !leadRankInfo && !hasRankPosition) return '';
+
+    // Only render container if we actually have data OR we are expecting skeletons for this rank tier
+    if (!nextRankInfo && !leadRankInfo && !expectsNextRank && !expectsLeadRank) return '';
+
     return `
           <div class="rank-badges-container">
             ${nextRankInfo
       ? `<div class="rank-chip next-rank-chip" data-tooltip="Rank ${nextRankInfo.targetRank} is +${nextRankInfo.eloNeeded} ELO ahead of you">
                   <span class="rank-chip-label">Next:</span> <strong>${escapeHtml(nextRankInfo.targetRank)}</strong> <span class="rank-chip-value">(+${nextRankInfo.eloNeeded})</span>
                 </div>`
-      : (hasRankPosition ? '<div class="rank-chip next-rank-chip skeleton"></div>' : '')
+      : (expectsNextRank ? '<div class="rank-chip next-rank-chip skeleton"></div>' : '')
     }
             ${leadRankInfo
       ? `<div class="rank-chip lead-rank-chip" data-tooltip="Threat: Rank ${leadRankInfo.targetRank} is ${Math.abs(leadRankInfo.leadElo)} ELO behind you">
                   <span class="rank-chip-label">Threat:</span> <strong>${escapeHtml(leadRankInfo.targetRank)}</strong> <span class="rank-chip-value">(${leadRankInfo.leadElo >= 0 ? '-' : '+'}${Math.abs(leadRankInfo.leadElo)})</span>
                 </div>`
-      : (hasRankPosition ? '<div class="rank-chip lead-rank-chip skeleton"></div>' : '')
+      : (expectsLeadRank ? '<div class="rank-chip lead-rank-chip skeleton"></div>' : '')
     }
           </div>`;
   })()}
