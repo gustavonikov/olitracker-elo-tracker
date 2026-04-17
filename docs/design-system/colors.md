@@ -8,16 +8,20 @@ Camada base da paleta. Os tokens semânticos referenciam esses primitivos via `v
 
 | Token | Hex | HSL |
 | --- | --- | --- |
-| `--green-400` | `#4ade80` | `hsl(142°, 96%, 59%)` |
-| `--green-500` | `#22c55e` | `hsl(142°, 71%, 45%)` |
-| `--red-400` | `#f87171` | `hsl(0°, 93%, 68%)` |
-| `--red-500` | `#ef4444` | `hsl(0°, 83%, 60%)` |
-| `--blue-400` | `#60a5fa` | `hsl(213°, 93%, 67%)` |
-| `--purple-400` | `#a855f7` | `hsl(271°, 91%, 65%)` |
-| `--purple-500` | `#7c3aed` | `hsl(263°, 70%, 46%)` |
-| `--amber-400` | `#f59e0b` | `hsl(38°, 92%, 50%)` |
-| `--teal-400` | `#2dd4bf` | `hsl(174°, 62%, 50%)` |
-| `--cyan-400` | `#22d3ee` | `hsl(189°, 84%, 53%)` |
+| `--green-400` | `#4ade80` | `hsl(142, 96%, 59%)` |
+| `--green-500` | `#22c55e` | `hsl(142, 71%, 45%)` |
+| `--red-400` | `#f87171` | `hsl(0, 93%, 68%)` |
+| `--red-500` | `#ef4444` | `hsl(0, 83%, 60%)` |
+| `--blue-400` | `#60a5fa` | `hsl(213, 93%, 67%)` |
+| `--purple-400` | `#a855f7` | `hsl(271, 91%, 65%)` |
+| `--purple-500` | `#7c3aed` | `hsl(263, 70%, 46%)` |
+| `--amber-400` | `#f59e0b` | `hsl(38, 92%, 50%)` |
+| `--gold-400` | `#fbbf24` | `hsl(43, 96%, 56%)` |
+| `--teal-400` | `#2dd4bf` | `hsl(174, 62%, 50%)` |
+| `--cyan-400` | `#22d3ee` | `hsl(189, 84%, 53%)` |
+| `--sky-400` | `#38bdf8` | `hsl(199, 92%, 59%)` |
+| `--orange-400` | `#f97316` | `hsl(24, 94%, 53%)` |
+| `--slate-500` | `#64748b` | `hsl(215, 16%, 47%)` |
 
 ## Tokens Oficiais (Semânticos)
 
@@ -29,16 +33,39 @@ Camada base da paleta. Os tokens semânticos referenciam esses primitivos via `v
 | `--border` | `rgba(124,58,237,0.2)` | — | Default border, subtle dividers |
 | `--accent` | `var(--purple-500)` | `hsl(263°, 70%, 46%)` | Primary brand — buttons, focus rings |
 | `--accent2` | `var(--purple-400)` | `hsl(271°, 91%, 65%)` | Secondary brand — info alerts, highlights |
-| `--gain` | `var(--green-500)` | `hsl(142°, 71%, 45%)` | Positive ELO, gains, tips |
-| `--gain-bright` | `var(--green-400)` | `hsl(142°, 96%, 59%)` | Brighter gain variant — season chips/badges on dark surfaces |
-| `--loss` | `var(--red-500)` | `hsl(0°, 83%, 60%)` | Negative ELO, losses, errors |
-| `--loss-soft` | `var(--red-400)` | `hsl(0°, 93%, 68%)` | Softer loss variant — season view trend labels |
-| `--warning` | `var(--amber-400)` | `hsl(38°, 92%, 50%)` | Policy warnings, cautionary badges |
-| `--cyan` | `var(--cyan-400)` | `hsl(189°, 84%, 53%)` | Electric Cyan — complementary accent, open semantic, reserved for future use |
-| `--teal` | `var(--teal-400)` | `hsl(174°, 62%, 50%)` | Teal — chip-rank badge background; dark text required (WCAG AA) |
-| `--blue` | `var(--blue-400)` | `hsl(213°, 93%, 67%)` | Electric Blue — win rate badge, champion stats; 71° from green, analogous to brand purple |
+| `--gain` | `var(--green-500)` | `hsl(142, 71%, 45%)` | Positive ELO, gains, tips |
+| `--gain-bright` | `var(--green-400)` | `hsl(142, 96%, 59%)` | Brighter gain variant — season chips/badges on dark surfaces |
+| `--loss` | `var(--red-500)` | `hsl(0, 83%, 60%)` | Negative ELO, losses, errors |
+| `--loss-soft` | `var(--red-400)` | `hsl(0, 93%, 68%)` | Softer loss variant — season view trend labels |
+| `--warning` | `var(--amber-400)` | `hsl(38, 92%, 50%)` | Policy warnings, cautionary badges |
+| `--cyan` | `var(--cyan-400)` | `hsl(189, 84%, 53%)` | Electric Cyan — complementary accent, open semantic |
+| `--teal` | `var(--teal-400)` | `hsl(174, 62%, 50%)` | Teal — chip-rank badge background; dark text required (WCAG AA) |
+| `--blue` | `var(--blue-400)` | `hsl(213, 93%, 67%)` | Electric Blue — win rate badge, champion stats |
+| `--star` | `var(--gold-400)` | `hsl(43, 96%, 56%)` | Fav-btn active state, dropdown RANK 1 badge |
 | `--text` | `#e2e8f0` | — | Primary body text |
 | `--muted` | `#94a3b8` | — | Secondary / label text |
+
+## Third-party Brand Tokens
+
+| Token | Hex | Semantic |
+| --- | --- | --- |
+| `--brand-discord` | `#5865f2` | Discord brand color — `.discord-link` in footer/login. Isolated from palette to prevent hue pollution. |
+
+## Metal Palette (Leaderboard Ranks)
+
+Primitivos específicos para o sistema de medalhas do leaderboard (`uiController.js`). Não usar em outros contextos.
+
+| Token | Hex | Metal |
+| --- | --- | --- |
+| `--metal-gold-1` | `#fde68a` | Gold — highlight stop |
+| `--metal-gold-2` | `#d4af37` | Gold — mid stop / bar color |
+| `--metal-gold-3` | `#b45309` | Gold — shadow stop |
+| `--metal-silver-1` | `#f8fafc` | Silver — highlight stop |
+| `--metal-silver-2` | `#cbd5e1` | Silver — mid stop / bar color |
+| `--metal-silver-3` | `#64748b` | Silver — shadow stop |
+| `--metal-bronze-1` | `#fed7aa` | Bronze — highlight stop |
+| `--metal-bronze-2` | `#a8763e` | Bronze — mid stop / bar color |
+| `--metal-bronze-3` | `#7c2d12` | Bronze — shadow stop |
 
 ## Extended Palette (hardcoded — intentional)
 
@@ -75,10 +102,15 @@ Valores hardcoded que **devem permanecer assim** — são variantes de opacidade
 | --- | --- | --- |
 | ~~Sem camada de primitivos (`green-400`, `blue-400`) — tokens semânticos referenciam hex diretamente~~ | ~~Dificulta refactor de paleta global~~ | ✅ **DONE** (Phase 1) |
 | ~~Inline styles no renderer (`style="color: #4ade80"`) — quebra disciplina de token~~ | ~~Manutenibilidade~~ | ✅ **DONE** (Phase 1) |
+| ~~Conflitos de Acessibilidade em Badges (`season.css`, fundo Teal vs texto Branco)~~ | ~~Legibilidade visual e aderência WCAG AA~~ | ✅ **DONE** (Phase 1) |
+| ~~Hex residual de paleta em CSS/JS (`#4ade80`, `#f87171`, `#ef4444`, `#5865f2`, `#fbbf24` etc.)~~ | ~~Portabilidade da paleta~~ | ✅ **DONE** (Phase 2) |
+| ~~Sem token `--star`, `--brand-discord` — cores de fav e Discord hardcoded~~ | ~~Manutenibilidade~~ | ✅ **DONE** (Phase 2) |
+| ~~`--card-bg` alias órfão sem consumers~~ | ~~Dead token no `:root`~~ | ✅ **DONE** (Phase 2) |
+| ~~Sem documentação de Toast, Typography, Spacing, Motion~~ | ~~Developer Experience~~ | ✅ **DONE** (Phase 2) |
+| ~~Paleta de rank (sky-400, orange-400, metal) sem primitivos no DS~~ | ~~Cores de leaderboard/badges na camada primitiva~~ | ✅ **DONE** (Phase 2) |
 | Sem contraste WCAG documentado por token | Acessibilidade não garantida | Média |
-| ~~Conflitos de Acessibilidade em Badges (`season.css`, fundo Teal vs texto Branco) — faltam regras padronizadas de contraste~~ | ~~Legibilidade visual e aderência WCAG AA~~ | ✅ **DONE** (Phase 1) |
-| `rgba()` hardcoded para fundos — deveria usar `color-mix()` ou channel vars | Consistência | Média |
-| Sem variantes de estado (`--gain-disabled`, `--gain-hover`) | UX de interação incompleta | Média |
+| `rgba()` hardcoded para fundos — deveria usar `color-mix()` ou channel vars | Consistência | Baixa |
+| Sem variantes de estado (`--gain-disabled`, `--gain-hover`) | UX de interação incompleta | Baixa |
 | Sem camada de tokens de componente — cada componente usa tokens semânticos diretamente | Escalabilidade | Baixa |
 
-> Phase 1 resolveu os 3 gaps de Alta prioridade. A próxima fase do DS deve endereçar os gaps de média prioridade e debt documentacional (Toast, Typography, Spacing, Motion).
+> Phase 2 tokenizou 100% dos hex de paleta expostos em CSS e JS, adicionou documentação completa do sistema (Toast, Typography, Spacing, Motion) e amarrou todas as cores de leaderboard/rank na camada primitiva.

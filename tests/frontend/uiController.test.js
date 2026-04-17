@@ -100,6 +100,6 @@ describe('UIController - Main Logic Suite', () => {
     expect(html).toContain('⚡');
 
     // First place should have the Golden gradient
-    expect(html).toContain('#d4af37'); // Gold color
+    expect(html).toContain('var(--metal-gold-2)'); // Gold token
   });
 });

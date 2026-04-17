@@ -1,12 +1,12 @@
-/* 
+/*
  * Nikov Tracker - Toast Notification Component
  * Design System: Modern Glassmorphism, Dark Theme, Smooth Animations.
  */
 
 :root {
-  --toast-success: #10b981;
-  --toast-error: #ef4444;
-  --toast-warning: #f59e0b;
+  --toast-success: #10b981; /* intentional: emerald-500 — distinct from DS --gain (#22c55e) */
+  --toast-error:   var(--red-500);
+  --toast-warning: var(--amber-400);
   --toast-info: var(--accent2);
   --toast-bg: rgba(15, 15, 20, 0.85);
   --toast-border: rgba(124, 58, 237, 0.25);
@@ -43,7 +43,7 @@
   position: relative;
   overflow: hidden;
   pointer-events: auto;
-  
+
   /* Initial State for Animation */
   opacity: 0;
   transform: translateX(40px) scale(0.95);
@@ -165,12 +165,12 @@
     align-items: center;
     padding: 0 16px;
   }
-  
+
   .toast-item {
     width: 100%;
     transform: translateY(40px) scale(0.95);
   }
-  
+
   .toast-item.visible {
     transform: translateY(0) scale(1);
   }

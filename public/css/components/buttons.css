@@ -1,7 +1,7 @@
-/* 
+/*
    Nikov Tracker - Design System
    Component: Buttons (Global Source)
-   
+
    Architecture: .btn defines ONLY structure & behavior.
    Sizing (height, padding, font-size) lives exclusively in modifiers.
    Every button MUST declare a size modifier: btn-sm | btn-md | btn-lg
@@ -13,12 +13,12 @@
   --btn-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --btn-font: inherit;
   --btn-weight: 700;
-  
+
   /* Color Tokens (Nikov Palette) */
   --p-gradient: linear-gradient(135deg, var(--accent), var(--accent2));
-  --s-gradient: linear-gradient(135deg, #10b981, #059669);
-  --d-gradient: linear-gradient(135deg, #f87171, #dc2626);
-  
+  --s-gradient: linear-gradient(135deg, #10b981, #059669); /* intentional: emerald stops — outside DS palette */
+  --d-gradient: linear-gradient(135deg, var(--red-400), #dc2626); /* #dc2626 = red-600 dark stop, sem primitivo DS */
+
   /* Glow Tokens */
   --p-glow: 0 4px 20px rgba(124, 58, 237, 0.35);
   --s-glow: 0 4px 12px rgba(16, 185, 129, 0.2);
@@ -41,7 +41,7 @@
   text-decoration: none;
   border-radius: var(--btn-radius);
   border: 1px solid transparent;
-  
+
   cursor: pointer;
   transition: var(--btn-transition);
   white-space: nowrap;
@@ -92,8 +92,8 @@
   color: var(--muted);
   box-shadow: none;
 }
-.btn-secondary:hover:not(:disabled) { 
-  background: rgba(255, 255, 255, 0.08); 
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.3);
   color: #fff;
   transform: translateY(-1px);

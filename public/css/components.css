@@ -1,4 +1,4 @@
-/* 
+/*
  * Nikov Tracker - Components
  * UI Elements: Header Branding, Search Bar, Buttons, Dropdowns, Tabs, Tooltip & Footer
  */
@@ -360,13 +360,13 @@
       letter-spacing: 0.12em;
       font-size: 0.7rem;
       text-transform: uppercase;
-      
+
       /* ✨ Premium Purple Shine Sweep (V4.5.2) */
-      background: linear-gradient(135deg, 
-        rgba(255, 255, 255, 0.7) 0%, 
-        rgba(255, 255, 255, 0.7) 35%, 
-        #a855f7 50%, 
-        rgba(255, 255, 255, 0.7) 65%, 
+      background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.7) 0%,
+        rgba(255, 255, 255, 0.7) 35%,
+        #a855f7 50%,
+        rgba(255, 255, 255, 0.7) 65%,
         rgba(255, 255, 255, 0.7) 100%
       );
       background-size: 200% auto;
@@ -404,7 +404,7 @@
       border-radius: 8px;
       background: rgba(88, 101, 242, 0.1);
       border: 1px solid rgba(88, 101, 242, 0.2);
-      color: #5865f2;
+      color: var(--brand-discord);
       transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
       cursor: pointer;
       text-decoration: none;
@@ -412,11 +412,11 @@
     }
 
     .discord-link:hover {
-      background: #5865f2;
+      background: var(--brand-discord);
       color: #fff;
       transform: scale(1.18) rotate(8deg);
       box-shadow: 0 8px 20px rgba(88, 101, 242, 0.4);
-      border-color: #5865f2;
+      border-color: var(--brand-discord);
     }
 
     .discord-link:active {
@@ -667,7 +667,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      background-image: 
+      background-image:
         linear-gradient(rgba(124, 58, 237, 0.05) 1px, transparent 1px),
         linear-gradient(90deg, rgba(124, 58, 237, 0.05) 1px, transparent 1px);
       background-size: 20px 20px;
@@ -814,7 +814,7 @@
       display: flex;
       align-items: center;
     }
-    
+
     .dropdown-section-icon {
       font-size: 1.15rem;
       width: 22px;
@@ -866,6 +866,7 @@
     .dropdown-icon-star {
       font-size: 1rem;
       line-height: 1;
+      color: var(--star); /* Fav star — token from DS, no inline style needed */
     }
 
     /* Clear All Button in Dropdown */
@@ -952,7 +953,7 @@
     }
 
     .fav-btn.active {
-      color: #fbbf24;
+      color: var(--star);
       filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.4));
     }
 
@@ -1125,7 +1126,7 @@
     }
 
     .elo-change.positive {
-      background: linear-gradient(135deg, #4ade80, #22c55e);
+      background: linear-gradient(135deg, var(--green-400), var(--green-500));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -1133,7 +1134,7 @@
     }
 
     .elo-change.negative {
-      background: linear-gradient(135deg, #f87171, #ef4444);
+      background: linear-gradient(135deg, var(--red-400), var(--red-500));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -1162,8 +1163,8 @@
     }
 
     /* Color States to match main ELO */
-    .elo-change.positive + .elo-avg-label { color: #4ade80; }
-    .elo-change.negative + .elo-avg-label { color: #f87171; }
+    .elo-change.positive + .elo-avg-label { color: var(--green-400); }
+    .elo-change.negative + .elo-avg-label { color: var(--red-400); }
     .elo-change.neutral + .elo-avg-label  { color: #cbd5e1; }
 
     /* Smaller 'AVG' suffix text to match Season tab pattern */
@@ -1333,7 +1334,7 @@
 
   .dropdown-item.logout:hover {
     background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
+    color: var(--red-500);
   }
 
 
