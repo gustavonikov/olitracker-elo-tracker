@@ -156,6 +156,10 @@
 .trend-down { color: var(--loss-soft); }
 .trend-neutral { color: var(--gain-bright); opacity: 0.85; } /* Consistent Green but slightly softer */
 
+/* Semantic Color Utilities — evita inline styles nos renderers */
+/* !important necessário: substitui inline style (especificidade máxima) que foi removido */
+.gain-bright { color: var(--gain-bright) !important; }
+
 .stat-box .value.trend-value {
     letter-spacing: -0.04em;
     display: block;
@@ -239,7 +243,7 @@
     border-radius: 12px;
     opacity: 0.95;
     letter-spacing: 0.06em;
-    color: rgba(255, 255, 255, 0.95); /* White text restored */
+    color: #134e4a; /* Dark teal — WCAG AA (~4.9:1) on teal bg, mantém família cromática */
     white-space: nowrap;
     text-transform: uppercase;
 }
