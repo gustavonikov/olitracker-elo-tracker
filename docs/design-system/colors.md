@@ -2,7 +2,24 @@
 
 Tokens centralizados em `base.css` (`:root`). Toda cor nova deve ser adicionada aqui antes de ser usada em componentes.
 
-## Tokens Oficiais
+## Primitive Tokens
+
+Camada base da paleta. Os tokens semânticos referenciam esses primitivos via `var()`. Nunca use primitivos diretamente em componentes — use sempre o token semântico correspondente.
+
+| Token | Hex | HSL |
+| --- | --- | --- |
+| `--green-400` | `#4ade80` | `hsl(142°, 96%, 59%)` |
+| `--green-500` | `#22c55e` | `hsl(142°, 71%, 45%)` |
+| `--red-400` | `#f87171` | `hsl(0°, 93%, 68%)` |
+| `--red-500` | `#ef4444` | `hsl(0°, 83%, 60%)` |
+| `--blue-400` | `#60a5fa` | `hsl(213°, 93%, 67%)` |
+| `--purple-400` | `#a855f7` | `hsl(271°, 91%, 65%)` |
+| `--purple-500` | `#7c3aed` | `hsl(263°, 70%, 46%)` |
+| `--amber-400` | `#f59e0b` | `hsl(38°, 92%, 50%)` |
+| `--teal-400` | `#2dd4bf` | `hsl(174°, 62%, 50%)` |
+| `--cyan-400` | `#22d3ee` | `hsl(189°, 84%, 53%)` |
+
+## Tokens Oficiais (Semânticos)
 
 | Token | Hex | HSL | Semantic / Usage |
 | --- | --- | --- | --- |
@@ -10,16 +27,16 @@ Tokens centralizados em `base.css` (`:root`). Toda cor nova deve ser adicionada 
 | `--surface` | `rgba(13,15,20,0.82)` | — | Card / container surface |
 | `--surface2` | `rgba(26,29,40,0.9)` | — | Elevated surface (modals, dropdowns) |
 | `--border` | `rgba(124,58,237,0.2)` | — | Default border, subtle dividers |
-| `--accent` | `#7c3aed` | `hsl(263°, 70%, 46%)` | Primary brand — buttons, focus rings |
-| `--accent2` | `#a855f7` | `hsl(271°, 91%, 65%)` | Secondary brand — info alerts, highlights |
-| `--gain` | `#22c55e` | `hsl(142°, 71%, 45%)` | Positive ELO, gains, tips |
-| `--gain-bright` | `#4ade80` | `hsl(142°, 96%, 59%)` | Brighter gain variant — season chips/badges on dark surfaces |
-| `--loss` | `#ef4444` | `hsl(0°, 83%, 60%)` | Negative ELO, losses, errors |
-| `--loss-soft` | `#f87171` | `hsl(0°, 93%, 68%)` | Softer loss variant — season view trend labels |
-| `--warning` | `#f59e0b` | `hsl(38°, 92%, 50%)` | Policy warnings, cautionary badges |
-| `--cyan` | `#22d3ee` | `hsl(189°, 84%, 53%)` | Electric Cyan — complementary accent, open semantic, reserved for future use |
-| `--teal` | `#2dd4bf` | `hsl(174°, 62%, 50%)` | Teal — reserved; too close to dominant greens for badge use, strong on dark |
-| `--blue` | `#60a5fa` | `hsl(213°, 93%, 67%)` | Electric Blue — win rate badge, champion stats; 71° from green, analogous to brand purple |
+| `--accent` | `var(--purple-500)` | `hsl(263°, 70%, 46%)` | Primary brand — buttons, focus rings |
+| `--accent2` | `var(--purple-400)` | `hsl(271°, 91%, 65%)` | Secondary brand — info alerts, highlights |
+| `--gain` | `var(--green-500)` | `hsl(142°, 71%, 45%)` | Positive ELO, gains, tips |
+| `--gain-bright` | `var(--green-400)` | `hsl(142°, 96%, 59%)` | Brighter gain variant — season chips/badges on dark surfaces |
+| `--loss` | `var(--red-500)` | `hsl(0°, 83%, 60%)` | Negative ELO, losses, errors |
+| `--loss-soft` | `var(--red-400)` | `hsl(0°, 93%, 68%)` | Softer loss variant — season view trend labels |
+| `--warning` | `var(--amber-400)` | `hsl(38°, 92%, 50%)` | Policy warnings, cautionary badges |
+| `--cyan` | `var(--cyan-400)` | `hsl(189°, 84%, 53%)` | Electric Cyan — complementary accent, open semantic, reserved for future use |
+| `--teal` | `var(--teal-400)` | `hsl(174°, 62%, 50%)` | Teal — chip-rank badge background; dark text required (WCAG AA) |
+| `--blue` | `var(--blue-400)` | `hsl(213°, 93%, 67%)` | Electric Blue — win rate badge, champion stats; 71° from green, analogous to brand purple |
 | `--text` | `#e2e8f0` | — | Primary body text |
 | `--muted` | `#94a3b8` | — | Secondary / label text |
 
@@ -52,16 +69,16 @@ Valores hardcoded que **devem permanecer assim** — são variantes de opacidade
 - Temperatura balanceada: Quente (Red/Amber) e Frio (Green→Purple)
 - Semântica não-sobreposta: cada cor tem papel único
 
-### Gaps conhecidos (para a próxima fase do DS)
+### Gaps conhecidos
 
 | Gap | Impacto | Prioridade |
 | --- | --- | --- |
-| Sem camada de primitivos (`green-400`, `blue-400`) — tokens semânticos referenciam hex diretamente | Dificulta refactor de paleta global | Alta |
-| Inline styles no renderer (`style="color: #4ade80"`) — quebra disciplina de token | Manutenibilidade | Alta |
+| ~~Sem camada de primitivos (`green-400`, `blue-400`) — tokens semânticos referenciam hex diretamente~~ | ~~Dificulta refactor de paleta global~~ | ✅ **DONE** (Phase 1) |
+| ~~Inline styles no renderer (`style="color: #4ade80"`) — quebra disciplina de token~~ | ~~Manutenibilidade~~ | ✅ **DONE** (Phase 1) |
 | Sem contraste WCAG documentado por token | Acessibilidade não garantida | Média |
-| Conflitos de Acessibilidade em Badges (`season.css`, fundo Teal vs texto Branco) — faltam regras padronizadas de constraste (texto escuro para fundos claros vibrantes) | Legibilidade visual e aderência WCAG AA | Alta |
+| ~~Conflitos de Acessibilidade em Badges (`season.css`, fundo Teal vs texto Branco) — faltam regras padronizadas de contraste~~ | ~~Legibilidade visual e aderência WCAG AA~~ | ✅ **DONE** (Phase 1) |
 | `rgba()` hardcoded para fundos — deveria usar `color-mix()` ou channel vars | Consistência | Média |
 | Sem variantes de estado (`--gain-disabled`, `--gain-hover`) | UX de interação incompleta | Média |
 | Sem camada de tokens de componente — cada componente usa tokens semânticos diretamente | Escalabilidade | Baixa |
 
-> A próxima fase do DS deve começar pelos dois gaps de Alta prioridade: primitivos e eliminação de inline styles.
+> Phase 1 resolveu os 3 gaps de Alta prioridade. A próxima fase do DS deve endereçar os gaps de média prioridade e debt documentacional (Toast, Typography, Spacing, Motion).
