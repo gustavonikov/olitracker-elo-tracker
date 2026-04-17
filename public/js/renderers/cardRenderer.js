@@ -23,6 +23,10 @@ class CardRenderer {
     if (t.includes('victory') || t === 'win') {
       return { text: t.includes('victory') ? type : 'Victory Royale', color: '#fde68a', icon: '🏆 ' };
     }
+    // Handles API-path composite strings: "2 Wins (Solos)", "1 Win · 1 Top 10 (Duos)"
+    if (t.includes('win')) {
+      return { text: type, color: '#fde68a', icon: '🏆 ' };
+    }
     if (t.includes('top') || t === 'top') {
       return { text: t.includes('top') ? type : 'Top Placement', color: '#cbd5e1', icon: '✨ ' };
     }

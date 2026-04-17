@@ -66,31 +66,57 @@ describe('ApiAdapter — Data Normalization Suite', () => {
     });
   });
 
-  describe('Playlist Type Extraction', () => {
-    test('extracts mode from playlist_id', () => {
-      const payload = {
-        match_history: [{
-          date: '2026-04-12T00:00:00Z',
-          matches: [
-            { playlist_id: 'habanero_squad', ranked_data: { ranking_id: 'ranked-br-combined' } },
-            { playlist_id: 'habanero_duo', ranked_data: { ranking_id: 'ranked-br-combined' } }
-          ]
-        }]
-      };
-      const result = adaptToDayBuckets(payload);
-      expect(result.dayBuckets[0].entries[0].type).toBe('squad');
-      expect(result.dayBuckets[0].entries[1].type).toBe('duo');
+  describe('Match Type Resolution', () => {
+    const mkMatch = (overrides) => ({
+      playlist_id: 'habanero_solo',
+      wins: 0, matches: 1, top_3_5_10: 0, top_6_12_25: 0,
+      ranked_data: { ranking_id: 'ranked-br-combined' },
+      ...overrides
     });
 
-    test('fallback to solo for unknown playlists', () => {
-      const payload = {
-        match_history: [{
-          date: '2026-04-12T00:00:00Z',
-          matches: [{ playlist_id: 'unknown_mode', ranked_data: { ranking_id: 'ranked-br-combined' } }]
-        }]
-      };
-      const result = adaptToDayBuckets(payload);
-      expect(result.dayBuckets[0].entries[0].type).toBe('solo');
+    test('single match — Victory (Solos)', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ wins: 1, top_3_5_10: 1, top_6_12_25: 1 })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('Victory (Solos)');
+    });
+
+    test('single match — Top 10 (Solos) when top_3_5_10=1 and no win', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ top_3_5_10: 1, top_6_12_25: 1 })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('Top 10 (Solos)');
+    });
+
+    test('single match — Top 25 (Solos) when only top_6_12_25=1', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ top_6_12_25: 1 })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('Top 25 (Solos)');
+    });
+
+    test('single match — Defeat (Solos) when all zeros', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch()] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('Defeat (Solos)');
+    });
+
+    test('single match — Victory (Duos) from duo playlist', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ playlist_id: 'habanero_duo', wins: 1, top_3_5_10: 1, top_6_12_25: 1 })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('Victory (Duos)');
+    });
+
+    test('single match — fallback to Solos for unknown playlist', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ playlist_id: 'unknown_mode' })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('Defeat (Solos)');
+    });
+
+    test('grouped — 2 Wins · 1 Defeat: wins=2, top_3_5_10=2, top_6_12_25=2, matches=3', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ wins: 2, matches: 3, top_3_5_10: 2, top_6_12_25: 2 })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('2 Wins · 1 Defeat (Solos)');
+    });
+
+    test('grouped — 1 Top 10 · 2 Defeats: wins=0, top_3_5_10=1, top_6_12_25=1, matches=3', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ wins: 0, matches: 3, top_3_5_10: 1, top_6_12_25: 1 })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('1 Top 10 · 2 Defeats (Solos)');
+    });
+
+    test('grouped — 1 Win · 1 Top 10 (exclusive, no double-count): wins=1, top_3_5_10=2, top_6_12_25=2, matches=2', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [mkMatch({ wins: 1, matches: 2, top_3_5_10: 2, top_6_12_25: 2 })] }] };
+      expect(adaptToDayBuckets(payload).dayBuckets[0].entries[0].type).toBe('1 Win · 1 Top 10 (Solos)');
     });
   });
 

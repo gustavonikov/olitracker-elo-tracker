@@ -72,16 +72,53 @@ function getRankString(rankedData) {
   return DIVISION_MAP[division] ?? 'Unknown';
 }
 
+/** @private */
+const MODE_LABEL = { solo: 'Solos', duo: 'Duos', squad: 'Squads', trio: 'Trios' };
+
 /**
- * Extracts the game mode type from a Fortnite playlist ID.
+ * Resolves a full match type string from API match fields.
+ * Combines result breakdown with game mode label.
+ * Output is compatible with cardRenderer._getMatchStatusMeta().
  *
+ * Uses EXCLUSIVE per-category counts derived from the cumulative API fields:
+ *   victories = wins
+ *   top10     = top_3_5_10 - wins        (top 10 but not a victory)
+ *   top25     = top_6_12_25 - top_3_5_10 (top 25 but not top 10)
+ *   defeats   = matches - top_6_12_25
+ *
+ * @param {number} wins     - `m.wins`       — victories in this session block.
+ * @param {number} top310   - `m.top_3_5_10` — cumulative top 10 finishes (incl. wins).
+ * @param {number} top625   - `m.top_6_12_25`— cumulative top 25 finishes (incl. top 10).
+ * @param {number} matchCount - `m.matches`  — total matches in this block.
  * @param {string} playlistId - e.g. 'playlist_nobuildbr_habanero_duo'
- * @returns {string} 'solo', 'duo', 'squad', 'trio', or 'solo' as fallback.
+ * @returns {string} e.g. 'Victory (Solos)', '1 Win · 1 Top 10 (Duos)', 'Defeat (Solos)'
  * @private
  */
-function getTypeFromPlaylist(playlistId) {
-  const match = (playlistId || '').match(/(solo|duo|squad|trio)/i);
-  return match ? match[1].toLowerCase() : 'solo';
+function resolveMatchType(wins, top310, top625, matchCount, playlistId) {
+  const rawMode = (playlistId || '').match(/(solo|duo|squad|trio)/i)?.[1]?.toLowerCase() || 'solo';
+  const mode = MODE_LABEL[rawMode] || 'Solos';
+
+  // Single match — straight mapping through the cumulative hierarchy
+  if (matchCount === 1) {
+    if (wins >= 1)  return `Victory (${mode})`;
+    if (top310 >= 1) return `Top 10 (${mode})`;
+    if (top625 >= 1) return `Top 25 (${mode})`;
+    return `Defeat (${mode})`;
+  }
+
+  // Grouped block — compute exclusive per-category counts to avoid double-counting
+  const victories = wins;
+  const top10     = top310 - wins;
+  const top25     = top625 - top310;
+  const defeats   = matchCount - top625;
+
+  const segments = [];
+  if (victories > 0) segments.push(`${victories} ${victories === 1 ? 'Win' : 'Wins'}`);
+  if (top10    > 0) segments.push(`${top10} Top 10`);
+  if (top25    > 0) segments.push(`${top25} Top 25`);
+  if (defeats  > 0) segments.push(`${defeats} ${defeats === 1 ? 'Defeat' : 'Defeats'}`);
+
+  return segments.length > 0 ? `${segments.join(' · ')} (${mode})` : `Defeat (${mode})`;
 }
 
 /**
@@ -134,7 +171,7 @@ function adaptToDayBuckets(payload, url = '') {
         elo:            m.ranked_data.elo,     // Absolute ELO post-session
         kills:          m.kills ?? 0,
         outlived:       m.outlived ?? 0,
-        type:           getTypeFromPlaylist(m.playlist_id),
+        type:           resolveMatchType(m.wins ?? 0, m.top_3_5_10 ?? 0, m.top_6_12_25 ?? 0, matchCount, m.playlist_id),
         // Grouped sessions pre-set raw so scraperTransformer renders ×N:+delta.
         // Individual entries leave raw undefined — computeEloDeltas fills it.
         hasManualDelta: isGrouped,

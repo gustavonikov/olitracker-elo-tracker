@@ -105,4 +105,48 @@ describe('CardRenderer - Final UI Suite', () => {
     expect(html).toContain('elo-change negative');
     expect(html).toContain('😞'); // Loss Icon
   });
+
+  // -----------------------------------------------------------------------
+  // API-path match type strings (resolveMatchType output)
+  // These are the new composite formats produced by apiAdapter and consumed
+  // by _getMatchStatusMeta. Each branch must be exercised explicitly.
+  // -----------------------------------------------------------------------
+  describe('_getMatchStatusMeta — API-path type strings', () => {
+    const mkDay = (type) => ({
+      label: 'Today', netChange: '+50', totalMatches: 1,
+      entries: [`+50|5|100|${type}`],
+      currentElo: 2500
+    });
+    const opts = { username: 'P', url: 'http://x', showName: false };
+
+    test('"2 Wins (Solos)" → 🏆 icon (t.includes(win) branch)', () => {
+      const html = CardRenderer.buildDayCard(mkDay('2 Wins (Solos)'), opts);
+      expect(html).toContain('🏆');
+    });
+
+    test('"1 Win · 1 Top 10 (Duos)" → 🏆 icon (composite win branch)', () => {
+      const html = CardRenderer.buildDayCard(mkDay('1 Win · 1 Top 10 (Duos)'), opts);
+      expect(html).toContain('🏆');
+    });
+
+    test('"Top 10 (Solos)" → ✨ icon (top branch)', () => {
+      const html = CardRenderer.buildDayCard(mkDay('Top 10 (Solos)'), opts);
+      expect(html).toContain('✨');
+    });
+
+    test('"Top 25 (Solos)" → ✨ icon (top branch)', () => {
+      const html = CardRenderer.buildDayCard(mkDay('Top 25 (Solos)'), opts);
+      expect(html).toContain('✨');
+    });
+
+    test('"Defeat (Solos)" → 😞 icon (defeat branch)', () => {
+      const html = CardRenderer.buildDayCard(mkDay('Defeat (Solos)'), opts);
+      expect(html).toContain('😞');
+    });
+
+    test('"Victory (Duos)" → 🏆 icon (victory branch)', () => {
+      const html = CardRenderer.buildDayCard(mkDay('Victory (Duos)'), opts);
+      expect(html).toContain('🏆');
+    });
+  });
 });
