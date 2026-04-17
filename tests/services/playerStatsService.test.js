@@ -74,6 +74,15 @@ describe('applyDayUpdate — Guard Clauses', () => {
     expect(result).toBe(false);
     expect(stats.history).toHaveLength(0);
   });
+
+  test('should return false and not write to history when netIsApiCorrupted is true', () => {
+    const stats = buildStats();
+    const corruptedDay = { ...buildDay('April 16', '+33983', '7'), netIsApiCorrupted: true };
+    const result = applyDayUpdate(stats, corruptedDay);
+    expect(result).toBe(false);
+    expect(stats.history).toHaveLength(0);
+    expect(stats.totalGain).toBe(0);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────

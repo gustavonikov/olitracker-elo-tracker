@@ -107,9 +107,10 @@ function transformBucket(bucket, allMatches) {
     netNum += entry.change;
   }
 
-  // Override with the API's definitive daily ELO change if available
-  // This bypasses any intra-day anomalies where ELO temporarily zeros out
-  if (bucket.apiNetChange !== undefined && bucket.apiNetChange !== null) {
+  // Override with the API's definitive daily ELO change if available.
+  // apiNetChange === null means the API explicitly signals corrupted/missing data for this day.
+  const netIsApiCorrupted = bucket.apiNetChange === null;
+  if (bucket.apiNetChange !== undefined && !netIsApiCorrupted) {
     netNum = bucket.apiNetChange;
     netIsEstimated = false;
   }
@@ -132,6 +133,7 @@ function transformBucket(bucket, allMatches) {
     entries: chips,
     netChange: netNum >= 0 ? `+${netNum}` : `${netNum}`,
     netIsEstimated,
+    netIsApiCorrupted,
     currentElo: bucket.entries[0].elo,
     totalMatches: computedTotal,
     totalKills,

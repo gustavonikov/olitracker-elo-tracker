@@ -64,6 +64,10 @@ function applyDayUpdate(stats, day) {
   const shouldSkipUpdate = !label || label === 'Live Session' || label === 'Today' || matches === 0;
   if (shouldSkipUpdate) return false;
 
+  // If the Oli API explicitly returned change: null for this day, the data is corrupted at source.
+  // Writing to history would persist a math-computed value that is known to be wrong.
+  if (day.netIsApiCorrupted) return false;
+
   // Convert relative labels directly to absolute dates so the persistent store
   // (and the UI mapper) can correctly organize them by Month and Day.
   if (label === 'Today' || label === 'Yesterday') {

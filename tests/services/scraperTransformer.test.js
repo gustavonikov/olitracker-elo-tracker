@@ -196,7 +196,7 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
       expect(res.days[0].netChange).toBe('+50');
     });
 
-    test('falls back to per-match sum when apiNetChange is null', () => {
+    test('falls back to per-match sum when apiNetChange is null and sets netIsApiCorrupted', () => {
       const nullApiNetBucket = [{
         label: 'Today',
         apiNetChange: null,
@@ -212,7 +212,10 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
         url: 'url'
       });
 
+      // Math fallback still runs for display purposes
       expect(res.days[0].netChange).toBe('+50');
+      // But the corruption flag must be set so applyDayUpdate skips writing to history
+      expect(res.days[0].netIsApiCorrupted).toBe(true);
     });
   });
 });
