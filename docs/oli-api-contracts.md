@@ -110,13 +110,16 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 | --- | --- | --- |
 | `date` | `string` | ISO 8601 UTC date for this day bucket |
 | `overall` | `object` | Daily aggregate across **all** game modes (wins, matches, kills, etc.) |
-| `elo['ranked-br-combined'].start` | `number` | ELO at the **start** of the day (00:00 UTC) |
-| `elo['ranked-br-combined'].end` | `number` | ELO at the **end** of the day (last recorded match) |
-| `elo['ranked-br-combined'].change` | `number` | **Net ELO change for the day** — authoritative, immune to intra-day snapshot anomalies |
+| `elo['ranked-br-combined'].start` | `number\|null` | ELO at the **start** of the day. `null` when Oli can't determine the opening value (e.g. first match of the day had its ELO zeroed by an API anomaly). |
+| `elo['ranked-br-combined'].end` | `number\|null` | ELO at the **end** of the day (last recorded match). |
+| `elo['ranked-br-combined'].change` | `number\|null` | **Net ELO change for the day.** `null` when the API cannot compute a reliable delta (typically when `start` is null). See corruption handling below. |
 | `matches` | `array` | Individual or grouped session blocks (see match-level table below) |
 
 > [!IMPORTANT]
 > `elo['ranked-br-combined'].change` is the **canonical daily net ELO** and must be preferred over summing individual match deltas. Transient API/Fortnite server anomalies can zero-out a mid-session ELO snapshot, causing mathematical sum to be wildly wrong (e.g. `+33983` instead of `+477`). The adapter reads this field directly via `bucket.elo?.['ranked-br-combined']?.change` and passes it as `apiNetChange` to the transformer.
+
+> [!WARNING]
+> When `change` is `null`, the API is explicitly signalling that the day's net ELO **cannot be reliably computed** — typically because `start` is also `null` and `ranked_data.elo` for the oldest match in the bucket is `null`. In this case `apiNetChange` is set to `null` in the adapter, and `scraperTransformer` propagates `netIsApiCorrupted: true` on the day object. `playerStatsService.applyDayUpdate` will **skip writing this day to the persistent history**, preventing a false spike from being recorded. The day is still rendered in the UI using the math fallback for display purposes only.
 
 **Match-level field reference (per `matches[]` entry):**
 
@@ -130,7 +133,7 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 | `kills` | `number` | Total kills in the block |
 | `outlived` | `number` | Total players outlived |
 | `last_modified` | `number` | Unix timestamp — used for NEWEST-FIRST sorting |
-| `ranked_data.elo` | `number` | Absolute ELO **after** this block |
+| `ranked_data.elo` | `number\|null` | Absolute ELO **after** this block. `null` on the first match of a day when the API anomaly zeroed the opening snapshot — this is the root cause of `start: null` at the bucket level. |
 
 > [!IMPORTANT]
 > **There is NO `team_placement` field.** Placement must be inferred from `wins`, `top_3_5_10`, and `top_6_12_25`.
