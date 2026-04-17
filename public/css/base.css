@@ -38,20 +38,33 @@
 
 
     :root {
+      /* ── Primitive Tokens ──────────────────────────────────── */
+      --green-400:#4ade80;
+      --green-500:#22c55e;
+      --red-400:#f87171;
+      --red-500:#ef4444;
+      --blue-400:#60a5fa;
+      --purple-400:#a855f7;
+      --purple-500:#7c3aed;
+      --amber-400:#f59e0b;
+      --teal-400:#2dd4bf;
+      --cyan-400:#22d3ee;
+
+      /* ── Semantic Tokens (referenciam primitivos) ──────────── */
       --bg: #0b0c10;
       --surface: rgba(19, 21, 28, 0.82);
       --surface2: rgba(26, 29, 40, 0.9);
       --border: rgba(124, 58, 237, 0.2);
-      --accent: #7c3aed;
-      --accent2: #a855f7;
-      --gain: #22c55e;
-      --loss: #ef4444;
-      --warning: #f59e0b;
-      --cyan: #22d3ee;     /* Electric Cyan — complementary accent, open semantic */
-      --teal: #2dd4bf;     /* Teal — reserved for future use; too close to green for win badge */
-      --blue: #60a5fa;     /* Electric Blue — win rate badge, champion stats, hsl(213°) */
-      --gain-bright: #4ade80; /* Brighter gain variant — used in season view for dark chip contrast */
-      --loss-soft: #f87171;   /* Softer loss variant — used in season view */
+      --accent: var(--purple-500); /* Primary brand — buttons, focus rings */
+      --accent2: var(--purple-400); /* Secondary brand — info alerts, highlights */
+      --gain: var(--green-500);  /* Positive ELO, gains, tips */
+      --gain-bright: var(--green-400);  /* Brighter gain variant — season header, dark surfaces */
+      --loss: var(--red-500);    /* Negative ELO, losses, errors */
+      --loss-soft: var(--red-400);    /* Softer loss variant — trend labels */
+      --warning: var(--amber-400);  /* Policy warnings, cautionary badges */
+      --cyan: var(--cyan-400);   /* Electric Cyan — complementary accent, open semantic */
+      --teal: var(--teal-400);   /* Teal — chip-rank badge background */
+      --blue: var(--blue-400);   /* Electric Blue — win rate badge, champion stats */
       --text: #e2e8f0;
       --muted: #94a3b8;
       --card-bg: rgba(19, 21, 28, 0.82);
