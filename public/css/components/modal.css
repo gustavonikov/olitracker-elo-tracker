@@ -53,7 +53,7 @@
 
 .modal-close:hover {
   background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  color: var(--red-500);
   border-color: rgba(239, 68, 68, 0.2);
   transform: rotate(90deg) scale(1.1);
 }

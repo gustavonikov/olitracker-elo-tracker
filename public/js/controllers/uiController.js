@@ -242,20 +242,20 @@ class UIController {
       const isWRLeader = wrVal === maxWR && maxWR !== 0;
       const isGrinder = p.matchCount === maxMatches && maxMatches !== 0;
 
-      let rankColorStyle = 'color: #64748b;';
-      let barColor = '#64748b';
+      let rankColorStyle = 'color: var(--slate-500);';
+      let barColor = 'var(--slate-500)';
       let rankGlow = '';
       if (index === 0) {
-        barColor = '#d4af37';
-        rankColorStyle = 'background: linear-gradient(180deg, #fde68a 0%, #d4af37 45%, #b45309 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 2px rgba(212,175,55,0.3));';
+        barColor = 'var(--metal-gold-2)';
+        rankColorStyle = 'background: linear-gradient(180deg, var(--metal-gold-1) 0%, var(--metal-gold-2) 45%, var(--metal-gold-3) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 2px rgba(212,175,55,0.3));';
         rankGlow = 'rgba(212, 175, 55, 0.1)';
       } else if (index === 1) {
-        barColor = '#cbd5e1';
-        rankColorStyle = 'background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;';
+        barColor = 'var(--metal-silver-2)';
+        rankColorStyle = 'background: linear-gradient(180deg, var(--metal-silver-1) 0%, var(--metal-silver-2) 45%, var(--metal-silver-3) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;';
         rankGlow = 'rgba(203, 213, 225, 0.08)';
       } else if (index === 2) {
-        barColor = '#a8763e';
-        rankColorStyle = 'background: linear-gradient(180deg, #fed7aa 0%, #a8763e 45%, #7c2d12 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;';
+        barColor = 'var(--metal-bronze-2)';
+        rankColorStyle = 'background: linear-gradient(180deg, var(--metal-bronze-1) 0%, var(--metal-bronze-2) 45%, var(--metal-bronze-3) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;';
         rankGlow = 'rgba(168, 118, 62, 0.04)';
       }
 

@@ -22,9 +22,9 @@ class SearchComponent {
       const idx = playerObj ? playerObj.rank - 1 : -1;
       if (idx === -1) return { html: '' };
       const badgeStyles = {
-        0: { color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.1)', border: 'rgba(251, 191, 36, 0.3)', text: 'RANK 1' },
-        1: { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.1)', border: 'rgba(56, 189, 248, 0.3)', text: 'RANK 2' },
-        2: { color: '#f97316', bg: 'rgba(249, 115, 22, 0.1)', border: 'rgba(249, 115, 22, 0.3)', text: 'RANK 3' }
+        0: { color: 'var(--star)', bg: 'rgba(251, 191, 36, 0.1)', border: 'rgba(251, 191, 36, 0.3)', text: 'RANK 1' },
+        1: { color: 'var(--sky-400)', bg: 'rgba(56, 189, 248, 0.1)', border: 'rgba(56, 189, 248, 0.3)', text: 'RANK 2' },
+        2: { color: 'var(--orange-400)', bg: 'rgba(249, 115, 22, 0.1)', border: 'rgba(249, 115, 22, 0.3)', text: 'RANK 3' }
       };
 
       if (badgeStyles[idx]) {
@@ -68,11 +68,11 @@ class SearchComponent {
     }
 
     if (favs.length > 0) {
-      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon" style="color:#fbbf24">★</span> FAVORITES</span></div>';
+      html += '<div class="dropdown-section-title"><span><span class="dropdown-section-icon dropdown-icon-star">★</span> FAVORITES</span></div>';
       favs.forEach(f => {
         const badge = getBadgeUI(f);
         html += `<div class="dropdown-item" onmousedown="window.applySuggestion('${escapeHtml(f)}')">
-          <span class="dropdown-icon dropdown-icon-star" style="color:#fbbf24">★</span>
+          <span class="dropdown-icon dropdown-icon-star">★</span>
           <span style="flex: 1">${escapeHtml(f)}</span>
           ${badge.html}
           <button class="dropdown-item-remove" onmousedown="event.stopPropagation(); event.preventDefault(); window.removeFromFavorites('${escapeHtml(f)}')" title="Remove from favorites">&times;</button>
