@@ -82,20 +82,20 @@ class SeasonRenderer {
                         <span class="value stat-value-sm gain-bright">${seasonAvg >= 0 ? '+' : ''}${seasonAvg}<span class="stat-unit">ELO</span></span>
                     </div>
                     <div class="stat-box">
-                        <span class="label">AVG MATCHES</span>
-                        <span class="value stat-value-sm gain-bright">${avgMatchesPerDay}<span class="stat-unit">/&nbsp;DAY</span></span>
+                        <span class="label">🏆 PEAK ELO <span class="peak-label-date">(${peakDateFormatted})</span></span>
+                        <span class="value stat-value-sm gain-bright">${peak.value >= 0 ? '+' : ''}${peak.value}<span class="stat-unit">ELO</span></span>
                     </div>
                     <div class="stat-box">
-                        <span class="label">🏆 PEAK ELO <span class="peak-label-date">(${peakDateFormatted})</span></span>
-                        <span class="value stat-value-sm gain gain-bright">${peak.value >= 0 ? '+' : ''}${peak.value}<span class="stat-unit">ELO</span></span>
+                        <span class="label">AVG MATCHES</span>
+                        <span class="value stat-value-sm">${avgMatchesPerDay}<span class="stat-unit">/&nbsp;DAY</span></span>
                     </div>
                     <div class="stat-box">
                         <span class="label">AVG WIN %</span>
-                        <span class="value stat-value-sm gain-bright">${seasonWinPct != null ? seasonWinPct + '%' : 'N/A'}</span>
+                        <span class="value stat-value-sm text-blue">${seasonWinPct != null ? seasonWinPct + '%' : 'N/A'}</span>
                     </div>
                     <div class="stat-box">
                         <span class="label">PEAK WIN % <span class="peak-label-date">${peakWR ? '(' + peakWRDateFormatted + ')' : ''}</span></span>
-                        <span class="value stat-value-sm gain-bright">${peakWR ? peakWR.pct + '%' : 'N/A'}${peakWR ? '<span class="stat-unit">(' + peakWR.wins + 'W)</span>' : ''}</span>
+                        <span class="value stat-value-sm text-blue">${peakWR ? peakWR.pct + '%' : 'N/A'}${peakWR ? '<span class="stat-unit">(' + peakWR.wins + 'W)</span>' : ''}</span>
                     </div>
                 </div>
 

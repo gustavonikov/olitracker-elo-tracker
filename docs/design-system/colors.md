@@ -114,3 +114,12 @@ Valores hardcoded que **devem permanecer assim** — são variantes de opacidade
 | Sem camada de tokens de componente — cada componente usa tokens semânticos diretamente | Escalabilidade | Baixa |
 
 > Phase 2 tokenizou 100% dos hex de paleta expostos em CSS e JS, adicionou documentação completa do sistema (Toast, Typography, Spacing, Motion) e amarrou todas as cores de leaderboard/rank na camada primitiva.
+
+## Semantic Color Utility Classes
+
+Classes utilitárias definidas em `season.css`. Usam `!important` para sobrescrever especificidade de outros seletores de componente. Usar apenas quando o token semântico não pode ser aplicado via classe de componente existente.
+
+| Class | Token | Context |
+| --- | --- | --- |
+| `.gain-bright` | `var(--gain-bright)` | ELO gains, season header stats (Daily Avg, Peak ELO) |
+| `.text-blue` | `var(--blue)` | Win rate metrics — season header (Avg Win %, Peak Win %) |

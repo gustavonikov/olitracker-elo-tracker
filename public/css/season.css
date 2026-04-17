@@ -159,6 +159,7 @@
 /* Semantic Color Utilities — evita inline styles nos renderers */
 /* !important necessário: substitui inline style (especificidade máxima) que foi removido */
 .gain-bright { color: var(--gain-bright) !important; }
+.text-blue { color: var(--blue) !important; }
 
 .stat-box .value.trend-value {
     letter-spacing: -0.04em;
