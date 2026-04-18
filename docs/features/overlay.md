@@ -22,7 +22,7 @@ The overlay UI is optically balanced for clarity at any scale:
 Overlay URLs use **JWT token** authentication via the `?token=` query parameter.
 
 ```text
-/overlay.html?id=<epicId>&token=<jwt>&platform=twitch
+/overlay.html?id=<epicId>&token=<jwt>&platform=twitch&layout=hibari-h
 ```
 
 The JWT is injected by the dashboard's `updateOverlayView()` from `SESSION_TOKEN` (the logged-in user's session). Tokens are valid for **365 days**, ensuring OBS Browser Sources never disconnect mid-stream. Legacy HMAC `?key=` authentication has been fully removed.
@@ -112,7 +112,7 @@ The overlay maintains a 30s in-tab client cache (`StorageService`). On cache hit
 
 * **Jitter:** First load uses `1–5s` randomized delay to stagger initial handshakes across platforms, letting the backend Sticky Cache pair Leader/Shadow sessions correctly.
 * **`503` Lockdown:** If circuit breaker fires, overlay enters cool-down (default 30min), showing a maintenance message.
-* **Visibility Wake-Up:** If the tab/source was inactive longer than the current `min` valve interval, the overlay triggers an immediate catch-up sync on visibility restore.
+* **Visibility Wake-Up:** Only applies to real streaming environments (OBS/Streamlabs/TikTok). If the OBS Browser Source was inactive longer than the current `min` valve interval, the overlay triggers an immediate catch-up sync on visibility restore. **Web browser views and preview iframes are snapshot-only** — they never re-poll on wake, regardless of how long the tab was inactive.
 * **Persistence Fail-Safe:** Last valid ELO/rank are stored in `localStorage` and shown immediately on load to prevent blank flashes during the first network round-trip.
 
 ---
@@ -122,3 +122,39 @@ The overlay maintains a 30s in-tab client cache (`StorageService`). On cache hit
 * **Allowlist:** Only players in `config:overlay -> allowedPlayers` (Redis) can receive data. Others get `403` immediately.
 * **Two-Valve Config:** Admin Dashboard has independent controls for API and Scraper valves (min, max, step) + global allowed players list.
 * **One-Shot Seeder:** `POST /api/admin/seed-epic-ids` resolves and persists `epicId` for all registered users without one (needed for Oli API to work).
+
+---
+
+## 9. Layout System (Vongola Multi-Layout)
+
+The overlay supports multiple named layouts via the `?layout=` URL parameter. Each layout is a distinct visual variant mapped to a character from the Vongola universe.
+
+### Available Layouts
+
+| Layout | Character | Orientation | Status |
+| --- | --- | --- | --- |
+| `hibari-h` | Hibari ☁️ (Cloud) | Horizontal (rank left / ELO right) | ✅ Default |
+| `hibari-v` | Hibari ☁️ (Cloud) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+
+> **Fallback:** If `?layout=` is absent or invalid, the system defaults to `hibari-h` with zero console error.
+
+### URL Structure
+
+```text
+/overlay.html?id=<epicId>&token=<jwt>&platform=twitch&layout=hibari-v
+```
+
+### Dashboard Integration
+
+- The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
+- The preview iframe updates in real time when the layout changes.
+- OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `250×70px`, `hibari-v` → `180×120px`.
+
+### FOIT Prevention (Flash of Incorrect Style)
+
+When `?preview=true` is set, an inline `<script>` in `<head>` sets `html[data-preview='true']` **before the first CSS paint** — eliminating the 1–2 frame flash of OBS padding in the dashboard preview iframe.
+
+### Design Reference
+
+For character palettes, animation personalities, and future layout planning, see the [Vongola Theme Bible](../overlays-design/vongola-theme-bible.md).
+
