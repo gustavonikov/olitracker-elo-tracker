@@ -146,9 +146,9 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 
 ### Dashboard Integration
 
-- The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
-- The preview iframe updates in real time when the layout changes.
-- OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `250×70px`, `hibari-v` → `180×120px`.
+* The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
+* The preview iframe updates in real time when the layout changes.
+* OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `250×70px`, `hibari-v` → `180×120px`.
 
 ### FOIT Prevention (Flash of Incorrect Style)
 
@@ -157,4 +157,3 @@ When `?preview=true` is set, an inline `<script>` in `<head>` sets `html[data-pr
 ### Design Reference
 
 For character palettes, animation personalities, and future layout planning, see the [Vongola Theme Bible](../overlays-design/vongola-theme-bible.md).
-
