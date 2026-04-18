@@ -4,7 +4,7 @@ Mapeamento canônico de personagens de **Katekyo Hitman Reborn** para temas de o
 Cada personagem define uma paleta de cores, personalidade visual e estilo de layout.
 
 > **Convenção de nomenclatura:** `<personagem>-h` (horizontal) / `<personagem>-v` (vertical)
-> **Implementado:** hibari-h ✅ | hibari-v (Fase 1 pendente) 🔄
+> **Implementado:** hibari-h ✅ | hibari-v ✅
 
 ---
 
@@ -25,7 +25,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | **Vibe do overlay** | Dark, minimal, bordas duras, zero ornamentação desnecessária |
 | **CSS core** | `background: rgba(10,12,18,0.96)` · bordas roxas com baixa opacidade · noise texture · glow-pulse roxo |
 | **Diferencial** | Sem suavidade. Tudo é preciso, cortante, frio. |
-| **Layouts** | hibari-h ✅ (implementado) · hibari-v 🔄 (Fase 1) |
+| **Layouts** | hibari-h ✅ · hibari-v ✅ |
 | **Status** | ✅ Overlay atual |
 
 ---
@@ -242,4 +242,39 @@ Mapeamento indica se valem um tema próprio ou se são redundantes.
 
 ---
 
-*Referência: `docs/overlays/implementation-plan.md` para a arquitetura técnica.*
+## 5. Ambient Animation System
+
+Documenta as animações ambiente implementadas e o inventário de planejamento para novos temas.
+
+### Implementadas (Hibari — Cloud Flame)
+
+| Animação | Elemento | Duração | Natureza | Trigger |
+| --- | --- | --- | --- | --- |
+| `glow-pulse` | `.overlay-container` | 6s loop | Ambient — respiro do container | Sempre |
+| `divider-scan` | `.o-divider::after` (hibari-h) | 2.5s loop | Scan horizontal da linha | Sempre |
+| `divider-scan-h` | `.o-divider-h::after` (hibari-v) | 2.5s loop | Scan vertical da linha | Sempre |
+| `rank-soft-pulse` | `.rank-unreal` | 6s loop | Pulse roxo suave — só rank Unreal | Apenas Unreal |
+| `shine-sweep` | `.o-elo-main` | 12s loop | Metal shimmer no número de ELO | Sempre |
+| `fadeUp` | `.o-security-view` | 0.6s one-shot | Entrance da tela de erro/bloqueio | On render |
+
+> **Ritmo de camadas (2.5s → 6s → 12s):** divider (rápido, pequeno) → glow + Unreal pulse (médio) → ELO shimmer (lento, ambiente). Separação deliberada para evitar competição visual.
+
+### Regras para Novos Temas
+
+- Cada tema deve definir sua **duração de `glow-pulse`** e **cor do `scan`** baseados na personalidade do personagem.
+- Personagens agitados (Gokudera, Lambo, Ryohei): pulsos mais rápidos (3–4s) e scans mais curtos (1.5–2s).
+- Personagens calmos (Yamamoto, Fon, Mukuro): pulsos mais lentos (6–8s) e scans com duração padrão (3–4s).
+- O `shine-sweep` do ELO e o `glow-pulse` do container **sempre devem ser pelo menos 2× mais lentos** que o divider scan — preservar a hierarquia de ritmo.
+
+### Perguntas Abertas para Fase 2 (Animações Reativas)
+
+1. Quando ELO muda, quais elementos devem reagir? Apenas `.o-elo-main`? Também `.o-elo-daily`?
+2. O container inteiro deve pulsar na atualização, ou conflita com `glow-pulse` existente?
+3. Rank novo (ex: Platinum → Diamond) — animação distinta do flash de ELO?
+4. Conflito `shine-sweep` + flash de cor: flash precisa de `-webkit-text-fill-color: unset` temporário.
+5. `rank-soft-pulse` já é contínuo no Unreal — nova animação pode tornar o elemento "inquieto".
+6. Duração ideal do flash em streaming: testar 300ms–600ms.
+
+---
+
+*Referência de design: `overlay.css`, `overlay.js`. Para arquitetura técnica e polling, ver [`docs/features/overlay.md`](../features/overlay.md).*

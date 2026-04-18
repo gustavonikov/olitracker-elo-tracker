@@ -265,62 +265,70 @@
         </p>
 
         <div class="overlay-gen-container">
-          <div class="overlay-url-group">
-            <span class="url-label">OBS / Studio URLs</span>
 
-            <!-- Twitch Section -->
-            <div class="platform-url-group">
-              <div class="platform-header">
-                <span class="platform-name">
-                  <svg viewBox="0 0 24 24" style="fill: #9146ff; width: 14px; height: 14px;">
-                    <path
-                      d="M11.571 4.714h1.715v5.143H11.57V4.714zm4.715 0H18v5.143h-1.714V4.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0H6zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714v9.429z" />
-                  </svg>
-                  Twitch
-                </span>
-              </div>
-              <div class="url-input-wrapper">
-                <input id="overlay-url-twitch" class="overlay-url-input" type="text" readonly
-                  value="Sync a player first..." />
-                <button class="copy-url-btn" id="copy-twitch-btn" onclick="copyOverlayUrl('twitch')"
-                  title="Copy Twitch URL">
-                  <svg viewBox="0 0 24 24">
-                    <path
-                      d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" />
-                  </svg>
-                </button>
+          <!-- Preview is first: user sees what they get before copying the URL -->
+          <div class="overlay-preview-wrapper">
+            <div class="preview-header">
+              <span>Overlay Preview</span>
+              <div class="overlay-layout-row">
+                <span class="url-label">Layout</span>
+                <div class="custom-select" id="layout-custom-select">
+                  <button class="custom-select-trigger" id="layout-select-trigger" type="button" aria-expanded="false" aria-haspopup="listbox">
+                    <span id="layout-select-label">Hibari — Horizontal</span>
+                    <svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                  </button>
+                  <div class="custom-select-dropdown" id="layout-select-dropdown" role="listbox">
+                    <div class="custom-select-option selected" data-value="hibari-h" role="option">
+                      <span>Hibari — Horizontal</span>
+                    </div>
+                    <div class="custom-select-option" data-value="hibari-v" role="option">
+                      <span>Hibari — Vertical</span>
+                    </div>
+                  </div>
+                  <select id="layout-select" style="display:none;" aria-hidden="true" tabindex="-1">
+                    <option value="hibari-h" selected>Hibari — Horizontal</option>
+                    <option value="hibari-v">Hibari — Vertical</option>
+                  </select>
+                </div>
               </div>
             </div>
-
-            <!-- TikTok Section -->
-            <div class="platform-url-group">
-              <div class="platform-header">
-                <span class="platform-name">
-                  <svg viewBox="0 0 24 24" style="fill: #FE2C55; width: 14px; height: 14px;">
-                    <path
-                      d="M12.525.02c1.31-.02 2.61-.01 3.91-.01.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.17-2.81-.6-4.03-1.37-.88-.55-1.65-1.26-2.23-2.1-.03 2.62-.01 5.24-.01 7.86a6.83 6.83 0 0 1-1.47 4.23c-1.45 1.72-3.8 2.51-5.96 2.1-2.9-.55-5.06-3.23-4.9-6.17.15-3.08 2.62-5.74 5.71-5.83.67-.02 1.34.07 1.98.24V13.2c-.52-.18-1.12-.22-1.67-.13-1.6.24-2.88 1.61-2.91 3.22-.04 1.9 1.49 3.63 3.39 3.63.85.01 1.65-.28 2.27-.85 1.05-1 1.25-2.61 1.25-3.99V0z" />
-                  </svg>
-                  TikTok Studio
-                </span>
-              </div>
-              <div class="url-input-wrapper">
-                <input id="overlay-url-tiktok" class="overlay-url-input" type="text" readonly
-                  value="Sync a player first..." />
-                <button class="copy-url-btn" id="copy-tiktok-btn" onclick="copyOverlayUrl('tiktok')"
-                  title="Copy TikTok URL">
-                  <svg viewBox="0 0 24 24">
-                    <path
-                      d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" />
-                  </svg>
-                </button>
-              </div>
+            <div class="preview-frame-container">
+              <iframe id="overlay-preview-iframe" src="about:blank"></iframe>
             </div>
           </div>
 
-          <div class="overlay-preview-wrapper" style="margin-top: 24px;">
-            <div class="preview-header">Overlay Preview</div>
-            <div class="preview-frame-container">
-              <iframe id="overlay-preview-iframe" src="about:blank"></iframe>
+          <!-- URL section: compact single-line rows per platform -->
+          <div class="overlay-url-group">
+            <span class="url-label">OBS / Studio URLs</span>
+
+            <!-- Twitch -->
+            <div class="platform-url-card twitch-card">
+              <div class="platform-url-card-header">
+                <svg viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57V4.714zm4.715 0H18v5.143h-1.714V4.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0H6zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714v9.429z"/></svg>
+                Twitch
+              </div>
+              <div class="url-input-wrapper">
+                <input id="overlay-url-twitch" class="overlay-url-input" type="text" readonly value="Sync a player first..." />
+                <button class="copy-url-btn" id="copy-twitch-btn" onclick="copyOverlayUrl('twitch')" title="Copy Twitch URL">
+                  <svg viewBox="0 0 24 24"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- TikTok -->
+            <div class="platform-url-card tiktok-card">
+              <div class="platform-url-card-header">
+                <svg viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.01.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.17-2.81-.6-4.03-1.37-.88-.55-1.65-1.26-2.23-2.1-.03 2.62-.01 5.24-.01 7.86a6.83 6.83 0 0 1-1.47 4.23c-1.45 1.72-3.8 2.51-5.96 2.1-2.9-.55-5.06-3.23-4.9-6.17.15-3.08 2.62-5.74 5.71-5.83.67-.02 1.34.07 1.98.24V13.2c-.52-.18-1.12-.22-1.67-.13-1.6.24-2.88 1.61-2.91 3.22-.04 1.9 1.49 3.63 3.39 3.63.85.01 1.65-.28 2.27-.85 1.05-1 1.25-2.61 1.25-3.99V0z"/></svg>
+                TikTok Studio
+              </div>
+              <div class="url-input-wrapper">
+                <input id="overlay-url-tiktok" class="overlay-url-input" type="text" readonly value="Sync a player first..." />
+                <button class="copy-url-btn" id="copy-tiktok-btn" onclick="copyOverlayUrl('tiktok')" title="Copy TikTok URL">
+                  <svg viewBox="0 0 24 24"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1034,6 +1042,7 @@
         if (statusContainer) statusContainer.style.display = 'none';
         if (area) area.innerHTML = '';
         if (chartSection) chartSection.style.display = 'none';
+        initLayoutDropdown();
         updateOverlayView();
       }
 
@@ -1050,10 +1059,15 @@
       const displayTiktok = document.getElementById('overlay-url-tiktok');
       const iframe = document.getElementById('overlay-preview-iframe');
 
-      if (!username) {
-        if (displayTwitch) displayTwitch.value = "Track a player first...";
-        if (displayTiktok) displayTiktok.value = "Track a player first...";
-        iframe.src = "about:blank";
+      // Only generate URLs when a player was explicitly searched in this session.
+      // SESSION_EPIC_ID is the logged-in user's identity (set by auth on every load),
+      // not a signal that a player lookup was performed — so we don't use it here.
+      const hasEpicId = !!window.LAST_PLAYER_DATA?.epicId;
+
+      if (!username || !hasEpicId) {
+        if (displayTwitch) displayTwitch.value = 'Track a player first...';
+        if (displayTiktok) displayTiktok.value = 'Track a player first...';
+        iframe.src = 'about:blank';
         return;
       }
 
@@ -1063,7 +1077,9 @@
       //   2. SESSION_EPIC_ID — the logged-in user's own epicId (fallback for own player view)
       //   3. username — last resort if no epicId is available (triggers "Outdated" on backend)
       const overlayIdentifier = window.LAST_PLAYER_DATA?.epicId || SESSION_EPIC_ID || username;
-      const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}`;
+
+      const selectedLayout = document.getElementById('layout-select')?.value || 'hibari-h';
+      const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}&layout=${selectedLayout}`;
 
       // 🛡️ Authentication Injection: Use the Session JWT Token (valid for 365 days)
       const authParams = SESSION_TOKEN ? `&token=${encodeURIComponent(SESSION_TOKEN)}` : '';
@@ -1074,6 +1090,14 @@
       if (displayTiktok) displayTiktok.value = `${obsLink}&platform=tiktok`;
 
       iframe.src = `${obsLink}&platform=twitch&preview=true`;
+
+      // Update recommended OBS dimensions per layout
+      const LAYOUT_DIMENSIONS = { 'hibari-h': '236x64px', 'hibari-v': '164x100px' };
+      const tip = document.getElementById('overlay-status-tip');
+      if (tip) {
+        const dims = LAYOUT_DIMENSIONS[selectedLayout] || '250x70px';
+        tip.innerHTML = `<strong class="tip-label">Setup:</strong> Add this URL as a Browser Source in OBS. Recommended: ${dims}.`;
+      }
     }
 
     function copyOverlayUrl(platform) {
@@ -1216,6 +1240,44 @@
 
     // Call init on load
     document.addEventListener('DOMContentLoaded', initApp);
+
+    function initLayoutDropdown() {
+      const wrapper = document.getElementById('layout-custom-select');
+      if (!wrapper || wrapper.dataset.initialized) return;
+      wrapper.dataset.initialized = 'true';
+
+      const trigger = document.getElementById('layout-select-trigger');
+      const dropdown = document.getElementById('layout-select-dropdown');
+      const label = document.getElementById('layout-select-label');
+      const nativeSelect = document.getElementById('layout-select');
+      const options = dropdown.querySelectorAll('.custom-select-option');
+
+      trigger.addEventListener('click', e => {
+        e.stopPropagation();
+        const open = wrapper.classList.toggle('open');
+        trigger.setAttribute('aria-expanded', String(open));
+      });
+
+      document.addEventListener('click', () => {
+        wrapper.classList.remove('open');
+        trigger.setAttribute('aria-expanded', 'false');
+      });
+
+      dropdown.addEventListener('click', e => e.stopPropagation());
+
+      options.forEach(opt => {
+        opt.addEventListener('click', () => {
+          const value = opt.dataset.value;
+          nativeSelect.value = value;
+          label.textContent = opt.querySelector('span')?.textContent?.trim() || opt.textContent.trim();
+          options.forEach(o => o.classList.remove('selected'));
+          opt.classList.add('selected');
+          wrapper.classList.remove('open');
+          trigger.setAttribute('aria-expanded', 'false');
+          updateOverlayView();
+        });
+      });
+    }
 
     // Global Exposure for UI Handlers
     window.switchTab = switchTab;

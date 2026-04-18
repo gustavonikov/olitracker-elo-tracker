@@ -9,6 +9,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet">
+  <!-- Preview Mode: Set flag before first CSS paint to eliminate FOIT -->
+  <script>if (new URLSearchParams(location.search).get('preview') === 'true') document.documentElement.dataset.preview = 'true';</script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/overlay.css">
   <script src="/js/services/telemetryService.js"></script>
@@ -20,17 +22,15 @@
   <!-- Security / Blocked State Root -->
   <div id="overlay-security-root"></div>
 
-  <!-- Version 1: Industrial (Boxed) -->
-  <div class="overlay-version-wrapper">
-    <div id="overlay-industrial" class="overlay-container hidden"></div>
+  <!-- Layout: hibari-h (Horizontal) -->
+  <div class="overlay-version-wrapper" id="wrapper-hibari-h">
+    <div id="overlay-hibari-h" class="overlay-container hibari-h hidden"></div>
   </div>
 
-  <!-- Version 2: Floating (Transparent HUD - Oli Style) - HIDDEN FOR NOW -->
-  <!-- 
-  <div class="overlay-version-wrapper">
-    <div id="overlay-floating" class="overlay-container floating hidden"></div>
+  <!-- Layout: hibari-v (Vertical) -->
+  <div class="overlay-version-wrapper" id="wrapper-hibari-v">
+    <div id="overlay-hibari-v" class="overlay-container hibari-v hidden"></div>
   </div>
-  -->
 </div>
 
   <script src="/js/services/environmentService.js?v=3.6"></script>

@@ -70,6 +70,21 @@ body#overlay-body {
   min-height: 100vh;
 }
 
+/* Center overlay in dashboard preview iframe (no OBS padding needed) */
+/* html[data-preview] is set synchronously in <head> to prevent FOIT;    */
+/* .is-preview is added by overlay.js on DOMContentLoaded (backward compat) */
+html[data-preview='true'] body#overlay-body,
+body#overlay-body.is-preview {
+  padding: 0 !important;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+html[data-preview='true'] body#overlay-body .overlay-version-wrapper,
+body#overlay-body.is-preview .overlay-version-wrapper {
+  margin-bottom: 0;
+}
+
 .overlay-version-wrapper {
   margin-bottom: 100px; /* High gap between versions for easier cropping */
   display: flex;
@@ -90,11 +105,10 @@ body#overlay-body {
   max-width: 600px;
   min-height: 56px;
 
-  /* ── Original Premium Borders ── */
-  border: 1px solid rgba(139, 92, 246, 0.18);
+  /* ── Accent bars (dominant axis) + subtle boundary for OBS crop reference ── */
+  border: 1px solid rgba(139, 92, 246, 0.12);
   border-left: 3px solid rgba(139, 92, 246, 0.6);
   border-right: 3px solid rgba(139, 92, 246, 0.6);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0;
   padding: 12px 0; /* Vertical padding aligned to 4pt grid */
   overflow: hidden;
@@ -139,8 +153,17 @@ body#overlay-body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 0 16px; /* Reduced from 25px to 20px (Multiple of 4) */
+  padding: 0 12px; /* fallback */
   white-space: nowrap;
+}
+
+/* hibari-h: outer edges 8px (accent bar adds visual weight), inner edges 12px (divider breathing room) */
+.hibari-h > .overlay-section:first-child {
+  padding: 0 12px 0 8px;
+}
+
+.hibari-h > .overlay-section:last-child {
+  padding: 0 8px 0 12px;
 }
 
 .o-divider {
@@ -188,6 +211,55 @@ body#overlay-body {
   100% { top: 140%; }
 }
 
+/* ── Layout: hibari-v (Vertical Layout) ── */
+.overlay-container.hibari-v {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 210px;
+  min-height: fit-content;
+  /* Override container padding: v-padding is handled per-section */
+  padding: 0;
+  /* Flip accent bars to top/bottom axis + boundary for crop reference */
+  border: 1px solid rgba(139, 92, 246, 0.12);
+  border-top: 3px solid rgba(139, 92, 246, 0.6);
+  border-bottom: 3px solid rgba(139, 92, 246, 0.6);
+}
+
+.hibari-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+
+/* Horizontal divider for hibari-v */
+.o-divider-h {
+  width: calc(100% - 32px);
+  height: 1px;
+  margin: 0 16px;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.25), transparent);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Shimmer scan: a bright point travels across the divider */
+.o-divider-h::after {
+  content: '';
+  position: absolute;
+  left: -40%;
+  top: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.85), transparent);
+  animation: divider-scan-h 2.5s infinite ease-in-out;
+}
+
+@keyframes divider-scan-h {
+  0%   { left: -40%; }
+  100% { left: 140%; }
+}
+
 /* ── Rank - Hybrid Soft Pulse Style ── */
 .o-rank-badge {
   /* Crisp 3D Text Shadow base */
@@ -215,7 +287,7 @@ body#overlay-body {
 .rank-unreal {
   color: #b87fff;
   font-weight: 900;
-  animation: rank-soft-pulse 3s infinite ease-in-out !important;
+  animation: rank-soft-pulse 6s infinite ease-in-out !important;
 }
 
 .o-rank-icon {
@@ -242,7 +314,7 @@ body#overlay-body {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: shine-sweep 8s linear infinite;
+  animation: shine-sweep 12s linear infinite;
 }
 
 @keyframes shine-sweep {
@@ -313,16 +385,6 @@ body#overlay-body {
   font-size: 12px;
 }
 
-/* ── Floating HUD Style (Pure Transparent - Text over Game) ── */
-.overlay-container.floating {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  filter: none !important;
-  animation: none !important;
-  padding: 12px 24px;
-}
 /* ── Security Lock Screen ── */
 .o-security-view {
   position: fixed;

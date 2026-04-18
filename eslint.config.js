@@ -93,6 +93,7 @@ module.exports = [
         fail: 'readonly',
         // Browser APIs provided by jsdom in frontend test environments
         HTMLCanvasElement: 'readonly',
+        Event: 'readonly',
         MouseEvent: 'readonly',
         localStorage: 'readonly',
         sessionStorage: 'readonly'
