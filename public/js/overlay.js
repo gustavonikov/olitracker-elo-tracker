@@ -13,6 +13,28 @@ const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1
 // --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 
+// --- LAYOUT RESOLUTION ---
+// Reads ?layout= from the URL once at parse time. Falls back to hibari-h.
+// Uses NavigationService if available (consistent with the rest of the codebase).
+const ACTIVE_LAYOUT = (() => {
+  const search = window.NavigationService
+    ? window.NavigationService.getSearch()
+    : window.location.search;
+  const t = new URLSearchParams(search).get('layout') || 'hibari-h';
+  const VALID_LAYOUTS = ['hibari-h', 'hibari-v'];
+  return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
+})();
+
+/**
+ * Returns the active layout container element from the DOM.
+ * All rendering and error state logic should use this instead of hardcoded IDs.
+ *
+ * @returns {HTMLElement|null}
+ */
+function getActiveLayoutContainer() {
+  return document.getElementById(`overlay-${ACTIVE_LAYOUT}`);
+}
+
 /**
  * Renders an error state in a context-aware way:
  * - OBS Browser Source: silently hides the overlay (game footage shows through on stream).
@@ -123,7 +145,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
   if (!epicId) {
     console.error('[OBS Overlay] ERROR: No Epic ID provided in URL. Use ?id=<epicId> (32-char UUID from your Dashboard)');
     const errHtml = '<div style="color:white; font-family:var(--font-primary)">Please add ?id=&lt;epicId&gt; to the URL (get it from your Dashboard)</div>';
-    const ind = document.getElementById('overlay-industrial');
+    const ind = getActiveLayoutContainer();
     if (ind) {
       ind.innerHTML = errHtml;
       ind.classList.remove('hidden');
@@ -183,7 +205,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
       const cooldown = lockData.cooldown || 1800000; // 30 mins default
       CURRENT_MIN_POLL = 0; // Signal maintenance mode
 
-      const ind = document.getElementById('overlay-industrial');
+      const ind = getActiveLayoutContainer();
       if (ind) {
         ind.innerHTML = `<div class="o-maintenance">🛡️ SYSTEM THROTTLED<br><span>Pausing to avoid blocks. Resume in ${Math.ceil(cooldown / 60000)}m.</span></div>`;
         ind.classList.remove('hidden');
@@ -269,9 +291,54 @@ const UI_CACHE_KEY = 'overlay_last_valid_state';
  * @param {Object} data - Processed player data from the API.
  * @returns {void}
  */
+/**
+ * Renders the hibari-h (horizontal) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
+ */
+function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne }) {
+  container.innerHTML = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider"></div>
+    <div class="overlay-section right">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  container.classList.remove('hidden');
+}
+
+/**
+ * Renders the hibari-v (vertical) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
+ */
+function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne }) {
+  container.innerHTML = `
+    <div class="overlay-section top">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider-h"></div>
+    <div class="overlay-section bottom">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  container.classList.remove('hidden');
+}
+
 function updateOverlay(data) {
-  const containerInd = document.getElementById('overlay-industrial');
-  const containerFloat = document.getElementById('overlay-floating');
+  const container = getActiveLayoutContainer();
 
   if (!data || !data.days || data.days.length === 0) return;
 
@@ -354,35 +421,15 @@ function updateOverlay(data) {
     }));
   }
 
-  const contentInd = `
-    <div class="overlay-section left">
-      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
-      ${lastRankHtml || ''}
-    </div>
-    
-    <div class="o-divider"></div>
-    
-    <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
-      ${gainHtml}
-    </div>
-  `;
+  const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne };
 
-  // Update containers
-  if (containerInd) {
-    containerInd.innerHTML = contentInd;
-    if (isNumberOne) containerInd.classList.add('is-number-one');
-    else containerInd.classList.remove('is-number-one');
+  if (container) {
+    if (ACTIVE_LAYOUT === 'hibari-v') {
+      renderHibariV(container, payload);
+    } else {
+      renderHibariH(container, payload);
+    }
   }
-  if (containerFloat) {
-    containerFloat.innerHTML = contentInd;
-    if (isNumberOne) containerFloat.classList.add('is-number-one');
-    else containerFloat.classList.remove('is-number-one');
-  }
-
-  // Reveal smoothly
-  if (containerInd) containerInd.classList.remove('hidden');
-  if (containerFloat) containerFloat.classList.remove('hidden');
 }
 
 /**
@@ -517,11 +564,13 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
 // Handle browser resuming from sleep/minimized state
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    // 🛡️ PREVIEW GUARD: Do not poll in Preview mode or maintenance mode
+    // 🛡️ WEB/PREVIEW GUARD: Only poll in real streaming environments (OBS/Streamlabs/TikTok).
+    // Web browser views and preview iframes are snapshot-only — no polling on wake.
     const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
     const urlParams = new URLSearchParams(search);
     const isPreview = urlParams.get('preview') === 'true';
-    if (isPreview || CURRENT_MIN_POLL === 0) return;
+    const isStreamingEnv = EnvironmentService.isStreamingEnv();
+    if (isPreview || !isStreamingEnv || CURRENT_MIN_POLL === 0) return;
 
     const timeSinceLast = Date.now() - lastFetchTime;
     const currentMin = CURRENT_MIN_POLL ?? INTERNAL_SAFETY_FALLBACK;
@@ -539,6 +588,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  // Hide inactive layout wrappers to prevent phantom spacing in OBS Browser Source.
+  document.querySelectorAll('.overlay-version-wrapper').forEach(wrapper => {
+    const c = wrapper.querySelector('.overlay-container');
+    if (c && c.id !== `overlay-${ACTIVE_LAYOUT}`) {
+      wrapper.style.display = 'none';
+    }
+  });
+
   // 🛡️ Fail-Safe: Restore UI before the first poll
   restoreLastValidState();
 
@@ -549,6 +606,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const urlParams = new URLSearchParams(window.location.search);
+  const isPreview = urlParams.get('preview') === 'true';
+
+  if (isPreview) {
+    document.body.classList.add('is-preview');
+  }
 
   // Analytics: Track overlay opening (one time)
   if (window.trackTrackerEvent) {
@@ -564,7 +626,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // from the same player don't hit the server at the exact same millisecond,
   // allowing the Sticky Cache on the backend to pair them properly.
   // 🚀 Initial Handshake: Handled differently for Previews
-  const isPreview = urlParams.get('preview') === 'true';
 
   if (isPreview || !isStreamingEnv) {
     const reason = isPreview ? 'Preview Mode' : 'Web Browser';

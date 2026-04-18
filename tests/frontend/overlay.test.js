@@ -29,8 +29,12 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     global.fetch = jest.fn();
 
     document.body.innerHTML = `
-      <div id="overlay-industrial" class="hidden"></div>
-      <div id="overlay-floating" class="hidden"></div>
+      <div id="wrapper-hibari-h" class="overlay-version-wrapper">
+        <div id="overlay-hibari-h" class="overlay-container hibari-h hidden"></div>
+      </div>
+      <div id="wrapper-hibari-v" class="overlay-version-wrapper">
+        <div id="overlay-hibari-v" class="overlay-container hibari-v hidden"></div>
+      </div>
     `;
 
     jest.useFakeTimers();
@@ -132,6 +136,57 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       // the finally block resets isRefreshing but no timer is scheduled.
       // getTimerCount() > 0 confirms the full cycle completed and the next poll was scheduled.
       expect(jest.getTimerCount()).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Smart Visibility Guard (visibilitychange)', () => {
+    beforeEach(() => {
+      // jsdom always has visibilityState = 'visible', so dispatching the event
+      // immediately triggers the 'visible' branch of the listener.
+      Object.defineProperty(document, 'visibilityState', {
+        value: 'visible',
+        configurable: true
+      });
+      jest.clearAllTimers();
+    });
+
+    test('does NOT poll after visibility restore in web browser (isStreamingEnv=false)', () => {
+      window.EnvironmentService.isStreamingEnv.mockReturnValue(false);
+      const fetchSpy = jest.fn();
+      global.fetch = fetchSpy;
+
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      // The !isStreamingEnv guard must short-circuit before fetch is ever called.
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    test('does NOT poll after visibility restore in preview mode', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&preview=true');
+      window.EnvironmentService.isStreamingEnv.mockReturnValue(true);
+      const fetchSpy = jest.fn();
+      global.fetch = fetchSpy;
+
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      // The isPreview guard must short-circuit before fetch is ever called.
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    test('calls runRefreshLoop after visibility restore in OBS streaming environment', () => {
+      window.EnvironmentService.isStreamingEnv.mockReturnValue(true);
+      const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      // 'Resuming' log fires inside the listener right before runRefreshLoop is called.
+      // This confirms: guard passed (streaming env, not preview, CURRENT_MIN_POLL ≠ 0)
+      // AND staleness check passed (timeSinceLast > INTERNAL_SAFETY_FALLBACK).
+      expect(consoleSpy).toHaveBeenCalledWith(
+        '[OBS Overlay] Resuming: refreshing missed sync...'
+      );
+
+      consoleSpy.mockRestore();
     });
   });
 });
