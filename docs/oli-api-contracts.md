@@ -1,6 +1,6 @@
 # 🎯 Oli Tracker API — Contracts & Behavior (Confirmed)
 
-> Last updated: April 17, 2026  
+> Last updated: April 19, 2026  
 > Status: Production evidence + direct dev communication
 
 ---
@@ -115,11 +115,11 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 | `elo['ranked-br-combined'].change` | `number\|null` | **Net ELO change for the day.** `null` when the API cannot compute a reliable delta (typically when `start` is null). See corruption handling below. |
 | `matches` | `array` | Individual or grouped session blocks (see match-level table below) |
 
-> [!IMPORTANT]
-> `elo['ranked-br-combined'].change` is the **canonical daily net ELO** and must be preferred over summing individual match deltas. Transient API/Fortnite server anomalies can zero-out a mid-session ELO snapshot, causing mathematical sum to be wildly wrong (e.g. `+33983` instead of `+477`). The adapter reads this field directly via `bucket.elo?.['ranked-br-combined']?.change` and passes it as `apiNetChange` to the transformer.
-
 > [!WARNING]
-> When `change` is `null`, the API is explicitly signalling that the day's net ELO **cannot be reliably computed** — typically because `start` is also `null` and `ranked_data.elo` for the oldest match in the bucket is `null`. In this case `apiNetChange` is set to `null` in the adapter, and `scraperTransformer` propagates `netIsApiCorrupted: true` on the day object. `playerStatsService.applyDayUpdate` will **skip writing this day to the persistent history**, preventing a false spike from being recorded. The day is still rendered in the UI using the math fallback for display purposes only.
+> **Known Oli API bug — `change` field underestimates NET ELO by one match delta.**
+> The `start` value is set to the ELO **after the first match of the day**, not the ELO before it. The delta of the first match is therefore silently dropped from `change`. Confirmed on `2026-04-19` with epicId `723072f09c8e492288d821df4007e04c`: `start=74599` (post–match 1), `end=77226`, `change=2627` — but the correct NET ELO, summing all 28 match deltas, is `+2766` (+139 difference = exactly the first match delta). **We do NOT use `change` as the NET ELO source.** `scraperTransformer` always derives `netChange` by summing per-match ELO deltas.
+> [!NOTE]
+> When `change` is `null`, the API explicitly signals the day's NET ELO **cannot be reliably computed** — typically because `start` is also `null` (first match ELO zeroed by an API anomaly). In this case `apiNetChange` is set to `null` in the adapter, and `scraperTransformer` propagates `netIsApiCorrupted: true` on the day object. `playerStatsService.applyDayUpdate` will **skip writing this day to the persistent history**, preventing a false spike. The day is still rendered in the UI using the math fallback.
 
 **Match-level field reference (per `matches[]` entry):**
 
@@ -215,6 +215,7 @@ The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserSer
 | Stale/wrong value in `tracker:epicid:map` | UUID format check discards it — forces fresh Oli API resolution | ✅ Hardened V6.1 |
 | Test/service account seeded with real epicId | `skipEpicId: true` flag blocks persistence at both seed and account creation | ✅ Hardened V6.1 |
 | `match_history` returns `division: 17` for Unreal after Fortnite update | `DIVISION_MAP` + `getRankString` accept both `17` (legacy) and `21` (current). Remove `17` once Oli fully migrates `match_history`. | ✅ Fallback active |
+| `elo.change` underestimates NET ELO by the first match delta | `start` is set to ELO *after* match 1, not before — first match delta is lost. Per-match sum is always used instead. Bug reported to Oli on 2026-04-19. | ✅ Mitigated (math fallback) |
 
 ---
 
