@@ -157,9 +157,11 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
   describe('apiNetChange — NET ELO always derived from per-match math', () => {
     test('ignores apiNetChange — uses per-match sum as single source of truth', () => {
       // See docs/oli-api-contracts.md: Oli API bug — `change` drops the first match delta.
+      // apiNetChange (999) intentionally diverges from math result (477) so the test only
+      // passes if the code ignores apiNetChange and uses per-match math exclusively.
       const bucketWithApiNet = [{
         label: 'Today',
-        apiNetChange: 477, // present but intentionally ignored
+        apiNetChange: 999, // divergent — would yield '+999' if override were still active
         entries: [
           { elo: 34526, hasManualDelta: false },
           { elo: 34049, hasManualDelta: false } // 34526 - 34049 = +477
@@ -172,6 +174,7 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
         url: 'url'
       });
 
+      // Must be +477 (math), NOT +999 (apiNetChange) — proves override is ignored
       expect(res.days[0].netChange).toBe('+477');
       expect(res.days[0].netIsEstimated).toBe(false);
     });
