@@ -107,6 +107,21 @@ describe('applyDayUpdate — New Day Insertion', () => {
     expect(stats.history[0].date).toBe('April 3');
     expect(stats.history[1].date).toBe('April 2');
   });
+
+  test('should persist endElo from day.currentElo in the history entry', () => {
+    const stats = buildStats();
+    // Divergence: endElo=74460 is a real value from the API, not 0.
+    // Only passes if applyDayUpdate reads day.currentElo and stores it as endElo.
+    const day = { ...buildDay('April 3', '+2850', '39'), currentElo: 74460 };
+    applyDayUpdate(stats, day);
+    expect(stats.history[0].endElo).toBe(74460);
+  });
+
+  test('should store endElo as null when day.currentElo is missing', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 3', '+2850', '39')); // no currentElo
+    expect(stats.history[0].endElo).toBeNull();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────

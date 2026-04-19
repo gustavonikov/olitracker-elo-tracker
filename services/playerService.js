@@ -63,6 +63,28 @@ const PlayerService = {
       return activeScrapePromises.get(cacheKey);
     }
 
+    // ELO Day Bridge: pre-fetch persistent stats to derive the bridge ELO.
+    // Bridge = endElo of the day-before-yesterday entry (stored in history by applyDayUpdate).
+    // Used to compute the oldest match delta in scraperTransformer (which would otherwise be 0).
+    // Skipped for overlay — only renders today's card and has no cron persistence.
+    // See docs/history-persistence-policy.md — ELO Day Bridge mechanism.
+    let preloadedStats = null;
+    let bridgeElo = null;
+    if (!isOverlay) {
+      preloadedStats = await playerStatsService.getPlayerStats(username);
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() - 2);
+      const bridgeLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+      bridgeElo = preloadedStats.history.find(h => h.date === bridgeLabel)?.endElo ?? null;
+    }
+
+    // Re-check lock: another request may have registered a scrapePromise while we
+    // were awaiting the async pre-fetch above. Prevents duplicate parallel scrapes.
+    if (activeScrapePromises.has(cacheKey)) {
+      logger.debug(`[PlayerService] ⏳ SCRAPE BUSY (post-prefetch): rejoining existing fetch of ${username}...`);
+      return activeScrapePromises.get(cacheKey);
+    }
+
     const scrapePromise = (async () => {
       try {
         const isLockdown = await securityService.isLockdownActive();
@@ -86,7 +108,7 @@ const PlayerService = {
           }
         }
 
-        const data = await scraper.fetchPlayerData(username, source);
+        const data = await scraper.fetchPlayerData(username, source, { bridgeElo });
 
         // Update the appropriate timestamp based on which strategy path was used
         if (data._usedFallback) {
@@ -133,9 +155,10 @@ const PlayerService = {
       // Step 1: Determine Tracked Status (ZSET score check)
       isTracked = await statsService.isPlayerTracked(username);
 
-      // Step 2: If tracked, proceed with sync and stats retrieval
+      // Step 2: If tracked, proceed with sync and stats retrieval.
+      // Reuse preloadedStats if already fetched (saves a duplicate Redis call).
       if (isTracked) {
-        persistentStats = await playerStatsService.getPlayerStats(username);
+        persistentStats = preloadedStats || await playerStatsService.getPlayerStats(username);
 
         if (source === 'cron') {
           for (const day of result.days) {

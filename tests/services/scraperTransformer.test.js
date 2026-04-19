@@ -220,4 +220,111 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
       expect(res.days[0].netIsApiCorrupted).toBe(true);
     });
   });
+
+  describe('ELO Day Bridge — bridgeElo injection', () => {
+    // Two-day payload: today (newer) + yesterday (older).
+    // Yesterday's oldest match (elo=71384) has no "previous" entry in the payload,
+    // so without a bridge its change = 0 and netChange only sums today's matches.
+    function buildTwoDayPayload() {
+      return [
+        {
+          label: 'Today',
+          entries: [
+            { elo: 74460, hasManualDelta: false }, // newest
+            { elo: 73000, hasManualDelta: false }
+          ]
+        },
+        {
+          label: 'Yesterday',
+          entries: [
+            { elo: 72500, hasManualDelta: false }, // newer
+            { elo: 71384, hasManualDelta: false }  // oldest — the bridge applies here
+          ]
+        }
+      ];
+    }
+
+    test('without bridgeElo: oldest match gets change=0 and netChange excludes its delta', () => {
+      const res = transformPlayerData({
+        canonicalUsername: 'Player',
+        dayBuckets: buildTwoDayPayload(),
+        url: 'url'
+      });
+
+      const yesterday = res.days[1];
+      // Without bridge: oldest match change=0, so net = only 72500-71384 = +1116
+      expect(yesterday.netChange).toBe('+1116');
+      // Chip for oldest entry must NOT show a delta (isAbsoluteOldest=true, known=false)
+      expect(yesterday.entries[1]).not.toMatch(/:\+|-\d/);
+    });
+
+    test('with bridgeElo: oldest match delta is correctly included in netChange', () => {
+      // bridgeElo=70000 (day-before-yesterday end ELO, stored in history[0].endElo).
+      // Expected delta for oldest match: 71384 - 70000 = +1384
+      // Yesterday net: (72500-71384) + 1384 = 1116 + 1384 = +2500
+      const res = transformPlayerData(
+        { canonicalUsername: 'Player', dayBuckets: buildTwoDayPayload(), url: 'url' },
+        { bridgeElo: 70000 }
+      );
+
+      const yesterday = res.days[1];
+      // Divergence: +1116 without bridge vs +2500 with bridge — only passes if bridge is applied
+      expect(yesterday.netChange).toBe('+2500');
+    });
+
+    test('with bridgeElo: chip for oldest match shows its delta (not a dash)', () => {
+      const res = transformPlayerData(
+        { canonicalUsername: 'Player', dayBuckets: buildTwoDayPayload(), url: 'url' },
+        { bridgeElo: 70000 }
+      );
+
+      const yesterday = res.days[1];
+      // Chip at index 1 is the oldest entry. With bridge it must show "+1384"
+      expect(yesterday.entries[1]).toContain('+1384');
+    });
+
+    test('with bridgeElo: today card is unaffected (bridge only targets the absolute oldest)', () => {
+      const res = transformPlayerData(
+        { canonicalUsername: 'Player', dayBuckets: buildTwoDayPayload(), url: 'url' },
+        { bridgeElo: 70000 }
+      );
+
+      const today = res.days[0];
+      // Today net: (74460-73000) + (73000-72500) = +1460 + +500 = +1960
+      // The +500 is the cross-day delta from today's oldest to yesterday's newest.
+      // Bridge does NOT affect today — it only touches the absolute oldest (yesterday's last).
+      expect(today.netChange).toBe('+1960');
+    });
+
+    test('with bridgeElo=null: behaves identically to no bridge (safe default)', () => {
+      const withNull = transformPlayerData(
+        { canonicalUsername: 'Player', dayBuckets: buildTwoDayPayload(), url: 'url' },
+        { bridgeElo: null }
+      );
+      const withoutOption = transformPlayerData(
+        { canonicalUsername: 'Player', dayBuckets: buildTwoDayPayload(), url: 'url' }
+      );
+
+      expect(withNull.days[1].netChange).toBe(withoutOption.days[1].netChange);
+    });
+
+    test('with bridgeElo + hasManualDelta: bridge delta overrides manualDelta for oldest match', () => {
+      // This exercises the hasManualDelta=true branch inside computeEloDeltas (scraperTransformer.js:50).
+      // Both entries use hasManualDelta=true (API path). For the absolute oldest, bridge applies:
+      //   oldest.change = oldest.manualDelta ?? diff  ← diff = 71384 - 70000 = 1384
+      // Since oldest has no manualDelta set, diff is used. Net yesterday = 1116 + 1384 = +2500.
+      const apiPathPayload = [
+        { label: 'Today', entries: [{ elo: 74460, hasManualDelta: true, raw: '×1' }, { elo: 73000, hasManualDelta: true, raw: '×1' }] },
+        { label: 'Yesterday', entries: [{ elo: 72500, hasManualDelta: true, raw: '×1' }, { elo: 71384, hasManualDelta: true, raw: '×1' }] }
+      ];
+
+      const res = transformPlayerData(
+        { canonicalUsername: 'Player', dayBuckets: apiPathPayload, url: 'url' },
+        { bridgeElo: 70000 }
+      );
+
+      // Divergence: without bridge → +1116; with bridge + hasManualDelta → +2500
+      expect(res.days[1].netChange).toBe('+2500');
+    });
+  });
 });
