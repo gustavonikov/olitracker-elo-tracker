@@ -135,6 +135,8 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 | --- | --- | --- | --- |
 | `hibari-h` | Hibari ☁️ (Cloud) | Horizontal (rank left / ELO right) | ✅ Default |
 | `hibari-v` | Hibari ☁️ (Cloud) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `simplified-h` | — | Horizontal (rank left / ELO right, no daily gain) | ✅ Implemented |
+| `simplified-v` | — | Vertical (rank + next rank top / ELO bottom, no daily gain) | ✅ Implemented |
 
 > **Fallback:** If `?layout=` is absent or invalid, the system defaults to `hibari-h` with zero console error.
 
@@ -148,7 +150,7 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 
 * The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
 * The preview iframe updates in real time when the layout changes.
-* OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `250×70px`, `hibari-v` → `180×120px`.
+* OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `236×64px`, `hibari-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`.
 
 ### FOIT Prevention (Flash of Incorrect Style)
 

@@ -35,6 +35,12 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       <div id="wrapper-hibari-v" class="overlay-version-wrapper">
         <div id="overlay-hibari-v" class="overlay-container hibari-v hidden"></div>
       </div>
+      <div id="wrapper-simplified-h" class="overlay-version-wrapper">
+        <div id="overlay-simplified-h" class="overlay-container simplified-h hidden"></div>
+      </div>
+      <div id="wrapper-simplified-v" class="overlay-version-wrapper">
+        <div id="overlay-simplified-v" class="overlay-container simplified-v hidden"></div>
+      </div>
     `;
 
     jest.useFakeTimers();
@@ -114,6 +120,53 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       mockData.days[0].netChange = '-10';
       window.updateOverlay(mockData);
       expect(document.querySelector('.o-elo-daily').classList.contains('negative')).toBe(true);
+    });
+  });
+
+  describe('Simplified Layouts', () => {
+    test('simplified-h renders rank and ELO but NO daily gain', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-h');
+      jest.resetModules();
+      // Re-require with the new layout param
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.renderSimplifiedH(
+        document.getElementById('overlay-simplified-h'),
+        { rankDisplay: '#4 UNREAL', rankClass: 'rank-unreal', currentElo: 55092, isNumberOne: false }
+      );
+
+      const container = document.getElementById('overlay-simplified-h');
+      expect(container.querySelector('.o-rank-badge')).not.toBeNull();
+      expect(container.querySelector('.o-elo-main').textContent).toContain('55092');
+      expect(container.querySelector('.o-elo-daily')).toBeNull();
+      expect(container.querySelector('.o-next-rank')).toBeNull();
+    });
+
+    test('simplified-v renders rank, next rank and ELO but NO daily gain', () => {
+      const nextRankHtml = '<div class="o-next-rank"><strong>3864</strong> ELO to #3</div>';
+
+      window.renderSimplifiedV(
+        document.getElementById('overlay-simplified-v'),
+        { rankDisplay: '#4 UNREAL', rankClass: 'rank-unreal', lastRankHtml: nextRankHtml, currentElo: 55092, isNumberOne: false }
+      );
+
+      const container = document.getElementById('overlay-simplified-v');
+      expect(container.querySelector('.o-rank-badge')).not.toBeNull();
+      expect(container.querySelector('.o-next-rank')).not.toBeNull();
+      expect(container.querySelector('.o-elo-main').textContent).toContain('55092');
+      expect(container.querySelector('.o-elo-daily')).toBeNull();
+    });
+
+    test('simplified-v renders gracefully when nextRank is absent', () => {
+      window.renderSimplifiedV(
+        document.getElementById('overlay-simplified-v'),
+        { rankDisplay: '#4 UNREAL', rankClass: 'rank-unreal', lastRankHtml: '', currentElo: 55092, isNumberOne: false }
+      );
+
+      const container = document.getElementById('overlay-simplified-v');
+      expect(container.querySelector('.o-next-rank')).toBeNull();
+      expect(container.querySelector('.o-elo-main').textContent).toContain('55092');
     });
   });
 
