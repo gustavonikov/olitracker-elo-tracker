@@ -154,15 +154,15 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(today.netChange).toBe('+50');
   });
 
-  describe('apiNetChange override for daily netChange', () => {
-    test('uses apiNetChange from bucket when present, bypassing the per-match sum', () => {
-      // Simulate API path where per-match ELO had a transient zero (would sum to +33983 without override)
+  describe('apiNetChange — NET ELO always derived from per-match math', () => {
+    test('ignores apiNetChange — uses per-match sum as single source of truth', () => {
+      // See docs/oli-api-contracts.md: Oli API bug — `change` drops the first match delta.
       const bucketWithApiNet = [{
         label: 'Today',
-        apiNetChange: 477,
+        apiNetChange: 477, // present but intentionally ignored
         entries: [
           { elo: 34526, hasManualDelta: false },
-          { elo: 0, hasManualDelta: false }  // Corrupted snapshot — ELO zeroed transiently
+          { elo: 34049, hasManualDelta: false } // 34526 - 34049 = +477
         ]
       }];
 
@@ -172,7 +172,6 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
         url: 'url'
       });
 
-      // Without override: 34526 - 0 = +34526. With override: exact +477 from Oli.
       expect(res.days[0].netChange).toBe('+477');
       expect(res.days[0].netIsEstimated).toBe(false);
     });

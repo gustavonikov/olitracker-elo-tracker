@@ -107,13 +107,12 @@ function transformBucket(bucket, allMatches) {
     netNum += entry.change;
   }
 
-  // Override with the API's definitive daily ELO change if available.
   // apiNetChange === null means the API explicitly signals corrupted/missing data for this day.
+  // NOTE: We do NOT use bucket.apiNetChange as the netNum override anymore.
+  // The Oli API sets `start` to the ELO *after* the first match of the day, silently
+  // dropping that match's delta from the `change` field. The math fallback above
+  // (summing per-match deltas) is correct and must be the single source of truth.
   const netIsApiCorrupted = bucket.apiNetChange === null;
-  if (bucket.apiNetChange !== undefined && !netIsApiCorrupted) {
-    netNum = bucket.apiNetChange;
-    netIsEstimated = false;
-  }
 
   const chips = bucket.entries
     .map(e => buildChipString(e, e === oldestMatch))
