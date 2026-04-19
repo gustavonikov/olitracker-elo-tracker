@@ -55,3 +55,35 @@ const existingRank = existing.rank ?? null;
 Both `peak` (ELO) and `peakWinRate` are **fully recalculated from history on every change** via a full scan — they are never incrementally updated.
 
 **Rationale:** Prevents the peak from reflecting intraday highs that were subsequently lost before day-close. The final daily gain stored in history always matches the peak displayed in the UI.
+
+## 6. ELO Day Bridge Mechanism
+
+### Problem
+
+The Oli Tracker API returns at most **2 day buckets** (today + yesterday). When `scraperTransformer` computes ELO deltas from this payload, the **absolute oldest match** (yesterday's first match) has no "previous entry" to subtract from — its delta is forced to `0`, causing the daily `netChange` to be underreported.
+
+### Solution
+
+Each history entry now stores `endElo` — the confirmed ELO at the end of that day (`days[1].currentElo` from the API). On the next fetch, `playerService` reads this value from the most recent complete-day history entry and passes it as `bridgeElo` to `scraperTransformer`.
+
+### Data Flow
+
+```text
+Cron D:    days[1] = day D-1 (yesterday) → save history entry { ..., endElo: X }
+Cron D+1:  read history.find(d => d.date === "day D-1")?.endElo → bridgeElo = X
+           scraperTransformer: oldest.change = oldest.elo - bridgeElo (instead of 0)
+           netChange now includes the first match's delta ✅
+```
+
+### Scope
+
+| Consumer | Bridge applied? | Notes |
+| --- | --- | --- |
+| Overlay (`source='overlay'`) | ❌ No | Only renders today's card, skipped for Redis efficiency |
+| Search card — today (days[0]) | ❌ No | Cross-day delta already correct (days[1] is in payload) |
+| Search card — yesterday (days[1]) | ✅ Yes | Oldest match delta computed from bridge |
+| Season history (cron) | ✅ Yes | `netChange` saved includes first-match delta |
+
+### Backward Compatibility
+
+Entries persisted before this feature have `endElo: null`. The bridge lookup returns `null` gracefully — `null` bridge = `change=0` for the oldest match (previous behavior). No migration required.

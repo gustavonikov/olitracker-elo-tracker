@@ -59,6 +59,9 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 
 **Response shape — full confirmed payload (April 2026):**
 
+> [!NOTE]
+> `match_history` returns at most **2 day buckets** (today + yesterday UTC). This is a confirmed API constraint and the root cause of the **ELO Day Bridge** mechanism (see `docs/history-persistence-policy.md §6`).
+
 ```json
 {
   "user_id": "b897818f564847dfa3af3a2d07a123ca",
