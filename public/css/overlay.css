@@ -232,6 +232,42 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   text-align: center;
 }
 
+/* ── Layout: simplified-h (Horizontal alias — same as hibari-h, no daily gain) ── */
+.overlay-container.simplified-h {
+  flex-direction: row;
+  min-width: fit-content;
+  max-width: 600px;
+  min-height: 56px;
+  padding: 12px 0;
+}
+
+.simplified-h > .overlay-section:first-child {
+  padding: 0 12px 0 8px;
+}
+
+.simplified-h > .overlay-section:last-child {
+  padding: 0 8px 0 12px;
+}
+
+/* ── Layout: simplified-v (Vertical alias — same as hibari-v, no daily gain) ── */
+.overlay-container.simplified-v {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 210px;
+  min-height: fit-content;
+  padding: 0;
+  border: 1px solid rgba(139, 92, 246, 0.12);
+  border-top: 3px solid rgba(139, 92, 246, 0.6);
+  border-bottom: 3px solid rgba(139, 92, 246, 0.6);
+}
+
+.simplified-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+
 /* Horizontal divider for hibari-v */
 .o-divider-h {
   width: calc(100% - 32px);

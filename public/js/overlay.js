@@ -21,7 +21,7 @@ const ACTIVE_LAYOUT = (() => {
     ? window.NavigationService.getSearch()
     : window.location.search;
   const t = new URLSearchParams(search).get('layout') || 'hibari-h';
-  const VALID_LAYOUTS = ['hibari-h', 'hibari-v'];
+  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v'];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
 })();
 
@@ -337,6 +337,49 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
   container.classList.remove('hidden');
 }
 
+/**
+ * Renders the simplified-h (horizontal, no daily gain) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, currentElo: number, isNumberOne: boolean }} payload
+ */
+function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNumberOne }) {
+  container.innerHTML = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+    </div>
+    <div class="o-divider"></div>
+    <div class="overlay-section right">
+      <div class="o-elo-main">${currentElo} ELO</div>
+    </div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  container.classList.remove('hidden');
+}
+
+/**
+ * Renders the simplified-v (vertical, no daily gain, with next rank) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, isNumberOne: boolean }} payload
+ */
+function renderSimplifiedV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, isNumberOne }) {
+  container.innerHTML = `
+    <div class="overlay-section top">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider-h"></div>
+    <div class="overlay-section bottom">
+      <div class="o-elo-main">${currentElo} ELO</div>
+    </div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  container.classList.remove('hidden');
+}
+
 function updateOverlay(data) {
   const container = getActiveLayoutContainer();
 
@@ -426,6 +469,10 @@ function updateOverlay(data) {
   if (container) {
     if (ACTIVE_LAYOUT === 'hibari-v') {
       renderHibariV(container, payload);
+    } else if (ACTIVE_LAYOUT === 'simplified-h') {
+      renderSimplifiedH(container, payload);
+    } else if (ACTIVE_LAYOUT === 'simplified-v') {
+      renderSimplifiedV(container, payload);
     } else {
       renderHibariH(container, payload);
     }
@@ -644,6 +691,8 @@ window.fetchOverlayData = fetchOverlayData;
 window.updateOverlay = updateOverlay;
 window.runRefreshLoop = runRefreshLoop;
 window.renderErrorState = renderErrorState;
+window.renderSimplifiedH = renderSimplifiedH;
+window.renderSimplifiedV = renderSimplifiedV;
 window.getRandomInterval = getRandomInterval;
 window.restoreLastValidState = restoreLastValidState;
 window.isStreamingActive = isStreamingActive;

@@ -286,10 +286,18 @@
                     <div class="custom-select-option" data-value="hibari-v" role="option">
                       <span>Hibari — Vertical</span>
                     </div>
+                    <div class="custom-select-option" data-value="simplified-h" role="option">
+                      <span>Simplified — Horizontal</span>
+                    </div>
+                    <div class="custom-select-option" data-value="simplified-v" role="option">
+                      <span>Simplified — Vertical</span>
+                    </div>
                   </div>
                   <select id="layout-select" style="display:none;" aria-hidden="true" tabindex="-1">
                     <option value="hibari-h" selected>Hibari — Horizontal</option>
                     <option value="hibari-v">Hibari — Vertical</option>
+                    <option value="simplified-h">Simplified — Horizontal</option>
+                    <option value="simplified-v">Simplified — Vertical</option>
                   </select>
                 </div>
               </div>
@@ -1092,7 +1100,12 @@
       iframe.src = `${obsLink}&platform=twitch&preview=true`;
 
       // Update recommended OBS dimensions per layout
-      const LAYOUT_DIMENSIONS = { 'hibari-h': '236x64px', 'hibari-v': '164x100px' };
+      const LAYOUT_DIMENSIONS = {
+        'hibari-h': '236x64px',
+        'hibari-v': '164x100px',
+        'simplified-h': '200x56px',
+        'simplified-v': '164x88px'
+      };
       const tip = document.getElementById('overlay-status-tip');
       if (tip) {
         const dims = LAYOUT_DIMENSIONS[selectedLayout] || '250x70px';
