@@ -20,10 +20,13 @@
  *    with the formatted delta string (e.g. '+50').
  *
  * @param {Array<Object>} allMatches - Flat array of all match entries, newest first.
+ * @param {number|null}  [bridgeElo]  - Optional ELO of the day-before-yesterday end-of-day.
+ *   Used to compute the delta of the absolute oldest match (whose prior state is unknown in the 2-day payload).
+ *   Source: `history.find(d => d.date === dayBeforeYesterday)?.endElo`. See docs/history-persistence-policy.md §6.
  * @returns {void}
  * @private
  */
-function computeEloDeltas(allMatches) {
+function computeEloDeltas(allMatches, bridgeElo) {
   for (let i = 0; i < allMatches.length - 1; i++) {
     const current = allMatches[i];
     const previous = allMatches[i + 1];
@@ -37,6 +40,20 @@ function computeEloDeltas(allMatches) {
     } else {
       current.change = diff;
       current.raw = (diff >= 0 ? '+' : '') + diff;
+    }
+  }
+
+  // When a bridge ELO is available (yesterday's confirmed end ELO, saved by playerService),
+  // compute the oldest match delta instead of leaving it as 0.
+  // See docs/history-persistence-policy.md — ELO Day Bridge mechanism.
+  if (bridgeElo != null && allMatches.length > 0) {
+    const oldest = allMatches[allMatches.length - 1];
+    const diff = oldest.elo - bridgeElo;
+    if (oldest.hasManualDelta) {
+      oldest.change = oldest.manualDelta ?? diff;
+    } else {
+      oldest.change = diff;
+      oldest.raw = (diff >= 0 ? '+' : '') + diff;
     }
   }
 }
@@ -91,7 +108,7 @@ function countTotalMatches(chips) {
  * @returns {Object|null} Processed day object or null if empty.
  * @private
  */
-function transformBucket(bucket, allMatches) {
+function transformBucket(bucket, allMatches, hasBridge) {
   if (!bucket.entries || bucket.entries.length === 0) return null;
 
   const oldestMatch = allMatches[allMatches.length - 1];
@@ -100,8 +117,12 @@ function transformBucket(bucket, allMatches) {
 
   for (const entry of bucket.entries) {
     const isAbsoluteOldest = (entry === oldestMatch);
-    if (isAbsoluteOldest) {
+    if (isAbsoluteOldest && !hasBridge) {
+      // No bridge: oldest match delta is unknown — force 0 to avoid phantom gains.
       entry.change = 0;
+      if (entry.isGrouped) netIsEstimated = true;
+    } else if (isAbsoluteOldest && hasBridge) {
+      // Bridge available: delta already computed by computeEloDeltas — preserve it.
       if (entry.isGrouped) netIsEstimated = true;
     }
     netNum += entry.change;
@@ -115,7 +136,7 @@ function transformBucket(bucket, allMatches) {
   const netIsApiCorrupted = bucket.apiNetChange === null;
 
   const chips = bucket.entries
-    .map(e => buildChipString(e, e === oldestMatch))
+    .map(e => buildChipString(e, e === oldestMatch && !hasBridge))
     .filter(Boolean);
 
   const computedTotal = countTotalMatches(chips);
@@ -185,12 +206,16 @@ function buildProgression(dayBuckets) {
  * @param {number|null} parsed.headerElo - Current ELO from header.
  * @param {Array<Object>} parsed.dayBuckets - Raw day buckets.
  * @param {string} parsed.url - Original source URL.
+ * @param {Object}  [options]           - Optional transformation options.
+ * @param {number|null} [options.bridgeElo] - ELO bridge from day-before-yesterday history entry.
+ *   Injected by `playerService` for non-overlay requests. See docs/history-persistence-policy.md §6.
  * @returns {{ username: string, days: Object[], progression: Object[], url: string, message?: string }} Final API response object.
  */
-function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuckets, url }) {
+function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuckets, url }, { bridgeElo } = {}) {
   const allMatches = dayBuckets.flatMap(b => b.entries);
+  const hasBridge = bridgeElo != null;
 
-  computeEloDeltas(allMatches);
+  computeEloDeltas(allMatches, bridgeElo);
 
   const filledBuckets = dayBuckets.filter(b => b.entries.length > 0);
 
@@ -214,7 +239,7 @@ function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuck
   }
 
   const days = dayBuckets
-    .map(b => transformBucket(b, allMatches))
+    .map(b => transformBucket(b, allMatches, hasBridge))
     .filter(Boolean);
 
   const progression = buildProgression(dayBuckets);

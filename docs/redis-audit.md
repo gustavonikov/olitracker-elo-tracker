@@ -38,8 +38,9 @@ Based on telemetry analysis, the following commands are the most used:
 - **`player:cache:username`** ~~(String/JSON): Scraper result cache shared across lambdas.~~ — **Removed V6.3** (write-side was never implemented; GET hit rate below break-even for polling intervals).
 - **`player:stats:username`** (String/JSON): Persistent ELO gains and daily history (Seasonal).
   - *Root fields:* `totalGain`, `activeDays`, `peak: {value, date}`, `peakWinRate: {pct, wins, date}`, `history[]`, `lastUpdate`.
-  - *History entry fields:* `{ date, gain, matches, wins, rank, timestamp }`.
+  - *History entry fields:* `{ date, gain, matches, wins, rank, timestamp, endElo }`.
   - `wins` and `rank` are `null` for entries persisted before the Win Rate feature (graceful degradation — excluded from averages, display as N/A).
+  - `endElo` is the confirmed ELO at end of day (`days[1].currentElo` from API). Used as **ELO Day Bridge**: the next fetch reads `history.find(d => d.date === dayBeforeYesterday)?.endElo` to compute the delta of yesterday's oldest match. Entries persisted before this feature have `endElo: null` (no impact — bridge degrades to `change=0` gracefully).
   - `Today` label is explicitly blocked from persistence; only completed days are saved.
 - **`stats:v2:tracked_players`** (Sorted Set): The automated sync list (Tracked players).
   - *Score:* Registration or activity timestamp.

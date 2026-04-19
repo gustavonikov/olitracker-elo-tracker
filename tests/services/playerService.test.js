@@ -92,4 +92,86 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     await expect(playerService.getPlayerData('FailUser')).rejects.toThrow('Scrape Fail');
     expect(statsService.recordError).toHaveBeenCalled();
   });
+
+  describe('ELO Day Bridge orchestration', () => {
+    // Derive the label for day-before-yesterday (same logic as playerService)
+    function dayBeforeYesterdayLabel() {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() - 2);
+      return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+    }
+
+    // Each bridge test uses a fresh module to reset module-level timestamps,
+    // preventing the overlay rate gate from triggering a >5s wait.
+    let ps, sc, pss, ss, lb;
+    beforeEach(() => {
+      jest.resetModules();
+      ps = require('../../services/playerService');
+      sc = require('../../services/dataResolver');
+      pss = require('../../services/playerStatsService');
+      ss = require('../../services/statsService');
+      lb = require('../../services/leaderboardService');
+      const sec = require('../../services/securityService');
+
+      ss.isPlayerTracked.mockResolvedValue(false);
+      ss.recordError.mockReturnValue(Promise.resolve({}));
+      pss.getPlayerStats.mockResolvedValue({ totalGain: 0, activeDays: 0, history: [], peak: { value: 0, date: null } });
+      pss.applyDayUpdate.mockReturnValue(false);
+      sec.isLockdownActive.mockResolvedValue(false);
+      lb.getNextRankInfo.mockResolvedValue({});
+      lb.getLeadRankInfo.mockResolvedValue({});
+    });
+
+    test('non-overlay: getPlayerStats is called to pre-fetch bridge', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
+
+      await ps.getPlayerData('Niko', 'web');
+
+      expect(pss.getPlayerStats).toHaveBeenCalledWith('Niko');
+    });
+
+    test('overlay: getPlayerStats is NOT called (bridge skipped)', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
+
+      await ps.getPlayerData('Niko', 'overlay');
+
+      expect(pss.getPlayerStats).not.toHaveBeenCalled();
+    });
+
+    test('bridge: fetchPlayerData receives bridgeElo from history endElo', async () => {
+      const bridgeLabel = dayBeforeYesterdayLabel();
+      // Divergence: endElo=71384 is a specific non-zero value. If bridge lookup fails,
+      // fetchPlayerData would receive { bridgeElo: null } instead of { bridgeElo: 71384 }.
+      pss.getPlayerStats.mockResolvedValue({
+        totalGain: 0, activeDays: 1,
+        history: [{ date: bridgeLabel, gain: 2000, endElo: 71384 }]
+      });
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
+
+      await ps.getPlayerData('Niko', 'web');
+
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 71384 });
+    });
+
+    test('bridge: fetchPlayerData receives bridgeElo=null when no matching history entry', async () => {
+      pss.getPlayerStats.mockResolvedValue({ totalGain: 0, activeDays: 0, history: [] });
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
+
+      await ps.getPlayerData('Niko', 'web');
+
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null });
+    });
+
+    test('cron: preloadedStats reused for sync (getPlayerStats called exactly once)', async () => {
+      ss.isPlayerTracked.mockResolvedValue(true);
+      pss.applyDayUpdate.mockReturnValue(true);
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Pro', days: [{ currentElo: 3000 }] });
+
+      await ps.getPlayerData('Pro', 'cron');
+
+      // getPlayerStats must be called exactly ONCE: for the pre-fetch bridge.
+      // The cron sync REUSES preloadedStats — no second call.
+      expect(pss.getPlayerStats).toHaveBeenCalledTimes(1);
+    });
+  });
 });

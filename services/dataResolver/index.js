@@ -114,7 +114,8 @@ async function _useScraper(username, source) {
  * @throws {AppError} If both API and scraper paths are unavailable.
  * @async
  */
-async function fetchPlayerData(username, source = 'web') {
+async function fetchPlayerData(username, source = 'web', options = {}) {
+  const { bridgeElo } = options;
   if (Utils.isEpicId(username)) {
     try {
       const epicId = username.toLowerCase();
@@ -131,7 +132,7 @@ async function fetchPlayerData(username, source = 'web') {
         payload,
         `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(displayName)}?timestamp=seasonal&group=ranked`
       );
-      const result = transformer.transformPlayerData(adapted);
+      const result = transformer.transformPlayerData(adapted, { bridgeElo });
       result._usedFallback = false;
       result._epicId = epicId;
       return result;
@@ -175,7 +176,7 @@ async function fetchPlayerData(username, source = 'web') {
       payload,
       `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || username)}?timestamp=seasonal&group=ranked`
     );
-    const result = transformer.transformPlayerData(adapted);
+    const result = transformer.transformPlayerData(adapted, { bridgeElo });
     result._usedFallback = false;
     result._epicId = epicId; // Propagated for overlay link generation (frontend uses LAST_PLAYER_DATA.epicId)
     return result;

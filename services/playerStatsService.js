@@ -56,10 +56,11 @@ async function getPlayerStats(username) {
  */
 function applyDayUpdate(stats, day) {
   let label = day.label;
-  const gain = parseInt(day.netChange?.toString().replace(/[^+-\d]/g, '') || '0', 10);
+  const gain = parseInt(day.netChange?.toString().replace(/[^+\-\d]/g, '') || '0', 10);
   const matches = parseInt(day.totalMatches?.toString().replace(/\D/g, '') || '0', 10);
   const wins = (typeof day.wins === 'number') ? day.wins : null;
   const rank = day.rank || null;
+  const endElo = typeof day.currentElo === 'number' ? day.currentElo : null;
 
   const shouldSkipUpdate = !label || label === 'Live Session' || label === 'Today' || matches === 0;
   if (shouldSkipUpdate) return false;
@@ -83,19 +84,21 @@ function applyDayUpdate(stats, day) {
     const existing = stats.history[existingIndex];
     const existingWins = existing.wins ?? null;
     const existingRank = existing.rank ?? null;
-    if (existing.gain !== gain || existing.matches !== matches || existingWins !== wins || existingRank !== rank) {
+    const existingEndElo = existing.endElo ?? null;
+    if (existing.gain !== gain || existing.matches !== matches || existingWins !== wins || existingRank !== rank || existingEndElo !== endElo) {
       const oldGain = existing.gain;
       stats.totalGain += (gain - oldGain);
       existing.gain = gain;
       existing.matches = matches;
       existing.wins = wins;
       existing.rank = rank;
+      existing.endElo = endElo;
       changed = true;
     }
   } else {
     stats.totalGain += gain;
     stats.activeDays += 1;
-    stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches, wins, rank });
+    stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches, wins, rank, endElo });
     changed = true;
   }
 
