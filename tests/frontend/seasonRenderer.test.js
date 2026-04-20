@@ -45,6 +45,40 @@ describe('SeasonRenderer', () => {
     expect(groups[janKey].totalGain).toBe(50);
   });
 
+  // --- Boundary Coverage: seasonWinPct (weighted) ---
+  test('buildSeasonView renders weighted AVG WIN % when wins data is present', () => {
+    // Day A: 2W / 2M = 100%, Day B: 20W / 27M = ~74%
+    // Weighted: 22W / 29M = ~75.8% → rounds to 76%
+    // Unweighted (old): (100 + 74) / 2 = 87% — must NOT appear
+    const seasonal = {
+      history: [
+        { date: 'April 01', gain: 500, matches: 2, wins: 2 },
+        { date: 'April 02', gain: 100, matches: 27, wins: 20 }
+      ],
+      totalGain: 600,
+      activeDays: 2,
+      peak: { value: 600, date: 'April 01' }
+    };
+    const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
+    expect(html).toContain('76%');   // weighted result
+    expect(html).not.toContain('87%'); // unweighted result must NOT appear
+  });
+
+  test('buildSeasonView shows no win rate when no days have wins data', () => {
+    // No entry has a wins field — seasonWinPct must be null (no % rendered in header)
+    const seasonal = {
+      history: [
+        { date: 'April 01', gain: 100, matches: 5 },
+        { date: 'April 02', gain: 200, matches: 3 }
+      ],
+      totalGain: 300,
+      activeDays: 2,
+      peak: { value: 300, date: 'April 02' }
+    };
+    const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
+    expect(html).toContain('N/A'); // null branch renders N/A
+  });
+
   test('_buildSuperChip assigns correct classes based on gain', () => {
     const chipGain = window.SeasonRenderer._buildSuperChip({ gain: 100, date: 'Jan 1', matches: 1 });
     const chipLoss = window.SeasonRenderer._buildSuperChip({ gain: -10, date: 'Jan 1', matches: 1 });

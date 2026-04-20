@@ -47,10 +47,12 @@ class SeasonRenderer {
     const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
     const avgMatchesPerDay = (totalMatches / activeDays).toFixed(1);
 
-    // --- WIN RATE: Season average (only days with wins data) ---
+    // --- WIN RATE: Season aggregate (total wins / total matches — weighted, consistent with monthly) ---
     const daysWithWins = seasonal.history.filter(d => d.wins != null && d.matches > 0);
-    const seasonWinPct = daysWithWins.length > 0
-      ? Math.round(daysWithWins.reduce((acc, d) => acc + (d.wins / d.matches), 0) / daysWithWins.length * 100)
+    const totalSeasonWins = daysWithWins.reduce((acc, d) => acc + d.wins, 0);
+    const totalSeasonMatches = daysWithWins.reduce((acc, d) => acc + d.matches, 0);
+    const seasonWinPct = totalSeasonMatches > 0
+      ? Math.round((totalSeasonWins / totalSeasonMatches) * 100)
       : null;
 
     const monthlyGroups = this._groupHistoryByMonth(historySorted, seasonAvg);
