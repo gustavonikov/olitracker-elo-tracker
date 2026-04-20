@@ -279,9 +279,21 @@ window.handlePasswordChange = handlePasswordChange;
 window.handleLogout = async () => {
   try {
     await fetch('/api/logout', { method: 'POST' });
-    // Clean Slate: Always redirect to pure login, no parameters.
-    window.location.href = '/login';
-  } catch {
-    window.location.href = '/login';
+  } catch {}
+
+  // [V5.5] Strict Identity Isolation: Wipe session AND persistent player cache
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.removeItem('user_session');
   }
+
+  // Wipe local player cache but retain search history/favorites
+  if (typeof localStorage !== 'undefined') {
+    Object.keys(localStorage).forEach(key => {
+      // FIX: Local cache uses 'cache_', not 'player:'
+      if (key.startsWith('cache_')) localStorage.removeItem(key);
+    });
+  }
+
+  // Clean Slate: Always redirect to pure login, no parameters.
+  window.location.href = '/login';
 };

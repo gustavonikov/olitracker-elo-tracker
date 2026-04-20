@@ -513,20 +513,7 @@
       }
     }
 
-    async function handleLogout() {
-      const res = await fetch('/api/logout', { method: 'POST' });
-      if (res.ok) {
-        // [V5.5] Strict Identity Isolation: Wipe session AND persistent player cache
-        sessionStorage.removeItem('user_session');
-
-        // Wipe local player cache to prevent leakage to next session
-        Object.keys(localStorage).forEach(key => {
-          if (key.startsWith('player:')) localStorage.removeItem(key);
-        });
-
-        window.location.href = '/login';
-      }
-    }
+    // window.handleLogout is handled centrally in ui.js
 
 
 

@@ -1022,10 +1022,17 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
             const params = new URLSearchParams(window.location.search);
             
             async function handleLogout() {
-              const res = await fetch('/api/logout', { method: 'POST' });
-              if (res.ok) {
-                window.location.href = '/login';
-              }
+              try {
+                await fetch('/api/logout', { method: 'POST' });
+              } catch {}
+
+              // [V5.5] Strict Identity Isolation: always runs regardless of fetch result
+              sessionStorage.removeItem('user_session');
+              Object.keys(localStorage).forEach(key => {
+                if (key.startsWith('cache_')) localStorage.removeItem(key);
+              });
+
+              window.location.href = '/login';
             }
 
             async function showCreateUserModal() {
