@@ -194,6 +194,17 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       expect(result.headerRank).toBeNull();
       expect(result.dayBuckets).toEqual([]);
     });
+
+    test('propagates cached_avatar as avatar when present', () => {
+      const url = 'https://olitracker.com/cdn/avatars/abc123.png';
+      const result = adaptToDayBuckets({ cached_avatar: url, match_history: [] });
+      expect(result.avatar).toBe(url);
+    });
+
+    test('propagates avatar as null when cached_avatar is absent (scraper fallback shape)', () => {
+      const result = adaptToDayBuckets({ match_history: [] });
+      expect(result.avatar).toBeNull();
+    });
   });
 
   describe('apiNetChange extraction from bucket.elo', () => {

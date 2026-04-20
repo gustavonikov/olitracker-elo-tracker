@@ -178,7 +178,7 @@ class CardRenderer {
 
   /**
    * Builds the player header section:
-   * favorite button, name, rank badge, source link, and next/threat rank chips.
+   * avatar, favorite button, name, rank badge, source link, and next/threat rank chips.
    *
    * @param {Object} day
    * @param {string} username
@@ -187,10 +187,14 @@ class CardRenderer {
    * @param {Object|null} nextRankInfo - Rank above the player (promotion target).
    * @param {Object|null} leadRankInfo - Rank below the player (threat to current position).
    * @param {boolean} isOwner
+   * @param {string|null} avatar - URL from cached_avatar (API path only). Null on scraper fallback.
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar) {
     const safeUser = escapeHtml(username);
+    const avatarHtml = avatar
+      ? `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`
+      : '';
     const playerBadge = isOwner
       ? ''
       : `<button class="fav-btn ${isFav ? 'active' : ''}" data-name="${safeUser}" onclick="window.toggleFavorite('${safeUser}')" title="Favorite player">
@@ -198,9 +202,9 @@ class CardRenderer {
           </button>`;
     return `<div class="result-player">
         <div class="result-player-header">
-          ${playerBadge}
+          <div class="result-player-header-left">${playerBadge}${avatarHtml}</div>
           <div class="result-player-name">${safeUser}</div>
-          ${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}
+          <div class="result-player-header-right">${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}</div>
         </div>
         <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
           🔗 View full stats on Oli Tracker
@@ -315,7 +319,8 @@ class CardRenderer {
       showName = false,
       nextRankInfo = null,
       leadRankInfo = null,
-      seasonal = null
+      seasonal = null,
+      avatar = null
     } = context;
 
     const net = String(day.netChange);
@@ -340,7 +345,7 @@ class CardRenderer {
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner) : ''}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">

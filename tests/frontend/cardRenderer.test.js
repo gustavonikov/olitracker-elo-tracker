@@ -5,6 +5,7 @@
 // Mock utilities and favorites that the renderer expects in the global browser scope
 global.escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 global.getFavorites = () => [];
+global.StorageService = { isOwner: () => false, isAdmin: () => false };
 
 const CardRenderer = require('../../public/js/renderers/cardRenderer');
 
@@ -56,6 +57,36 @@ describe('CardRenderer - Final UI Suite', () => {
 
     expect(html).not.toContain('result-player-name');
     expect(html).toContain('session-notice');
+  });
+
+  test('buildDayCard renders player-avatar img when avatar URL is provided (API path)', () => {
+    const mockDay = { label: 'Today', netChange: '+30', entries: ['+30|2|50|Victory (Solos)'] };
+    const avatarUrl = 'https://olitracker.com/cdn/avatars/abc123.png';
+
+    const html = CardRenderer.buildDayCard(mockDay, {
+      username: 'Nikov',
+      url: 'http://test.com',
+      showName: true,
+      avatar: avatarUrl
+    });
+
+    expect(html).toContain('class="player-avatar"');
+    expect(html).toContain(`src="${avatarUrl}"`);
+    expect(html).toContain('alt="Nikov avatar"');
+  });
+
+  test('buildDayCard does NOT render player-avatar img when avatar is null (scraper fallback)', () => {
+    const mockDay = { label: 'Today', netChange: '+30', entries: ['+30|2|50|Victory (Solos)'] };
+
+    const html = CardRenderer.buildDayCard(mockDay, {
+      username: 'Nikov',
+      url: 'http://test.com',
+      showName: true,
+      avatar: null
+    });
+
+    expect(html).not.toContain('class="player-avatar"');
+    expect(html).not.toContain('<img');
   });
 
   test('buildDayCard should generate cycling HTML for grouped matches', () => {

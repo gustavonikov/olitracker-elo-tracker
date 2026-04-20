@@ -27,13 +27,36 @@
       gap: 6px;
     }
 
+    .player-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(139, 92, 246, 0.35);
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.2), 0 2px 8px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+
     .result-player-header {
-      display: flex;
-      flex-direction: row;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      width: 100%;
+      gap: 10px;
+    }
+
+    .result-player-header-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .result-player-header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
     }
 
     .result-player-name {

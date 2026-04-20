@@ -130,7 +130,7 @@ function resolveMatchType(wins, top310, top625, matchCount, playlistId) {
  * @returns {{ canonicalUsername: string, headerRank: string|null, headerElo: number, dayBuckets: Object[], url: string }}
  */
 function adaptToDayBuckets(payload, url = '') {
-  const { cached_username, ranked_stats, match_history } = payload;
+  const { cached_username, cached_avatar, ranked_stats, match_history } = payload;
 
   // Current rank and ELO from the top-level snapshot (most recent state)
   const rankedBrSnapshot = ranked_stats?.['ranked-br-combined'];
@@ -188,6 +188,7 @@ function adaptToDayBuckets(payload, url = '') {
 
   return {
     canonicalUsername: cached_username,
+    avatar: cached_avatar ?? null,
     headerRank,
     headerElo,
     dayBuckets,

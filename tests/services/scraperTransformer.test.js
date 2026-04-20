@@ -115,6 +115,26 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(res.message).toContain('No recent matches');
   });
 
+  test('propagates avatar URL when provided (API path)', () => {
+    const avatarUrl = 'https://olitracker.com/cdn/avatars/xyz.png';
+    const res = transformPlayerData({
+      canonicalUsername: 'Player',
+      avatar: avatarUrl,
+      dayBuckets: mockDayBuckets,
+      url: 'url'
+    });
+    expect(res.avatar).toBe(avatarUrl);
+  });
+
+  test('propagates avatar as null when omitted (scraper fallback path)', () => {
+    const res = transformPlayerData({
+      canonicalUsername: 'Player',
+      dayBuckets: mockDayBuckets,
+      url: 'url'
+    });
+    expect(res.avatar).toBeNull();
+  });
+
   test('correctly calculates avgKills and totalMatches for mixed buckets', () => {
     const res = transformPlayerData({
       canonicalUsername: 'X',

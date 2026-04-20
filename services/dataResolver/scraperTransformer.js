@@ -211,7 +211,7 @@ function buildProgression(dayBuckets) {
  *   Injected by `playerService` for non-overlay requests. See docs/history-persistence-policy.md §6.
  * @returns {{ username: string, days: Object[], progression: Object[], url: string, message?: string }} Final API response object.
  */
-function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuckets, url }, { bridgeElo } = {}) {
+function transformPlayerData({ canonicalUsername, avatar = null, headerRank, headerElo, dayBuckets, url }, { bridgeElo } = {}) {
   const allMatches = dayBuckets.flatMap(b => b.entries);
   const hasBridge = bridgeElo != null;
 
@@ -232,6 +232,7 @@ function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuck
     };
     return {
       username: canonicalUsername,
+      avatar,
       days: [fallbackDay],
       message: 'No recent matches found, but showing current status.',
       url
@@ -245,7 +246,7 @@ function transformPlayerData({ canonicalUsername, headerRank, headerElo, dayBuck
   const progression = buildProgression(dayBuckets);
   const rawBuckets = filledBuckets; // Preserved for test compatibility (scraper.test.js)
 
-  return { username: canonicalUsername, days, progression, url, rawBuckets };
+  return { username: canonicalUsername, avatar, days, progression, url, rawBuckets };
 }
 
 module.exports = {
