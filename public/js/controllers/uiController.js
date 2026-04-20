@@ -189,6 +189,7 @@ class UIController {
         nextRankInfo: isFirst ? data.nextRank : null,
         leadRankInfo: isFirst ? data.leadRank : null,
         seasonal: isFirst ? data.seasonal : null,
+        avatar: isFirst ? (data.avatar ?? null) : null,
         usedFallback: data._usedFallback,
         isOwner: isFirst && isOwner
       });
