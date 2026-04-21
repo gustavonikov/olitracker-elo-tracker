@@ -5,6 +5,7 @@ const CONFIG = require('../../config/config');
 const Utils = require('../../utils/utils');
 const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
+const { notifyCloudflareBlock } = require('../../utils/discordNotifier');
 
 /**
  * Lazy-loads the got-scraping v4 ESM module into our CommonJS project.
@@ -55,12 +56,46 @@ function getJitteredDelay() {
 }
 
 /**
+ * Inspects an HTML response for Cloudflare block signals and throws AppError(403) if detected.
+ * Fires a Discord alert before throwing. Centralizes the anti-bot detection logic
+ * shared between fetchPlayerPage and fetchLeaderboardPage.
+ *
+ * @param {string} html - Raw HTML body to inspect.
+ * @param {string} target - Alert identifier (e.g., username or 'leaderboard').
+ * @param {number} [statusCode] - HTTP status code for the detail field.
+ * @throws {AppError} 403 if any Cloudflare block signal is detected.
+ */
+function assertNotCloudflareBlocked(html, target, statusCode) {
+  const $ = require('cheerio').load(html);
+  const pageTitle = $('title').text().trim();
+
+  if (pageTitle.toLowerCase().includes('moment') || pageTitle.toLowerCase().includes('cloudflare') || pageTitle.toLowerCase().includes('momento')) {
+    logger.warn(`[ScraperFetcher] 🚨 Cloudflare challenge detected for ${target}: ${pageTitle}`);
+    notifyCloudflareBlock({ username: target, reason: 'challenge-title', detail: pageTitle });
+    throw new AppError(403, 'Cloudflare challenge detected.');
+  }
+
+  const isCloudflare = html.includes('cf-browser-verification')
+    || html.includes('Checking your browser')
+    || html.includes('challenges.cloudflare.com');
+  const isAccessDenied = html.includes('Access Denied') || html.includes('403 Forbidden');
+
+  if (isCloudflare || isAccessDenied) {
+    const reason = isCloudflare ? 'cloudflare-body-strings' : 'access-denied';
+    logger.warn(`[ScraperFetcher] 🛡️ Anti-bot challenge detected for ${target}. Status: ${statusCode}`);
+    notifyCloudflareBlock({ username: target, reason, detail: `HTTP ${statusCode}` });
+    throw new AppError(403, 'Anti-bot challenge detected.');
+  }
+}
+
+/**
  * Performs the HTTP request for a specific player's stats page.
  * Handles retries with jittered delays and detects redirect + anti-bot responses.
  *
  * @param {string} username - The player's username.
- * @returns {Promise<{ html: string, finalUrl: string }>} Object containing raw HTML and final redirected URL.
- * @throws {AppError} Throws with status 403 on anti-bot challenge or 404 on redirect (player not found/blocked).
+ * @param {string|null} [existingCookies=null] - Optional cookies for session simulation.
+ * @returns {Promise<{ html: string, finalUrl: string, cookies: string[]|null }>}
+ * @throws {AppError} Throws with status 403 on anti-bot challenge or redirect (player not found/blocked).
  * @async
  */
 async function fetchPlayerPage(username, existingCookies = null) {
@@ -109,28 +144,12 @@ async function fetchPlayerPage(username, existingCookies = null) {
   const isRedirected = !finalUrl.toLowerCase().includes('/stats/');
   if (isRedirected) {
     logger.warn(`[ScraperFetcher] 🛡️ Redirect detected for ${username}. Final URL: ${finalUrl}`);
+    notifyCloudflareBlock({ username, reason: 'redirect', detail: finalUrl });
     throw new AppError(403, `Account "${username}" not found or request blocked.`);
   }
 
   const html = response.body;
-  const $ = require('cheerio').load(html);
-  const pageTitle = $('title').text().trim();
-
-  if (pageTitle.toLowerCase().includes('moment') || pageTitle.toLowerCase().includes('cloudflare') || pageTitle.toLowerCase().includes('momento')) {
-    logger.warn(`[ScraperFetcher] 🚨 CLOUDFLARE CHALLENGE DETECTED: ${pageTitle}`);
-    throw new AppError(403, 'Cloudflare challenge detected.');
-  }
-
-  // Detect Cloudflare / Access Denied challenges
-  const isCloudflare = html.includes('cf-browser-verification')
-    || html.includes('Checking your browser')
-    || html.includes('challenges.cloudflare.com');
-  const isAccessDenied = html.includes('Access Denied') || html.includes('403 Forbidden');
-
-  if (isCloudflare || isAccessDenied) {
-    logger.warn(`[ScraperFetcher] 🛡️ Anti-bot challenge detected for ${username}. Status: ${response.statusCode}`);
-    throw new AppError(403, 'Anti-bot challenge detected. Retrying...');
-  }
+  assertNotCloudflareBlocked(html, username, response.statusCode);
 
   // Extract cookies to return them for session persistence
   const setCookie = response.headers ? response.headers['set-cookie'] : null;
@@ -142,7 +161,7 @@ async function fetchPlayerPage(username, existingCookies = null) {
  * Performs the HTTP request for the global top-players leaderboard page.
  *
  * @returns {Promise<{ html: string }>} Object containing the raw HTML list.
- * @throws {Error} Throws if the request fails or returns an empty body.
+ * @throws {AppError} Throws if the request fails, returns an empty body, or a block is detected.
  * @async
  */
 async function fetchLeaderboardPage() {
@@ -164,7 +183,10 @@ async function fetchLeaderboardPage() {
     throw new Error('[ScraperFetcher] Empty response from leaderboard page.');
   }
 
-  return { html: response.body };
+  const html = response.body;
+  assertNotCloudflareBlocked(html, 'leaderboard', response.statusCode);
+
+  return { html };
 }
 
 module.exports = {
