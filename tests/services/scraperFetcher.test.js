@@ -15,9 +15,13 @@ jest.mock('../../utils/logger', () => ({
 jest.mock('../../utils/utils', () => ({
   sleep: jest.fn().mockResolvedValue()
 }));
+jest.mock('../../utils/discordNotifier', () => ({
+  notifyCloudflareBlock: jest.fn().mockResolvedValue()
+}));
 
 describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
   let mockGot;
+  let notifyCloudflareBlock;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -27,6 +31,9 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
     mockGot = jest.fn();
     // Inject it into the service
     scraperFetcher.__injectMockInstance(mockGot);
+
+    // Get the mocked notifier reference
+    ({ notifyCloudflareBlock } = require('../../utils/discordNotifier'));
   });
 
   afterEach(() => {
@@ -85,6 +92,10 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
 
       await expect(scraperFetcher.fetchPlayerPage(username))
         .rejects.toThrow(/Account "RealNikov" not found or request blocked/);
+
+      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ username, reason: 'redirect' })
+      );
     });
 
     test('detects Cloudflare challenge in title', async () => {
@@ -96,6 +107,10 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
 
       await expect(scraperFetcher.fetchPlayerPage(username))
         .rejects.toThrow('Cloudflare challenge detected.');
+
+      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ username, reason: 'challenge-title' })
+      );
     });
 
     test('detects Cloudflare verification strings in body', async () => {
@@ -107,6 +122,26 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
 
       await expect(scraperFetcher.fetchPlayerPage(username))
         .rejects.toThrow('Anti-bot challenge detected.');
+
+      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ username, reason: 'cloudflare-body-strings' })
+      );
+    });
+
+    test('detects Access Denied in body and classifies reason as access-denied', async () => {
+      mockGot.mockResolvedValueOnce({
+        url: 'https://olitracker.com/stats/RealNikov/',
+        body: '<html><body>Access Denied</body></html>',
+        statusCode: 403,
+        headers: {}
+      });
+
+      await expect(scraperFetcher.fetchPlayerPage(username))
+        .rejects.toThrow('Anti-bot challenge detected.');
+
+      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ username, reason: 'access-denied' })
+      );
     });
 
     test('returns null cookies if response.headers is missing', async () => {
@@ -139,6 +174,48 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
 
       await expect(scraperFetcher.fetchLeaderboardPage())
         .rejects.toThrow('Empty response from leaderboard page');
+    });
+
+    test('detects Cloudflare challenge in leaderboard title and alerts', async () => {
+      mockGot.mockResolvedValueOnce({
+        body: '<html><title>Just a moment...</title></html>',
+        statusCode: 200
+      });
+
+      await expect(scraperFetcher.fetchLeaderboardPage())
+        .rejects.toThrow('Cloudflare challenge detected.');
+
+      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'leaderboard', reason: 'challenge-title' })
+      );
+    });
+
+    test('detects Cloudflare body strings in leaderboard and alerts', async () => {
+      mockGot.mockResolvedValueOnce({
+        body: '<html><body>Checking your browser before accessing...</body></html>',
+        statusCode: 200
+      });
+
+      await expect(scraperFetcher.fetchLeaderboardPage())
+        .rejects.toThrow('Anti-bot challenge detected.');
+
+      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'leaderboard', reason: 'cloudflare-body-strings' })
+      );
+    });
+
+    test('detects Access Denied in leaderboard body and classifies as access-denied', async () => {
+      mockGot.mockResolvedValueOnce({
+        body: '<html><body>Access Denied</body></html>',
+        statusCode: 403
+      });
+
+      await expect(scraperFetcher.fetchLeaderboardPage())
+        .rejects.toThrow('Anti-bot challenge detected.');
+
+      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'leaderboard', reason: 'access-denied' })
+      );
     });
   });
 });
