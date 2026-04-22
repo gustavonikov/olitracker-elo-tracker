@@ -115,6 +115,61 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(res.message).toContain('No recent matches');
   });
 
+  describe('empty-bucket days — player did not play', () => {
+    // A bucket with entries: [] represents a day the API returned but the player had no ranked matches.
+    const bucketWithNoPlay = [
+      {
+        label: 'Today',
+        rank: 'Elite',
+        winRate: '50%',
+        wins: 1,
+        entries: [
+          { elo: 1200, kills: 5, outlived: 90, type: 'Solo', hasManualDelta: false }
+        ]
+      },
+      {
+        label: 'April 21',
+        rank: 'Elite',
+        winRate: '0%',
+        wins: 0,
+        entries: [] // No ranked matches this day
+      }
+    ];
+
+    test('empty bucket is NOT dropped — day appears in result', () => {
+      const res = transformPlayerData({
+        canonicalUsername: 'Player',
+        dayBuckets: bucketWithNoPlay,
+        url: 'url'
+      });
+
+      // Without the fix this would be 1 (empty bucket was null-filtered).
+      // With the fix, the +0 card must be present.
+      expect(res.days).toHaveLength(2);
+      const emptyDay = res.days.find(d => d.label === 'April 21');
+      expect(emptyDay).toBeDefined();
+    });
+
+    test('empty bucket emits correct +0 card fields', () => {
+      const res = transformPlayerData({
+        canonicalUsername: 'Player',
+        dayBuckets: bucketWithNoPlay,
+        url: 'url'
+      });
+
+      const emptyDay = res.days.find(d => d.label === 'April 21');
+      expect(emptyDay.netChange).toBe('+0');
+      expect(emptyDay.totalMatches).toBe(0);
+      expect(emptyDay.wins).toBe(0);
+      expect(emptyDay.winRate).toBe('0%');
+      expect(emptyDay.entries).toHaveLength(0);
+      expect(emptyDay.netIsEstimated).toBe(false);
+      expect(emptyDay.netIsApiCorrupted).toBe(false);
+      expect(emptyDay.currentElo).toBeNull();
+      expect(emptyDay.avgKills).toBe('0.00');
+    });
+  });
+
   test('propagates avatar URL when provided (API path)', () => {
     const avatarUrl = 'https://olitracker.com/cdn/avatars/xyz.png';
     const res = transformPlayerData({

@@ -109,7 +109,25 @@ function countTotalMatches(chips) {
  * @private
  */
 function transformBucket(bucket, allMatches, hasBridge) {
-  if (!bucket.entries || bucket.entries.length === 0) return null;
+  // No ranked entries for this day: player didn't play.
+  // Emit a minimal +0 card so the season grid shows the gap instead of hiding it.
+  // applyDayUpdate already guards against matches === 0, so this never affects history or AVG calculations.
+  if (!bucket.entries || bucket.entries.length === 0) {
+    return {
+      label: bucket.label,
+      rank: bucket.rank,
+      winRate: '0%',
+      wins: 0,
+      entries: [],
+      netChange: '+0',
+      netIsEstimated: false,
+      netIsApiCorrupted: false,
+      currentElo: null,
+      totalMatches: 0,
+      totalKills: 0,
+      avgKills: '0.00'
+    };
+  }
 
   const oldestMatch = allMatches[allMatches.length - 1];
   let netNum = 0;
