@@ -40,9 +40,9 @@ class SeasonRenderer {
       return dayB - dayA;
     });
 
-    const totalGain = seasonal.totalGain || 0;
-    // Derive activeDays from history (matches > 0) to be immune to Redis counter drift
+    // Derive activeDays and totalGain from history (matches > 0) to be immune to Redis counter drift
     const activeDays = seasonal.history.filter(d => d.matches > 0).length || 1;
+    const totalGain = seasonal.history.reduce((sum, d) => sum + (d.gain || 0), 0);
     const seasonAvg = Math.round(totalGain / activeDays);
 
     const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
@@ -144,9 +144,12 @@ class SeasonRenderer {
       const year = new Date().getFullYear();
       const key = `${month} ${year}`;
 
-      if (!groups[key]) groups[key] = { days: [], totalGain: 0, totalWins: 0, totalMatchesWithWins: 0 };
+      if (!groups[key]) groups[key] = { days: [], totalGain: 0, totalWins: 0, totalMatchesWithWins: 0, activeDays: 0 };
       groups[key].days.push(entry);
       groups[key].totalGain += (entry.gain || 0);
+      if (entry.matches > 0) {
+        groups[key].activeDays += 1;
+      }
       if (entry.wins != null && entry.matches > 0) {
         groups[key].totalWins += entry.wins;
         groups[key].totalMatchesWithWins += entry.matches;
@@ -156,7 +159,8 @@ class SeasonRenderer {
     // Calculate avg, win rate, and performance delta for each group
     for (const key in groups) {
       const data = groups[key];
-      data.avg = Math.round(data.totalGain / data.days.length);
+      const monthActiveDays = data.activeDays || 1;
+      data.avg = Math.round(data.totalGain / monthActiveDays);
       data.avgWinPct = data.totalMatchesWithWins > 0
         ? Math.round((data.totalWins / data.totalMatchesWithWins) * 100)
         : null;

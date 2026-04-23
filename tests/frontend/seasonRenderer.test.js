@@ -16,7 +16,6 @@ describe('SeasonRenderer', () => {
 
   beforeEach(() => {
     jest.resetModules();
-    // mock global escapeHtml
     window.escapeHtml = (s) => s;
     require('../../public/js/renderers/seasonRenderer');
   });
@@ -30,10 +29,9 @@ describe('SeasonRenderer', () => {
   test('buildSeasonView renders correct stats and history groups', () => {
     const html = window.SeasonRenderer.buildSeasonView(mockSeasonal, 'Player1');
 
-    // Average calculation: 250 / 3 = 83
     expect(html).toContain('+83');
-    expect(html).toContain('FEB 10'); // Peak date (Now abbreviated to 3 chars)
-    expect(html).toContain('JANUARY 2026'); // Month keys
+    expect(html).toContain('FEB 10');
+    expect(html).toContain('JANUARY 2026');
     expect(html).toContain('FEBRUARY 2026');
   });
 
@@ -45,11 +43,35 @@ describe('SeasonRenderer', () => {
     expect(groups[janKey].totalGain).toBe(50);
   });
 
-  // --- Boundary Coverage: seasonWinPct (weighted) ---
+  test('buildSeasonView derives totalGain from history, ignoring stale counter', () => {
+    const seasonal = {
+      history: [
+        { date: 'April 01', gain: 100, matches: 3 },
+        { date: 'April 02', gain: 200, matches: 5 }
+      ],
+      totalGain: 999,
+      activeDays: 2,
+      peak: { value: 200, date: 'April 02' }
+    };
+    const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
+    expect(html).toContain('+150');
+    expect(html).not.toContain('+500');
+  });
+
+  test('_groupHistoryByMonth divides monthly avg only by active days, not all days', () => {
+    const historyWithZeroDay = [
+      { date: 'May 01', gain: 300, matches: 5 },
+      { date: 'May 02', gain: 0,   matches: 0 },
+      { date: 'May 03', gain: 100, matches: 2 }
+    ];
+    const groups = window.SeasonRenderer._groupHistoryByMonth(historyWithZeroDay, 100);
+    const mayKey = `MAY ${new Date().getFullYear()}`;
+
+    expect(groups[mayKey].avg).toBe(200);
+    expect(groups[mayKey].avg).not.toBe(133);
+  });
+
   test('buildSeasonView renders weighted AVG WIN % when wins data is present', () => {
-    // Day A: 2W / 2M = 100%, Day B: 20W / 27M = ~74%
-    // Weighted: 22W / 29M = ~75.8% → rounds to 76%
-    // Unweighted (old): (100 + 74) / 2 = 87% — must NOT appear
     const seasonal = {
       history: [
         { date: 'April 01', gain: 500, matches: 2, wins: 2 },
@@ -60,12 +82,11 @@ describe('SeasonRenderer', () => {
       peak: { value: 600, date: 'April 01' }
     };
     const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
-    expect(html).toContain('76%');   // weighted result
-    expect(html).not.toContain('87%'); // unweighted result must NOT appear
+    expect(html).toContain('76%');
+    expect(html).not.toContain('87%');
   });
 
-  test('buildSeasonView shows no win rate when no days have wins data', () => {
-    // No entry has a wins field — seasonWinPct must be null (no % rendered in header)
+  test('buildSeasonView shows N/A win rate when no days have wins data', () => {
     const seasonal = {
       history: [
         { date: 'April 01', gain: 100, matches: 5 },
@@ -76,7 +97,7 @@ describe('SeasonRenderer', () => {
       peak: { value: 300, date: 'April 02' }
     };
     const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
-    expect(html).toContain('N/A'); // null branch renders N/A
+    expect(html).toContain('N/A');
   });
 
   test('_buildSuperChip assigns correct classes based on gain', () => {

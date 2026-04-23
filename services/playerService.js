@@ -252,12 +252,13 @@ function _buildSeasonalDTO(isTracked, stats) {
   }
 
   const activeDays = stats.history.filter(h => h.matches > 0).length || 1;
+  const derivedTotalGain = stats.history.reduce((sum, h) => sum + (h.gain || 0), 0);
 
   return {
     isTracked: true,
-    totalGain: stats.totalGain,
+    totalGain: derivedTotalGain,
     activeDays,
-    avgGain: Math.round(stats.totalGain / activeDays),
+    avgGain: Math.round(derivedTotalGain / activeDays),
     peak: stats.peak,
     peakWinRate: stats.peakWinRate,
     history: stats.history

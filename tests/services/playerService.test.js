@@ -96,16 +96,15 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     expect(result.seasonal.history).toEqual([]);
   });
 
-  test('seasonal: activeDays derived from history ignoring drifted Redis counter', async () => {
-    // Redis counter says 99, but only 2 days have matches > 0. avgGain must use 2, not 99.
+  test('seasonal: activeDays and totalGain derived from history ignoring drifted Redis counters', async () => {
     statsService.isPlayerTracked.mockResolvedValue(true);
     playerStatsService.getPlayerStats.mockResolvedValue({
-      totalGain: 3000,
-      activeDays: 99, // drifted/stale counter — must NOT be used
+      totalGain: 5000,
+      activeDays: 99,
       history: [
         { date: 'April 10', gain: 2000, matches: 15, wins: 10 },
         { date: 'April 11', gain: 1000, matches: 8,  wins: 5  },
-        { date: 'April 12', gain: 0,    matches: 0             } // zero-day: excluded from denominator
+        { date: 'April 12', gain: 0,    matches: 0             }
       ],
       peak: { value: 2000, date: 'April 10' }
     });
@@ -113,11 +112,9 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
     const result = await playerService.getPlayerData('Nikov', 'web');
 
-    // activeDays = history.filter(matches > 0).length = 2, NOT the Redis counter 99
     expect(result.seasonal.activeDays).toBe(2);
-    // avgGain = 3000 / 2 = 1500, NOT 3000 / 99 = ~30
-    expect(result.seasonal.avgGain).toBe(1500);
     expect(result.seasonal.totalGain).toBe(3000);
+    expect(result.seasonal.avgGain).toBe(1500);
   });
 
   test('error recording: calls statsService on scraper failure', async () => {

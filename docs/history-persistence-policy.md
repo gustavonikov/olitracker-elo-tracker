@@ -88,28 +88,29 @@ Cron D+1:  read history.find(d => d.date === "day D-1")?.endElo → bridgeElo = 
 
 Entries persisted before this feature have `endElo: null`. The bridge lookup returns `null` gracefully — `null` bridge = `change=0` for the oldest match (previous behavior). No migration required.
 
-## 7. `activeDays` Counter Drift
+## 7. `activeDays` and `totalGain` Counter Drift
 
 ### Problem
 
-`activeDays` is an append-only counter incremented by `applyDayUpdate` on each new history insert. It is **never decremented**, even when:
+`activeDays` and `totalGain` are append-only counters incremented by `applyDayUpdate` on each history insert or update. They are **never decremented or recalculated**, even when:
 
-- An entry is corrected and the `gain` changes (in-place update, counter not touched)
+- An entry is corrected and the `gain` changes (in-place update, counter not adjusted)
 - Corrupted data prevents a history write that already incremented the counter
-- Future pruning logic removes history entries without adjusting the counter
+- Future pruning logic removes history entries without adjusting the counters
 
-This means `activeDays` can silently diverge from `history.length` and produce incorrect averages if used as a denominator.
+Both counters can silently diverge from the actual history array and produce incorrect averages or totals if used directly.
 
 ### Canonical Pattern
 
-Never use `stats.activeDays` from Redis as a denominator. Always derive at read time:
+Never use `stats.activeDays` or `stats.totalGain` from Redis directly. Always derive at read time:
 
 ```js
 const activeDays = stats.history.filter(h => h.matches > 0).length || 1;
+const totalGain  = stats.history.reduce((sum, h) => sum + (h.gain || 0), 0);
 ```
 
-This matches the **skip rule** in §1 (`matches === 0` entries are persisted as zero-days but must not count toward the average denominator).
+`activeDays` matches the **skip rule** in §1 (`matches === 0` entries must not count toward the average denominator). `totalGain` derived from history is immune to counter drift and always reflects the actual recorded gains.
 
 ### Implementation
 
-`playerService._buildSeasonalDTO` applies this derivation before building the seasonal DTO. `seasonRenderer.js` applies the same derivation client-side as a defense-in-depth layer.
+`playerService._buildSeasonalDTO` derives both values from history before building the seasonal DTO. `seasonRenderer.js` applies the same derivation client-side as a defense-in-depth layer.
