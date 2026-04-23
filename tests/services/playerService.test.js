@@ -197,7 +197,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Niko', 'web');
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 71384 });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 71384, fallbackUsername: null });
     });
 
     test('bridge: fetchPlayerData receives bridgeElo=null when no matching history entry', async () => {
@@ -206,7 +206,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Niko', 'web');
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null, fallbackUsername: null });
     });
 
     test('cron: preloadedStats reused for sync (getPlayerStats called exactly once)', async () => {

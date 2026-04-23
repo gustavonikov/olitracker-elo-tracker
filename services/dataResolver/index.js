@@ -115,10 +115,10 @@ async function _useScraper(username, source) {
  * @async
  */
 async function fetchPlayerData(username, source = 'web', options = {}) {
-  const { bridgeElo } = options;
+  const { bridgeElo, fallbackUsername } = options;
   if (Utils.isEpicId(username)) {
+    const epicId = username.toLowerCase();
     try {
-      const epicId = username.toLowerCase();
 
       // [V6.1] EpicID Fast-Path: We skip resolution because we already have the target ID.
       logger.debug(`[api:stats] ⚡ EpicID Fast-Path match for: ${epicId}`);
@@ -138,7 +138,17 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
       return result;
     } catch (apiErr) {
       const isRetriable = apiErr.status === 408 || apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
-      if (isRetriable) {
+      if (isRetriable && fallbackUsername) {
+        logger.warn(`[api:stats] ⚠️ Fast-Path API failed for ${epicId}. Triggering Zero-Redis Fallback for '${fallbackUsername}'...`);
+        try {
+          const data = await _useScraper(fallbackUsername, source);
+          data._usedFallback = true;
+          data._epicId = epicId;
+          return data;
+        } catch (scraperErr) {
+          throw new AppError(scraperErr.status || 503, `Both API and scraper failed for fallback '${fallbackUsername}'.`);
+        }
+      } else if (isRetriable) {
         // Can't scrape without a username — just rethrow for UUID path
         throw new AppError(503, `API unavailable for epicId '${username}'.`);
       }

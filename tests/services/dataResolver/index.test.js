@@ -81,6 +81,26 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         apiClient.fetchPlayerStats.mockRejectedValue({ status: 429 });
         await expect(fetchPlayerData(EPIC_ID)).rejects.toMatchObject({ status: 503 });
       });
+
+      test('falls back to scraper in fast-path if retriable error and fallbackUsername is provided', async () => {
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
+        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
+        parser.parsePlayerPage.mockReturnValue({});
+
+        const res = await fetchPlayerData(EPIC_ID, 'web', { fallbackUsername: 'FallbackUser' });
+
+        expect(res._usedFallback).toBe(true);
+        expect(res._epicId).toBe(EPIC_ID);
+        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('FallbackUser');
+      });
+
+      test('throws unified error in fast-path if both API and fallback scraper fail', async () => {
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
+        fetcher.fetchPlayerPage.mockRejectedValue({ status: 500, message: 'Scraper broken' });
+
+        await expect(fetchPlayerData(EPIC_ID, 'web', { fallbackUsername: 'FallbackUser' }))
+          .rejects.toThrow(/Both API and scraper failed/);
+      });
     });
 
     describe('Strategy Selection', () => {

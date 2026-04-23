@@ -132,7 +132,8 @@ class PlayerController {
 
       // 3. Fetch player data (Strategy: API primary → Scraper fallback)
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
-      const result = await playerService.getPlayerData(username, 'overlay', previousElo);
+      // Pass the JWT's playerName as fallbackUsername to allow zero-Redis-tax fallback to the scraper
+      const result = await playerService.getPlayerData(username, 'overlay', previousElo, req.user?.playerName);
 
       // 4. TWO-VALVE SELECTION: choose intervals based on which data path was used.
       //    API path → faster valve (api). Scraper fallback → slower valve (scraper).

@@ -31,7 +31,7 @@ const PlayerService = {
    * @throws {AppError} If username is missing or server is in lockdown.
    * @async
    */
-  async getPlayerData(username, source = 'web', previousEloOverride = null) {
+  async getPlayerData(username, source = 'web', previousEloOverride = null, fallbackUsername = null) {
     if (!username) throw new AppError(400, 'Username required');
     const cacheKey = username.toLowerCase();
     const now = Date.now();
@@ -108,7 +108,7 @@ const PlayerService = {
           }
         }
 
-        const data = await scraper.fetchPlayerData(username, source, { bridgeElo });
+        const data = await scraper.fetchPlayerData(username, source, { bridgeElo, fallbackUsername });
 
         // Update the appropriate timestamp based on which strategy path was used
         if (data._usedFallback) {
