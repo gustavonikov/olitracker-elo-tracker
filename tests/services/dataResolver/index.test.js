@@ -144,6 +144,18 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('LimitedPlayer');
       });
 
+      test('falls back to scraper if stats API times out (408)', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 408, message: 'Request timed out after 8000ms' });
+        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
+        parser.parsePlayerPage.mockReturnValue({});
+
+        const res = await fetchPlayerData('SlowApiPlayer');
+
+        expect(res._usedFallback).toBe(true);
+        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('SlowApiPlayer');
+      });
+
       test('throws unified error if both API and Scraper fail', async () => {
         userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
         apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });

@@ -29,7 +29,7 @@ describe('ApiClient — Official Stats Retrieval', () => {
 
     expect(httpClient.get).toHaveBeenCalledWith(
       expect.stringContaining(MOCK_EPIC_ID),
-      expect.objectContaining({ timeout: 12000 })
+      expect.objectContaining({ timeout: 8000 })
     );
     expect(data.success).toBe(true);
   });
@@ -42,12 +42,12 @@ describe('ApiClient — Official Stats Retrieval', () => {
     await expect(fetchPlayerStats(MOCK_EPIC_ID)).rejects.toThrow('HTTP 404');
   });
 
-  test('respects the 12s timeout configuration', async () => {
+  test('respects the 8s timeout configuration (budget for scraper fallback)', async () => {
     httpClient.get.mockResolvedValueOnce({ data: {} });
     await fetchPlayerStats(MOCK_EPIC_ID);
     expect(httpClient.get).toHaveBeenCalledWith(
       expect.any(String),
-      expect.objectContaining({ timeout: 12000 })
+      expect.objectContaining({ timeout: 8000 })
     );
   });
 });

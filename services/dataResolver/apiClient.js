@@ -24,7 +24,7 @@ async function fetchPlayerStats(epicId, source = 'web') {
   const url = `${CONFIG.URLS.OLI_API_BASE}/stats/${epicId}`;
 
   logger.debug(`[api:stats] [${source.toUpperCase()}] Fetching player stats for EpicID: ${epicId}`);
-  const { data } = await httpClient.get(url, { timeout: 12000 });
+  const { data } = await httpClient.get(url, { timeout: 8000 });
 
   return data;
 }

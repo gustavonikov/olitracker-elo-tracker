@@ -137,7 +137,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
       result._epicId = epicId;
       return result;
     } catch (apiErr) {
-      const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
+      const isRetriable = apiErr.status === 408 || apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
       if (isRetriable) {
         // Can't scrape without a username — just rethrow for UUID path
         throw new AppError(503, `API unavailable for epicId '${username}'.`);
@@ -183,7 +183,8 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
 
   } catch (apiErr) {
     // Step 4: Retriable API errors → silent fallback to scraper
-    const isRetriable = apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
+    // 408 = timeout (set by httpClient on AbortError) — treat as retriable
+    const isRetriable = apiErr.status === 408 || apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
 
     if (isRetriable) {
       logger.warn(`[Strategy] API failed (${apiErr.status}) for '${username}', falling back to scraper.`);
