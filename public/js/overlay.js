@@ -557,8 +557,9 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
     const streaming = await isStreamingActive();
     const isInitial = trigger === 'initial_overlay_load';
 
-    // 🛰️ REMOTE TELEMETRY: Log status on initial load or if we detect a change
-    if (isInitial || streaming !== window._lastStreamState) {
+    // 🛰️ REMOTE TELEMETRY: Log only on actual state transitions to avoid flooding on OBS scene switches.
+    // isInitial is intentionally excluded — page reloads on scene change would fire every time.
+    if (streaming !== window._lastStreamState) {
       window._lastStreamState = streaming;
       EnvironmentService.sendRemoteLog('INFO', `Stream Status Update: ${streaming ? 'LIVE' : 'IDLE/RECORDING'}`, {
         trigger,

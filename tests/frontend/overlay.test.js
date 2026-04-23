@@ -228,6 +228,60 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       // getTimerCount() > 0 confirms the full cycle completed and the next poll was scheduled.
       expect(jest.getTimerCount()).toBeGreaterThan(0);
     });
+
+    test('sendRemoteLog NOT called on reload when stream state is unchanged (OBS scene switch)', async () => {
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'testplayer',
+          days: [{ currentElo: 1100, rank: 'Silver #1', netChange: '+10', label: 'Today' }],
+          overlayConfig: { forceNextPoll: 60000, minPoll: 45000, maxPoll: 75000 }
+        })
+      });
+
+      jest.clearAllTimers();
+      window._lastStreamState = true;
+      window.EnvironmentService.isStreamlabs = jest.fn(() => false);
+      window.obsstudio = { getStatus: jest.fn(cb => cb({ streaming: true })) };
+
+      await window.runRefreshLoop('initial_overlay_load');
+
+      expect(window.EnvironmentService.sendRemoteLog).not.toHaveBeenCalledWith(
+        'INFO',
+        expect.stringContaining('Stream Status Update'),
+        expect.anything()
+      );
+
+      delete window.obsstudio;
+    });
+
+    test('sendRemoteLog IS called when stream state transitions from IDLE to LIVE', async () => {
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'testplayer',
+          days: [{ currentElo: 1100, rank: 'Silver #1', netChange: '+10', label: 'Today' }],
+          overlayConfig: { forceNextPoll: 60000, minPoll: 45000, maxPoll: 75000 }
+        })
+      });
+
+      jest.clearAllTimers();
+      window._lastStreamState = false;
+      window.EnvironmentService.isStreamlabs = jest.fn(() => false);
+      window.obsstudio = { getStatus: jest.fn(cb => cb({ streaming: true })) };
+
+      await window.runRefreshLoop('scheduled_refresh');
+
+      expect(window.EnvironmentService.sendRemoteLog).toHaveBeenCalledWith(
+        'INFO',
+        'Stream Status Update: LIVE',
+        expect.objectContaining({ trigger: 'scheduled_refresh' })
+      );
+
+      delete window.obsstudio;
+    });
   });
 
   describe('Smart Visibility Guard (visibilitychange)', () => {
