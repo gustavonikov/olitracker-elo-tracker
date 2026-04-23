@@ -143,7 +143,9 @@ const PlayerService = {
     // 6. Enrich with Next Rank and Persistent Stats
     const latestDay = result.days && result.days[0];
     const currentRank = latestDay?.rank;
-    let currentElo = latestDay?.currentElo || 0;
+    // ELO Fallback: if today has no matches yet (currentElo = 0), use the previous day's
+    // closing ELO so that Threat/Next rank diffs are calculated correctly.
+    let currentElo = latestDay?.currentElo || result.days?.[1]?.currentElo || 0;
 
     let isTracked = false;
     let persistentStats = null;

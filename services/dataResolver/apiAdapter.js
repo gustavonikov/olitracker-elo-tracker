@@ -149,8 +149,10 @@ function adaptToDayBuckets(payload, url = '') {
       .sort((a, b) => b.last_modified - a.last_modified);
 
     if (rankedMatches.length === 0) {
-      // Empty bucket: return with header-level rank/elo for label continuity
-      return { label, rank: headerRank, winRate: '0%', wins: 0, entries: [] };
+      // Empty bucket: return with header-level rank/elo for label continuity.
+      // headerElo is essential here — transformBucket uses it as currentElo,
+      // which playerService then uses for Threat/Next rank diff calculations.
+      return { label, rank: headerRank, winRate: '0%', wins: 0, entries: [], headerElo };
     }
 
     // Rank snapshot from the newest match in this bucket (post-sort index 0)

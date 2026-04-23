@@ -168,6 +168,35 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
       expect(emptyDay.currentElo).toBeNull();
       expect(emptyDay.avgKills).toBe('0.00');
     });
+
+    test('empty bucket with headerElo propagates it as currentElo (not null)', () => {
+      const bucketWithHeaderElo = [
+        {
+          label: 'Today',
+          rank: 'Elite',
+          winRate: '50%',
+          wins: 1,
+          entries: [{ elo: 1200, kills: 5, outlived: 90, type: 'Solo', hasManualDelta: false }]
+        },
+        {
+          label: 'April 21',
+          rank: 'Elite',
+          winRate: '0%',
+          wins: 0,
+          entries: [],
+          headerElo: 94072
+        }
+      ];
+
+      const res = transformPlayerData({
+        canonicalUsername: 'Player',
+        dayBuckets: bucketWithHeaderElo,
+        url: 'url'
+      });
+
+      const emptyDay = res.days.find(d => d.label === 'April 21');
+      expect(emptyDay.currentElo).toBe(94072);
+    });
   });
 
   test('propagates avatar URL when provided (API path)', () => {

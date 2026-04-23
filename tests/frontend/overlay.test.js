@@ -121,6 +121,24 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       window.updateOverlay(mockData);
       expect(document.querySelector('.o-elo-daily').classList.contains('negative')).toBe(true);
     });
+
+    test('updateOverlay: bare "0" string renders as +0 TODAY in positive style (not gray fallback)', () => {
+      const mockData = {
+        username: 'Player',
+        days: [{
+          currentElo: 94072,
+          rank: '#1 Unreal',
+          netChange: '0',
+          label: 'Today'
+        }]
+      };
+
+      window.updateOverlay(mockData);
+      const eloDaily = document.querySelector('.o-elo-daily');
+      expect(eloDaily).not.toBeNull();
+      expect(eloDaily.textContent).toContain('+0');
+      expect(eloDaily.classList.contains('negative')).toBe(false);
+    });
   });
 
   describe('Simplified Layouts', () => {

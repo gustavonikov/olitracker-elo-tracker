@@ -407,6 +407,9 @@ function updateOverlay(data) {
   );
 
   let dailyGainStr = String(today.netChange || '+0');
+  // Normalize bare '0' to '+0': the string '0' is truthy so the fallback above never fires.
+  // Without this, isPositive = false and the overlay falls into the gray else-branch.
+  if (dailyGainStr === '0') dailyGainStr = '+0';
 
   // If the API top bucket is NOT today (UTC), force 0 gain display
   if (!isActualToday) {

@@ -183,6 +183,21 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       expect(emptyBucketResult.dayBuckets[0].winRate).toBe('0%');
     });
 
+    test('empty bucket passes headerElo through for downstream ELO calculations', () => {
+      const payload = {
+        ranked_stats: { 'ranked-br-combined': { division: 21, unreal_placement: 1, elo: 94072 } },
+        match_history: [{ date: '2026-04-12T00:00:00Z', matches: [] }]
+      };
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].headerElo).toBe(94072);
+    });
+
+    test('empty bucket headerElo is 0 when ranked_stats is absent', () => {
+      const payload = { match_history: [{ date: '2026-04-12T00:00:00Z', matches: [] }] };
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].headerElo).toBe(0);
+    });
+
     test('preserves source URL for provenance', () => {
       const result = adaptToDayBuckets({ match_history: [] }, 'https://custom-url.com');
       expect(result.url).toBe('https://custom-url.com');

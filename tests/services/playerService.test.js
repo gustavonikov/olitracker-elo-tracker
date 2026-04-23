@@ -93,8 +93,22 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     expect(statsService.recordError).toHaveBeenCalled();
   });
 
+  test('ELO fallback: uses days[1].currentElo for rank enrichment when days[0].currentElo is 0', async () => {
+    scraper.fetchPlayerData.mockResolvedValue({
+      username: '7VEN',
+      days: [
+        { currentElo: 0,     rank: '#1 Unreal', netChange: '+0',  entries: [] },
+        { currentElo: 94072, rank: '#1 Unreal', netChange: '+920', entries: ['mock'] }
+      ]
+    });
+
+    await playerService.getPlayerData('7VEN', 'web');
+
+    expect(leaderboardService.getLeadRankInfo).toHaveBeenCalledWith('#1 Unreal', 94072, 'web');
+    expect(leaderboardService.getNextRankInfo).toHaveBeenCalledWith('#1 Unreal', 94072, 'web');
+  });
+
   describe('ELO Day Bridge orchestration', () => {
-    // Derive the label for day-before-yesterday (same logic as playerService)
     function dayBeforeYesterdayLabel() {
       const d = new Date();
       d.setUTCDate(d.getUTCDate() - 2);

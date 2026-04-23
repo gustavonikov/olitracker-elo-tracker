@@ -122,7 +122,7 @@ function transformBucket(bucket, allMatches, hasBridge) {
       netChange: '+0',
       netIsEstimated: false,
       netIsApiCorrupted: false,
-      currentElo: null,
+      currentElo: bucket.headerElo ?? null,
       totalMatches: 0,
       totalKills: 0,
       avgKills: '0.00'
@@ -245,7 +245,7 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
       currentElo: headerElo,
       entries: [],
       totalMatches: 0,
-      netChange: '0',
+      netChange: '+0',
       winRate: '0%'
     };
     return {
