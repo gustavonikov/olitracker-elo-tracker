@@ -34,8 +34,9 @@ class AuthController {
 
       // Create JWT (Valid for 1 year for Overlay stability)
       // [V6.2] epicId included for ownership guard in getOverlayStats — no extra Redis call per poll.
+      // [V7.3] displayUsername included to preserve UI casing in user menu.
       const token = jwt.sign(
-        { username: user.username, role: user.role, playerName: user.playerName, epicId: user.epicId || null },
+        { username: user.username, role: user.role, playerName: user.playerName, epicId: user.epicId || null, displayUsername: user.displayUsername },
         JWT_SECRET,
         { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
       );
@@ -69,7 +70,7 @@ class AuthController {
 
       res.json({
         message: 'Login successful',
-        user: { username: user.username, role: user.role, playerName: user.playerName, epicId, hasOverlayPermission }
+        user: { username: user.username, role: user.role, playerName: user.playerName, epicId, hasOverlayPermission, displayUsername: user.displayUsername }
       });
     } catch (err) {
       logger.error(`[Auth] Login error: ${err.message}`);
@@ -130,7 +131,7 @@ class AuthController {
     }
 
     res.json({
-      user: { username, role, playerName, epicId, hasOverlayPermission },
+      user: { username, role, playerName, epicId, hasOverlayPermission, displayUsername: freshUser?.displayUsername || req.user.displayUsername || username },
       token // Exposed for overlay link generation
     });
   }

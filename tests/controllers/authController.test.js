@@ -74,6 +74,37 @@ describe('AuthController — Authentication & Sessions', () => {
         user: expect.objectContaining({ username: 'nikov' })
       }));
     });
+
+    test('[DTO Field Gate] login() passes displayUsername through when present', async () => {
+      const mockUser = { username: 'nikov', role: 'admin', playerName: 'Nikov', epicId: '123', displayUsername: 'Nikov' };
+      req.body = { username: 'nikov', password: 'secure' };
+      UserService.authenticate.mockResolvedValueOnce(mockUser);
+      jwt.sign.mockReturnValueOnce('mocked-jwt-token');
+
+      await AuthController.login(req, res);
+
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        user: expect.objectContaining({ displayUsername: 'Nikov' })
+      }));
+      // Also assert JWT payload includes displayUsername
+      expect(jwt.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ displayUsername: 'Nikov' }),
+        expect.any(String),
+        expect.any(Object)
+      );
+    });
+
+    test('[DTO Field Gate] login() omits displayUsername from response when absent in user record', async () => {
+      const mockUser = { username: 'nikov', role: 'admin', playerName: 'Nikov', epicId: '123' }; // no displayUsername
+      req.body = { username: 'nikov', password: 'secure' };
+      UserService.authenticate.mockResolvedValueOnce(mockUser);
+      jwt.sign.mockReturnValueOnce('mocked-jwt-token');
+
+      await AuthController.login(req, res);
+
+      const call = res.json.mock.calls[0][0];
+      expect(call.user.displayUsername).toBeUndefined();
+    });
   });
 
   describe('logout()', () => {
@@ -102,6 +133,44 @@ describe('AuthController — Authentication & Sessions', () => {
           playerName: 'Oli',
           hasOverlayPermission: true
         })
+      }));
+    });
+
+    test('[DTO Field Gate] me() passes displayUsername from freshUser when present', async () => {
+      req.user = { username: 'testplayer', role: 'player', playerName: 'Oli' };
+      UserService.getUser.mockResolvedValueOnce({
+        username: 'testplayer', playerName: 'Oli', epicId: 'abc', displayUsername: 'TestPlayer'
+      });
+      adminService.getOverlayConfig.mockResolvedValueOnce({ allowedPlayers: [] });
+
+      await AuthController.me(req, res);
+
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        user: expect.objectContaining({ displayUsername: 'TestPlayer' })
+      }));
+    });
+
+    test('[DTO Field Gate] me() falls back to req.user.displayUsername when freshUser lacks it', async () => {
+      req.user = { username: 'testplayer', role: 'player', playerName: 'Oli', displayUsername: 'TestPlayer_JWT' };
+      UserService.getUser.mockResolvedValueOnce({ username: 'testplayer', playerName: 'Oli', epicId: 'abc' }); // no displayUsername
+      adminService.getOverlayConfig.mockResolvedValueOnce({ allowedPlayers: [] });
+
+      await AuthController.me(req, res);
+
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        user: expect.objectContaining({ displayUsername: 'TestPlayer_JWT' })
+      }));
+    });
+
+    test('[DTO Field Gate] me() falls back to username when both sources lack displayUsername', async () => {
+      req.user = { username: 'testplayer', role: 'player', playerName: 'Oli' }; // no displayUsername
+      UserService.getUser.mockResolvedValueOnce({ username: 'testplayer', playerName: 'Oli', epicId: 'abc' }); // no displayUsername
+      adminService.getOverlayConfig.mockResolvedValueOnce({ allowedPlayers: [] });
+
+      await AuthController.me(req, res);
+
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        user: expect.objectContaining({ displayUsername: 'testplayer' })
       }));
     });
   });

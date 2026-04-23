@@ -470,7 +470,7 @@
           const authUtil = document.getElementById('auth-utility');
           const userDisp = document.getElementById('user-display');
           if (authUtil && userDisp) {
-            userDisp.innerText = data.user.username;
+            userDisp.innerText = data.user.displayUsername || data.user.username;
             authUtil.style.display = 'flex';
             authUtil.style.alignItems = 'center';
           }

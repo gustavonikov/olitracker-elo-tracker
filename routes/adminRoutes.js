@@ -286,7 +286,8 @@ router.get('/', requireAdminKey, async (req, res) => {
       UserService.listUsers()
     ]);
     const lockdownRemaining = securityService.getLockdownRemaining();
-    res.send(adminService.renderDashboard(stats, MASTER_KEY, req.user.username, config, lockdownRemaining, users));
+    const displayUser = req.user.displayUsername || req.user.username;
+    res.send(adminService.renderDashboard(stats, MASTER_KEY, displayUser, config, lockdownRemaining, users));
   } catch (err) {
     res.status(500).send(`<h1>Error</h1><p>${err.message}</p>`);
   }

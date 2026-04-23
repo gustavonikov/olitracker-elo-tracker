@@ -58,7 +58,7 @@ const AuthStrategies = {
         //   null (key present) = fresh login but account has no epicId registered — re-login won't help.
         const epicIdField = 'epicId' in decoded ? { epicId: decoded.epicId } : {};
         const renewedToken = jwt.sign(
-          { username: decoded.username, role: decoded.role, playerName: decoded.playerName, ...epicIdField },
+          { username: decoded.username, role: decoded.role, playerName: decoded.playerName, displayUsername: decoded.displayUsername, ...epicIdField },
           JWT_SECRET,
           { expiresIn: CONFIG.AUTH.SESSION_OVERLAY }
         );

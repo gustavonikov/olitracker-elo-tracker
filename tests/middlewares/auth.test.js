@@ -56,6 +56,21 @@ describe('Auth Middleware', () => {
       expect(next).toHaveBeenCalled();
     });
 
+    test('[DTO Field Gate] rolling renewal preserves displayUsername in re-signed JWT', () => {
+      const userWithDisplay = { username: 'testuser', role: 'user', displayUsername: 'TestUser' };
+      req.cookies.token = 'cookie-token';
+      jwt.verify.mockReturnValueOnce(userWithDisplay);
+      jwt.sign.mockReturnValueOnce('renewed-token');
+
+      requireAuth(req, res, next);
+
+      expect(jwt.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ displayUsername: 'TestUser' }),
+        expect.any(String),
+        expect.any(Object)
+      );
+    });
+
     test('2. falls back to query token if cookie is invalid', () => {
       req.cookies.token = 'bad-cookie';
       req.query.token = 'good-query-token';
