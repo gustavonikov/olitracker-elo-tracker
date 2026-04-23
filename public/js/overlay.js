@@ -200,24 +200,30 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // 🔥 Emergency Lockdown (Circuit Breaker) Detection
     if (response.status === 503) {
       const lockData = await response.json().catch(() => ({}));
-      console.warn(`[OBS Overlay] 🚨 EMERGENCY LOCKDOWN: ${lockData.error || 'System Throttled'}`);
 
-      const cooldown = lockData.cooldown || 1800000; // 30 mins default
-      CURRENT_MIN_POLL = 0; // Signal maintenance mode
+      if (lockData.hibernation) {
+        console.warn(`[OBS Overlay] 🚨 EMERGENCY LOCKDOWN: ${lockData.error || 'System Throttled'}`);
 
-      const ind = getActiveLayoutContainer();
-      if (ind) {
-        ind.innerHTML = `<div class="o-maintenance">🛡️ SYSTEM THROTTLED<br><span>Pausing to avoid blocks. Resume in ${Math.ceil(cooldown / 60000)}m.</span></div>`;
-        ind.classList.remove('hidden');
+        const cooldown = lockData.cooldown || 1800000; // 30 mins default
+        CURRENT_MIN_POLL = 0; // Signal maintenance mode
+
+        const ind = getActiveLayoutContainer();
+        if (ind) {
+          ind.innerHTML = `<div class="o-maintenance">🛡️ SYSTEM THROTTLED<br><span>Pausing to avoid blocks. Resume in ${Math.ceil(cooldown / 60000)}m.</span></div>`;
+          ind.classList.remove('hidden');
+        }
+
+        // Analytics: Track lockdown incident (503)
+        if (window.trackTrackerEvent) {
+          window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: epicId, status: 503, cooldown, trigger });
+        }
+
+        // Let the main loop handle the next check when lockdown ends
+        return cooldown;
       }
 
-      // Analytics: Track lockdown incident (503)
-      if (window.trackTrackerEvent) {
-        window.trackTrackerEvent('overlay_lockdown', { title: 'Emergency Lockdown', username: epicId, status: 503, cooldown, trigger });
-      }
-
-      // Let the main loop handle the next check when lockdown ends
-      return cooldown;
+      // If it's a generic 503 (e.g., upstream timeout), throw so it retries normally
+      throw new Error(lockData.error || 'Failed to fetch player data (Service Unavailable)');
     }
 
     // [V6.2] JWT Secret Rotated — token is valid in structure but signed with old secret.

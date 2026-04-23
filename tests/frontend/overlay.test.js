@@ -79,12 +79,32 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       global.fetch.mockResolvedValue({
         status: 503,
         ok: false,
-        json: async () => ({ error: 'Lockdown', cooldown: 60000 })
+        json: async () => ({ error: 'Lockdown', cooldown: 60000, hibernation: true })
       });
 
       const result = await window.fetchOverlayData();
       expect(result).toBe(60000);
       expect(document.body.innerHTML).toContain('SYSTEM THROTTLED');
+    });
+
+    test('fetchOverlayData handles generic 503 (Upstream Timeout) as a normal error', async () => {
+      global.fetch.mockResolvedValue({
+        status: 503,
+        ok: false,
+        json: async () => ({ error: 'Service Unavailable', hibernation: false })
+      });
+
+      // It should catch the error and return undefined (not returning cooldown, so loop continues normally)
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const result = await window.fetchOverlayData();
+
+      expect(result).toBeUndefined();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[OBS Overlay] Fetch error:'),
+        expect.any(Error)
+      );
+
+      consoleErrorSpy.mockRestore();
     });
 
     test('fetchOverlayData handles 401 (Session Expired)', async () => {
