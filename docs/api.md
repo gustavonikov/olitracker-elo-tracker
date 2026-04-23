@@ -10,6 +10,66 @@ The Nikov Tracker backend is a resilient, API-first ELO data proxy. All routes r
 
 ---
 
+## 🔐 Auth Endpoints
+
+### `POST /api/auth/login`
+
+Validates credentials and issues a JWT session cookie.
+
+**Body:**
+
+```json
+{ "username": "nikov", "password": "..." }
+```
+
+**Response `200`:**
+
+```json
+{
+  "message": "Login successful",
+  "user": {
+    "username": "nikov",
+    "displayUsername": "Nikov",
+    "role": "admin",
+    "playerName": "Nikov 暁",
+    "epicId": "b897818...",
+    "hasOverlayPermission": true
+  }
+}
+```
+
+> `displayUsername` — Original-casing version of the username preserved at account creation (V5.4+). Use this for all UI display. Falls back gracefully to `undefined` for legacy accounts created before V5.4.
+
+Sets `token` cookie (httpOnly, sameSite: strict) for browser sessions. JWT also issued for overlay use.
+
+---
+
+### `GET /api/auth/me`
+
+Returns current session identity. Performs a live Redis read to return fresh `playerName` and `epicId` (not JWT-cached values).
+
+**Response `200`:**
+
+```json
+{
+  "user": {
+    "username": "nikov",
+    "displayUsername": "Nikov",
+    "role": "admin",
+    "playerName": "Nikov 暁",
+    "epicId": "b897818...",
+    "hasOverlayPermission": true
+  },
+  "token": "<jwt>"
+}
+```
+
+> `displayUsername` fallback chain: `freshUser.displayUsername` → `req.user.displayUsername` (JWT-cached) → `username` (lowercase key).
+
+> `token` is exposed here for overlay URL generation by the frontend.
+
+---
+
 ## 🔒 Private Endpoints (requireAuth)
 
 ### `GET /api/overlay/:id`
