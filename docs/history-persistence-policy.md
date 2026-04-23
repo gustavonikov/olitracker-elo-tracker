@@ -87,3 +87,29 @@ Cron D+1:  read history.find(d => d.date === "day D-1")?.endElo → bridgeElo = 
 ### Backward Compatibility
 
 Entries persisted before this feature have `endElo: null`. The bridge lookup returns `null` gracefully — `null` bridge = `change=0` for the oldest match (previous behavior). No migration required.
+
+## 7. `activeDays` Counter Drift
+
+### Problem
+
+`activeDays` is an append-only counter incremented by `applyDayUpdate` on each new history insert. It is **never decremented**, even when:
+
+- An entry is corrected and the `gain` changes (in-place update, counter not touched)
+- Corrupted data prevents a history write that already incremented the counter
+- Future pruning logic removes history entries without adjusting the counter
+
+This means `activeDays` can silently diverge from `history.length` and produce incorrect averages if used as a denominator.
+
+### Canonical Pattern
+
+Never use `stats.activeDays` from Redis as a denominator. Always derive at read time:
+
+```js
+const activeDays = stats.history.filter(h => h.matches > 0).length || 1;
+```
+
+This matches the **skip rule** in §1 (`matches === 0` entries are persisted as zero-days but must not count toward the average denominator).
+
+### Implementation
+
+`playerService._buildSeasonalDTO` applies this derivation before building the seasonal DTO. `seasonRenderer.js` applies the same derivation client-side as a defense-in-depth layer.

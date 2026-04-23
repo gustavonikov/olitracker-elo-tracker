@@ -189,15 +189,7 @@ const PlayerService = {
       nextRank,
       leadRank,
       _lastSync: now,
-      seasonal: isOverlay ? null : {
-        isTracked: isTracked,
-        totalGain: (isTracked && persistentStats) ? persistentStats.totalGain : 0,
-        activeDays: (isTracked && persistentStats) ? persistentStats.activeDays : 0,
-        avgGain: (isTracked && persistentStats && persistentStats.activeDays > 0) ? Math.round(persistentStats.totalGain / persistentStats.activeDays) : 0,
-        peak: (isTracked && persistentStats) ? persistentStats.peak : { value: 0, date: 'N/A' },
-        peakWinRate: (isTracked && persistentStats) ? persistentStats.peakWinRate ?? null : null,
-        history: (isTracked && persistentStats) ? persistentStats.history : []
-      }
+      seasonal: isOverlay ? null : _buildSeasonalDTO(isTracked, persistentStats)
     };
 
     // --- MATCH DETECTION ENGINE (V4.2 RESTORED) ---
@@ -242,5 +234,34 @@ const PlayerService = {
     searchCache.delete(cacheKey);
   }
 };
+
+/**
+ * Builds the seasonal stats DTO exposed to consumers (frontend, API).
+ *
+ * activeDays is derived from history entries with matches > 0 to prevent
+ * drift from the Redis counter, which is append-only and can desync when
+ * corrupted or deleted entries are excluded from history post-write.
+ *
+ * @param {boolean} isTracked - Whether the player has automated sync enabled.
+ * @param {Object|null} stats - The persistent stats object from Redis.
+ * @returns {Object} The seasonal DTO.
+ */
+function _buildSeasonalDTO(isTracked, stats) {
+  if (!isTracked || !stats) {
+    return { isTracked: false, totalGain: 0, activeDays: 0, avgGain: 0, peak: { value: 0, date: 'N/A' }, peakWinRate: null, history: [] };
+  }
+
+  const activeDays = stats.history.filter(h => h.matches > 0).length || 1;
+
+  return {
+    isTracked: true,
+    totalGain: stats.totalGain,
+    activeDays,
+    avgGain: Math.round(stats.totalGain / activeDays),
+    peak: stats.peak,
+    peakWinRate: stats.peakWinRate,
+    history: stats.history
+  };
+}
 
 module.exports = PlayerService;

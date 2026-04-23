@@ -41,7 +41,8 @@ class SeasonRenderer {
     });
 
     const totalGain = seasonal.totalGain || 0;
-    const activeDays = seasonal.activeDays || 1;
+    // Derive activeDays from history (matches > 0) to be immune to Redis counter drift
+    const activeDays = seasonal.history.filter(d => d.matches > 0).length || 1;
     const seasonAvg = Math.round(totalGain / activeDays);
 
     const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
