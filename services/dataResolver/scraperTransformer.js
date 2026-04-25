@@ -125,8 +125,7 @@ function transformBucket(bucket, allMatches, hasBridge) {
       currentElo: bucket.headerElo ?? null,
       totalMatches: 0,
       totalKills: 0,
-      avgKills: '0.00',
-      maxMatchKills: 0
+      avgKills: '0.00'
     };
   }
 
@@ -163,7 +162,6 @@ function transformBucket(bucket, allMatches, hasBridge) {
   const avgKills = computedTotal > 0
     ? (totalKills / computedTotal).toFixed(2)
     : '0.00';
-  const maxMatchKills = bucket.entries.reduce((max, e) => Math.max(max, e.kills || 0), 0);
 
   return {
     label: bucket.label,
@@ -177,8 +175,7 @@ function transformBucket(bucket, allMatches, hasBridge) {
     currentElo: bucket.entries[0].elo,
     totalMatches: computedTotal,
     totalKills,
-    avgKills,
-    maxMatchKills
+    avgKills
   };
 }
 

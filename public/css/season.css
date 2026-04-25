@@ -16,7 +16,7 @@
 /* Season Stats Header */
 .season-stats-header {
     display: flex;
-    justify-content: space-between;
+    justify-content: space-around;
     padding: 24px 16px;
     background: linear-gradient(135deg, rgba(88, 28, 135, 0.2), rgba(15, 23, 42, 0.6));
     backdrop-filter: blur(16px);

@@ -28,9 +28,8 @@ async function getPlayerStats(username) {
       totalGain: 0,
       activeDays: 0,
       peak: { value: 0, date: null },
-      peakWinRate: null,
-      peakMatchKills: null,
-      history: [],
+      peakWinRate: null, // { pct, wins, date } — highest win% day
+      history: [], // [{ date, gain, matches, wins, rank }]
       lastUpdate: null
     };
   }
@@ -62,9 +61,6 @@ function applyDayUpdate(stats, day) {
   const wins = (typeof day.wins === 'number') ? day.wins : null;
   const rank = day.rank || null;
   const endElo = typeof day.currentElo === 'number' ? day.currentElo : null;
-  const maxMatchKills = (typeof day.maxMatchKills === 'number' && day.maxMatchKills > 0)
-    ? day.maxMatchKills
-    : null;
 
   const shouldSkipUpdate = !label || label === 'Live Session' || label === 'Today' || matches === 0;
   if (shouldSkipUpdate) return false;
@@ -89,8 +85,7 @@ function applyDayUpdate(stats, day) {
     const existingWins = existing.wins ?? null;
     const existingRank = existing.rank ?? null;
     const existingEndElo = existing.endElo ?? null;
-    const existingMaxMatchKills = existing.maxMatchKills ?? null;
-    if (existing.gain !== gain || existing.matches !== matches || existingWins !== wins || existingRank !== rank || existingEndElo !== endElo || existingMaxMatchKills !== maxMatchKills) {
+    if (existing.gain !== gain || existing.matches !== matches || existingWins !== wins || existingRank !== rank || existingEndElo !== endElo) {
       const oldGain = existing.gain;
       stats.totalGain += (gain - oldGain);
       existing.gain = gain;
@@ -98,13 +93,12 @@ function applyDayUpdate(stats, day) {
       existing.wins = wins;
       existing.rank = rank;
       existing.endElo = endElo;
-      existing.maxMatchKills = maxMatchKills;
       changed = true;
     }
   } else {
     stats.totalGain += gain;
     stats.activeDays += 1;
-    stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches, wins, rank, endElo, maxMatchKills });
+    stats.history.unshift({ date: label, timestamp: Date.now(), gain, matches, wins, rank, endElo });
     changed = true;
   }
 
@@ -144,14 +138,6 @@ function applyDayUpdate(stats, day) {
     stats.peakWinRate = topWinDate
       ? { pct: Math.round(topWinPct * 100), wins: topWinCount, date: topWinDate }
       : null;
-
-    stats.peakMatchKills = stats.history.reduce((peak, h) => {
-      const k = h.maxMatchKills ?? 0;
-      if (k > 0 && k > (peak?.kills ?? 0)) {
-        return { kills: k, date: h.date };
-      }
-      return peak;
-    }, null);
 
     stats.lastUpdate = Date.now();
   }

@@ -131,4 +131,4 @@ Classes utilitárias definidas em `season.css`. Usam `!important` para sobrescre
 | Class | Token | Context |
 | --- | --- | --- |
 | `.gain-bright` | `var(--gain-bright)` | ELO gains, season header stats (Daily Avg, Peak ELO) |
-| `.text-blue` | `var(--blue)` | Win rate metrics — season header (Peak Win % only) |
+| `.text-blue` | `var(--blue)` | Win rate metrics — season header (Avg Win %, Peak Win %) |
