@@ -48,14 +48,6 @@ class SeasonRenderer {
     const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
     const avgMatchesPerDay = (totalMatches / activeDays).toFixed(1);
 
-    // --- WIN RATE: Season aggregate (total wins / total matches — weighted, consistent with monthly) ---
-    const daysWithWins = seasonal.history.filter(d => d.wins != null && d.matches > 0);
-    const totalSeasonWins = daysWithWins.reduce((acc, d) => acc + d.wins, 0);
-    const totalSeasonMatches = daysWithWins.reduce((acc, d) => acc + d.matches, 0);
-    const seasonWinPct = totalSeasonMatches > 0
-      ? Math.round((totalSeasonWins / totalSeasonMatches) * 100)
-      : null;
-
     const monthlyGroups = this._groupHistoryByMonth(historySorted, seasonAvg);
     const sortedMonthKeys = Object.keys(monthlyGroups).sort(() => 0);
 
@@ -89,16 +81,12 @@ class SeasonRenderer {
                         <span class="value stat-value-sm gain-bright">${peak.value >= 0 ? '+' : ''}${peak.value}<span class="stat-unit">ELO</span></span>
                     </div>
                     <div class="stat-box">
-                        <span class="label">AVG MATCHES</span>
-                        <span class="value stat-value-sm">${avgMatchesPerDay}<span class="stat-unit">/&nbsp;DAY</span></span>
-                    </div>
-                    <div class="stat-box">
-                        <span class="label">AVG WIN %</span>
-                        <span class="value stat-value-sm text-blue">${seasonWinPct != null ? seasonWinPct + '%' : 'N/A'}</span>
-                    </div>
-                    <div class="stat-box">
                         <span class="label">PEAK WIN % <span class="peak-label-date">${peakWR ? '(' + peakWRDateFormatted + ')' : ''}</span></span>
                         <span class="value stat-value-sm text-blue">${peakWR ? peakWR.pct + '%' : 'N/A'}${peakWR ? '<span class="stat-unit">(' + peakWR.wins + 'W)</span>' : ''}</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">AVG MATCHES</span>
+                        <span class="value stat-value-sm">${avgMatchesPerDay}<span class="stat-unit">/&nbsp;DAY</span></span>
                     </div>
                 </div>
 

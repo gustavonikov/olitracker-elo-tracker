@@ -71,7 +71,7 @@ describe('SeasonRenderer', () => {
     expect(groups[mayKey].avg).not.toBe(133);
   });
 
-  test('buildSeasonView renders weighted AVG WIN % when wins data is present', () => {
+  test('buildSeasonView renders PEAK WIN % card with correct value', () => {
     const seasonal = {
       history: [
         { date: 'April 01', gain: 500, matches: 2, wins: 2 },
@@ -79,25 +79,13 @@ describe('SeasonRenderer', () => {
       ],
       totalGain: 600,
       activeDays: 2,
-      peak: { value: 600, date: 'April 01' }
+      peak: { value: 600, date: 'April 01' },
+      peakWinRate: { pct: 92, wins: 34, date: 'April 24' }
     };
     const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
-    expect(html).toContain('76%');
-    expect(html).not.toContain('87%');
-  });
-
-  test('buildSeasonView shows N/A win rate when no days have wins data', () => {
-    const seasonal = {
-      history: [
-        { date: 'April 01', gain: 100, matches: 5 },
-        { date: 'April 02', gain: 200, matches: 3 }
-      ],
-      totalGain: 300,
-      activeDays: 2,
-      peak: { value: 300, date: 'April 02' }
-    };
-    const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
-    expect(html).toContain('N/A');
+    expect(html).toContain('PEAK WIN %');
+    expect(html).toContain('92%');
+    expect(html).toContain('34W');
   });
 
   test('_buildSuperChip assigns correct classes based on gain', () => {
