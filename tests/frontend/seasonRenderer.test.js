@@ -71,22 +71,25 @@ describe('SeasonRenderer', () => {
     expect(groups[mayKey].avg).not.toBe(133);
   });
 
-  test('buildSeasonView renders weighted AVG WIN % when wins data is present', () => {
+  test('buildSeasonView renders PEAK KILLS card when peakMatchKills data is present', () => {
     const seasonal = {
       history: [
-        { date: 'April 01', gain: 500, matches: 2, wins: 2 },
-        { date: 'April 02', gain: 100, matches: 27, wins: 20 }
+        { date: 'April 01', gain: 500, matches: 2, wins: 2, maxMatchKills: 15 },
+        { date: 'April 02', gain: 100, matches: 27, wins: 20, maxMatchKills: 8 }
       ],
       totalGain: 600,
       activeDays: 2,
-      peak: { value: 600, date: 'April 01' }
+      peak: { value: 600, date: 'April 01' },
+      peakMatchKills: { kills: 15, date: 'April 01' }
     };
     const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
-    expect(html).toContain('76%');
-    expect(html).not.toContain('87%');
+    expect(html).toContain('PEAK KILLS');
+    expect(html).toContain('15');
+    expect(html).toContain('APR 1');
+    expect(html).not.toContain('AVG WIN %');
   });
 
-  test('buildSeasonView shows N/A win rate when no days have wins data', () => {
+  test('buildSeasonView shows N/A for PEAK KILLS when peakMatchKills is null', () => {
     const seasonal = {
       history: [
         { date: 'April 01', gain: 100, matches: 5 },
@@ -94,9 +97,11 @@ describe('SeasonRenderer', () => {
       ],
       totalGain: 300,
       activeDays: 2,
-      peak: { value: 300, date: 'April 02' }
+      peak: { value: 300, date: 'April 02' },
+      peakMatchKills: null
     };
     const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
+    expect(html).toContain('PEAK KILLS');
     expect(html).toContain('N/A');
   });
 
@@ -110,5 +115,15 @@ describe('SeasonRenderer', () => {
     expect(chipLoss).toContain('chip-loss');
     expect(chipZero).toContain('chip-zero');
     expect(chipHigh).toContain('chip-high-gain');
+  });
+
+  test('_buildSuperChip includes kill peak in tooltip when maxMatchKills is set', () => {
+    const chip = window.SeasonRenderer._buildSuperChip({ gain: 100, date: 'April 1', matches: 5, maxMatchKills: 12 });
+    expect(chip).toContain('12 kill peak');
+  });
+
+  test('_buildSuperChip omits kill peak in tooltip when maxMatchKills is absent', () => {
+    const chip = window.SeasonRenderer._buildSuperChip({ gain: 100, date: 'April 1', matches: 5 });
+    expect(chip).not.toContain('kill peak');
   });
 });

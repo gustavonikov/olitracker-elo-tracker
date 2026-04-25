@@ -48,14 +48,6 @@ class SeasonRenderer {
     const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
     const avgMatchesPerDay = (totalMatches / activeDays).toFixed(1);
 
-    // --- WIN RATE: Season aggregate (total wins / total matches — weighted, consistent with monthly) ---
-    const daysWithWins = seasonal.history.filter(d => d.wins != null && d.matches > 0);
-    const totalSeasonWins = daysWithWins.reduce((acc, d) => acc + d.wins, 0);
-    const totalSeasonMatches = daysWithWins.reduce((acc, d) => acc + d.matches, 0);
-    const seasonWinPct = totalSeasonMatches > 0
-      ? Math.round((totalSeasonWins / totalSeasonMatches) * 100)
-      : null;
-
     const monthlyGroups = this._groupHistoryByMonth(historySorted, seasonAvg);
     const sortedMonthKeys = Object.keys(monthlyGroups).sort(() => 0);
 
@@ -77,6 +69,14 @@ class SeasonRenderer {
       peakWRDateFormatted = `${parts[0].slice(0, 3).toUpperCase()} ${parseInt(parts[1], 10)}`;
     }
 
+    // --- PEAK MATCH KILLS ---
+    const peakMatchKills = seasonal.peakMatchKills ?? null;
+    let peakKillsDateFormatted = 'N/A';
+    if (peakMatchKills && peakMatchKills.date && peakMatchKills.date !== 'N/A') {
+      const parts = peakMatchKills.date.split(' ');
+      peakKillsDateFormatted = `${parts[0].slice(0, 3).toUpperCase()} ${parseInt(parts[1], 10)}`;
+    }
+
     return `
             <div class="season-container">
                 <div class="season-stats-header">
@@ -89,16 +89,16 @@ class SeasonRenderer {
                         <span class="value stat-value-sm gain-bright">${peak.value >= 0 ? '+' : ''}${peak.value}<span class="stat-unit">ELO</span></span>
                     </div>
                     <div class="stat-box">
+                        <span class="label">PEAK WIN % <span class="peak-label-date">${peakWR ? '(' + peakWRDateFormatted + ')' : ''}</span></span>
+                        <span class="value stat-value-sm text-blue">${peakWR ? peakWR.pct + '%' : 'N/A'}${peakWR ? '<span class="stat-unit">(' + peakWR.wins + 'W)</span>' : ''}</span>
+                    </div>
+                    <div class="stat-box">
                         <span class="label">AVG MATCHES</span>
                         <span class="value stat-value-sm">${avgMatchesPerDay}<span class="stat-unit">/&nbsp;DAY</span></span>
                     </div>
                     <div class="stat-box">
-                        <span class="label">AVG WIN %</span>
-                        <span class="value stat-value-sm text-blue">${seasonWinPct != null ? seasonWinPct + '%' : 'N/A'}</span>
-                    </div>
-                    <div class="stat-box">
-                        <span class="label">PEAK WIN % <span class="peak-label-date">${peakWR ? '(' + peakWRDateFormatted + ')' : ''}</span></span>
-                        <span class="value stat-value-sm text-blue">${peakWR ? peakWR.pct + '%' : 'N/A'}${peakWR ? '<span class="stat-unit">(' + peakWR.wins + 'W)</span>' : ''}</span>
+                        <span class="label">PEAK KILLS <span class="peak-label-date">${peakMatchKills ? '(' + peakKillsDateFormatted + ')' : ''}</span></span>
+                        <span class="value stat-value-sm">${peakMatchKills ? peakMatchKills.kills + '<span class="stat-unit">kills</span>' : 'N/A'}</span>
                     </div>
                 </div>
 
@@ -127,7 +127,7 @@ class SeasonRenderer {
                 
                 <div class="alert alert--info" style="margin-top: 32px; margin-bottom: 16px;">
                     <span class="alert-label">Note</span>
-                    <span>The current season started on March 19, but this tracker was launched on April 3, meaning earlier days are not tracked. Additionally, some metrics (like <strong>WIN%</strong> and Performance) were introduced later, so older chips only reflect the data collected at that time.</span>
+                    <span>The current season started on March 19, but this tracker was launched on April 3, meaning earlier days are not tracked. Additionally, some metrics (like <strong>WIN%</strong>, Performance, and <strong>Peak Kills</strong>) were introduced later, so older chips only reflect the data collected at that time.</span>
                 </div>
             </div>`;
   }
@@ -213,7 +213,8 @@ class SeasonRenderer {
     const winPctStr = (day.wins != null && day.matches > 0)
       ? ` · ${Math.round((day.wins / day.matches) * 100)}% WR (${day.wins}W)`
       : '';
-    const tooltip = `${dateRaw}: ${displayGain} ELO · ${day.matches} matches${winPctStr}`;
+    const killsPeakStr = (day.maxMatchKills > 0) ? ` · ${day.maxMatchKills} kill peak` : '';
+    const tooltip = `${dateRaw}: ${displayGain} ELO · ${day.matches} matches${winPctStr}${killsPeakStr}`;
     const rankBadge = day.rank ? `<span class="chip-rank">${day.rank}</span>` : '';
 
     return `
