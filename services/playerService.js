@@ -248,7 +248,7 @@ const PlayerService = {
  */
 function _buildSeasonalDTO(isTracked, stats) {
   if (!isTracked || !stats) {
-    return { isTracked: false, totalGain: 0, activeDays: 0, avgGain: 0, peak: { value: 0, date: 'N/A' }, peakWinRate: null, history: [] };
+    return { isTracked: false, totalGain: 0, activeDays: 0, avgGain: 0, peak: { value: 0, date: 'N/A' }, peakWinRate: null, peakMatchKills: null, history: [] };
   }
 
   const activeDays = stats.history.filter(h => h.matches > 0).length || 1;
@@ -261,6 +261,7 @@ function _buildSeasonalDTO(isTracked, stats) {
     avgGain: Math.round(derivedTotalGain / activeDays),
     peak: stats.peak,
     peakWinRate: stats.peakWinRate,
+    peakMatchKills: stats.peakMatchKills ?? null,
     history: stats.history
   };
 }

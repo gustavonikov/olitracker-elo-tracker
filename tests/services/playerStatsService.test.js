@@ -352,3 +352,54 @@ describe('playerStatsService — Backend Persistence', () => {
     expect(stats.totalGain).toBe(123);
   });
 });
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 7: maxMatchKills & peakMatchKills
+// ─────────────────────────────────────────────────────────────
+describe('applyDayUpdate — maxMatchKills & peakMatchKills', () => {
+  test('should persist maxMatchKills in the history entry when provided', () => {
+    const stats = buildStats();
+    const day = { ...buildDay('April 3', '+3501', '42'), maxMatchKills: 18 };
+    applyDayUpdate(stats, day);
+    expect(stats.history[0].maxMatchKills).toBe(18);
+  });
+
+  test('should store null maxMatchKills when field is absent', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 3', '+3501', '42'));
+    expect(stats.history[0].maxMatchKills).toBeNull();
+  });
+
+  test('should store null maxMatchKills when value is 0', () => {
+    const stats = buildStats();
+    const day = { ...buildDay('April 3', '+3501', '42'), maxMatchKills: 0 };
+    applyDayUpdate(stats, day);
+    expect(stats.history[0].maxMatchKills).toBeNull();
+  });
+
+  test('should set peakMatchKills to the day with highest maxMatchKills', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, { ...buildDay('April 2', '+1000', '10'), maxMatchKills: 8 });
+    applyDayUpdate(stats, { ...buildDay('April 3', '+1500', '8'), maxMatchKills: 20 });
+    applyDayUpdate(stats, { ...buildDay('April 4', '+800', '12'), maxMatchKills: 5 });
+    expect(stats.peakMatchKills).toMatchObject({ kills: 20, date: 'April 3' });
+  });
+
+  test('should set peakMatchKills to null when no days have maxMatchKills', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 3', '+3501', '42'));
+    expect(stats.peakMatchKills).toBeNull();
+  });
+
+  test('should update peakMatchKills when an existing day gets a higher maxMatchKills', () => {
+    const stats = buildStats({
+      activeDays: 1,
+      totalGain: 1000,
+      peakMatchKills: { kills: 10, date: 'April 2' },
+      history: [{ date: 'April 2', gain: 1000, matches: 10, maxMatchKills: 10 }]
+    });
+    const day = { ...buildDay('April 2', '+1000', '10'), maxMatchKills: 18 };
+    applyDayUpdate(stats, day);
+    expect(stats.peakMatchKills).toMatchObject({ kills: 18, date: 'April 2' });
+  });
+});
