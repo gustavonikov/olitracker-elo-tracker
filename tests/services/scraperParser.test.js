@@ -46,6 +46,28 @@ describe('ScraperParser — HTML Intelligence Suite', () => {
       expect(res.headerRank).toBe('#42 Unreal');
       expect(res.headerElo).toBe(1200);
     });
+
+    test('parses comma-formatted ELO correctly (regression: 67,991 must not parse as 991)', () => {
+      const html = `
+        <html><body>
+          <div>#4 Unreal</div>
+          <div>67,991 ELO</div>
+        </body></html>
+      `;
+      const res = parsePlayerPage(html, 'GH TynnKz');
+      expect(res.headerElo).toBe(67991);
+    });
+
+    test('does not bleed ELO digits into rank string when rank and ELO appear in same div text', () => {
+      const html = `
+        <html><body>
+          <div>#4 Unreal 67,991 ELO</div>
+        </body></html>
+      `;
+      const res = parsePlayerPage(html, 'GH TynnKz');
+      expect(res.headerRank).toBe('#4 Unreal');
+      expect(res.headerElo).toBe(67991);
+    });
   });
 
   describe('Day Buckets & Match Logic', () => {
