@@ -162,16 +162,15 @@ For character palettes, animation personalities, and future layout planning, see
 
 ### ELO Source Policy per Layout
 
-The displayed ELO value uses **different data sources** depending on the layout type. This is intentional:
+The displayed ELO value and rank position use **different data sources** depending on the layout type. This is intentional:
 
-| Layout family | ELO source | Field | Rationale |
+| Layout family | ELO source | Rank source | Rationale |
 | --- | --- | --- | --- |
-| `hibari-h`, `hibari-v` | Match history — last entry of today's bucket | `days[0].currentElo` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
-| `simplified-h`, `simplified-v` | Real-time API snapshot | `headerElo` (`ranked_stats.elo`) | No daily gain displayed, so consistency with `netChange` is not required. The snapshot always reflects the true current ELO, even when the match history bucket is stale (profile cold). |
+| `hibari-h`, `hibari-v` | Match history — `days[0].currentElo` | Match history — `days[0].rank` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
+| `simplified-h`, `simplified-v` | Real-time API snapshot — `headerElo` (`ranked_stats.elo`) | Real-time API snapshot — `headerRank` (`ranked_stats.rank`) | No daily gain displayed, so consistency with `netChange` is not required. Both fields always reflect the post-match state, even when the match history bucket is stale (profile cold). |
 
-**Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` reflects the pre-match value while `headerElo` reflects the post-match value.
+**Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` and `ranked_stats.rank` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` and `days[0].rank` reflect the pre-match values while `headerElo`/`headerRank` reflect the post-match state.
 
 **eloNeeded ("X ELO to #3") follows the same source policy.** The server always computes `nextRank.eloNeeded = targetElo - currentElo` (match-history ELO). For simplified layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering. Hibari layouts use the server value unchanged.
 
 > **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for simplified must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
-

@@ -479,6 +479,19 @@ function updateOverlay(data) {
   // Normal/hibari layouts keep currentElo (match history) for consistency with netChange.
   const snapshotElo = data.headerElo || currentElo;
 
+  // Simplified layouts use snapshotRank (ranked_stats.rank) — real-time rank from Oli API.
+  // Match history rank (days[0].rank) can be stale after a position change.
+  // Hibari layouts keep the match-history rank for consistency with netChange display.
+  const snapshotRank = data.headerRank || rank;
+  const snapshotIsNumberOne = snapshotRank.includes('#1 ') || snapshotRank.includes('#1');
+  const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">👑</span> ${snapshotRank}` : snapshotRank;
+  let snapshotRankClass = 'rank-unreal';
+  const snapshotRankLower = snapshotRank.toLowerCase();
+  if (snapshotRankLower.includes('champion')) snapshotRankClass = 'rank-champion';
+  else if (snapshotRankLower.includes('elite')) snapshotRankClass = 'rank-elite';
+  else if (snapshotRankLower.includes('diamond')) snapshotRankClass = 'rank-diamond';
+  else if (snapshotRankLower.includes('platinum')) snapshotRankClass = 'rank-platinum';
+
   // For simplified layouts, eloNeeded must also be recalculated with snapshotElo.
   // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
   // When snapshotElo != currentElo, the displayed ELO and eloNeeded would diverge.
@@ -492,7 +505,7 @@ function updateOverlay(data) {
     }
   }
 
-  const simplifiedPayload = { ...payload, currentElo: snapshotElo, lastRankHtml: simplifiedLastRankHtml };
+  const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
     if (ACTIVE_LAYOUT === 'hibari-v') {

@@ -266,9 +266,9 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
   const rawBuckets = filledBuckets; // Preserved for test compatibility (scraper.test.js)
 
   // headerElo = ranked_stats.elo (real-time snapshot from Oli API).
-  // Propagated for simplified layout and leaderboard diff calculation.
-  // Normal layout uses days[0].currentElo (match history ELO) for netChange consistency.
-  return { username: canonicalUsername, avatar, headerElo: headerElo ?? null, days, progression, url, rawBuckets };
+  // headerRank = ranked_stats.rank (real-time rank from Oli API).
+  // Both propagated for simplified layout — normal layout uses days[0] for netChange consistency.
+  return { username: canonicalUsername, avatar, headerElo: headerElo ?? null, headerRank: headerRank ?? null, days, progression, url, rawBuckets };
 }
 
 module.exports = {

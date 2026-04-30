@@ -182,6 +182,7 @@ const PlayerService = {
       username: result.username,
       avatar: result.avatar ?? null,
       headerElo: result.headerElo ?? null,
+      headerRank: result.headerRank ?? null,
       days: result.days,
       progression: result.progression,
       url: result.url,

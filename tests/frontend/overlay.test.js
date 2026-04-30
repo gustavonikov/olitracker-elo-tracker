@@ -245,6 +245,62 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-elo-main').textContent).toContain('68776');
       expect(container.querySelector('.o-next-rank strong').textContent).toBe('608');
     });
+
+    test('updateOverlay: simplified-v uses headerRank for rank display when position changes (profile cold)', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 68937,
+        headerRank: '#3 Unreal',
+        days: [{ currentElo: 68776, rank: '#4 Unreal', netChange: '+161', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-simplified-v');
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#3 Unreal');
+    });
+
+    test('updateOverlay: simplified-v falls back to days[0].rank when headerRank is absent', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Nikov',
+        days: [{ currentElo: 68776, rank: '#4 Unreal', netChange: '+161', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-simplified-v');
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#4 Unreal');
+    });
+
+    test('updateOverlay: simplified-h uses headerRank and headerElo (same snapshotPayload as simplified-v)', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 68937,
+        headerRank: '#3 Unreal',
+        days: [{ currentElo: 68776, rank: '#4 Unreal', netChange: '+161', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-simplified-h');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('68937');
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#3 Unreal');
+    });
   });
 
   describe('Polling Loop Orchestrator', () => {
