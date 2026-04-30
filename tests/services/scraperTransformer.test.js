@@ -219,6 +219,25 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(res.avatar).toBeNull();
   });
 
+  test('propagates headerElo at result level (API path — ranked_stats.elo snapshot)', () => {
+    const res = transformPlayerData({
+      canonicalUsername: 'Player',
+      headerElo: 68795,
+      dayBuckets: mockDayBuckets,
+      url: 'url'
+    });
+    expect(res.headerElo).toBe(68795);
+  });
+
+  test('headerElo is null when omitted (scraper fallback path has no ranked_stats)', () => {
+    const res = transformPlayerData({
+      canonicalUsername: 'Player',
+      dayBuckets: mockDayBuckets,
+      url: 'url'
+    });
+    expect(res.headerElo).toBeNull();
+  });
+
   test('correctly calculates avgKills and totalMatches for mixed buckets', () => {
     const res = transformPlayerData({
       canonicalUsername: 'X',

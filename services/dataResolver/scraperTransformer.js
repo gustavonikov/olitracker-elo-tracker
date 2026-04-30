@@ -251,6 +251,7 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
     return {
       username: canonicalUsername,
       avatar,
+      headerElo: headerElo ?? null,
       days: [fallbackDay],
       message: 'No recent matches found, but showing current status.',
       url
@@ -264,7 +265,10 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
   const progression = buildProgression(dayBuckets);
   const rawBuckets = filledBuckets; // Preserved for test compatibility (scraper.test.js)
 
-  return { username: canonicalUsername, avatar, days, progression, url, rawBuckets };
+  // headerElo = ranked_stats.elo (real-time snapshot from Oli API).
+  // Propagated for simplified layout and leaderboard diff calculation.
+  // Normal layout uses days[0].currentElo (match history ELO) for netChange consistency.
+  return { username: canonicalUsername, avatar, headerElo: headerElo ?? null, days, progression, url, rawBuckets };
 }
 
 module.exports = {

@@ -474,14 +474,19 @@ function updateOverlay(data) {
   }
 
   const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne };
+  // Simplified layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
+  // This avoids showing a stale match-history ELO when the profile is cold.
+  // Normal/hibari layouts keep currentElo (match history) for consistency with netChange.
+  const snapshotElo = data.headerElo || currentElo;
+  const simplifiedPayload = { ...payload, currentElo: snapshotElo };
 
   if (container) {
     if (ACTIVE_LAYOUT === 'hibari-v') {
       renderHibariV(container, payload);
     } else if (ACTIVE_LAYOUT === 'simplified-h') {
-      renderSimplifiedH(container, payload);
+      renderSimplifiedH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-v') {
-      renderSimplifiedV(container, payload);
+      renderSimplifiedV(container, simplifiedPayload);
     } else {
       renderHibariH(container, payload);
     }

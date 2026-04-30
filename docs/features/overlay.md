@@ -159,3 +159,16 @@ When `?preview=true` is set, an inline `<script>` in `<head>` sets `html[data-pr
 ### Design Reference
 
 For character palettes, animation personalities, and future layout planning, see the [Vongola Theme Bible](../overlays-design/vongola-theme-bible.md).
+
+### ELO Source Policy per Layout
+
+The displayed ELO value uses **different data sources** depending on the layout type. This is intentional:
+
+| Layout family | ELO source | Field | Rationale |
+| --- | --- | --- | --- |
+| `hibari-h`, `hibari-v` | Match history — last entry of today's bucket | `days[0].currentElo` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
+| `simplified-h`, `simplified-v` | Real-time API snapshot | `headerElo` (`ranked_stats.elo`) | No daily gain displayed, so consistency with `netChange` is not required. The snapshot always reflects the true current ELO, even when the match history bucket is stale (profile cold). |
+
+**Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` reflects the pre-match value while `headerElo` reflects the post-match value.
+
+> **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO.
