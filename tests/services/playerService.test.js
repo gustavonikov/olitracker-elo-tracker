@@ -37,6 +37,18 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     expect(result.username).toBe('RealNikov');
   });
 
+  test('headerElo is propagated from scraper result to processedData (API path)', async () => {
+    scraper.fetchPlayerData.mockResolvedValue({ username: 'Nikov', days: [], headerElo: 68937 });
+    const result = await playerService.getPlayerData('Nikov', 'web');
+    expect(result.headerElo).toBe(68937);
+  });
+
+  test('headerElo is null when absent from scraper result (scraper fallback path)', async () => {
+    scraper.fetchPlayerData.mockResolvedValue({ username: 'NikovScraper', days: [] });
+    const result = await playerService.getPlayerData('NikovScraper', 'web');
+    expect(result.headerElo).toBeNull();
+  });
+
   test('concurrency lock: sharing promise for parallel requests', async () => {
     let resolveScraper;
     const scraperPromise = new Promise(resolve => { resolveScraper = resolve; });

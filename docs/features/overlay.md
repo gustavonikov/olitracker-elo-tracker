@@ -171,4 +171,7 @@ The displayed ELO value uses **different data sources** depending on the layout 
 
 **Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` reflects the pre-match value while `headerElo` reflects the post-match value.
 
-> **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO.
+**eloNeeded ("X ELO to #3") follows the same source policy.** The server always computes `nextRank.eloNeeded = targetElo - currentElo` (match-history ELO). For simplified layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering. Hibari layouts use the server value unchanged.
+
+> **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for simplified must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
+

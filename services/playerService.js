@@ -181,6 +181,7 @@ const PlayerService = {
     const processedData = {
       username: result.username,
       avatar: result.avatar ?? null,
+      headerElo: result.headerElo ?? null,
       days: result.days,
       progression: result.progression,
       url: result.url,

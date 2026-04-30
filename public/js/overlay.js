@@ -478,7 +478,21 @@ function updateOverlay(data) {
   // This avoids showing a stale match-history ELO when the profile is cold.
   // Normal/hibari layouts keep currentElo (match history) for consistency with netChange.
   const snapshotElo = data.headerElo || currentElo;
-  const simplifiedPayload = { ...payload, currentElo: snapshotElo };
+
+  // For simplified layouts, eloNeeded must also be recalculated with snapshotElo.
+  // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
+  // When snapshotElo != currentElo, the displayed ELO and eloNeeded would diverge.
+  let simplifiedLastRankHtml = lastRankHtml;
+  if (nextRankInfo && nextRankInfo.targetElo && snapshotElo !== currentElo) {
+    const adjustedEloNeeded = Math.max(0, nextRankInfo.targetElo - snapshotElo);
+    if (adjustedEloNeeded > 0) {
+      simplifiedLastRankHtml = `<div class="o-next-rank"><strong>${adjustedEloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
+    } else {
+      simplifiedLastRankHtml = '';
+    }
+  }
+
+  const simplifiedPayload = { ...payload, currentElo: snapshotElo, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
     if (ACTIVE_LAYOUT === 'hibari-v') {

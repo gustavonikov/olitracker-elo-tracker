@@ -206,10 +206,50 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-next-rank')).toBeNull();
       expect(container.querySelector('.o-elo-main').textContent).toContain('55092');
     });
+
+    test('updateOverlay: simplified-v uses headerElo as displayed ELO and recalculates eloNeeded (profile cold)', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 68937,
+        nextRank: { targetElo: 69384, targetRank: '#3', eloNeeded: 608 },
+        days: [{ currentElo: 68776, rank: '#4 Unreal', netChange: '+161', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-simplified-v');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('68937');
+      expect(container.querySelector('.o-next-rank strong').textContent).toBe('447');
+    });
+
+    test('updateOverlay: simplified-v falls back to currentElo when headerElo is absent (scraper path)', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Nikov',
+        nextRank: { targetElo: 69384, targetRank: '#3', eloNeeded: 608 },
+        days: [{ currentElo: 68776, rank: '#4 Unreal', netChange: '+161', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-simplified-v');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('68776');
+      expect(container.querySelector('.o-next-rank strong').textContent).toBe('608');
+    });
   });
 
   describe('Polling Loop Orchestrator', () => {
     test('runRefreshLoop schedules next poll after a successful fetch', async () => {
+
       global.fetch.mockResolvedValue({
         status: 200,
         ok: true,
