@@ -489,7 +489,7 @@ function renderSectionOverlayManagement(stats, config, secret) {
  * § 6. Admin Operations — unified section: leaderboard + system ops + migration + player management.
  * Single neutral box with uppercase subsection labels for a consistent, scannable layout.
  */
-function renderSectionAdminOperations(config, secret) {
+function renderSectionAdminOperations(_config, _secret) {
   return `
           <section>
             <h2>Admin Operations</h2>
@@ -504,7 +504,7 @@ function renderSectionAdminOperations(config, secret) {
                       <div style="font-weight:700; font-size:1rem; color:var(--text);">Global Synchronization</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
                     </div>
-                    <a href="/api/admin/refresh-leaderboard?key=${secret}&source=admin" class="btn btn-primary btn-md btn-list">Push Master Refresh</a>
+                    <button onclick="pushLeaderboardRefresh()" class="btn btn-primary btn-md btn-list">Push Master Refresh</button>
                   </div>
                 </div>
 
@@ -867,6 +867,22 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                 if (window.Toast) Toast.success(msg, 6000);
               } else {
                 if (window.Toast) Toast.error('Seed failed: ' + (data.error || 'Unknown error'));
+              }
+            }
+
+            async function pushLeaderboardRefresh() {
+              if (window.Toast) Toast.success('Triggering leaderboard refresh\u2026', 2000);
+              try {
+                const res = await fetch(window.location.origin + '/api/admin/refresh-leaderboard?key=' + adminKey + '&source=admin');
+                const finalUrl = new URL(res.url);
+                if (finalUrl.searchParams.has('refreshed')) {
+                  if (window.Toast) Toast.success('Leaderboard updated! Total: 100 players.', 5000);
+                } else {
+                  const error = finalUrl.searchParams.get('error') || 'Unknown error';
+                  if (window.Toast) Toast.error('Refresh failed: ' + error);
+                }
+              } catch (err) {
+                if (window.Toast) Toast.error('Network error: ' + err.message);
               }
             }
 
