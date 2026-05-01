@@ -44,12 +44,10 @@ const CONFIG = {
 
   // --- CACHE THRESHOLDS (ms) ---
   CACHE: {
-    USER_TRIGGER_THRESHOLD: 60 * 60 * 1000,    // 1 hour   (Fallback: only triggers refresh if Cron fails) [RAM — leaderboardService]
     SEARCH_RESULT_TTL: 7 * 1000,                // 7 sec    (Fast Response for Humans) [RAM — playerService]
     OVERLAY_CACHE_TTL: 30 * 1000,              // 30 sec    (Stealth for Streamers) [RAM — playerService]
     ADMIN_CONFIG_CACHE_TTL: 5 * 60 * 1000,     // 5 min    (Overlay admin settings — warm instance optimization) [RAM — adminService]
-    INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000, // 2 hours  (Initial refresh if KV is empty on first deploy) [RAM — leaderboardService]
-    SCRAPE_RETRY_COOLDOWN_MS: 15 * 60 * 1000   // 15 min   (Min interval between leaderboard scrape attempts — prevents CF hammer on fallback retries) [RAM — leaderboardService]
+    INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2 hours  (Initial refresh if KV is empty on first deploy) [RAM — leaderboardService]
   },
 
   // --- OVERLAY DYNAMIC VALVE (Two-Valve System V2) ---

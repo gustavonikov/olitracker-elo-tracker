@@ -11,8 +11,7 @@ const kvStore = require('../utils/kvStore');
 const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
 
 let leaderboardCache = [];
-let lastFetchTime = 0; // Timestamp of the last successful scrape
-let lastAttemptTime = 0; // Timestamp of the last scrape attempt (success or failure)
+let lastFetchTime = 0;
 let refreshPromise = null;
 let _loadPromise = null; // Guards against race condition on cold start: requests await KV load before checking timestamps
 let _initialized = false;
@@ -112,18 +111,7 @@ function refreshCache(source = 'cron') {
     return refreshPromise;
   }
 
-  // Cooldown gate: fallback triggers (from overlay polls) respect a minimum interval between
-  // attempts to prevent hammering a CF-blocked endpoint on every request cycle.
-  // Manual, cron, and boot sources always bypass this gate.
-  const now = Date.now();
-  if (source.startsWith('fallback_') && lastAttemptTime > 0 && (now - lastAttemptTime) < CONFIG.CACHE.SCRAPE_RETRY_COOLDOWN_MS) {
-    const remainingS = Math.ceil((CONFIG.CACHE.SCRAPE_RETRY_COOLDOWN_MS - (now - lastAttemptTime)) / 1000);
-    logger.debug(`[LeaderboardService] ⏳ Retry cooldown active (${remainingS}s remaining). Skipping fallback refresh.`);
-    return Promise.resolve();
-  }
-
   logger.info(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
-  lastAttemptTime = now;
 
   // Create the shared promise
   refreshPromise = (async () => {
@@ -205,7 +193,7 @@ async function initialize() {
  * @returns {Promise<Object|null>} Object with targetRank, targetElo, and eloNeeded, or null.
  * @async
  */
-async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
+async function getNextRankInfo(currentRankStr, playerElo, _source = 'web') {
   // --- LAZY INITIALIZATION GUARD ---
   if (!_initialized) {
     _initialized = true;
@@ -215,15 +203,6 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
     // Wait for initial KV load to complete (fast, ~50-200ms) before checking lastFetchTime.
     // Prevents cold-start race where lastFetchTime=0 triggers a spurious fallback refresh.
     await _loadPromise;
-  }
-
-  // ACTIVE REFRESH: Only if data is > 1h old (Fallback since Cron handles 15m refreshes)
-  const now = Date.now();
-  // GUARD: Only trigger fallback if we actually have a valid lastFetchTime > 0.
-  // This prevents hammer-scraping if Redis is simply down or timed out.
-  if (lastFetchTime > 0 && (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD)) {
-    logger.info(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
-    refreshCache('fallback_' + source).catch(err => logger.warn(`[LeaderboardService] Background refresh failed silently: ${err.message}`));
   }
 
   if (leaderboardCache.length === 0) return null;
@@ -269,7 +248,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
  * @returns {Promise<Object|null>} Object with targetRank, targetElo, and leadElo, or null.
  * @async
  */
-async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
+async function getLeadRankInfo(currentRankStr, playerElo, _source = 'web') {
   // --- LAZY INITIALIZATION GUARD ---
   if (!_initialized) {
     _initialized = true;
@@ -278,12 +257,6 @@ async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
   } else if (_loadPromise) {
     // Same cold-start guard as getNextRankInfo
     await _loadPromise;
-  }
-
-  const now = Date.now();
-  // GUARD: Same as getNextRankInfo
-  if (lastFetchTime > 0 && (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD)) {
-    refreshCache('fallback_' + source).catch(err => logger.warn(`[LeaderboardService] Background refresh failed silently: ${err.message}`));
   }
 
   if (leaderboardCache.length === 0) return null;

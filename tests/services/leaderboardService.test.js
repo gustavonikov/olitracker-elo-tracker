@@ -158,7 +158,7 @@ describe('LeaderboardService - Full Suite', () => {
   });
 
   describe('Ranking Logic Edge Cases - Precision', () => {
-    test('getNextRankInfo triggers fallback refresh on old data', async () => {
+    test('getNextRankInfo triggers boot refresh when cache is extremely old', async () => {
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 5000 }]);
       await leaderboardService.refreshCache();
       jest.setSystemTime(now + 86400000);
@@ -170,7 +170,7 @@ describe('LeaderboardService - Full Suite', () => {
       expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(2);
     });
 
-    test('getLeadRankInfo triggers fallback refresh on old data', async () => {
+    test('getLeadRankInfo triggers boot refresh when cache is extremely old', async () => {
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 5000 }]);
       await leaderboardService.refreshCache();
       jest.setSystemTime(now + 86400000);
@@ -180,6 +180,30 @@ describe('LeaderboardService - Full Suite', () => {
       await Promise.resolve();
       await Promise.resolve();
       expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(2);
+    });
+
+    test('getNextRankInfo does not trigger refresh when cache is moderately stale', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 5000 }]);
+      await leaderboardService.refreshCache();
+      jest.clearAllMocks();
+      jest.setSystemTime(now + 60 * 60 * 1000);
+
+      await leaderboardService.getNextRankInfo('#50', 3000);
+      await Promise.resolve();
+
+      expect(scraper.scrapeTopPlayers).not.toHaveBeenCalled();
+    });
+
+    test('getLeadRankInfo does not trigger refresh when cache is moderately stale', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, elo: 5000 }]);
+      await leaderboardService.refreshCache();
+      jest.clearAllMocks();
+      jest.setSystemTime(now + 60 * 60 * 1000);
+
+      await leaderboardService.getLeadRankInfo('#10', 4000);
+      await Promise.resolve();
+
+      expect(scraper.scrapeTopPlayers).not.toHaveBeenCalled();
     });
 
     test('getNextRankInfo returns null if leaderboard is empty', async () => {
@@ -227,8 +251,8 @@ describe('LeaderboardService - Full Suite', () => {
     });
   });
 
-  describe('Background Refresh Error Isolation', () => {
-    test('getNextRankInfo does not propagate scraper failure as unhandled rejection', async () => {
+  describe('Boot Refresh Error Isolation', () => {
+    test('getNextRankInfo does not propagate boot refresh failure to caller', async () => {
       scraper.scrapeTopPlayers.mockResolvedValueOnce([{ rank: 1, elo: 5000 }]);
       await leaderboardService.refreshCache();
       jest.setSystemTime(now + 86400000);
@@ -240,7 +264,7 @@ describe('LeaderboardService - Full Suite', () => {
       await Promise.resolve();
     });
 
-    test('getLeadRankInfo does not propagate scraper failure as unhandled rejection', async () => {
+    test('getLeadRankInfo does not propagate boot refresh failure to caller', async () => {
       scraper.scrapeTopPlayers.mockResolvedValueOnce([{ rank: 1, elo: 5000 }]);
       await leaderboardService.refreshCache();
       jest.setSystemTime(now + 86400000);
