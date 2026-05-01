@@ -3,6 +3,7 @@
  * @description Unit tests for the SecurityService (Circuit Breaker).
  */
 
+const CONFIG = require('../../config/config');
 let SecurityService;
 let statsService;
 
@@ -55,7 +56,7 @@ describe('SecurityService — Circuit Breaker', () => {
 
     const active = await SecurityService.isLockdownActive();
     expect(active).toBe(true);
-    expect(SecurityService.getLockdownRemaining()).toBe(1800000); // 30 mins
+    expect(SecurityService.getLockdownRemaining()).toBe(CONFIG.SECURITY.LOCKDOWN_DURATION_MS);
   });
 
   test('should NOT enter lockdown if errors are spread apart (>5m)', async () => {

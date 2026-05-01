@@ -13,6 +13,10 @@ const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1
 // --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 
+// Mirrors CONFIG.SECURITY.LOCKDOWN_DURATION_MS on the server.
+// Used as client-side fallback when the 503 response omits the cooldown field.
+const LOCKDOWN_FALLBACK_DURATION_MS = 30 * 60 * 1000; // 30 minutes
+
 // --- LAYOUT RESOLUTION ---
 // Reads ?layout= from the URL once at parse time. Falls back to hibari-h.
 // Uses NavigationService if available (consistent with the rest of the codebase).
@@ -204,7 +208,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
       if (lockData.hibernation) {
         console.warn(`[OBS Overlay] 🚨 EMERGENCY LOCKDOWN: ${lockData.error || 'System Throttled'}`);
 
-        const cooldown = lockData.cooldown || 1800000; // 30 mins default
+        const cooldown = lockData.cooldown || LOCKDOWN_FALLBACK_DURATION_MS;
         CURRENT_MIN_POLL = 0; // Signal maintenance mode
 
         const ind = getActiveLayoutContainer();

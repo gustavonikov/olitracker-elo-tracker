@@ -247,7 +247,7 @@ class PlayerController {
       return res.status(503).json({
         error: 'Scraping Paused: Anti-Bot Protection Active.',
         hibernation: true,
-        cooldown: err.retryAfter || 1800000,
+        cooldown: err.retryAfter || CONFIG.SECURITY.LOCKDOWN_DURATION_MS,
         message: 'The system detected a high block rate. Pausing to safeguard the server IP.'
       });
     }

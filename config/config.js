@@ -72,6 +72,12 @@ const CONFIG = {
     CONCURRENCY_CACHE_TTL: 300 * 1000 // How long to cache the count in memory
   },
 
+  // --- SECURITY & CIRCUIT BREAKER ---
+  SECURITY: {
+    BURST_WINDOW_MS: 5 * 60 * 1000,       // 5 min  — window for burst error detection
+    LOCKDOWN_DURATION_MS: 30 * 60 * 1000  // 30 min — cooldown after circuit breaker trips
+  },
+
   // --- AUTHENTICATION & SESSIONS ---
   AUTH: {
     SESSION_BROWSER: 30 * 24 * 60 * 60 * 1000, // 30 days (cookie maxAge, in ms)

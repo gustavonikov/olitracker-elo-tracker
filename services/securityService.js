@@ -6,6 +6,7 @@
 
 const statsService = require('./statsService');
 const logger = require('../utils/logger');
+const CONFIG = require('../config/config');
 
 // State in-memory (per instance) to avoid Redis hits on every single request
 let lockdownUntil = 0;
@@ -43,13 +44,14 @@ const SecurityService = {
         // Time between errors = MAX(stealth_gap 12-22s, overlay_poll 50-100s).
         // With 1 streamer at 100s poll: 3 errors take ~300s → need 5min window.
         // With 5 streamers: errors come every 12-22s → 5min still catches instantly.
-        const isRecentBurst = (now - newest) < 5 * 60 * 1000 &&
-                              (newest - second) < 5 * 60 * 1000 &&
-                              (second - third)  < 5 * 60 * 1000;
+        const burstWindow = CONFIG.SECURITY.BURST_WINDOW_MS;
+        const isRecentBurst = (now - newest) < burstWindow &&
+                              (newest - second) < burstWindow &&
+                              (second - third)  < burstWindow;
 
         if (isRecentBurst) {
           logger.error('[Security] 🚨 BURST OF CRITICAL ERRORS DETECTED. Entering Lockdown.');
-          lockdownUntil = now + 1800000; // 30 minutes of cooldown
+          lockdownUntil = now + CONFIG.SECURITY.LOCKDOWN_DURATION_MS;
           return true;
         }
       }
