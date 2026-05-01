@@ -12,6 +12,7 @@ const CACHE_FILE = path.join(__dirname, '../leaderboard_cache.json');
 
 let leaderboardCache = [];
 let lastFetchTime = 0; // Timestamp of the last successful scrape
+let lastAttemptTime = 0; // Timestamp of the last scrape attempt (success or failure)
 let refreshPromise = null;
 let _loadPromise = null; // Guards against race condition on cold start: requests await KV load before checking timestamps
 let _initialized = false;
@@ -111,7 +112,18 @@ function refreshCache(source = 'cron') {
     return refreshPromise;
   }
 
+  // Cooldown gate: fallback triggers (from overlay polls) respect a minimum interval between
+  // attempts to prevent hammering a CF-blocked endpoint on every request cycle.
+  // Manual, cron, and boot sources always bypass this gate.
+  const now = Date.now();
+  if (source.startsWith('fallback_') && lastAttemptTime > 0 && (now - lastAttemptTime) < CONFIG.CACHE.SCRAPE_RETRY_COOLDOWN_MS) {
+    const remainingS = Math.ceil((CONFIG.CACHE.SCRAPE_RETRY_COOLDOWN_MS - (now - lastAttemptTime)) / 1000);
+    logger.debug(`[LeaderboardService] ⏳ Retry cooldown active (${remainingS}s remaining). Skipping fallback refresh.`);
+    return Promise.resolve();
+  }
+
   logger.info(`[LeaderboardService] Scrape triggered via ${source.toUpperCase()}: refreshing data...`);
+  lastAttemptTime = now;
 
   // Create the shared promise
   refreshPromise = (async () => {
