@@ -65,7 +65,6 @@ Returns current session identity. Performs a live Redis read to return fresh `pl
 ```
 
 > `displayUsername` fallback chain: `freshUser.displayUsername` → `req.user.displayUsername` (JWT-cached) → `username` (lowercase key).
-
 > `token` is exposed here for overlay URL generation by the frontend.
 
 ---
@@ -86,6 +85,7 @@ Returns current session identity. Performs a live Redis read to return fresh `pl
 - `previousElo` — Last known ELO (used for cache optimization and delta detection).
 - `platform` — `twitch` | `tiktok` | `other` (for concurrency tracking).
 - `trigger` — Event identifier (see [Events & Triggers](events.md)).
+- `simplified` — `1` when the active layout is `simplified-h` or `simplified-v` (auto-appended by `overlay.js`). Switches match detection to compare `headerElo` (real-time snapshot) instead of `days[0].currentElo` (match history). See [Match Detection Engine](features/overlay.md#match-detection-engine--layout-aware-v43).
 
 **Response:**
 

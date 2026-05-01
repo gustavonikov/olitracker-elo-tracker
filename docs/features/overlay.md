@@ -174,3 +174,27 @@ The displayed ELO value and rank position use **different data sources** dependi
 **eloNeeded ("X ELO to #3") follows the same source policy.** The server always computes `nextRank.eloNeeded = targetElo - currentElo` (match-history ELO). For simplified layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering. Hibari layouts use the server value unchanged.
 
 > **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for simplified must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
+
+### Match Detection Engine — Layout-Aware (V4.3)
+
+The server's match detection compares `previousElo` (sent by the client) against the **current ELO using the same source as the displayed value**. This is critical for consistency: detecting a change in a field the layout doesn't display would trigger a MATCH FINISH cooldown at the wrong time.
+
+**`?simplified=1` query param (added by `overlay.js` automatically):**
+
+When the active layout is `simplified-h` or `simplified-v`, `overlay.js` appends `&simplified=1` to the overlay request URL. The server reads `req.query.simplified === '1'` and passes `isSimplified=true` to `playerService.getPlayerData()`.
+
+**ELO source used for detection:**
+
+| Layout | `previousElo` stored in `eloMemory` | Server comparison source (`currentEloForDetection`) |
+| --- | --- | --- |
+| `hibari-h`, `hibari-v` | `data.days[0].currentElo` | `currentElo` (match history) |
+| `simplified-h`, `simplified-v` | `data.headerElo` (snapshot) | `result.headerElo \|\| currentElo` |
+
+**Cold-start fallback (no `previousEloOverride` in request):**
+
+| Layout | Server fallback source |
+| --- | --- |
+| hibari | `cachedEntry.data.days[0].currentElo` |
+| simplified | `cachedEntry.data.headerElo` |
+
+If both `eloMemory` and `searchCache` are empty (page reload + cold instance), `previousElo = 0` and no change is detected on the first poll — same behavior for all layouts.
