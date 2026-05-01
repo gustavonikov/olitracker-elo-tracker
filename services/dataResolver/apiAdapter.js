@@ -11,7 +11,7 @@
  *   - Map division numbers to rank strings (with Unreal placement support)
  *   - Extract playlist type (solo/duo/squad/trio) from playlist_id
  *   - Generate UTC-aware day labels (Today / Yesterday / Apr 10)
- *   - Compute winRate from daily overall summary
+ *   - Compute winRate from ranked-only matches (ranked-br-combined)
  *
  * OUTPUT CONTRACT (consumed by scraperTransformer.transformPlayerData):
  *   { canonicalUsername, headerRank, headerElo, dayBuckets, url }
@@ -145,7 +145,7 @@ function adaptToDayBuckets(payload, url = '') {
     // Filter to ranked-br-combined only, then sort NEWEST FIRST
     // (API returns matches OLDEST FIRST within each bucket by last_modified)
     const rankedMatches = (bucket.matches || [])
-      .filter(m => m.ranked_data?.ranking_id === 'ranked-br-combined')
+      .filter(match => match.ranked_data?.ranking_id === 'ranked-br-combined')
       .sort((a, b) => b.last_modified - a.last_modified);
 
     if (rankedMatches.length === 0) {
@@ -158,22 +158,23 @@ function adaptToDayBuckets(payload, url = '') {
     // Rank snapshot from the newest match in this bucket (post-sort index 0)
     const rank = getRankString(rankedMatches[0].ranked_data);
 
-    // Win rate from the bucket's overall daily summary (all modes combined)
-    const wins = bucket.overall?.wins ?? 0;
-    const totalMatches = bucket.overall?.matches ?? rankedMatches.length;
+    // Win rate derived from ranked-only matches (ranked-br-combined filter already applied).
+    // bucket.overall aggregates ALL modes (casual + ranked + unranked) and must NOT be used here.
+    const wins = rankedMatches.reduce((sum, match) => sum + (match.wins ?? 0), 0);
+    const totalMatches = rankedMatches.reduce((sum, match) => sum + (match.matches ?? 1), 0);
     const winRate = totalMatches > 0
       ? `${((wins / totalMatches) * 100).toFixed(1)}%`
       : '0%';
 
     // Build entry array (NEWEST FIRST — required by scraperTransformer)
-    const entries = rankedMatches.map(m => {
-      const matchCount = m.matches ?? 1;
+    const entries = rankedMatches.map(match => {
+      const matchCount = match.matches ?? 1;
       const isGrouped  = matchCount > 1;
       return {
-        elo:            m.ranked_data.elo,     // Absolute ELO post-session
-        kills:          m.kills ?? 0,
-        outlived:       m.outlived ?? 0,
-        type:           resolveMatchType(m.wins ?? 0, m.top_3_5_10 ?? 0, m.top_6_12_25 ?? 0, matchCount, m.playlist_id),
+        elo:            match.ranked_data.elo,     // Absolute ELO post-session
+        kills:          match.kills ?? 0,
+        outlived:       match.outlived ?? 0,
+        type:           resolveMatchType(match.wins ?? 0, match.top_3_5_10 ?? 0, match.top_6_12_25 ?? 0, matchCount, match.playlist_id),
         // Grouped sessions pre-set raw so scraperTransformer renders ×N:+delta.
         // Individual entries leave raw undefined — computeEloDeltas fills it.
         hasManualDelta: isGrouped,

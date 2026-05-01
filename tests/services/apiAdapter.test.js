@@ -5,7 +5,7 @@
 const { adaptToDayBuckets, DIVISION_MAP: _DIVISION_MAP } = require('../../services/dataResolver/apiAdapter');
 
 describe('ApiAdapter — Data Normalization Suite', () => {
-  const now = new Date('2026-04-12T12:00:00Z'); // Fixed baseline for "Today/Yesterday" tests
+  const now = new Date('2026-04-12T12:00:00Z');
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -18,8 +18,6 @@ describe('ApiAdapter — Data Normalization Suite', () => {
 
   describe('Rank String Resolution', () => {
     test('maps division ID to human rank', () => {
-      // Small trick: We access internal getRankString via adaptToDayBuckets or by mocking DIVISION_MAP if exported
-      // Since adaptToDayBuckets uses it for header, we can test via payload.
       const payload = {
         ranked_stats: { 'ranked-br-combined': { division: 15, elo: 1000 } }
       };
@@ -127,22 +125,23 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       match_history: [
         {
           date: '2026-04-12T00:00:00Z',
-          overall: { wins: 1, matches: 2 },
+          overall: { wins: 10, matches: 20 },
           matches: [
             {
               last_modified: 1000,
               kills: 5,
+              wins: 1, matches: 1,
               ranked_data: { ranking_id: 'ranked-br-combined', elo: 1150, division: 16 }
             },
             {
               last_modified: 2000,
               kills: 10,
-              matches: 3, // Grouped session
+              wins: 0, matches: 3,
               ranked_data: { ranking_id: 'ranked-br-combined', elo: 1200, division: 16 }
             },
             {
               last_modified: 500,
-              ranked_data: { ranking_id: 'unranked' } // Should be filtered out
+              ranked_data: { ranking_id: 'unranked' }
             }
           ]
         }
@@ -153,8 +152,7 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       const result = adaptToDayBuckets(complexPayload);
       const bucket = result.dayBuckets[0];
 
-      expect(bucket.entries).toHaveLength(2); // Filtered out 'unranked'
-      // Sort verify: 2000 (newest) should be index 0
+      expect(bucket.entries).toHaveLength(2);
       expect(bucket.entries[0].kills).toBe(10);
       expect(bucket.entries[1].kills).toBe(5);
     });
@@ -169,9 +167,15 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       expect(groupedEntry.groupedCount).toBe(3);
     });
 
-    test('computes daily winRate correctly', () => {
+    test('computes daily winRate from ranked-only matches (1 win out of 4 ranked matches)', () => {
       const result = adaptToDayBuckets(complexPayload);
-      expect(result.dayBuckets[0].winRate).toBe('50.0%');
+      expect(result.dayBuckets[0].winRate).toBe('25.0%');
+      expect(result.dayBuckets[0].wins).toBe(1);
+    });
+
+    test('winRate is not contaminated by bucket.overall (cross-mode inflation regression)', () => {
+      const result = adaptToDayBuckets(complexPayload);
+      expect(result.dayBuckets[0].winRate).not.toBe('50.0%');
     });
 
     test('handles empty match history or buckets', () => {
@@ -204,7 +208,6 @@ describe('ApiAdapter — Data Normalization Suite', () => {
     });
 
     test('handles total missing data (null/undefined) gracefully', () => {
-      // Branch 64: missing rankedData
       const result = adaptToDayBuckets({ ranked_stats: null, match_history: null });
       expect(result.headerRank).toBeNull();
       expect(result.dayBuckets).toEqual([]);
