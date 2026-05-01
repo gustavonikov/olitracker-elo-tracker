@@ -2,7 +2,6 @@ const scraper = require('./dataResolver');
 const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
-const securityService = require('./securityService');
 const playerStatsService = require('./playerStatsService');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
@@ -87,12 +86,6 @@ const PlayerService = {
 
     const scrapePromise = (async () => {
       try {
-        const isLockdown = await securityService.isLockdownActive();
-        if (isLockdown) {
-          const remainingMS = securityService.getLockdownRemaining();
-          throw new AppError(503, 'Server in Emergency Lockdown.', { isLockdown: true, retryAfter: remainingMS });
-        }
-
         // Dual rate-limit gate: respect independent gaps for API vs Scraper paths.
         // See docs/features/overlay.md
         if (isOverlay) {

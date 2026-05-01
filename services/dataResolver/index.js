@@ -22,6 +22,7 @@ const apiClient = require('./apiClient');
 const apiAdapter = require('./apiAdapter');
 const statsService = require('../statsService');
 const UserService = require('../userService');
+const securityService = require('../securityService');
 const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const Utils = require('../../utils/utils');
@@ -83,6 +84,7 @@ async function _getPersistedEpicId(username) {
 
 /**
  * Executes the HTML scraper fallback path.
+ * Blocked during lockdown to protect against IP banning.
  *
  * @param {string} username - Epic username to scrape.
  * @param {string} source - Request origin.
@@ -90,6 +92,12 @@ async function _getPersistedEpicId(username) {
  * @private
  */
 async function _useScraper(username, source) {
+  const isLockdown = await securityService.isLockdownActive();
+  if (isLockdown) {
+    const remainingMS = securityService.getLockdownRemaining();
+    throw new AppError(503, 'Server in Emergency Lockdown.', { isLockdown: true, retryAfter: remainingMS });
+  }
+
   logger.debug(`[Scraper] 🔄 Fallback path for '${username}'`);
   const { html, finalUrl } = await fetcher.fetchPlayerPage(username);
   await statsService.recordDataFetch(source, 'player', username, 'scraper');
@@ -146,6 +154,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
           data._epicId = epicId;
           return data;
         } catch (scraperErr) {
+          if (scraperErr.isLockdown) throw scraperErr;
           throw new AppError(scraperErr.status || 503, `Both API and scraper failed for fallback '${fallbackUsername}'.`);
         }
       } else if (isRetriable) {
@@ -171,6 +180,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
         data._usedFallback = true;
         return data;
       } catch (scraperErr) {
+        if (scraperErr.isLockdown) throw scraperErr;
         throw new AppError(scraperErr.status || 503, scraperErr.message);
       }
     }
@@ -203,7 +213,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
         data._usedFallback = true;
         return data;
       } catch (scraperErr) {
-        // Both paths failed
+        if (scraperErr.isLockdown) throw scraperErr;
         throw new AppError(scraperErr.status || 503, `Both API and scraper failed for '${username}'.`);
       }
     }

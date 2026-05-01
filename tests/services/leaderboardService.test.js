@@ -13,12 +13,14 @@ jest.mock('../../utils/kvStore');
 jest.mock('../../services/statsService', () => ({
   recordError: jest.fn().mockResolvedValue({})
 }));
+jest.mock('../../services/securityService');
 
 let scraper;
 let kvStore;
 let fs;
 let _statsService;
 let leaderboardService;
+let securityService;
 
 describe('LeaderboardService - Full Suite', () => {
   const now = 1713000000000;
@@ -34,11 +36,14 @@ describe('LeaderboardService - Full Suite', () => {
     fs = require('fs');
     _statsService = require('../../services/statsService');
     leaderboardService = require('../../services/leaderboardService');
+    securityService = require('../../services/securityService');
 
     kvStore.isConfigured.mockReturnValue(false);
     kvStore.get.mockResolvedValue(null);
     kvStore.set.mockResolvedValue('OK');
     scraper.scrapeTopPlayers.mockResolvedValue([]);
+    securityService.isLockdownActive.mockResolvedValue(false);
+    securityService.getLockdownRemaining.mockReturnValue(0);
   });
 
   afterEach(() => {
@@ -199,6 +204,26 @@ describe('LeaderboardService - Full Suite', () => {
 
       await leaderboardService.initialize();
       expect(await leaderboardService.getLeaderboardSuggestions()).toHaveLength(1);
+    });
+  });
+
+  describe('Lockdown Guard', () => {
+    test('refreshCache skips scraping silently when lockdown is active', async () => {
+      securityService.isLockdownActive.mockResolvedValue(true);
+      securityService.getLockdownRemaining.mockReturnValue(1200000);
+
+      await leaderboardService.refreshCache('cron');
+
+      expect(scraper.scrapeTopPlayers).not.toHaveBeenCalled();
+    });
+
+    test('refreshCache proceeds normally when lockdown is inactive', async () => {
+      securityService.isLockdownActive.mockResolvedValue(false);
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, name: 'P1', elo: 5000 }]);
+
+      await leaderboardService.refreshCache('cron');
+
+      expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(1);
     });
   });
 });

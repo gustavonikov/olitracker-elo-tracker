@@ -3,6 +3,7 @@ const path = require('path');
 const scraper = require('./dataResolver');
 const CONFIG = require('../config/config');
 const statsService = require('./statsService');
+const securityService = require('./securityService');
 const logger = require('../utils/logger');
 
 const kvStore = require('../utils/kvStore');
@@ -116,6 +117,13 @@ function refreshCache(source = 'cron') {
   refreshPromise = (async () => {
     try {
       logger.info(`[LeaderboardService] 🔄 Refreshing leaderboard cache... [SOURCE: ${source.toUpperCase()}]`);
+
+      const isLockdown = await securityService.isLockdownActive();
+      if (isLockdown) {
+        const remainingS = Math.ceil(securityService.getLockdownRemaining() / 1000);
+        logger.warn(`[LeaderboardService] 🔒 Lockdown active. Skipping leaderboard scrape (${remainingS}s remaining).`);
+        return;
+      }
 
       let leaderboard;
       try {

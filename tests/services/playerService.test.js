@@ -3,13 +3,11 @@ const scraper = require('../../services/dataResolver');
 const leaderboardService = require('../../services/leaderboardService');
 const statsService = require('../../services/statsService');
 const playerStatsService = require('../../services/playerStatsService');
-const securityService = require('../../services/securityService');
 
 jest.mock('../../services/dataResolver');
 jest.mock('../../services/leaderboardService');
 jest.mock('../../services/statsService');
 jest.mock('../../services/playerStatsService');
-jest.mock('../../services/securityService');
 
 describe('PlayerService - Full Lifecycle Suite', () => {
   beforeEach(() => {
@@ -22,7 +20,6 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       totalGain: 0, activeDays: 0, history: [], peak: { value: 0, date: null }
     });
     playerStatsService.applyDayUpdate.mockReturnValue(false);
-    securityService.isLockdownActive.mockResolvedValue(false);
     leaderboardService.getNextRankInfo.mockResolvedValue({});
     leaderboardService.getLeadRankInfo.mockResolvedValue({});
   });
@@ -138,6 +135,16 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     expect(statsService.recordError).toHaveBeenCalled();
   });
 
+  test('lockdown: scraper path blocked — throws 503 without recording telemetry', async () => {
+    const lockdownErr = new Error('Server in Emergency Lockdown.');
+    lockdownErr.status = 503;
+    lockdownErr.isLockdown = true;
+    scraper.fetchPlayerData.mockRejectedValue(lockdownErr);
+
+    await expect(playerService.getPlayerData('LockUser')).rejects.toMatchObject({ status: 503, isLockdown: true });
+    expect(statsService.recordError).not.toHaveBeenCalled();
+  });
+
   test('ELO fallback: uses days[1].currentElo for rank enrichment when days[0].currentElo is 0', async () => {
     scraper.fetchPlayerData.mockResolvedValue({
       username: '7VEN',
@@ -170,13 +177,11 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       pss = require('../../services/playerStatsService');
       ss = require('../../services/statsService');
       lb = require('../../services/leaderboardService');
-      const sec = require('../../services/securityService');
 
       ss.isPlayerTracked.mockResolvedValue(false);
       ss.recordError.mockReturnValue(Promise.resolve({}));
       pss.getPlayerStats.mockResolvedValue({ totalGain: 0, activeDays: 0, history: [], peak: { value: 0, date: null } });
       pss.applyDayUpdate.mockReturnValue(false);
-      sec.isLockdownActive.mockResolvedValue(false);
       lb.getNextRankInfo.mockResolvedValue({});
       lb.getLeadRankInfo.mockResolvedValue({});
     });

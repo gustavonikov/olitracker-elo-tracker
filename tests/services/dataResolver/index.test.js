@@ -13,6 +13,7 @@ jest.mock('../../../services/dataResolver/apiClient');
 jest.mock('../../../services/dataResolver/apiAdapter');
 jest.mock('../../../services/statsService');
 jest.mock('../../../services/userService');
+jest.mock('../../../services/securityService');
 jest.mock('../../../utils/logger', () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -27,14 +28,16 @@ const apiResolver = require('../../../services/dataResolver/apiResolver');
 const apiClient = require('../../../services/dataResolver/apiClient');
 const apiAdapter = require('../../../services/dataResolver/apiAdapter');
 const userService = require('../../../services/userService');
+const securityService = require('../../../services/securityService');
 
 describe('Data Resolver Orchestrator (index.js)', () => {
   const EPIC_ID = 'e2922e0775964875bcf75f12fa2e3bea';
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // Default transformer behavior
     transformer.transformPlayerData.mockImplementation(data => ({ ...data, _mocked: true }));
+    securityService.isLockdownActive.mockResolvedValue(false);
+    securityService.getLockdownRemaining.mockReturnValue(0);
   });
 
   describe('scrapeTopPlayers()', () => {
@@ -199,6 +202,18 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         apiClient.fetchPlayerStats.mockRejectedValue({ status: 404, message: 'DNE' });
 
         await expect(fetchPlayerData('MissingPlayer')).rejects.toMatchObject({ status: 404 });
+        expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('Lockdown Guard in _useScraper', () => {
+      test('lockdown error propagates with isLockdown flag intact through catch chain (API 429 → scraper blocked)', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 429 });
+        securityService.isLockdownActive.mockResolvedValue(true);
+        securityService.getLockdownRemaining.mockReturnValue(1200000);
+
+        await expect(fetchPlayerData('LockedPlayer')).rejects.toMatchObject({ status: 503, isLockdown: true });
         expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
       });
     });
