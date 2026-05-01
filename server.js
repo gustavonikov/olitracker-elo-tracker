@@ -5,7 +5,6 @@ const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const logger = require('./utils/logger');
 
-const UserService = require('./services/userService');
 const apiRoutes = require('./routes/apiRoutes');
 const viewRoutes = require('./routes/viewRoutes');
 const trafficShield = require('./middlewares/trafficShield');
@@ -39,9 +38,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // --- BOOT ---
 async function boot() {
-  await UserService.seedAdmin().catch(err => {
-    logger.error(`[UserService] Admin seeding failed: ${err.message}`);
-  });
+  // Reserved for future startup hooks (e.g., warm cache, health checks)
 }
 
 boot();

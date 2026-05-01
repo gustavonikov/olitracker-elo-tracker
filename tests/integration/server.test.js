@@ -9,9 +9,6 @@ const request = require('supertest');
 jest.mock('../../services/leaderboardService', () => ({
   initialize: jest.fn().mockResolvedValue()
 }));
-jest.mock('../../services/userService', () => ({
-  seedAdmin: jest.fn().mockResolvedValue()
-}));
 jest.mock('../../utils/logger', () => ({
   info: jest.fn(),
   warn: jest.fn(),
