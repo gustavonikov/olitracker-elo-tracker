@@ -171,6 +171,7 @@ async function fetchLeaderboardPage() {
   const response = await gotScraping({
     url: CONFIG.URLS.LEADERBOARD,
     timeout: { request: CONFIG.SCRAPER.TIMEOUT },
+    retry: { limit: 1, errorCodes: ['PARSE_ERROR', 'ECONNRESET'] },
     headerGeneratorOptions: {
       browsers: [browser],
       operatingSystems: ['windows'],
