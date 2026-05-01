@@ -114,7 +114,7 @@ describe('PlayerController — getOverlayStats (UUID Guard)', () => {
     await playerController.getOverlayStats(req, res);
 
     expect(playerService.getPlayerData).toHaveBeenCalledWith(
-      MOCK_UUID, 'overlay', null, undefined
+      MOCK_UUID, 'overlay', null, undefined, false
     );
     expect(res.json).toHaveBeenCalled();
     expect(res.status).not.toHaveBeenCalled(); // 200 implicit

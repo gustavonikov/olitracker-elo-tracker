@@ -172,7 +172,8 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
     // Auth: JWT token passed via ?token= URL param (requireAuth reads req.query.token)
     const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}`;
+    const simplifiedParam = ACTIVE_LAYOUT.startsWith('simplified') ? '&simplified=1' : '';
+    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}${simplifiedParam}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
@@ -273,8 +274,14 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     }
 
     // 🧠 Store current ELO for next time (Stateless History)
-    if (data.days && data.days.length > 0 && data.days[0].currentElo !== undefined) {
-      eloMemory[epicId] = data.days[0].currentElo;
+    // Simplified layouts display headerElo (real-time snapshot), not match history.
+    // eloMemory must mirror the displayed value so previousElo sent to the server
+    // matches the source used by the simplified layout — enabling correct match detection.
+    const eloToMemorize = ACTIVE_LAYOUT.startsWith('simplified')
+      ? (data.headerElo || data.days?.[0]?.currentElo)
+      : data.days?.[0]?.currentElo;
+    if (eloToMemorize) {
+      eloMemory[epicId] = eloToMemorize;
       console.log(`[OBS Overlay] 🧠 Memory Updated for ${epicId}: ${eloMemory[epicId]} ELO`);
     }
 

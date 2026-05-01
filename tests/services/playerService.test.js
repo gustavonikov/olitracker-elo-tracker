@@ -63,20 +63,16 @@ describe('PlayerService - Full Lifecycle Suite', () => {
   test('rate gate: waiting before subsequent overlay requests', async () => {
     jest.resetModules();
     jest.useFakeTimers();
-    // Re-acquire fresh mocks after resetModules
     const ps = require('../../services/playerService');
     const sc = require('../../services/dataResolver');
     const ss = require('../../services/statsService');
     sc.fetchPlayerData.mockResolvedValue({ username: 'P1', days: [] });
     ss.isPlayerTracked.mockResolvedValue(false);
 
-    // This call should be immediate because it's a fresh module
     await ps.getPlayerData('P1', 'overlay');
 
-    // This call should trigger wait
     const p2Promise = ps.getPlayerData('P2', 'overlay');
 
-    // Advance timers
     jest.advanceTimersByTime(30000);
 
     await p2Promise;
@@ -167,8 +163,6 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
     }
 
-    // Each bridge test uses a fresh module to reset module-level timestamps,
-    // preventing the overlay rate gate from triggering a >5s wait.
     let ps, sc, pss, ss, lb;
     beforeEach(() => {
       jest.resetModules();
@@ -204,8 +198,6 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
     test('bridge: fetchPlayerData receives bridgeElo from history endElo', async () => {
       const bridgeLabel = dayBeforeYesterdayLabel();
-      // Divergence: endElo=71384 is a specific non-zero value. If bridge lookup fails,
-      // fetchPlayerData would receive { bridgeElo: null } instead of { bridgeElo: 71384 }.
       pss.getPlayerStats.mockResolvedValue({
         totalGain: 0, activeDays: 1,
         history: [{ date: bridgeLabel, gain: 2000, endElo: 71384 }]
@@ -233,9 +225,54 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Pro', 'cron');
 
-      // getPlayerStats must be called exactly ONCE: for the pre-fetch bridge.
-      // The cron sync REUSES preloadedStats — no second call.
       expect(pss.getPlayerStats).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Match Detection Engine V4.3 — isSimplified layout-aware detection', () => {
+    let ps, sc, ss, lb;
+    beforeEach(() => {
+      jest.resetModules();
+      ps = require('../../services/playerService');
+      sc = require('../../services/dataResolver');
+      ss = require('../../services/statsService');
+      lb = require('../../services/leaderboardService');
+      ss.isPlayerTracked.mockResolvedValue(false);
+      ss.recordError.mockReturnValue(Promise.resolve({}));
+      lb.getNextRankInfo.mockResolvedValue({});
+      lb.getLeadRankInfo.mockResolvedValue({});
+    });
+
+    test('simplified=true: eloChanged when headerElo changes even if days[0].currentElo is unchanged', async () => {
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5100
+      });
+      const result = await ps.getPlayerData('Nikov', 'overlay', 5000, null, true);
+      expect(result.eloChanged).toBe(true);
+    });
+
+    test('simplified=false: eloChanged is false when only headerElo diverges (hibari isolation)', async () => {
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5100
+      });
+      const result = await ps.getPlayerData('Nikov', 'overlay', 5000, null, false);
+      expect(result.eloChanged).toBe(false);
+    });
+
+    test('simplified=true: cold-start cache fallback uses cachedEntry.data.headerElo (not days[0].currentElo)', async () => {
+      jest.useFakeTimers();
+      sc.fetchPlayerData.mockResolvedValueOnce({
+        username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5000
+      });
+      await ps.getPlayerData('Nikov', 'overlay', null, null, true);
+
+      jest.advanceTimersByTime(35000);
+
+      sc.fetchPlayerData.mockResolvedValueOnce({
+        username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5100
+      });
+      const result = await ps.getPlayerData('Nikov', 'overlay', null, null, true);
+      expect(result.eloChanged).toBe(true);
     });
   });
 });

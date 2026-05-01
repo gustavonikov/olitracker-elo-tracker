@@ -26,11 +26,13 @@ const PlayerService = {
    * @param {string} username - Player username.
    * @param {string} [source='web'] - Request origin (e.g., 'overlay', 'admin', 'lookup').
    * @param {number|null} [previousEloOverride=null] - Last known ELO to detect changes.
+   * @param {string|null} [fallbackUsername=null] - JWT playerName for scraper fallback.
+   * @param {boolean} [isSimplified=false] - True when request comes from a simplified layout.
    * @returns {Promise<Object>} The processed player data object.
    * @throws {AppError} If username is missing or server is in lockdown.
    * @async
    */
-  async getPlayerData(username, source = 'web', previousEloOverride = null, fallbackUsername = null) {
+  async getPlayerData(username, source = 'web', previousEloOverride = null, fallbackUsername = null, isSimplified = false) {
     if (!username) throw new AppError(400, 'Username required');
     const cacheKey = username.toLowerCase();
     const now = Date.now();
@@ -187,16 +189,23 @@ const PlayerService = {
       seasonal: isOverlay ? null : _buildSeasonalDTO(isTracked, persistentStats)
     };
 
-    // --- MATCH DETECTION ENGINE (V4.2 RESTORED) ---
+    // --- MATCH DETECTION ENGINE (V4.3) ---
     // Detect if ELO changed from the last known state (either from Client hint or Server memory)
     let eloChanged = false;
     let lastEloSyncTime = cachedEntry ? (cachedEntry.lastEloSyncTime || now) : now;
 
-    const previousElo = previousEloOverride ? parseInt(previousEloOverride, 10) : (cachedEntry?.data?.days?.[0]?.currentElo || 0);
+    // ELO source is layout-dependent:
+    // - Simplified: uses headerElo (real-time snapshot) — updates before match history.
+    // - Hibari/default: uses days[0].currentElo (match history) — consistent with netChange display.
+    const currentEloForDetection = isSimplified ? (result.headerElo || currentElo) : currentElo;
+    const cachedEloForFallback = isSimplified
+      ? (cachedEntry?.data?.headerElo || 0)
+      : (cachedEntry?.data?.days?.[0]?.currentElo || 0);
+    const previousElo = previousEloOverride ? parseInt(previousEloOverride, 10) : cachedEloForFallback;
 
-    if (previousElo > 0 && currentElo > 0 && currentElo !== previousElo) {
+    if (previousElo > 0 && currentEloForDetection > 0 && currentEloForDetection !== previousElo) {
       if (isOverlay) {
-        logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: [${previousElo}] -> [${currentElo}]`);
+        logger.info(`[PlayerService] 🔥 ELO Change detected for ${username}: [${previousElo}] -> [${currentEloForDetection}]`);
       }
       eloChanged = true;
       lastEloSyncTime = now; // Reset the idle/stagnation clock
