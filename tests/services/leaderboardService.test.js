@@ -226,4 +226,30 @@ describe('LeaderboardService - Full Suite', () => {
       expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('Background Refresh Error Isolation', () => {
+    test('getNextRankInfo does not propagate scraper failure as unhandled rejection', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValueOnce([{ rank: 1, elo: 5000 }]);
+      await leaderboardService.refreshCache();
+      jest.setSystemTime(now + 86400000);
+
+      scraper.scrapeTopPlayers.mockRejectedValue(new Error('Cloudflare block'));
+
+      await expect(leaderboardService.getNextRankInfo('#50', 3000)).resolves.not.toThrow();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    test('getLeadRankInfo does not propagate scraper failure as unhandled rejection', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValueOnce([{ rank: 1, elo: 5000 }]);
+      await leaderboardService.refreshCache();
+      jest.setSystemTime(now + 86400000);
+
+      scraper.scrapeTopPlayers.mockRejectedValue(new Error('Session closed'));
+
+      await expect(leaderboardService.getLeadRankInfo('#10', 4000)).resolves.not.toThrow();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  });
 });

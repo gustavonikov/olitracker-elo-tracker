@@ -211,7 +211,7 @@ async function getNextRankInfo(currentRankStr, playerElo, source = 'web') {
   // This prevents hammer-scraping if Redis is simply down or timed out.
   if (lastFetchTime > 0 && (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD)) {
     logger.info(`[LeaderboardService] Active request (${source}) triggered fallback refresh...`);
-    refreshCache('fallback_' + source); // NON-BLOCKING
+    refreshCache('fallback_' + source).catch(err => logger.warn(`[LeaderboardService] Background refresh failed silently: ${err.message}`));
   }
 
   if (leaderboardCache.length === 0) return null;
@@ -271,7 +271,7 @@ async function getLeadRankInfo(currentRankStr, playerElo, source = 'web') {
   const now = Date.now();
   // GUARD: Same as getNextRankInfo
   if (lastFetchTime > 0 && (now - lastFetchTime >= CONFIG.CACHE.USER_TRIGGER_THRESHOLD)) {
-    refreshCache('fallback_' + source); // NON-BLOCKING
+    refreshCache('fallback_' + source).catch(err => logger.warn(`[LeaderboardService] Background refresh failed silently: ${err.message}`));
   }
 
   if (leaderboardCache.length === 0) return null;
