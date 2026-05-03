@@ -22,6 +22,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     playerStatsService.applyDayUpdate.mockReturnValue(false);
     leaderboardService.getNextRankInfo.mockResolvedValue({});
     leaderboardService.getLeadRankInfo.mockResolvedValue({});
+    leaderboardService.getEloByRank.mockReturnValue(null);
   });
 
   afterEach(() => {
@@ -241,6 +242,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       ss.recordError.mockReturnValue(Promise.resolve({}));
       lb.getNextRankInfo.mockResolvedValue({});
       lb.getLeadRankInfo.mockResolvedValue({});
+      lb.getEloByRank.mockReturnValue(null);
     });
 
     test('simplified=true: eloChanged when headerElo changes even if days[0].currentElo is unchanged', async () => {
@@ -273,6 +275,30 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       });
       const result = await ps.getPlayerData('Nikov', 'overlay', null, null, true);
       expect(result.eloChanged).toBe(true);
+    });
+
+    test('simplified=true: leaderboard ELO fallback fires when headerElo is 0 and rank is present', async () => {
+      lb.getEloByRank.mockReturnValue(74500);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'Nikov', days: [{ currentElo: 0 }], headerElo: 0, headerRank: '#4 Unreal'
+      });
+
+      const result = await ps.getPlayerData('Nikov', 'overlay', 73000, null, true);
+
+      expect(lb.getEloByRank).toHaveBeenCalledWith('#4 Unreal');
+      expect(result.headerElo).toBe(74500);
+      expect(result.eloChanged).toBe(true);
+    });
+
+    test('simplified=false: leaderboard ELO fallback does NOT fire for non-simplified requests', async () => {
+      lb.getEloByRank.mockReturnValue(74500);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'Nikov', days: [{ currentElo: 0 }], headerElo: 0, headerRank: '#4 Unreal'
+      });
+
+      await ps.getPlayerData('Nikov', 'overlay', null, null, false);
+
+      expect(lb.getEloByRank).not.toHaveBeenCalled();
     });
   });
 });

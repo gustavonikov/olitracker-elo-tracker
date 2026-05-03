@@ -135,6 +135,21 @@ const PlayerService = {
       logger.info(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
+    // Leaderboard ELO Fallback (Simplified layout, 3rd tier):
+    // ranked_stats.elo can return null/0 from the Oli API (confirmed May 2026 — Unreal duo sessions).
+    // When headerElo is absent and the request is from a simplified layout, attempt resolution
+    // from the in-memory leaderboard cache using the rank position.
+    // Only applicable to top-100 Unreal players — rank is still returned even when elo is null.
+    // Graceful degradation: if cache is empty (cold start) or rank not found, resolvedHeaderElo stays null.
+    let resolvedHeaderElo = result.headerElo || null;
+    if (!resolvedHeaderElo && isSimplified && result.headerRank) {
+      const lbElo = leaderboardService.getEloByRank(result.headerRank);
+      if (lbElo) {
+        resolvedHeaderElo = lbElo;
+        logger.debug(`[PlayerService] 📊 LB ELO fallback: ${username} → ${resolvedHeaderElo} (${result.headerRank})`);
+      }
+    }
+
     // 6. Enrich with Next Rank and Persistent Stats
     const latestDay = result.days && result.days[0];
     const currentRank = latestDay?.rank;
@@ -176,7 +191,7 @@ const PlayerService = {
     const processedData = {
       username: result.username,
       avatar: result.avatar ?? null,
-      headerElo: result.headerElo ?? null,
+      headerElo: resolvedHeaderElo ?? null,
       headerRank: result.headerRank ?? null,
       days: result.days,
       progression: result.progression,
@@ -197,7 +212,7 @@ const PlayerService = {
     // ELO source is layout-dependent:
     // - Simplified: uses headerElo (real-time snapshot) — updates before match history.
     // - Hibari/default: uses days[0].currentElo (match history) — consistent with netChange display.
-    const currentEloForDetection = isSimplified ? (result.headerElo || currentElo) : currentElo;
+    const currentEloForDetection = isSimplified ? (resolvedHeaderElo || currentElo) : currentElo;
     const cachedEloForFallback = isSimplified
       ? (cachedEntry?.data?.headerElo || 0)
       : (cachedEntry?.data?.days?.[0]?.currentElo || 0);

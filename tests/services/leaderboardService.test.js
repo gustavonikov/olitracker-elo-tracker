@@ -276,4 +276,33 @@ describe('LeaderboardService - Full Suite', () => {
       await Promise.resolve();
     });
   });
+
+  describe('getEloByRank', () => {
+    test('returns ELO when rank is present in the in-memory cache', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 4, name: 'TynnKz', elo: 74107 },
+        { rank: 5, name: 'Other', elo: 72000 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      expect(leaderboardService.getEloByRank('#4 Unreal')).toBe(74107);
+    });
+
+    test('returns null when rank is not in the cache (player outside top 100)', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, name: 'P1', elo: 90000 }]);
+      await leaderboardService.refreshCache();
+
+      expect(leaderboardService.getEloByRank('#50 Unreal')).toBeNull();
+    });
+
+    test('returns null when rankStr is null or does not contain a rank number', () => {
+      expect(leaderboardService.getEloByRank(null)).toBeNull();
+      expect(leaderboardService.getEloByRank('Elite')).toBeNull();
+      expect(leaderboardService.getEloByRank('')).toBeNull();
+    });
+
+    test('returns null on cold start when cache has not been populated yet', () => {
+      expect(leaderboardService.getEloByRank('#4 Unreal')).toBeNull();
+    });
+  });
 });
