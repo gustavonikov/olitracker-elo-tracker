@@ -143,7 +143,7 @@ const PlayerService = {
     // Graceful degradation: if cache is empty (cold start) or rank not found, resolvedHeaderElo stays null.
     let resolvedHeaderElo = result.headerElo || null;
     if (!resolvedHeaderElo && isSimplified && result.headerRank) {
-      const lbElo = leaderboardService.getEloByRank(result.headerRank);
+      const lbElo = await leaderboardService.getEloByRank(result.headerRank);
       if (lbElo) {
         resolvedHeaderElo = lbElo;
         logger.debug(`[PlayerService] 📊 LB ELO fallback: ${username} → ${resolvedHeaderElo} (${result.headerRank})`);
@@ -185,8 +185,12 @@ const PlayerService = {
       }
     }
 
-    const nextRank = await leaderboardService.getNextRankInfo(currentRank, currentElo, source);
-    const leadRank = await leaderboardService.getLeadRankInfo(currentRank, currentElo, source);
+    // ELO for Threat/Next enrichment: prefer resolvedHeaderElo (real-time: API → LB) over history.
+    // Ensures both the player's ELO and the opponent's ELO in the leaderboard come from the same
+    // temporal source, preventing cross-source delta errors (e.g., "2449 to #3" when should be "1038").
+    const playerEloForEnrichment = resolvedHeaderElo || currentElo;
+    const nextRank = await leaderboardService.getNextRankInfo(currentRank, playerEloForEnrichment, source);
+    const leadRank = await leaderboardService.getLeadRankInfo(currentRank, playerEloForEnrichment, source);
 
     const processedData = {
       username: result.username,
@@ -210,9 +214,15 @@ const PlayerService = {
     let lastEloSyncTime = cachedEntry ? (cachedEntry.lastEloSyncTime || now) : now;
 
     // ELO source is layout-dependent:
-    // - Simplified: uses headerElo (real-time snapshot) — updates before match history.
+    // - Simplified: uses resolvedHeaderElo (real-time: API header → leaderboard cache).
+    //   If all real-time sources are null (API bug + cold LB cache), falls back to
+    //   previousEloOverride to freeze the overlay rather than cross-source comparison
+    //   against days[0].currentElo (historical, slow to update = false MATCH FINISH risk).
     // - Hibari/default: uses days[0].currentElo (match history) — consistent with netChange display.
-    const currentEloForDetection = isSimplified ? (resolvedHeaderElo || currentElo) : currentElo;
+    const clientPreviousElo = previousEloOverride ? parseInt(previousEloOverride, 10) : 0;
+    const currentEloForDetection = isSimplified
+      ? (resolvedHeaderElo || clientPreviousElo || currentElo)
+      : currentElo;
     const cachedEloForFallback = isSimplified
       ? (cachedEntry?.data?.headerElo || 0)
       : (cachedEntry?.data?.days?.[0]?.currentElo || 0);

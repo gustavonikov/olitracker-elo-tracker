@@ -304,15 +304,20 @@ async function getLeaderboardSuggestions() {
 }
 
 /**
- * Returns the ELO of a player at a given rank position from the in-memory cache.
- * Synchronous — reads directly from leaderboardCache without any I/O.
- * May return null on cold start before the cache is populated (graceful degradation).
+ * Returns the ELO of a player at a given rank position from the leaderboard cache.
+ * Async — awaits the KV initialization promise (_loadPromise) if it is still in flight,
+ * preventing a cold-start race condition where the cache is empty because the KV read
+ * has not yet resolved. After initialization resolves, reads directly from in-memory cache.
  * Implicitly scoped to top 100: players not in the leaderboard return null.
  *
  * @param {string|null} rankStr - Rank string (e.g., '#4 Unreal', '#12 Unreal').
- * @returns {number|null} ELO value or null if the rank is not found in the cache.
+ * @returns {Promise<number|null>} ELO value or null if the rank is not found in the cache.
  */
-function getEloByRank(rankStr) {
+async function getEloByRank(rankStr) {
+  // Cold-start guard: if KV initialization is still in progress, wait for it before reading.
+  // This prevents returning null from an empty in-memory cache when KV data is already available.
+  if (_loadPromise) await _loadPromise;
+
   const match = rankStr?.match(/#(\d+)/);
   if (!match) return null;
   const rankNum = parseInt(match[1], 10);

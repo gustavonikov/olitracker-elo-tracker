@@ -285,24 +285,38 @@ describe('LeaderboardService - Full Suite', () => {
       ]);
       await leaderboardService.refreshCache();
 
-      expect(leaderboardService.getEloByRank('#4 Unreal')).toBe(74107);
+      expect(await leaderboardService.getEloByRank('#4 Unreal')).toBe(74107);
     });
 
     test('returns null when rank is not in the cache (player outside top 100)', async () => {
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, name: 'P1', elo: 90000 }]);
       await leaderboardService.refreshCache();
 
-      expect(leaderboardService.getEloByRank('#50 Unreal')).toBeNull();
+      expect(await leaderboardService.getEloByRank('#50 Unreal')).toBeNull();
     });
 
-    test('returns null when rankStr is null or does not contain a rank number', () => {
-      expect(leaderboardService.getEloByRank(null)).toBeNull();
-      expect(leaderboardService.getEloByRank('Elite')).toBeNull();
-      expect(leaderboardService.getEloByRank('')).toBeNull();
+    test('returns null when rankStr is null or does not contain a rank number', async () => {
+      expect(await leaderboardService.getEloByRank(null)).toBeNull();
+      expect(await leaderboardService.getEloByRank('Elite')).toBeNull();
+      expect(await leaderboardService.getEloByRank('')).toBeNull();
     });
 
-    test('returns null on cold start when cache has not been populated yet', () => {
-      expect(leaderboardService.getEloByRank('#4 Unreal')).toBeNull();
+    test('returns null on cold start when cache has not been populated yet', async () => {
+      expect(await leaderboardService.getEloByRank('#4 Unreal')).toBeNull();
+    });
+
+    test('awaits _loadPromise guard when initialize() is in progress (cold-start race condition)', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValue(JSON.stringify({
+        data: [{ rank: 4, name: 'TynnKz', elo: 74210 }],
+        timestamp: Date.now()
+      }));
+
+      const initPromise = leaderboardService.initialize();
+      const eloPromise = leaderboardService.getEloByRank('#4 Unreal');
+      const [, elo] = await Promise.all([initPromise, eloPromise]);
+
+      expect(elo).toBe(74210);
     });
   });
 });
