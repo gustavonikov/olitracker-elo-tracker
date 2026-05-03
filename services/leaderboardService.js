@@ -314,9 +314,17 @@ async function getLeaderboardSuggestions() {
  * @returns {Promise<number|null>} ELO value or null if the rank is not found in the cache.
  */
 async function getEloByRank(rankStr) {
-  // Cold-start guard: if KV initialization is still in progress, wait for it before reading.
-  // This prevents returning null from an empty in-memory cache when KV data is already available.
-  if (_loadPromise) await _loadPromise;
+  // Cold-start guard: trigger lazy init if it hasn't started yet (same pattern as getNextRankInfo).
+  // Without this, a cold-start invocation where getEloByRank is called before getNextRankInfo
+  // (playerService line 146 vs 192) would read an empty cache and return null, causing
+  // playerEloForEnrichment to fall back to stale history ELO (e.g. 72711 → 2449 diff).
+  if (!_initialized) {
+    _initialized = true;
+    _loadPromise = initialize();
+    await _loadPromise;
+  } else if (_loadPromise) {
+    await _loadPromise;
+  }
 
   const match = rankStr?.match(/#(\d+)/);
   if (!match) return null;

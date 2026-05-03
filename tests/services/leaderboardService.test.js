@@ -318,5 +318,17 @@ describe('LeaderboardService - Full Suite', () => {
 
       expect(elo).toBe(74210);
     });
+
+    test('triggers lazy init and returns ELO when called before any other leaderboard method (!_initialized path)', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValue(JSON.stringify({
+        data: [{ rank: 4, name: 'TynnKz', elo: 74210 }],
+        timestamp: Date.now()
+      }));
+
+      const elo = await leaderboardService.getEloByRank('#4 Unreal');
+
+      expect(elo).toBe(74210);
+    });
   });
 });
