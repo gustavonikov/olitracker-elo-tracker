@@ -303,10 +303,28 @@ async function getLeaderboardSuggestions() {
   }));
 }
 
+/**
+ * Returns the ELO of a player at a given rank position from the in-memory cache.
+ * Synchronous — reads directly from leaderboardCache without any I/O.
+ * May return null on cold start before the cache is populated (graceful degradation).
+ * Implicitly scoped to top 100: players not in the leaderboard return null.
+ *
+ * @param {string|null} rankStr - Rank string (e.g., '#4 Unreal', '#12 Unreal').
+ * @returns {number|null} ELO value or null if the rank is not found in the cache.
+ */
+function getEloByRank(rankStr) {
+  const match = rankStr?.match(/#(\d+)/);
+  if (!match) return null;
+  const rankNum = parseInt(match[1], 10);
+  const player = leaderboardCache.find(p => p.rank === rankNum);
+  return player?.elo ?? null;
+}
+
 module.exports = {
   initialize,
   refreshCache,
   getNextRankInfo,
   getLeadRankInfo,
-  getLeaderboardSuggestions
+  getLeaderboardSuggestions,
+  getEloByRank
 };
