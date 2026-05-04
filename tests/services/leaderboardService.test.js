@@ -241,6 +241,18 @@ describe('LeaderboardService - Full Suite', () => {
       expect(await leaderboardService.getLeadRankInfo('#10', 1000)).toBeNull();
     });
 
+    test('getLeadRankInfo returns null when playerElo is 0 (prevents negative leadElo from 0 - targetElo)', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 4, name: 'GH TynnKz', elo: 74956 },
+        { rank: 5, name: 'Other', elo: 63406 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      const result = await leaderboardService.getLeadRankInfo('#4 Unreal', 0);
+
+      expect(result).toBeNull();
+    });
+
     test('getNextRankInfo handles missing rank regex match', async () => {
       scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 100, elo: 5000 }]);
       await leaderboardService.refreshCache();

@@ -290,6 +290,21 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(result.eloChanged).toBe(true);
     });
 
+    test('simplified=true: leaderboard ELO fallback uses days[0].rank when both headerElo and headerRank are null (full API failure)', async () => {
+      lb.getEloByRank.mockResolvedValue(74956);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'Nikov',
+        days: [{ currentElo: 0, rank: '#4 Unreal' }],
+        headerElo: null,
+        headerRank: null
+      });
+
+      const result = await ps.getPlayerData('Nikov', 'overlay', 73000, null, true);
+
+      expect(lb.getEloByRank).toHaveBeenCalledWith('#4 Unreal');
+      expect(result.headerElo).toBe(74956);
+    });
+
     test('simplified=false: leaderboard ELO fallback does NOT fire for non-simplified requests', async () => {
       lb.getEloByRank.mockResolvedValue(74500);
       sc.fetchPlayerData.mockResolvedValue({
