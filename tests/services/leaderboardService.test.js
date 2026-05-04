@@ -210,6 +210,33 @@ describe('LeaderboardService - Full Suite', () => {
       expect(await leaderboardService.getNextRankInfo('#10', 1000)).toBeNull();
     });
 
+    test('getNextRankInfo returns null when playerElo is 0 (Oli API cold-profile bug)', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 3, name: 'Opponent', elo: 75160 },
+        { rank: 4, name: 'Player', elo: 74948 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      const result = await leaderboardService.getNextRankInfo('#4 Unreal', 0);
+
+      expect(result).toBeNull();
+    });
+
+    test('getNextRankInfo returns correct eloNeeded when playerElo is valid', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 3, name: 'Opponent', elo: 75160 },
+        { rank: 4, name: 'Player', elo: 74948 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      const result = await leaderboardService.getNextRankInfo('#4 Unreal', 74948);
+
+      expect(result).not.toBeNull();
+      expect(result.eloNeeded).toBe(212);
+      expect(result.targetElo).toBe(75160);
+      expect(result.targetRank).toBe('#3');
+    });
+
     test('getLeadRankInfo returns null if leaderboard is empty', async () => {
       expect(await leaderboardService.getLeadRankInfo('#10', 1000)).toBeNull();
     });

@@ -227,8 +227,10 @@ async function getNextRankInfo(currentRankStr, playerElo, _source = 'web') {
     if (targetPlayer) targetElo = targetPlayer.elo;
   }
 
-  // Return data if the target has more ELO
-  if (targetElo && targetElo > playerElo) {
+  // Return data if the target has more ELO.
+  // Guard: playerElo must be > 0 — when the Oli API returns null/0 ELO (known cold-profile bug),
+  // the condition targetElo > 0 would be true and eloNeeded would equal targetElo instead of the diff.
+  if (targetElo && playerElo > 0 && targetElo > playerElo) {
     return {
       targetRank: `#${targetRankNum}`,
       targetElo: targetElo,
