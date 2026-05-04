@@ -139,14 +139,16 @@ const PlayerService = {
     // ranked_stats.elo can return null/0 from the Oli API (confirmed May 2026 — Unreal duo sessions).
     // When headerElo is absent and the request is from a simplified layout, attempt resolution
     // from the in-memory leaderboard cache using the rank position.
-    // Only applicable to top-100 Unreal players — rank is still returned even when elo is null.
+    // Rank fallback: headerRank can also be null during full API failure — use days[0].rank as secondary
+    // rank source (match history rank is still reliable even when ranked_stats is unavailable).
     // Graceful degradation: if cache is empty (cold start) or rank not found, resolvedHeaderElo stays null.
     let resolvedHeaderElo = result.headerElo || null;
-    if (!resolvedHeaderElo && isSimplified && result.headerRank) {
-      const lbElo = await leaderboardService.getEloByRank(result.headerRank);
+    const rankForLbFallback = result.headerRank || result.days?.[0]?.rank;
+    if (!resolvedHeaderElo && isSimplified && rankForLbFallback) {
+      const lbElo = await leaderboardService.getEloByRank(rankForLbFallback);
       if (lbElo) {
         resolvedHeaderElo = lbElo;
-        logger.debug(`[PlayerService] 📊 LB ELO fallback: ${username} → ${resolvedHeaderElo} (${result.headerRank})`);
+        logger.debug(`[PlayerService] 📊 LB ELO fallback: ${username} → ${resolvedHeaderElo} (${rankForLbFallback})`);
       }
     }
 

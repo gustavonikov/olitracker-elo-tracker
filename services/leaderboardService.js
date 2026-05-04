@@ -271,7 +271,7 @@ async function getLeadRankInfo(currentRankStr, playerElo, _source = 'web') {
   const targetRankNum = currentRankNum + 1;
   const targetPlayer = leaderboardCache.find(p => p.rank === targetRankNum);
 
-  if (targetPlayer) {
+  if (targetPlayer && playerElo > 0) {
     const diff = playerElo - targetPlayer.elo;
     return {
       targetRank: `#${targetRankNum}`,
