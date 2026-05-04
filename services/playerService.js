@@ -135,20 +135,24 @@ const PlayerService = {
       logger.info(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
-    // Leaderboard ELO Fallback (Simplified layout, 3rd tier):
+    // Leaderboard ELO Fallback:
     // ranked_stats.elo can return null/0 from the Oli API (confirmed May 2026 — Unreal duo sessions).
-    // When headerElo is absent and the request is from a simplified layout, attempt resolution
-    // from the in-memory leaderboard cache using the rank position.
     // Rank fallback: headerRank can also be null during full API failure — use days[0].rank as secondary
     // rank source (match history rank is still reliable even when ranked_stats is unavailable).
-    // Graceful degradation: if cache is empty (cold start) or rank not found, resolvedHeaderElo stays null.
+    // lbEloFallback is resolved for ALL requests so that rank chip enrichment (nextRank/leadRank)
+    // works in dashboard mode when Oli is cold. resolvedHeaderElo (returned as headerElo) is only
+    // set from LB for simplified layouts — preserving the correct ELO detection source for hibari.
+    // Graceful degradation: if cache is empty (cold start) or rank not found, both stay null.
     let resolvedHeaderElo = result.headerElo || null;
     const rankForLbFallback = result.headerRank || result.days?.[0]?.rank;
-    if (!resolvedHeaderElo && isSimplified && rankForLbFallback) {
-      const lbElo = await leaderboardService.getEloByRank(rankForLbFallback);
-      if (lbElo) {
-        resolvedHeaderElo = lbElo;
-        logger.debug(`[PlayerService] 📊 LB ELO fallback: ${username} → ${resolvedHeaderElo} (${rankForLbFallback})`);
+    let lbEloFallback = null;
+    if (!resolvedHeaderElo && rankForLbFallback) {
+      lbEloFallback = await leaderboardService.getEloByRank(rankForLbFallback);
+      if (lbEloFallback && isSimplified) {
+        resolvedHeaderElo = lbEloFallback;
+        logger.debug(`[PlayerService] 📊 LB ELO fallback (simplified): ${username} → ${resolvedHeaderElo} (${rankForLbFallback})`);
+      } else if (lbEloFallback) {
+        logger.debug(`[PlayerService] 📊 LB ELO fallback (enrichment-only): ${username} → ${lbEloFallback} (${rankForLbFallback})`);
       }
     }
 
@@ -188,9 +192,9 @@ const PlayerService = {
     }
 
     // ELO for Threat/Next enrichment: prefer resolvedHeaderElo (real-time: API → LB) over history.
-    // Ensures both the player's ELO and the opponent's ELO in the leaderboard come from the same
-    // temporal source, preventing cross-source delta errors (e.g., "2449 to #3" when should be "1038").
-    const playerEloForEnrichment = resolvedHeaderElo || currentElo;
+    // lbEloFallback is the third tier: used for enrichment even when isSimplified=false,
+    // so that rank chips can be computed from leaderboard cache when Oli API is cold.
+    const playerEloForEnrichment = resolvedHeaderElo || lbEloFallback || currentElo;
     const nextRank = await leaderboardService.getNextRankInfo(currentRank, playerEloForEnrichment, source);
     const leadRank = await leaderboardService.getLeadRankInfo(currentRank, playerEloForEnrichment, source);
 

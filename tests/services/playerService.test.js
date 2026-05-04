@@ -305,15 +305,18 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(result.headerElo).toBe(74956);
     });
 
-    test('simplified=false: leaderboard ELO fallback does NOT fire for non-simplified requests', async () => {
+    test('simplified=false: LB is called for enrichment but headerElo stays null (not a simplified layout)', async () => {
       lb.getEloByRank.mockResolvedValue(74500);
       sc.fetchPlayerData.mockResolvedValue({
-        username: 'Nikov', days: [{ currentElo: 0 }], headerElo: 0, headerRank: '#4 Unreal'
+        username: 'Nikov', days: [{ currentElo: 0, rank: '#4 Unreal' }], headerElo: 0, headerRank: '#4 Unreal'
       });
 
-      await ps.getPlayerData('Nikov', 'overlay', null, null, false);
+      const result = await ps.getPlayerData('Nikov', 'overlay', null, null, false);
 
-      expect(lb.getEloByRank).not.toHaveBeenCalled();
+      expect(lb.getEloByRank).toHaveBeenCalledWith('#4 Unreal');
+      expect(result.headerElo).toBeNull();
+      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
+      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
     });
 
     test('simplified=true: freezes overlay (eloChanged=false) when all real-time sources null and previousElo exists', async () => {
