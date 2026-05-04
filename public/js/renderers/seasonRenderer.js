@@ -48,7 +48,7 @@ class SeasonRenderer {
     const totalMatches = seasonal.history.reduce((acc, d) => acc + (d.matches || 0), 0);
     const avgMatchesPerDay = (totalMatches / activeDays).toFixed(1);
 
-    const monthlyGroups = this._groupHistoryByMonth(historySorted, seasonAvg);
+    const monthlyGroups = this._groupHistoryByMonth(historySorted);
     const sortedMonthKeys = Object.keys(monthlyGroups).sort(() => 0);
 
     // --- RESTORE PEAK LOGIC ---
@@ -103,7 +103,7 @@ class SeasonRenderer {
                                     <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain} <span>TOTAL GAIN</span></span>
                                     <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} <span>AVG GAIN</span></span>
                                     ${data.avgWinPct != null ? `<span class="month-winrate">${data.avgWinPct}% <span>AVG WIN</span></span>` : ''}
-                                    ${sortedMonthKeys.length > 1 ? `<span class="month-perf ${perfClass}">${perfSign}${data.perf}% PERF</span>` : ''}
+                                    ${data.perf != null ? `<span class="month-perf ${perfClass}">${perfSign}${data.perf}% PERF</span>` : ''}
                                 </h3>
                                 <div class="chips-grid">
                                     ${data.days.map(day => this._buildSuperChip(day)).join('')}
@@ -123,9 +123,9 @@ class SeasonRenderer {
   /**
      * Groups the history array by month and year.
      * @param {Array} history
-     * @param {number} seasonAvg - Global average to calculate relative performance
      */
-  static _groupHistoryByMonth(history, seasonAvg) {
+  static _groupHistoryByMonth(history) {
+    const monthsMap = { JANUARY: 0, FEBRUARY: 1, MARCH: 2, APRIL: 3, MAY: 4, JUNE: 5, JULY: 6, AUGUST: 7, SEPTEMBER: 8, OCTOBER: 9, NOVEMBER: 10, DECEMBER: 11 };
     const groups = {};
     history.forEach(entry => {
       const month = entry.date.split(' ')[0].toUpperCase();
@@ -144,7 +144,7 @@ class SeasonRenderer {
       }
     });
 
-    // Calculate avg, win rate, and performance delta for each group
+    // Calculate avg and win rate for each group
     for (const key in groups) {
       const data = groups[key];
       const monthActiveDays = data.activeDays || 1;
@@ -152,14 +152,24 @@ class SeasonRenderer {
       data.avgWinPct = data.totalMatchesWithWins > 0
         ? Math.round((data.totalWins / data.totalMatchesWithWins) * 100)
         : null;
-
-      // Avoid division by zero, calculate delta % vs season
-      if (seasonAvg > 0) {
-        data.perf = Math.round(((data.avg / seasonAvg) - 1) * 100);
-      } else {
-        data.perf = 0;
-      }
+      data.perf = null;
     }
+
+    // Calculate month-over-month performance delta (chronological order)
+    const chronologicalKeys = Object.keys(groups).sort((a, b) => {
+      const [mA, yA] = a.split(' ');
+      const [mB, yB] = b.split(' ');
+      if (yA !== yB) return parseInt(yA, 10) - parseInt(yB, 10);
+      return monthsMap[mA] - monthsMap[mB];
+    });
+
+    chronologicalKeys.forEach((key, index) => {
+      if (index === 0) return;
+      const prevAvg = groups[chronologicalKeys[index - 1]].avg;
+      if (prevAvg !== 0) {
+        groups[key].perf = Math.round(((groups[key].avg / prevAvg) - 1) * 100);
+      }
+    });
 
     return groups;
   }

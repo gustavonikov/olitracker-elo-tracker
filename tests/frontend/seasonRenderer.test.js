@@ -36,7 +36,7 @@ describe('SeasonRenderer', () => {
   });
 
   test('_groupHistoryByMonth groups data correctly', () => {
-    const groups = window.SeasonRenderer._groupHistoryByMonth(mockSeasonal.history, 83);
+    const groups = window.SeasonRenderer._groupHistoryByMonth(mockSeasonal.history);
 
     const janKey = `JANUARY ${new Date().getFullYear()}`;
     expect(groups[janKey].days.length).toBe(2);
@@ -64,7 +64,7 @@ describe('SeasonRenderer', () => {
       { date: 'May 02', gain: 0,   matches: 0 },
       { date: 'May 03', gain: 100, matches: 2 }
     ];
-    const groups = window.SeasonRenderer._groupHistoryByMonth(historyWithZeroDay, 100);
+    const groups = window.SeasonRenderer._groupHistoryByMonth(historyWithZeroDay);
     const mayKey = `MAY ${new Date().getFullYear()}`;
 
     expect(groups[mayKey].avg).toBe(200);
@@ -86,6 +86,51 @@ describe('SeasonRenderer', () => {
     expect(html).toContain('PEAK WIN %');
     expect(html).toContain('92%');
     expect(html).toContain('34W');
+  });
+
+  test('_groupHistoryByMonth: first month has perf null, second month calculates vs previous', () => {
+    const history = [
+      { date: 'April 01', gain: 100, matches: 2 },
+      { date: 'April 02', gain: 300, matches: 4 },
+      { date: 'May 01', gain: 300, matches: 3 },
+      { date: 'May 02', gain: 300, matches: 3 }
+    ];
+    const year = new Date().getFullYear();
+    const groups = window.SeasonRenderer._groupHistoryByMonth(history);
+
+    expect(groups[`APRIL ${year}`].perf).toBeNull();
+    expect(groups[`MAY ${year}`].perf).toBe(50);
+  });
+
+  test('_groupHistoryByMonth: perf stays null when previous month avg is zero', () => {
+    const history = [
+      { date: 'March 01', gain: 0, matches: 0 },
+      { date: 'April 01', gain: 200, matches: 3 }
+    ];
+    const year = new Date().getFullYear();
+    const groups = window.SeasonRenderer._groupHistoryByMonth(history);
+
+    expect(groups[`MARCH ${year}`].perf).toBeNull();
+    expect(groups[`APRIL ${year}`].perf).toBeNull();
+  });
+
+  test('buildSeasonView: PERF chip absent for first month, present for second', () => {
+    const seasonal = {
+      history: [
+        { date: 'April 01', gain: 200, matches: 3 },
+        { date: 'May 01', gain: 300, matches: 3 }
+      ],
+      peak: { value: 300, date: 'May 01' }
+    };
+    const html = window.SeasonRenderer.buildSeasonView(seasonal, 'Player1');
+
+    const perfMatches = (html.match(/month-perf/g) || []).length;
+    expect(perfMatches).toBe(1);
+
+    const aprilStart = html.indexOf('APRIL');
+    const mayStart = html.indexOf('MAY 20');
+    const aprilSection = html.substring(aprilStart, mayStart > aprilStart ? mayStart : html.length);
+    expect(aprilSection).not.toContain('month-perf');
   });
 
   test('_buildSuperChip assigns correct classes based on gain', () => {
