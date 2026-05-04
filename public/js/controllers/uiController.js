@@ -191,7 +191,8 @@ class UIController {
         seasonal: isFirst ? data.seasonal : null,
         avatar: isFirst ? (data.avatar ?? null) : null,
         usedFallback: data._usedFallback,
-        isOwner: isFirst && isOwner
+        isOwner: isFirst && isOwner,
+        rankRetried: data._rankRetried || false
       });
     }).join('');
 
@@ -203,13 +204,14 @@ class UIController {
       // Rank-chip cold-start retry: leaderboard may not be ready on first render.
       // If the player has a rank but chip data is missing, retry after 4s (silent).
       const firstDay = displayDays[0];
-      if (firstDay?.rank && !data.nextRank && !data.leadRank) {
+      if (firstDay?.rank && !data.nextRank && !data.leadRank && !data._rankRetried) {
         clearTimeout(UIController._rankRetryTimer);
         UIController._rankRetryTimer = setTimeout(async () => {
           if (!document.querySelector('.rank-chip.skeleton')) return;
           try {
             const freshData = await window.fetchPlayerData(data.username, 'rank-chip-retry');
-            if (freshData && (freshData.nextRank || freshData.leadRank)) {
+            if (freshData) {
+              freshData._rankRetried = true;
               UIController.setResult(freshData, currentTab);
             }
           } catch { /* silent — user can refresh manually if retry fails */ }

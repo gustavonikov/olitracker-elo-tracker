@@ -190,7 +190,7 @@ class CardRenderer {
    * @param {string|null} avatar - URL from cached_avatar (API path only). Null on scraper fallback.
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried = false) {
     const safeUser = escapeHtml(username);
     const avatarHtml = avatar
       ? `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`
@@ -215,8 +215,8 @@ class CardRenderer {
     const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
 
     // Mirror backend logic: Next rank only exists if rank > 1. Threat only exists if rank < 100.
-    const expectsNextRank = rankNum !== null && rankNum > 1;
-    const expectsLeadRank = rankNum !== null && rankNum < 100;
+    const expectsNextRank = rankNum !== null && rankNum > 1 && !rankRetried;
+    const expectsLeadRank = rankNum !== null && rankNum < 100 && !rankRetried;
 
     if (!nextRankInfo && !leadRankInfo && !hasRankPosition) return '';
 
@@ -320,7 +320,8 @@ class CardRenderer {
       nextRankInfo = null,
       leadRankInfo = null,
       seasonal = null,
-      avatar = null
+      avatar = null,
+      rankRetried = false
     } = context;
 
     const net = String(day.netChange);
@@ -345,7 +346,7 @@ class CardRenderer {
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar) : ''}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">
