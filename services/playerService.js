@@ -195,6 +195,15 @@ const PlayerService = {
     // lbEloFallback is the third tier: used for enrichment even when isSimplified=false,
     // so that rank chips can be computed from leaderboard cache when Oli API is cold.
     const playerEloForEnrichment = resolvedHeaderElo || lbEloFallback || currentElo;
+
+    // Display coherence: if the history ELO is 0 but chips were computed from lbEloFallback,
+    // backfill days[0].currentElo so the stats row ("Current: X ELO") reflects the same source.
+    // API data (any non-zero value) is never overwritten — falsy guard ensures priority.
+    if (!currentElo && lbEloFallback && latestDay) {
+      latestDay.currentElo = lbEloFallback;
+      currentElo = lbEloFallback;
+    }
+
     const nextRank = await leaderboardService.getNextRankInfo(currentRank, playerEloForEnrichment, source);
     const leadRank = await leaderboardService.getLeadRankInfo(currentRank, playerEloForEnrichment, source);
 

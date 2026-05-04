@@ -317,6 +317,18 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(result.headerElo).toBeNull();
       expect(lb.getNextRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
       expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
+      expect(result.days[0].currentElo).toBe(74500);
+    });
+
+    test('simplified=false: does NOT overwrite non-zero currentElo with lbEloFallback (API priority)', async () => {
+      lb.getEloByRank.mockResolvedValue(74500);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'Nikov', days: [{ currentElo: 75026, rank: '#4 Unreal' }], headerElo: 75026, headerRank: '#4 Unreal'
+      });
+
+      const result = await ps.getPlayerData('Nikov', 'overlay', null, null, false);
+
+      expect(result.days[0].currentElo).toBe(75026);
     });
 
     test('simplified=true: freezes overlay (eloChanged=false) when all real-time sources null and previousElo exists', async () => {
