@@ -77,10 +77,6 @@ const PlayerService = {
       d.setUTCDate(d.getUTCDate() - 2);
       const bridgeLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
       bridgeElo = preloadedStats.history.find(h => h.date === bridgeLabel)?.endElo ?? null;
-    } else if (previousEloOverride && previousEloOverride > 0) {
-      // V4.4 Fix: Overlay doesn't fetch history (expensive), but it is passed previousEloOverride
-      // from the client's memory. We use this as a fast bridge to compute the first match's delta.
-      bridgeElo = parseInt(previousEloOverride, 10);
     }
 
     // Re-check lock: another request may have registered a scrapePromise while we

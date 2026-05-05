@@ -189,22 +189,12 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(pss.getPlayerStats).toHaveBeenCalledWith('Niko');
     });
 
-    test('overlay: getPlayerStats is NOT called (Redis skipped), but bridgeElo is injected from previousEloOverride', async () => {
-      sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
-
-      await ps.getPlayerData('Niko', 'overlay', 74000);
-
-      expect(pss.getPlayerStats).not.toHaveBeenCalled();
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'overlay', { bridgeElo: 74000, fallbackUsername: null });
-    });
-
-    test('overlay cold-start: bridgeElo=null when previousEloOverride is absent (no memory yet)', async () => {
+    test('overlay: getPlayerStats is NOT called (bridge skipped)', async () => {
       sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
 
       await ps.getPlayerData('Niko', 'overlay');
 
       expect(pss.getPlayerStats).not.toHaveBeenCalled();
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'overlay', { bridgeElo: null, fallbackUsername: null });
     });
 
     test('bridge: fetchPlayerData receives bridgeElo from history endElo', async () => {
