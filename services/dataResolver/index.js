@@ -88,10 +88,12 @@ async function _getPersistedEpicId(username) {
  *
  * @param {string} username - Epic username to scrape.
  * @param {string} source - Request origin.
+ * @param {number|null} [bridgeElo=null] - Optional ELO bridge forwarded from playerService.
+ *   Ensures the scraper fallback path has the same bridge context as the API primary path.
  * @returns {Promise<Object>} Transformed player data.
  * @private
  */
-async function _useScraper(username, source) {
+async function _useScraper(username, source, bridgeElo = null) {
   const isLockdown = await securityService.isLockdownActive();
   if (isLockdown) {
     const remainingMS = securityService.getLockdownRemaining();
@@ -102,7 +104,7 @@ async function _useScraper(username, source) {
   const { html, finalUrl } = await fetcher.fetchPlayerPage(username);
   await statsService.recordDataFetch(source, 'player', username, 'scraper');
   const parsed = parser.parsePlayerPage(html, username);
-  return transformer.transformPlayerData({ ...parsed, url: finalUrl });
+  return transformer.transformPlayerData({ ...parsed, url: finalUrl }, { bridgeElo });
 }
 
 /**
@@ -149,7 +151,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
       if (isRetriable && fallbackUsername) {
         logger.warn(`[api:stats] ⚠️ Fast-Path API failed for ${epicId}. Triggering Zero-Redis Fallback for '${fallbackUsername}'...`);
         try {
-          const data = await _useScraper(fallbackUsername, source);
+          const data = await _useScraper(fallbackUsername, source, bridgeElo);
           data._usedFallback = true;
           data._epicId = epicId;
           return data;
@@ -176,7 +178,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
       // Search itself failed (404 or network error) — use scraper as last resort
       logger.warn(`[Strategy] Search failed for '${username}' (${searchErr.status || searchErr.message}), routing to scraper.`);
       try {
-        const data = await _useScraper(username, source);
+        const data = await _useScraper(username, source, bridgeElo);
         data._usedFallback = true;
         return data;
       } catch (scraperErr) {
@@ -209,7 +211,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
     if (isRetriable) {
       logger.warn(`[Strategy] API failed (${apiErr.status}) for '${username}', falling back to scraper.`);
       try {
-        const data = await _useScraper(username, source);
+        const data = await _useScraper(username, source, bridgeElo);
         data._usedFallback = true;
         return data;
       } catch (scraperErr) {

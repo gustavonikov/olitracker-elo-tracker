@@ -161,6 +161,137 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     });
   });
 
+  describe('Session Start ELO — localStorage persistence', () => {
+    const todayUtc = new Date().toISOString().split('T')[0];
+
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    test('saves headerElo when no matches today and no yesterday with matches', () => {
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 75100,
+        days: [
+          { currentElo: 75100, rank: '#4 Unreal', netChange: '+0', label: 'Today', entries: [] },
+          { currentElo: 75100, rank: '#4 Unreal', netChange: '+0', label: 'Yesterday', entries: [] }
+        ]
+      };
+
+      window.updateOverlay(mockData);
+
+      const saved = JSON.parse(localStorage.getItem('overlay_session_start_elo'));
+      expect(saved).not.toBeNull();
+      expect(saved.elo).toBe(75100);
+      expect(saved.date).toBe(todayUtc);
+    });
+
+    test('does NOT save when matches already exist today (entries.length > 0)', () => {
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 75399,
+        days: [
+          { currentElo: 75399, rank: '#4 Unreal', netChange: '+141', label: 'Today', entries: ['+70|8|88|Victory (Duos)'] }
+        ]
+      };
+
+      window.updateOverlay(mockData);
+
+      expect(localStorage.getItem('overlay_session_start_elo')).toBeNull();
+    });
+
+    test('does NOT save when yesterday bucket has ranked matches', () => {
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 75100,
+        days: [
+          { currentElo: 75100, rank: '#4 Unreal', netChange: '+0', label: 'Today', entries: [] },
+          { currentElo: 74200, rank: '#5 Unreal', netChange: '+300', label: 'Yesterday', entries: ['+100|5|40|Victory (Duos)'] }
+        ]
+      };
+
+      window.updateOverlay(mockData);
+
+      expect(localStorage.getItem('overlay_session_start_elo')).toBeNull();
+    });
+
+    test('does NOT overwrite an already-saved entry for today', () => {
+      localStorage.setItem('overlay_session_start_elo', JSON.stringify({ date: todayUtc, elo: 75000 }));
+
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 75100,
+        days: [
+          { currentElo: 75100, rank: '#4 Unreal', netChange: '+0', label: 'Today', entries: [] }
+        ]
+      };
+
+      window.updateOverlay(mockData);
+
+      const saved = JSON.parse(localStorage.getItem('overlay_session_start_elo'));
+      expect(saved.elo).toBe(75000);
+    });
+
+    test('fetchOverlayData appends sessionStartElo to URL when saved for today', async () => {
+      localStorage.setItem('overlay_session_start_elo', JSON.stringify({ date: todayUtc, elo: 75000 }));
+
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'testplayer',
+          days: [{ currentElo: 1100, rank: 'Gold #1', netChange: '+50', label: 'Today', entries: [] }],
+          overlayConfig: { forceNextPoll: 30000 }
+        })
+      });
+
+      await window.fetchOverlayData();
+
+      const calledUrl = global.fetch.mock.calls[0][0];
+      expect(calledUrl).toContain('sessionStartElo=75000');
+    });
+
+    test('fetchOverlayData does NOT append sessionStartElo when localStorage is empty', async () => {
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'testplayer',
+          days: [{ currentElo: 1100, rank: 'Gold #1', netChange: '+50', label: 'Today', entries: [] }],
+          overlayConfig: { forceNextPoll: 30000 }
+        })
+      });
+
+      await window.fetchOverlayData();
+
+      const calledUrl = global.fetch.mock.calls[0][0];
+      expect(calledUrl).not.toContain('sessionStartElo');
+    });
+
+    test('fetchOverlayData removes stale entry and does NOT send it when date is yesterday', async () => {
+      const yesterday = new Date();
+      yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+      const yesterdayStr = yesterday.toISOString().split('T')[0];
+      localStorage.setItem('overlay_session_start_elo', JSON.stringify({ date: yesterdayStr, elo: 74000 }));
+
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'testplayer',
+          days: [{ currentElo: 1100, rank: 'Gold #1', netChange: '+50', label: 'Today', entries: [] }],
+          overlayConfig: { forceNextPoll: 30000 }
+        })
+      });
+
+      await window.fetchOverlayData();
+
+      const calledUrl = global.fetch.mock.calls[0][0];
+      expect(calledUrl).not.toContain('sessionStartElo');
+      expect(localStorage.getItem('overlay_session_start_elo')).toBeNull();
+    });
+  });
+
   describe('Simplified Layouts', () => {
     test('simplified-h renders rank and ELO but NO daily gain', () => {
       window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-h');
