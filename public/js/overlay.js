@@ -10,6 +10,12 @@ let CURRENT_MIN_POLL = null;
 let CURRENT_MAX_POLL = null;
 const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1234 }
 
+// --- SESSION START ELO ---
+// Captures the real-time ELO (headerElo) before the first ranked match of the day.
+// Stored in localStorage with a UTC date key — auto-expires on next UTC day.
+// Used as bridgeElo on the server to compute the first match's delta without Redis.
+const SESSION_ELO_KEY = 'overlay_session_start_elo'; // { date: 'YYYY-MM-DD', elo: number }
+
 // --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 
@@ -170,10 +176,28 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const previousElo = eloMemory[epicId] || null;
     const platformParam = urlParams.get('platform');
 
+    // Session Start ELO: read from localStorage (same UTC day only).
+    // Sent to server as bridgeElo for first-match delta calculation.
+    const todayUtc = new Date().toISOString().split('T')[0];
+    let sessionStartElo = null;
+    try {
+      const rawSession = localStorage.getItem(SESSION_ELO_KEY);
+      const sessionData = rawSession ? JSON.parse(rawSession) : null;
+      if (sessionData?.date === todayUtc) {
+        sessionStartElo = sessionData.elo;
+      } else if (rawSession) {
+        // Stale entry from a previous day — clean up proactively.
+        localStorage.removeItem(SESSION_ELO_KEY);
+      }
+    } catch {
+      // localStorage unavailable (e.g. private mode edge case) — fail silently.
+    }
+
     // Auth: JWT token passed via ?token= URL param (requireAuth reads req.query.token)
     const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
     const simplifiedParam = ACTIVE_LAYOUT.startsWith('simplified') ? '&simplified=1' : '';
-    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}${simplifiedParam}`;
+    const sessionEloParam = sessionStartElo ? `&sessionStartElo=${sessionStartElo}` : '';
+    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}${simplifiedParam}${sessionEloParam}`;
     const response = await fetch(fetchUrl);
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
@@ -482,6 +506,32 @@ function updateOverlay(data) {
       date: todayStr,
       timestamp: Date.now()
     }));
+  }
+
+  // --- SESSION START ELO SAVE ---
+  // Save headerElo as session start baseline ONLY when:
+  //   1. No matches today yet (entries empty — we are pre-first-match)
+  //   2. No yesterday bucket with ranked matches (transformer handles delta via adjacency otherwise)
+  //   3. Not already saved for today (never overwrite within the same UTC day)
+  //   4. Only in streaming environments (no localStorage pollution in browser)
+  if (EnvironmentService.isStreamingEnv()) {
+    try {
+      const noMatchesToday = !data.days[0]?.entries || data.days[0].entries.length === 0;
+      const noYesterdayWithMatches = !(data.days[1]?.entries?.length > 0);
+      const eloToSave = data.headerElo;
+      const sessionTodayUtc = new Date().toISOString().split('T')[0];
+      const existingSession = localStorage.getItem(SESSION_ELO_KEY);
+      const alreadySavedToday = existingSession
+        ? JSON.parse(existingSession)?.date === sessionTodayUtc
+        : false;
+
+      if (noMatchesToday && noYesterdayWithMatches && !alreadySavedToday && eloToSave) {
+        localStorage.setItem(SESSION_ELO_KEY, JSON.stringify({ date: sessionTodayUtc, elo: eloToSave }));
+        console.log(`[OBS Overlay] 📌 Session Start ELO saved: ${eloToSave} (${sessionTodayUtc})`);
+      }
+    } catch {
+      // localStorage unavailable — fail silently.
+    }
   }
 
   const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne };

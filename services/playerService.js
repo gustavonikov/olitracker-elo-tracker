@@ -28,11 +28,14 @@ const PlayerService = {
    * @param {number|null} [previousEloOverride=null] - Last known ELO to detect changes.
    * @param {string|null} [fallbackUsername=null] - JWT playerName for scraper fallback.
    * @param {boolean} [isSimplified=false] - True when request comes from a simplified layout.
+   * @param {number|null} [sessionStartElo=null] - ELO captured by the overlay client before the first
+   *   match of the day (from localStorage). Used as bridgeElo for overlay requests when no yesterday
+   *   bucket with matches exists — zero Redis cost. More accurate than Redis bridge for fresh sessions.
    * @returns {Promise<Object>} The processed player data object.
    * @throws {AppError} If username is missing or server is in lockdown.
    * @async
    */
-  async getPlayerData(username, source = 'web', previousEloOverride = null, fallbackUsername = null, isSimplified = false) {
+  async getPlayerData(username, source = 'web', previousEloOverride = null, fallbackUsername = null, isSimplified = false, sessionStartElo = null) {
     if (!username) throw new AppError(400, 'Username required');
     const cacheKey = username.toLowerCase();
     const now = Date.now();
@@ -77,6 +80,11 @@ const PlayerService = {
       d.setUTCDate(d.getUTCDate() - 2);
       const bridgeLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
       bridgeElo = preloadedStats.history.find(h => h.date === bridgeLabel)?.endElo ?? null;
+    } else if (sessionStartElo && sessionStartElo > 0) {
+      // Overlay Bridge: client-provided ELO snapshot captured before the first match of the day.
+      // More accurate than Redis history for fresh sessions — zero Redis cost.
+      // Only applied when overlay client sends sessionStartElo (pre-match localStorage snapshot).
+      bridgeElo = sessionStartElo;
     }
 
     // Re-check lock: another request may have registered a scrapePromise while we

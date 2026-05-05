@@ -219,6 +219,43 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null, fallbackUsername: null });
     });
 
+    test('overlay+sessionStartElo: injected as bridgeElo, getPlayerStats not called', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Nikov', days: [{ currentElo: 75258 }] });
+
+      await ps.getPlayerData('Nikov', 'overlay', 75100, null, false, 75000);
+
+      expect(pss.getPlayerStats).not.toHaveBeenCalled();
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith(
+        'Nikov', 'overlay',
+        { bridgeElo: 75000, fallbackUsername: null }
+      );
+    });
+
+    test('overlay cold-start (no sessionStartElo): bridgeElo=null, getPlayerStats not called', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Nikov', days: [] });
+
+      await ps.getPlayerData('Nikov', 'overlay', null, null, false, null);
+
+      expect(pss.getPlayerStats).not.toHaveBeenCalled();
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith(
+        'Nikov', 'overlay',
+        { bridgeElo: null, fallbackUsername: null }
+      );
+    });
+
+    test('web path: sessionStartElo arg ignored, Redis bridge used instead', async () => {
+      const bridgeLabel = dayBeforeYesterdayLabel();
+      pss.getPlayerStats.mockResolvedValue({
+        totalGain: 0, activeDays: 1,
+        history: [{ date: bridgeLabel, gain: 500, endElo: 74000 }]
+      });
+      sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
+
+      await ps.getPlayerData('Niko', 'web', null, null, false, 99999);
+
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 74000, fallbackUsername: null });
+    });
+
     test('cron: preloadedStats reused for sync (getPlayerStats called exactly once)', async () => {
       ss.isPlayerTracked.mockResolvedValue(true);
       pss.applyDayUpdate.mockReturnValue(true);
