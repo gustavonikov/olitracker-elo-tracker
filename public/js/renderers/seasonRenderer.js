@@ -211,7 +211,8 @@ class SeasonRenderer {
     const winPctStr = (day.wins != null && day.matches > 0)
       ? ` · ${Math.round((day.wins / day.matches) * 100)}% WR (${day.wins}W)`
       : '';
-    const tooltip = `${dateRaw}: ${displayGain} ELO · ${day.matches} matches${winPctStr}`;
+    const matchesLabel = day.matches != null ? `${day.matches} matches` : 'N/A matches';
+    const tooltip = `${dateRaw}: ${displayGain} ELO · ${matchesLabel}${winPctStr}`;
     const rankBadge = day.rank ? `<span class="chip-rank">${day.rank}</span>` : '';
 
     return `

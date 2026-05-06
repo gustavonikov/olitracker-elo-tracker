@@ -144,4 +144,11 @@ describe('SeasonRenderer', () => {
     expect(chipZero).toContain('chip-zero');
     expect(chipHigh).toContain('chip-high-gain');
   });
+
+  test('_buildSuperChip renders N/A matches tooltip when matches field is absent', () => {
+    const chip = window.SeasonRenderer._buildSuperChip({ gain: 2720, date: 'April 25' });
+
+    expect(chip).toContain('N/A matches');
+    expect(chip).not.toContain('undefined');
+  });
 });
