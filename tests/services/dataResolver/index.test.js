@@ -104,6 +104,16 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         await expect(fetchPlayerData(EPIC_ID, 'web', { fallbackUsername: 'FallbackUser' }))
           .rejects.toThrow(/Both API and scraper failed/);
       });
+
+      test('[anti-bot] fast-path: scraper 403 (Cloudflare challenge) is normalized to 503 — must not kill overlay loop', async () => {
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
+        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Anti-bot challenge detected.' });
+
+        const err = await fetchPlayerData(EPIC_ID, 'web', { fallbackUsername: 'FadingLyfe' })
+          .catch(e => e);
+        expect(err.status).toBe(503);
+        expect(err.status).not.toBe(403);
+      });
     });
 
     describe('Strategy Selection', () => {
@@ -188,6 +198,16 @@ describe('Data Resolver Orchestrator (index.js)', () => {
           .rejects.toThrow(/Both API and scraper failed/);
       });
 
+      test('[anti-bot] api+scraper path: scraper 403 (Cloudflare challenge) is normalized to 503 — must not kill overlay loop', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
+        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Anti-bot challenge detected.' });
+
+        const err = await fetchPlayerData('FadingLyfe').catch(e => e);
+        expect(err.status).toBe(503);
+        expect(err.status).not.toBe(403);
+      });
+
       test('throws unified error if search fails AND scraper fails (line 163)', async () => {
         userService.getEpicIdByPlayerName.mockResolvedValue(null);
         apiResolver.fetchEpicId.mockRejectedValue({ status: 500, message: 'Search Down' });
@@ -195,6 +215,16 @@ describe('Data Resolver Orchestrator (index.js)', () => {
 
         await expect(fetchPlayerData('TotalFailure'))
           .rejects.toThrow(/Scraper Down/);
+      });
+
+      test('[anti-bot] search-fail path: scraper 403 (Cloudflare challenge) is normalized to 503 — must not kill overlay loop', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(null);
+        apiResolver.fetchEpicId.mockRejectedValue({ status: 500, message: 'Search Down' });
+        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Anti-bot challenge detected.' });
+
+        const err = await fetchPlayerData('FadingLyfe').catch(e => e);
+        expect(err.status).toBe(503);
+        expect(err.status).not.toBe(403);
       });
 
       test('does not fallback and rethrows for 404 (Not Found) non-retriable', async () => {

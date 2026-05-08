@@ -157,7 +157,10 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
           return data;
         } catch (scraperErr) {
           if (scraperErr.isLockdown) throw scraperErr;
-          throw new AppError(scraperErr.status || 503, `Both API and scraper failed for fallback '${fallbackUsername}'.`);
+          // Normalize 403 (Cloudflare anti-bot challenge) to 503 — it is a transient external block,
+          // not an authorization error. Propagating 403 raw would permanently kill the overlay loop.
+          const normalizedStatus = scraperErr.status === 403 ? 503 : (scraperErr.status || 503);
+          throw new AppError(normalizedStatus, `Both API and scraper failed for fallback '${fallbackUsername}'.`);
         }
       } else if (isRetriable) {
         // Can't scrape without a username — just rethrow for UUID path
@@ -183,7 +186,9 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
         return data;
       } catch (scraperErr) {
         if (scraperErr.isLockdown) throw scraperErr;
-        throw new AppError(scraperErr.status || 503, scraperErr.message);
+        // Normalize 403 (Cloudflare anti-bot challenge) to 503 — transient external block.
+        const normalizedStatus = scraperErr.status === 403 ? 503 : (scraperErr.status || 503);
+        throw new AppError(normalizedStatus, scraperErr.message);
       }
     }
   }
@@ -216,7 +221,9 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
         return data;
       } catch (scraperErr) {
         if (scraperErr.isLockdown) throw scraperErr;
-        throw new AppError(scraperErr.status || 503, `Both API and scraper failed for '${username}'.`);
+        // Normalize 403 (Cloudflare anti-bot challenge) to 503 — transient external block.
+        const normalizedStatus = scraperErr.status === 403 ? 503 : (scraperErr.status || 503);
+        throw new AppError(normalizedStatus, `Both API and scraper failed for '${username}'.`);
       }
     }
 
