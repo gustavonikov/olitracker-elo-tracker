@@ -121,6 +121,7 @@ The overlay maintains a 30s in-tab client cache (`StorageService`). On cache hit
 
 * **Allowlist:** Only players in `config:overlay -> allowedPlayers` (Redis) can receive data. Others get `403` immediately.
 * **Two-Valve Config:** Admin Dashboard has independent controls for API and Scraper valves (min, max, step) + global allowed players list.
+* **Per-Player Force Hibernation (V6.4):** The `hibernatedPlayers` field in `config:overlay` (Redis Hash) allows the admin to permanently hibernate a specific player's overlay without affecting others. Players in this list receive the same hibernation response as the global kill-switch (`hibernation: true`, 10-minute poll interval) until manually removed. Checked server-side in `playerController.getOverlayStats` immediately after the permission guard — zero extra Redis cost (piggybacks on the existing `HGETALL`). Admins are always exempt. Effective within 5 minutes (config cache TTL).
 * **One-Shot Seeder:** `POST /api/admin/seed-epic-ids` resolves and persists `epicId` for all registered users without one (needed for Oli API to work).
 
 ---

@@ -27,6 +27,7 @@ function _getDefaultConfig() {
       step: CONFIG.OVERLAY.CONCURRENCY_STEP
     },
     allowedPlayers: [],
+    hibernatedPlayers: [],
     concurrencyStep: CONFIG.OVERLAY.CONCURRENCY_STEP
   };
 }
@@ -56,6 +57,12 @@ async function getOverlayConfig() {
     const allowedPlayers = typeof rawAllowed === 'string'
       ? rawAllowed.split(',').map(n => n.trim().toLowerCase()).filter(Boolean)
       : Array.isArray(rawAllowed) ? rawAllowed.map(n => n.toLowerCase()) : [];
+
+    // Parse hibernated players list (same format as allowedPlayers)
+    const rawHibernated = raw.hibernatedPlayers;
+    const hibernatedPlayers = typeof rawHibernated === 'string'
+      ? rawHibernated.split(',').map(n => n.trim().toLowerCase()).filter(Boolean)
+      : Array.isArray(rawHibernated) ? rawHibernated.map(n => n.toLowerCase()) : [];
 
     const concurrencyStep = parseFloat(raw.concurrencyStep ?? CONFIG.OVERLAY.CONCURRENCY_STEP);
 
@@ -104,7 +111,7 @@ async function getOverlayConfig() {
       };
     }
 
-    localSettingsCache = { api, scraper, allowedPlayers, concurrencyStep };
+    localSettingsCache = { api, scraper, allowedPlayers, hibernatedPlayers, concurrencyStep };
     lastCacheUpdate = Date.now();
     return localSettingsCache;
 
@@ -126,11 +133,12 @@ async function getOverlayConfig() {
  * @param {number} params.scraperMax - Scraper valve maximum interval (ms).
  * @param {number} params.scraperStep - Scraper valve concurrency step multiplier.
  * @param {string} params.allowedPlayers - Comma-separated player allowlist (preserves casing).
+ * @param {string} params.hibernatedPlayers - Comma-separated list of force-hibernated players.
  * @returns {Promise<boolean>} True if update was successful.
  * @version 6.0 - Two-valve schema replacing single flat valve
  * @async
  */
-async function updateOverlayConfig({ apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowedPlayers }) {
+async function updateOverlayConfig({ apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowedPlayers, hibernatedPlayers }) {
   if (typeof apiMin === 'undefined' || typeof scraperMin === 'undefined') return false;
 
   // [V5.4] Preserve original casing for visual UI (comparison still case-insensitive)
@@ -138,19 +146,24 @@ async function updateOverlayConfig({ apiMin, apiMax, apiStep, scraperMin, scrape
     ? allowedPlayers.split(',').map(p => p.trim()).filter(p => p).join(',')
     : '';
 
+  const hibernatedList = hibernatedPlayers
+    ? hibernatedPlayers.split(',').map(p => p.trim()).filter(p => p).join(',')
+    : '';
+
   const aStep = parseFloat(apiStep) || CONFIG.OVERLAY.CONCURRENCY_STEP;
   const sStep = parseFloat(scraperStep) || CONFIG.OVERLAY.CONCURRENCY_STEP;
 
   try {
     await kvStore.run(['HSET', 'config:overlay',
-      'api.min',     String(apiMin),
-      'api.max',     String(apiMax),
-      'api.step',    String(aStep),
-      'scraper.min', String(scraperMin),
-      'scraper.max', String(scraperMax),
-      'scraper.step', String(sStep),
-      'allowedPlayers', list,
-      'concurrencyStep', String(aStep) // Global step mirrors API step
+      'api.min',          String(apiMin),
+      'api.max',          String(apiMax),
+      'api.step',         String(aStep),
+      'scraper.min',      String(scraperMin),
+      'scraper.max',      String(scraperMax),
+      'scraper.step',     String(sStep),
+      'allowedPlayers',   list,
+      'hibernatedPlayers', hibernatedList,
+      'concurrencyStep',  String(aStep) // Global step mirrors API step
     ]);
 
     // Invalidate local cache so next read picks up new values

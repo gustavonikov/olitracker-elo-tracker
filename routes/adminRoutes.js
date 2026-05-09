@@ -84,11 +84,11 @@ router.get('/tracked-players', async (req, res) => {
 
 /**
  * ADMIN ENDPOINT: Update Two-Valve Overlay Config (Dynamic Valve V2)
- * Body: { apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowed, key }
+ * Body: { apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowed, hibernated, key }
  * Values for min/max are in SECONDS from the form — converted to ms here.
  */
 router.post('/update-config', requireAdminKey, async (req, res) => {
-  const { apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowed, key } = req.body;
+  const { apiMin, apiMax, apiStep, scraperMin, scraperMax, scraperStep, allowed, hibernated, key } = req.body;
   try {
     await adminService.updateOverlayConfig({
       apiMin: apiMin * 1000,
@@ -97,7 +97,8 @@ router.post('/update-config', requireAdminKey, async (req, res) => {
       scraperMin: scraperMin * 1000,
       scraperMax: scraperMax * 1000,
       scraperStep,
-      allowedPlayers: allowed
+      allowedPlayers: allowed,
+      hibernatedPlayers: hibernated
     });
     res.redirect(`/admin?key=${encodeURIComponent(key || '')}&updated=1`);
   } catch (err) {
