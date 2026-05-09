@@ -96,7 +96,8 @@ module.exports = [
         Event: 'readonly',
         MouseEvent: 'readonly',
         localStorage: 'readonly',
-        sessionStorage: 'readonly'
+        sessionStorage: 'readonly',
+        AbortSignal: 'readonly'
       }
     }
   }
