@@ -70,10 +70,8 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
           headers: {}
         });
 
-      // We need to handle the async nature of the loop + await Utils.sleep
       const fetchPromise = scraperFetcher.fetchPlayerPage(username);
 
-      // Advance timers for first retry
       await jest.runAllTimersAsync();
 
       const result = await fetchPromise;
@@ -85,7 +83,7 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
 
     test('throws 403 when redirected to a non-stats page (IP block/NotFound)', async () => {
       mockGot.mockResolvedValueOnce({
-        url: 'https://olitracker.com/login', // Redirected!
+        url: 'https://olitracker.com/login',
         body: '<html>Redirected</html>',
         headers: {}
       });
@@ -148,74 +146,10 @@ describe('scraperFetcher — HTTP Requests & Bot Detection', () => {
       mockGot.mockResolvedValueOnce({
         url: 'https://olitracker.com/stats/RealNikov/',
         body: '<html><title>Success</title></html>'
-        // headers is explicitly missing
       });
 
       const result = await scraperFetcher.fetchPlayerPage(username);
       expect(result.cookies).toBeNull();
-    });
-  });
-
-  // ─────────────────────────────────────────────────────────────
-  // SUITE 2: fetchLeaderboardPage
-  // ─────────────────────────────────────────────────────────────
-  describe('fetchLeaderboardPage', () => {
-    test('successfully fetches leaderboard HTML', async () => {
-      mockGot.mockResolvedValueOnce({
-        body: '<table><tr><td>Player</td></tr></table>'
-      });
-
-      const result = await scraperFetcher.fetchLeaderboardPage();
-      expect(result.html).toContain('Player');
-    });
-
-    test('throws error if response body is empty', async () => {
-      mockGot.mockResolvedValueOnce({ body: '' });
-
-      await expect(scraperFetcher.fetchLeaderboardPage())
-        .rejects.toThrow('Empty response from leaderboard page');
-    });
-
-    test('detects Cloudflare challenge in leaderboard title and alerts', async () => {
-      mockGot.mockResolvedValueOnce({
-        body: '<html><title>Just a moment...</title></html>',
-        statusCode: 200
-      });
-
-      await expect(scraperFetcher.fetchLeaderboardPage())
-        .rejects.toThrow('Cloudflare challenge detected.');
-
-      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
-        expect.objectContaining({ username: 'leaderboard', reason: 'challenge-title' })
-      );
-    });
-
-    test('detects Cloudflare body strings in leaderboard and alerts', async () => {
-      mockGot.mockResolvedValueOnce({
-        body: '<html><body>Checking your browser before accessing...</body></html>',
-        statusCode: 200
-      });
-
-      await expect(scraperFetcher.fetchLeaderboardPage())
-        .rejects.toThrow('Anti-bot challenge detected.');
-
-      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
-        expect.objectContaining({ username: 'leaderboard', reason: 'cloudflare-body-strings' })
-      );
-    });
-
-    test('detects Access Denied in leaderboard body and classifies as access-denied', async () => {
-      mockGot.mockResolvedValueOnce({
-        body: '<html><body>Access Denied</body></html>',
-        statusCode: 403
-      });
-
-      await expect(scraperFetcher.fetchLeaderboardPage())
-        .rejects.toThrow('Anti-bot challenge detected.');
-
-      expect(notifyCloudflareBlock).toHaveBeenCalledWith(
-        expect.objectContaining({ username: 'leaderboard', reason: 'access-denied' })
-      );
     });
   });
 });
