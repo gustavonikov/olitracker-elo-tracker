@@ -41,22 +41,47 @@ describe('Data Resolver Orchestrator (index.js)', () => {
   });
 
   describe('scrapeTopPlayers()', () => {
-    test('orchestrates leaderboard fetching and parsing', async () => {
-      fetcher.fetchLeaderboardPage.mockResolvedValue({ html: '<table></table>' });
-      parser.parseLeaderboardPage.mockReturnValue([{ rank: 1, name: 'P1' }]);
+    let originalFetch;
+
+    beforeEach(() => {
+      originalFetch = global.fetch;
+    });
+
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    test('[happy path] maps API payload to { rank, name, elo }[] with username → name', async () => {
+      const payload = [
+        { user_id: 'abc', username: '7VEN Emip', rank: 1, division: 21, elo: 125973 },
+        { user_id: 'def', username: 'Emirrrsh.', rank: 2, division: 21, elo: 110505 }
+      ];
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: jest.fn().mockResolvedValue(payload)
+      });
 
       const res = await scrapeTopPlayers('boot');
 
-      expect(res).toHaveLength(1);
-      expect(parser.parseLeaderboardPage).toHaveBeenCalledWith('<table></table>');
+      expect(res).toHaveLength(2);
+      expect(res[0]).toEqual({ rank: 1, name: '7VEN Emip', elo: 125973 });
+      expect(res[1]).toEqual({ rank: 2, name: 'Emirrrsh.', elo: 110505 });
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://olitracker.com/api/ranked/battle-royale',
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      );
     });
 
-    test('rethrows errors but logs status if present', async () => {
-      const err = new Error('Block');
-      err.response = { statusCode: 403 };
-      fetcher.fetchLeaderboardPage.mockRejectedValue(err);
+    test('[error] rethrows when API returns non-200 status', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 });
 
-      await expect(scrapeTopPlayers()).rejects.toThrow('Block');
+      await expect(scrapeTopPlayers('cron')).rejects.toThrow('Leaderboard API returned HTTP 503');
+    });
+
+    test('[error] rethrows when fetch itself fails (network error)', async () => {
+      global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
+
+      await expect(scrapeTopPlayers('cron')).rejects.toThrow('ECONNREFUSED');
     });
   });
 

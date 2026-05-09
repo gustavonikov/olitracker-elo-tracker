@@ -10,7 +10,7 @@
  *
  * Exposes:
  *   - fetchPlayerData(username, source) — renamed from scrapePlayerElo
- *   - scrapeTopPlayers(source)          — unchanged (leaderboard via scraping only)
+ *   - scrapeTopPlayers(source)          — leaderboard via Oli REST API (/ranked/battle-royale)
  *   - __injectMockInstance()            — test compatibility shim
  */
 
@@ -39,27 +39,41 @@ function __injectMockInstance(instance) {
   fetcher.__injectMockInstance(instance);
 }
 
+const LEADERBOARD_API_URL = 'https://olitracker.com/api/ranked/battle-royale';
+const LEADERBOARD_TIMEOUT_MS = 8000;
+
 /**
- * Scrapes the leaderboard for top players names.
- * Oli Tracker does not expose a listing API — scraping is the only viable path.
+ * Fetches the top-100 leaderboard from the Oli Tracker REST API.
+ * Returns the same shape as the previous scraper: { rank, name, elo }[].
  *
  * @param {string} [source='cron'] - The origin of the request (e.g., 'cron', 'boot', 'manual').
  * @returns {Promise<Array<{ rank: number, name: string, elo: number }>>} Array of top players.
  * @async
  */
 async function scrapeTopPlayers(source = 'cron') {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LEADERBOARD_TIMEOUT_MS);
+
   try {
-    const { html } = await fetcher.fetchLeaderboardPage();
-    await statsService.recordDataFetch(source, 'leaderboard', null, 'scraper');
-    return parser.parseLeaderboardPage(html);
-  } catch (err) {
-    if (err.response) {
-      logger.error(`[!] Leaderboard scrape failed with status ${err.response.statusCode}`);
-      if (err.response.statusCode === 403) logger.error('[!] Possible IP Block (403 Forbidden).');
-    } else {
-      logger.error(`[!] Leaderboard scrape failed: ${err.message}`);
+    const response = await fetch(LEADERBOARD_API_URL, { signal: controller.signal });
+
+    if (!response.ok) {
+      throw new Error(`Leaderboard API returned HTTP ${response.status}`);
     }
+
+    const data = await response.json();
+    await statsService.recordDataFetch(source, 'leaderboard', null, 'api');
+
+    return data.map(item => ({
+      rank: item.rank,
+      name: item.username,
+      elo: item.elo
+    }));
+  } catch (err) {
+    logger.error(`[LeaderboardService] API fetch failed: ${err.message}`);
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
