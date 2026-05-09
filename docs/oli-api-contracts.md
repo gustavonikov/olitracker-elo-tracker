@@ -1,6 +1,6 @@
 # 🎯 Oli Tracker API — Contracts & Behavior (Confirmed)
 
-> Last updated: April 19, 2026  
+> Last updated: May 9, 2026
 > Status: Production evidence + direct dev communication
 
 ---
@@ -14,6 +14,46 @@ https://olitracker.com/api
 ---
 
 ## Endpoints
+
+### `GET /ranked/battle-royale`
+
+Returns the top-100 Unreal/ranked leaderboard as a JSON array. No authentication required.
+
+**Parameters:**
+
+| Param | Status | Notes |
+| --- | --- | --- |
+| `page` | ✅ Whitelisted (May 2026) | 1-indexed. Returns 100 players per page. Default (no param) returns page 1 = top 100. Our pipeline omits the param — top 100 is sufficient. |
+
+**Response shape:**
+
+```json
+[
+  {
+    "user_id": "826736bde70247dc83aebdf4488f8634",
+    "username": "7VEN Emip",
+    "rank": 1,
+    "division": 21,
+    "elo": 125973
+  }
+]
+```
+
+**Field reference:**
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `user_id` | `string` | Epic Games UUID (32-char hex). Not consumed by our pipeline — leaderboard cache uses `username`/`rank`/`elo` only. |
+| `username` | `string` | Display name. Mapped to `name` in the internal `leaderboardCache` shape. |
+| `rank` | `number` | Leaderboard position (1-indexed). |
+| `division` | `number` | Rank division ID (`21` = Unreal as of May 2026). Not consumed. |
+| `elo` | `number` | Current ELO. |
+
+> [!NOTE]
+> **Internal cache shape** produced by `scrapeTopPlayers()`: `{ rank: number, name: string, elo: number }[]`.
+> The `username → name` mapping is applied inside `scrapeTopPlayers()` in `services/dataResolver/index.js`.
+
+---
 
 ### `GET /search?name=<username>`
 

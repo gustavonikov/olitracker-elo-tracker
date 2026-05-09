@@ -2,7 +2,7 @@
  * scraperParser.test.js - Validating HTML parsing resilience.
  */
 
-const { parsePlayerPage, parseLeaderboardPage } = require('../../services/dataResolver/scraperParser');
+const { parsePlayerPage } = require('../../services/dataResolver/scraperParser');
 
 describe('ScraperParser — HTML Intelligence Suite', () => {
   const mockHtmlHeader = `
@@ -143,55 +143,4 @@ describe('ScraperParser — HTML Intelligence Suite', () => {
     });
   });
 
-  describe('Leaderboard Parsing', () => {
-    test('extracts top 100 players correctly', () => {
-      let html = '<table><tbody>';
-      for (let i = 1; i <= 3; i++) {
-        html += `
-          <tr class="leaderboard-player-row">
-            <td class="leaderboard-rank-cell">#${i}</td>
-            <td><a href="/stats/user${i}"> Player${i} </a></td>
-            <td>${2000 - i}</td>
-          </tr>
-        `;
-      }
-      html += '</tbody></table>';
-
-      const players = parseLeaderboardPage(html);
-      expect(players).toHaveLength(3);
-      expect(players[0].name).toBe('Player1');
-      expect(players[0].rank).toBe(1);
-      expect(players[0].elo).toBe(1999);
-    });
-
-    test('handles empty leaderboard gracefully', () => {
-      const players = parseLeaderboardPage('<div>No players</div>');
-      expect(players).toEqual([]);
-    });
-
-    test('filters out duplicates and sorts by rank', () => {
-      const html = `
-          <table><tbody>
-            <tr class="leaderboard-player-row">
-              <td class="leaderboard-rank-cell">#2</td>
-              <td><a href="/stats/p2">P2</a></td>
-              <td>1500</td>
-            </tr>
-            <tr class="leaderboard-player-row">
-              <td class="leaderboard-rank-cell">#1</td>
-              <td><a href="/stats/p1">P1</a></td>
-              <td>1600</td>
-            </tr>
-            <tr class="leaderboard-player-row">
-              <td class="leaderboard-rank-cell">#1</td>
-              <td><a href="/stats/p1">P1</a></td>
-              <td>1600</td>
-            </tr>
-          </tbody></table>
-        `;
-      const players = parseLeaderboardPage(html);
-      expect(players).toHaveLength(2);
-      expect(players[0].rank).toBe(1);
-    });
-  });
 });

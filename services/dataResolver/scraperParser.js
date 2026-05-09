@@ -1,5 +1,4 @@
 const cheerio = require('cheerio');
-const logger = require('../../utils/logger');
 
 const MATCH_ROW_RE = /\b(win|top|loss|grouped)-outlin(e|ee)\b/;
 const MONTH_RE = /(Today|Yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\s*(\d{1,2})?/i;
@@ -269,46 +268,6 @@ function parsePlayerPage(html, username) {
   return { canonicalUsername, headerRank, headerElo, dayBuckets };
 }
 
-/**
- * Parses the top-players leaderboard HTML page.
- * Main entry point for leaderboard parsing.
- *
- * @param {string} html - Raw HTML string from the fetcher.
- * @returns {Array<{ rank: number, name: string, elo: number }>} Sorted list of top 100 players.
- */
-function parseLeaderboardPage(html) {
-  const $ = cheerio.load(html);
-  const players = [];
-
-  const rows = $('tr.leaderboard-player-row');
-  if (rows.length === 0) {
-    logger.warn('[ScraperParser] WARNING: No rows found with selector tr.leaderboard-player-row');
-    logger.debug(`[ScraperParser] HTML Snippet: ${html.substring(0, 500)}`);
-  }
-
-  rows.each((_, el) => {
-    const $row     = $(el);
-    const rankText = $row.find('.leaderboard-rank-cell').text().trim();
-    const rankMatch = rankText.match(/#(\d+)/);
-    const rank     = rankMatch ? parseInt(rankMatch[1], 10) : null;
-
-    const link = $row.find('a[href^="/stats/"]');
-    const name = link.text().trim();
-
-    const eloText = $row.find('td:last-child').text().trim().replace(/,/g, '');
-    const elo = parseInt(eloText, 10);
-
-    if (name && rank && !isNaN(elo)) {
-      if (!players.find(p => p.rank === rank)) {
-        players.push({ rank, name, elo });
-      }
-    }
-  });
-
-  return players.sort((a, b) => a.rank - b.rank).slice(0, 100);
-}
-
 module.exports = {
-  parsePlayerPage,
-  parseLeaderboardPage
+  parsePlayerPage
 };

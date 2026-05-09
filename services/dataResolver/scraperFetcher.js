@@ -58,10 +58,10 @@ function getJitteredDelay() {
 /**
  * Inspects an HTML response for Cloudflare block signals and throws AppError(403) if detected.
  * Fires a Discord alert before throwing. Centralizes the anti-bot detection logic
- * shared between fetchPlayerPage and fetchLeaderboardPage.
+ * used by fetchPlayerPage.
  *
  * @param {string} html - Raw HTML body to inspect.
- * @param {string} target - Alert identifier (e.g., username or 'leaderboard').
+ * @param {string} target - Alert identifier (e.g., username).
  * @param {number} [statusCode] - HTTP status code for the detail field.
  * @throws {AppError} 403 if any Cloudflare block signal is detected.
  */
@@ -157,41 +157,7 @@ async function fetchPlayerPage(username, existingCookies = null) {
   return { html, finalUrl, cookies: setCookie };
 }
 
-/**
- * Performs the HTTP request for the global top-players leaderboard page.
- *
- * @returns {Promise<{ html: string }>} Object containing the raw HTML list.
- * @throws {AppError} Throws if the request fails, returns an empty body, or a block is detected.
- * @async
- */
-async function fetchLeaderboardPage() {
-  const gotScraping = await getGotScraping();
-  const browser = getRandomBrowserProfile();
-
-  const response = await gotScraping({
-    url: CONFIG.URLS.LEADERBOARD,
-    timeout: { request: CONFIG.SCRAPER.TIMEOUT },
-    retry: { limit: 1, errorCodes: ['PARSE_ERROR', 'ECONNRESET'] },
-    headerGeneratorOptions: {
-      browsers: [browser],
-      operatingSystems: ['windows'],
-      locales: ['en-US', 'en']
-    },
-    headers: CONFIG.SCRAPER.BASE_HEADERS
-  });
-
-  if (!response.body) {
-    throw new Error('[ScraperFetcher] Empty response from leaderboard page.');
-  }
-
-  const html = response.body;
-  assertNotCloudflareBlocked(html, 'leaderboard', response.statusCode);
-
-  return { html };
-}
-
 module.exports = {
   fetchPlayerPage,
-  fetchLeaderboardPage,
   __injectMockInstance
 };
