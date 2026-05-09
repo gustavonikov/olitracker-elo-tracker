@@ -407,6 +407,11 @@ function renderSectionOverlayManagement(stats, config, secret) {
                     <input type="text" name="allowed" value="${(config.allowedPlayers || []).join(', ')}" placeholder="e.g. player1, player2">
                     <div class="box-desc" style="margin-top: 5px;">Names NOT in this list will be forced to hibernate (0 requests). Set API Min=0 to activate global kill-switch.</div>
                   </div>
+                  <div class="input-group" style="margin-top: 10px;">
+                    <label>Hibernated Players (Force Sleep) - comma separated</label>
+                    <input type="text" name="hibernated" value="${(config.hibernatedPlayers || []).join(', ')}" placeholder="e.g. player3, player4">
+                    <div class="box-desc" style="margin-top: 5px;">Players on this list are force-hibernated indefinitely (10min polling) until manually removed. Admins are exempt.</div>
+                  </div>
                 </form>
               </div>
 
@@ -418,6 +423,12 @@ function renderSectionOverlayManagement(stats, config, secret) {
                     <div style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 4px 10px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid rgba(245, 158, 11, 0.3); display: flex; align-items: center; gap: 6px; box-shadow: 0 0 15px rgba(245, 158, 11, 0.1);">
                       <span style="display: inline-block; width: 6px; height: 6px; background: #f59e0b; border-radius: 50%; box-shadow: 0 0 8px #f59e0b; animation: pulse 1.5s infinite;"></span>
                       ⚠️ Hibernation Active
+                    </div>
+                  ` : ''}
+                  ${(config.hibernatedPlayers || []).length > 0 ? `
+                    <div style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; padding: 4px 10px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid rgba(251, 191, 36, 0.25); display: flex; align-items: center; gap: 6px;">
+                      <span style="display: inline-block; width: 6px; height: 6px; background: #fbbf24; border-radius: 50%;"></span>
+                      💤 ${config.hibernatedPlayers.length} Hibernated
                     </div>
                   ` : ''}
                 </div>

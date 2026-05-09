@@ -37,7 +37,8 @@ const MOCK_USERNAME   = 'nazctrl';
 const MOCK_OVERLAY_CONFIG = {
   api:    { min: 10000, max: 30000, step: 0.3 },
   scraper:{ min: 30000, max: 110000, step: 0.3 },
-  allowedPlayers: [MOCK_USERNAME]
+  allowedPlayers: [MOCK_USERNAME],
+  hibernatedPlayers: []
 };
 const MOCK_PLAYER_DATA = {
   username: MOCK_USERNAME,
@@ -216,6 +217,38 @@ describe('PlayerController — getOverlayStats (Ownership Guard V6.2)', () => {
       action: 'contact_admin'
     }));
     expect(playerService.getPlayerData).not.toHaveBeenCalled();
+  });
+
+  test('[DENY] regular user in hibernatedPlayers gets hibernation response without calling playerService', async () => {
+    adminService.getOverlayConfig.mockResolvedValue({
+      ...MOCK_OVERLAY_CONFIG,
+      hibernatedPlayers: [MOCK_USERNAME]
+    });
+    const req = makeReq(MOCK_UUID, {}, { role: 'user', epicId: MOCK_UUID, playerName: MOCK_USERNAME });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      hibernation: true,
+      status: 'hibernating'
+    }));
+    expect(playerService.getPlayerData).not.toHaveBeenCalled();
+  });
+
+  test('[ALLOW] admin is exempt from hibernatedPlayers check even when listed', async () => {
+    playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
+    adminService.getOverlayConfig.mockResolvedValue({
+      ...MOCK_OVERLAY_CONFIG,
+      hibernatedPlayers: [MOCK_USERNAME]
+    });
+    const req = makeReq(MOCK_UUID, {}, { role: 'admin', epicId: MOCK_UUID, playerName: MOCK_USERNAME });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(playerService.getPlayerData).toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalledWith(expect.objectContaining({ hibernation: true }));
   });
 });
 

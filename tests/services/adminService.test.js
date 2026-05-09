@@ -27,7 +27,8 @@ describe('Admin Service - Config & Migration', () => {
         'scraper.min': '35000',
         'scraper.max': '90000',
         'scraper.step': '1.5',
-        'allowedPlayers': 'player1,player2'
+        'allowedPlayers': 'player1,player2',
+        'hibernatedPlayers': 'sleeper1'
       });
 
       // To clear internal cache since it persists across test runs of the same process
@@ -42,6 +43,7 @@ describe('Admin Service - Config & Migration', () => {
       expect(config.scraper.max).toBe(90000);
       expect(config.scraper.step).toBe(1.5);
       expect(config.allowedPlayers).toEqual(['player1', 'player2']);
+      expect(config.hibernatedPlayers).toEqual(['sleeper1']);
     });
 
     test('performs on-the-fly migration from V1 (flat format) to V2 schema safely', async () => {
@@ -89,7 +91,8 @@ describe('Admin Service - Config & Migration', () => {
         scraperMin: 35000,
         scraperMax: 90000,
         scraperStep: 1.2,
-        allowedPlayers: ' TestA , TESTb'
+        allowedPlayers: ' TestA , TESTb',
+        hibernatedPlayers: 'sleeper1'
       };
 
       const result = await updateOverlayConfig(payload);
@@ -101,6 +104,8 @@ describe('Admin Service - Config & Migration', () => {
       expect(setArray).toContain('8000');
       expect(setArray).toContain('90000');
       expect(setArray).toContain('TestA,TESTb'); // Preserves casing visually, trims spaces
+      expect(setArray).toContain('hibernatedPlayers');
+      expect(setArray).toContain('sleeper1'); // hibernatedPlayers persisted
     });
 
     test('returns false gracefully if required fields are missing', async () => {

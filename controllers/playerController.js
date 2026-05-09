@@ -114,6 +114,28 @@ class PlayerController {
         }
       }
 
+      // [V6.4] Per-Player Force Hibernation: admin can park a specific player in indefinite
+      // hibernation without affecting others. Uses the same overlayConfig already loaded above
+      // (zero Redis cost). Admins are exempt — same pattern as the allowedPlayers guard.
+      if (req.user?.role !== 'admin') {
+        const playerName = req.user?.playerName?.trim().toLowerCase();
+        const isForceHibernated = (overlayConfig.hibernatedPlayers || [])
+          .includes(playerName);
+
+        if (isForceHibernated) {
+          logger.info(`[Hibernation] 💤 Force-Hibernated: ${displayLabel}`);
+          return res.json({
+            hibernation: true,
+            status: 'hibernating',
+            overlayConfig: {
+              min: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+              max: CONFIG.OVERLAY.HIBERNATION_INTERVAL,
+              forceNextPoll: CONFIG.OVERLAY.HIBERNATION_INTERVAL
+            }
+          });
+        }
+      }
+
       // 2. GLOBAL KILL-SWITCH: api.min=0 activates hibernation mode for ALL players.
       //    Allowed players continue pinging but at the slow hibernation interval.
       if (overlayConfig.api.min === 0) {
