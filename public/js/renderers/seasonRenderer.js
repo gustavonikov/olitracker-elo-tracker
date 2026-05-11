@@ -100,10 +100,12 @@ class SeasonRenderer {
                             <div class="month-section">
                                 <h3 class="month-title">
                                     <span>${monthKey}</span>
-                                    <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain} <span>TOTAL GAIN</span></span>
-                                    <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} <span>AVG GAIN</span></span>
-                                    ${data.avgWinPct != null ? `<span class="month-winrate">${data.avgWinPct}% <span>AVG WIN</span></span>` : ''}
-                                    ${data.perf != null ? `<span class="month-perf ${perfClass}">${perfSign}${data.perf}% PERF</span>` : ''}
+                                    <div class="month-title-badges">
+                                        <span class="month-total">${data.totalGain >= 0 ? '+' : ''}${data.totalGain} <span>TOTAL GAIN</span></span>
+                                        <span class="month-avg">${data.avg >= 0 ? '+' : ''}${data.avg} <span>AVG GAIN</span></span>
+                                        ${data.avgWinPct != null ? `<span class="month-winrate">${data.avgWinPct}% <span>AVG WIN</span></span>` : ''}
+                                        ${data.perf != null ? `<span class="month-perf ${perfClass}">${perfSign}${data.perf}% PERF</span>` : ''}
+                                    </div>
                                 </h3>
                                 <div class="chips-grid">
                                     ${data.days.map(day => this._buildSuperChip(day)).join('')}

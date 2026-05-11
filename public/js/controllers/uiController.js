@@ -283,9 +283,9 @@ class UIController {
       return `
         <a href="?name=${encodeURIComponent(p.username)}" target="_blank" class="result-card clickable-card" style="padding: 16px 20px; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; position:relative; overflow:hidden; ${rankGlow ? `background: linear-gradient(90deg, ${rankGlow} 0%, transparent 100%);` : ''}">
           ${index < 3 ? `<div style="position:absolute; top:0; left:0; width:3px; height:100%; background:${barColor}; box-shadow: 0 0 10px ${barColor};"></div>` : ''}
-          <div style="display: flex; align-items: center; gap: 16px; overflow: hidden;">
-            <div style="font-size: 1.5rem; font-weight: 900; width: 34px; text-align: center; ${rankColorStyle}">#${index + 1}</div>
-            <div style="display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1;">
+            <div style="font-size: 1.5rem; font-weight: 900; width: 34px; text-align: center; flex-shrink: 0; ${rankColorStyle}">#${index + 1}</div>
+            <div style="display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 6px;">
               <div style="display:flex; align-items:center; flex-wrap: wrap; gap:6px;">
                   <span class="clickable-player" title="Open player history in new tab" style="font-size: 1.1rem; font-weight: 700; color: #fff; text-decoration: none;">${escapeHtml(p.username)}</span>
                   ${isEloLeader ? '<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(139,92,246,0.15); color:var(--accent2); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(139,92,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">🔥</span><span>Leader</span></span>' : ''}
@@ -293,9 +293,11 @@ class UIController {
                   ${isWRLeader ? '<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(59,130,246,0.15); color:#3b82f6; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(59,130,246,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">👑</span><span>Elite WR</span></span>' : ''}
                   ${isGrinder ? '<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(245,158,11,0.15); color:#f59e0b; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase; border: 1px solid rgba(245,158,11,0.3); height: 16px;"><span style="font-size:10px; line-height:1;">⚡</span><span>Grinder</span></span>' : ''}
               </div>
-              <div style="font-size: 0.78rem; color: var(--muted); display:flex; align-items:center; gap:8px;">
-                  <span style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.15); padding:1px 6px; border-radius:4px; font-size: 0.65rem; color:var(--accent2); font-weight:700; text-transform:uppercase;">${escapeHtml(p.rank)}</span>
-                  • WR: ${escapeHtml(p.winRate)} • ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''} • ${p.totalKills || 0} Kills (avg ${p.avgKills || '0.00'})
+              <div style="display:flex; align-items:center; flex-wrap: wrap; gap: 6px; font-size: 0.78rem; color: var(--muted);">
+                  <div class="compare-rank-badge-row"><span style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.15); padding:1px 6px; border-radius:4px; font-size: 0.65rem; color:var(--accent2); font-weight:700; text-transform:uppercase; white-space: nowrap;">${escapeHtml(p.rank)}</span></div>
+                  <span style="white-space: nowrap;">• WR: ${escapeHtml(p.winRate)}</span>
+                  <span style="white-space: nowrap;">• ${p.matchCount} match${p.matchCount !== 1 ? 'es' : ''}</span>
+                  <span style="white-space: nowrap;">• ${p.totalKills || 0} Kills (avg ${p.avgKills || '0.00'})</span>
               </div>
             </div>
           </div>
