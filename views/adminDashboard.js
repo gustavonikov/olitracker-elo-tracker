@@ -236,7 +236,7 @@ function renderSectionSecurityUsers(users, stats, lockdownRemaining) {
             </div>
 
             <!-- Player Identity Hub + Wipe Player Data -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+            <div class="admin-security-grid">
               <!-- Identity Transfer -->
               <div class="box" style="margin-bottom:0; border-color: rgba(139, 92, 246, 0.3); border-style: dashed;">
                 <div class="box-title" style="color:var(--p); margin-bottom: 4px;">Player Identity Hub</div>
@@ -359,7 +359,7 @@ function renderSectionOverlayManagement(stats, config, secret) {
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 2fr 1.2fr; gap: 20px;">
+            <div class="admin-valve-grid">
 
               <!-- 1. Two-Valve Configuration Form -->
               <div class="box">
@@ -510,7 +510,7 @@ function renderSectionAdminOperations(_config, _secret) {
                 <!-- ─── LEADERBOARD ─── -->
                 <div style="padding-bottom: 16px;">
                   <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">Leaderboard</div>
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="admin-ops-row">
                     <div>
                       <div style="font-weight:700; font-size:1rem; color:var(--text);">Global Synchronization</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
@@ -522,7 +522,7 @@ function renderSectionAdminOperations(_config, _secret) {
                 <!-- ─── SYSTEM OPERATIONS ─── -->
                 <div style="border-top: 1px solid var(--border); padding-top: 16px; padding-bottom: 16px;">
                   <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">System Operations</div>
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="admin-ops-row">
                     <div>
                       <div style="font-weight:700; font-size:1rem; color:var(--text)">Trigger History Sync (Daily Worker)</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually runs the nightly sync for all tracked players. Steals history silently.</div>
@@ -534,7 +534,7 @@ function renderSectionAdminOperations(_config, _secret) {
                 <!-- ─── MIGRATION TOOLS ─── -->
                 <div style="border-top: 1px solid var(--border); padding-top: 16px; padding-bottom: 16px;">
                   <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">Migration Tools</div>
-                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px;">
+                  <div class="admin-ops-row">
                     <div style="flex: 1;">
                       <div style="font-weight:700; font-size:1rem; color:var(--text)">Seed Epic IDs</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Resolves and persists Epic IDs for all registered players without one. Safe to run multiple times.</div>
@@ -546,12 +546,12 @@ function renderSectionAdminOperations(_config, _secret) {
                 <!-- ─── PLAYER MANAGEMENT ─── -->
                 <div style="border-top: 1px solid var(--border); padding-top: 16px;">
                   <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--sub); margin-bottom: 14px;">Player Management</div>
-                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px;">
+                  <div class="admin-ops-row">
                     <div style="flex: 1;">
                       <div style="font-weight:700; font-size:1rem; color:var(--text)">Add to Automated Sync List</div>
                       <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually add a player to the background sync cycle (Bypasses account requirement).</div>
                     </div>
-                    <div style="display: flex; gap: 10px; align-items: center;">
+                    <div class="admin-ops-input-row">
                       <input type="text" id="syncPlayerName" placeholder="Player username..." style="width: 200px;">
                       <button onclick="handleAddToSync()" class="btn btn-primary btn-md btn-list">Add Member</button>
                     </div>
@@ -574,7 +574,7 @@ function renderSectionDangerZone() {
             <div class="box" style="border-color: rgba(248, 113, 113, 0.2);">
               <div style="display: flex; flex-direction: column; gap: 20px;">
 
-                <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="admin-ops-row">
                   <div>
                     <div style="font-weight:700; font-size:1rem">Reset Seasonal Records</div>
                     <div style="color:var(--sub); font-size:0.8rem">Permanently delete all player average/peak stats from Redis. GG Season!</div>
@@ -582,7 +582,7 @@ function renderSectionDangerZone() {
                   <button onclick="confirmReset('season')" class="btn btn-danger btn-md btn-list">Purge Player Stats</button>
                 </div>
 
-                <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <div class="admin-ops-row" style="border-top: 1px solid var(--border); padding-top: 20px;">
                   <div>
                     <div style="font-weight:700; font-size:1rem">Clear Monthly Telemetry</div>
                     <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Hits/Day" metrics.</div>
@@ -774,6 +774,54 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           }
           
           pre { background: #000; padding: 15px; border-radius: 8px; font-size: 0.8rem; color: #4ade80; overflow-x: auto; max-height: 300px; display: none; margin-top: 20px; }
+
+          /* ── Responsive utility classes (desktop values match replaced inline styles) ── */
+          .admin-valve-grid { display: grid; grid-template-columns: 2fr 1.2fr; gap: 20px; }
+          .admin-security-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+          .admin-ops-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+          .admin-ops-input-row { display: flex; gap: 10px; align-items: center; }
+
+          @media (max-width: 600px) {
+            body { padding: 16px !important; }
+
+            .admin-header {
+              grid-template-columns: 1fr !important;
+              text-align: center;
+              gap: 16px;
+              margin-bottom: 24px;
+            }
+            .header-left { align-items: center; }
+            .header-right { justify-content: center; }
+
+            .table-container { overflow-x: auto !important; }
+            .table-container table { min-width: 700px; }
+
+            .box-header {
+              flex-direction: column;
+              align-items: flex-start;
+              gap: 12px;
+            }
+            .box-header .btn { width: 100%; }
+
+            .config-row { flex-direction: column; gap: 12px; }
+
+            .admin-valve-grid { grid-template-columns: 1fr; }
+            .admin-security-grid { grid-template-columns: 1fr; }
+
+            .admin-ops-row {
+              flex-direction: column;
+              align-items: flex-start;
+            }
+            .admin-ops-row .btn { width: 100%; }
+
+            .admin-ops-input-row {
+              flex-direction: column;
+              align-items: stretch;
+              width: 100%;
+            }
+            .admin-ops-input-row input[type="text"] { width: 100%; box-sizing: border-box; }
+            .admin-ops-input-row .btn { width: 100%; }
+          }
         </style>
       </head>
       <body>
