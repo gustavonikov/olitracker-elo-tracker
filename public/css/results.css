@@ -698,3 +698,14 @@
       display: block;
     }
 
+    /* ── Responsive Refinement ── */
+    @media (max-width: 600px) {
+      .result-player-name {
+        font-size: 1.25rem;
+      }
+
+      .result-rank {
+        font-size: 0.65rem;
+      }
+    }
+

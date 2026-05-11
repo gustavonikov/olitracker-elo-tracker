@@ -117,6 +117,14 @@
     letter-spacing: 0.05em;
 }
 
+/* Badges wrapper — inline on desktop, wraps on mobile */
+.month-title-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
 .month-total {
     color: rgba(255, 255, 255, 0.9);
     background: rgba(139, 92, 246, 0.15); /* Subtle Purple for "Cumulative" feel */
@@ -279,8 +287,56 @@
     min-width: 120px;
 }
 
-@media (max-width: 500px) {
+/* ── Responsive Refinement ── */
+@media (max-width: 600px) {
+    /* 1. Season Stats Header: 2×2 grid instead of single overflow row */
+    .season-stats-header {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px 12px;
+        padding: 20px 16px;
+        margin-bottom: 12px;
+    }
+
+    .stat-box .value {
+        font-size: 1.9rem;
+    }
+
+    .stat-box .stat-value-sm {
+        font-size: 1.5rem;
+    }
+
+    /* 2. Month title: stack title on top, badges wrap below */
+    .month-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    /* Remove the decorative horizontal line (it looks off in column layout) */
+    .month-title::after {
+        display: none;
+    }
+
+    /* Badges row: side-by-side with wrap */
+    .month-title-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .month-total,
+    .month-avg,
+    .month-perf,
+    .month-winrate {
+        font-size: 0.78rem;
+        padding: 5px 14px;
+    }
+
+    /* 3. Chips grid: auto-fill with smaller min so they wrap naturally */
     .chips-grid {
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+        gap: 12px;
     }
 }
+

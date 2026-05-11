@@ -9,6 +9,9 @@
       flex-direction: column;
       align-items: center;
       margin-bottom: 12px;
+      /* Required so overflow-x:auto on .tabs works — parent must be width-bounded */
+      align-self: stretch;
+      min-width: 0;
     }
 
     .header {
@@ -35,7 +38,7 @@
       text-decoration: none;
       display: flex;
       align-items: center;
-      padding: 6px 16px;
+      padding: 8px 16px;
       border-radius: 99px;
       background: rgba(255, 255, 255, 0.05); /* Pure glass transparency */
       border: 1px solid rgba(255, 255, 255, 0.1); /* Subtle glass edge */
@@ -465,6 +468,14 @@
       border: 1px solid var(--border);
       margin-bottom: 24px;
       backdrop-filter: blur(12px);
+      /* Mobile swipe scroll — no visible scrollbar */
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
     }
 
     .tab {
@@ -478,6 +489,9 @@
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
+      /* Prevent tabs from shrinking and forcing overflow */
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .tab:hover {
@@ -1356,19 +1370,30 @@
     /* ── Responsive Refinement ── */
     @media (max-width: 600px) {
       .top-utility {
-        flex-direction: column;
-        gap: 12px;
+        flex-direction: row;
+        gap: 8px;
         margin-bottom: 30px;
+        align-items: center;
       }
       .utility-link {
-        width: 100%;
-        justify-content: center;
+        /* Match height of profile-trigger: padding 6px 12px + border-radius 12px */
+        padding: 9px 14px;
         font-size: 0.7rem;
+        flex-shrink: 0;
+      }
+      /* Bound to parent width so overflow-x:auto creates swipe scroll on mobile */
+      .tabs {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      /* Force rank badge wrapper to its own flex line; span inside keeps natural size */
+      .compare-rank-badge-row {
+        flex-basis: 100%;
       }
       .result-player-header {
         gap: 12px;
+      }
     }
-  }
 
   /* ── Profile & Account Utility ── */
   .profile-trigger {
