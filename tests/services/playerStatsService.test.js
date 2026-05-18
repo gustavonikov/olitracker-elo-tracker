@@ -250,7 +250,7 @@ describe('applyDayUpdate — Boundary & Edge Cases', () => {
 });
 
 // ─────────────────────────────────────────────────────────────
-// SUITE 6: Wins & peakWinRate
+// SUITE 6: Wins & peakWinRate (Wilson Score)
 // ─────────────────────────────────────────────────────────────
 describe('applyDayUpdate — Wins & peakWinRate', () => {
   test('should persist wins and rank in history entry', () => {
@@ -259,12 +259,19 @@ describe('applyDayUpdate — Wins & peakWinRate', () => {
     expect(stats.history[0]).toMatchObject({ date: 'April 3', gain: 3501, matches: 42, wins: 16, rank: '#4 Unreal' });
   });
 
-  test('should calculate peakWinRate for the day with highest win%', () => {
+  test('should calculate peakWinRate for the day with highest Wilson Score', () => {
     const stats = buildStats();
-    applyDayUpdate(stats, buildDay('April 2', '+1000', '10', 5, null)); // 50%
-    applyDayUpdate(stats, buildDay('April 3', '+1500', '8', 7, null));  // 87.5%
-    applyDayUpdate(stats, buildDay('April 4', '+800', '12', 6, null));  // 50%
+    applyDayUpdate(stats, buildDay('April 2', '+1000', '10', 5, null));
+    applyDayUpdate(stats, buildDay('April 3', '+1500', '8', 7, null));
+    applyDayUpdate(stats, buildDay('April 4', '+800', '12', 6, null));
     expect(stats.peakWinRate).toMatchObject({ pct: 88, wins: 7, date: 'April 3' });
+  });
+
+  test('WILSON SCORE: should prefer 27/28 (96%) over 4/4 (100%) due to higher confidence', () => {
+    const stats = buildStats();
+    applyDayUpdate(stats, buildDay('April 1', '+500', '4', 4, null));
+    applyDayUpdate(stats, buildDay('April 2', '+2232', '28', 27, null));
+    expect(stats.peakWinRate).toMatchObject({ pct: 96, wins: 27, date: 'April 2' });
   });
 
   test('should set peakWinRate to null when no days have wins data', () => {

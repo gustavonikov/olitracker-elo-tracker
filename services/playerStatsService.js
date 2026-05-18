@@ -28,7 +28,7 @@ async function getPlayerStats(username) {
       totalGain: 0,
       activeDays: 0,
       peak: { value: 0, date: null },
-      peakWinRate: null, // { pct, wins, date } — highest win% day
+      peakWinRate: null, // { pct, wins, date } — best win-rate day by Wilson Score confidence
       history: [], // [{ date, gain, matches, wins, rank }]
       lastUpdate: null
     };
@@ -119,24 +119,30 @@ function applyDayUpdate(stats, day) {
       stats.peak = { value: maxGain, date: maxDate };
     }
 
-    // Recalculate peakWinRate — highest win% day with known wins
-    let topWinPct = -1;
-    let topWinDate = null;
-    let topWinCount = 0;
+    // Recalculate peakWinRate — best win-rate day ranked by Wilson Score lower bound.
+    // Raw win% alone is misleading with small samples (4/4 = 100% < 27/28 = 96% in practice).
+    // Wilson Score weights confidence: more matches = narrower uncertainty interval = higher score.
+    const zScore = 1.96; // 95% confidence interval
+    const zScoreSquared = zScore * zScore;
+    let topWilsonScore = -1;
+    let topWinEntry = null;
 
     for (const h of stats.history) {
       if (h.wins != null && h.matches > 0) {
-        const pct = h.wins / h.matches;
-        if (pct > topWinPct) {
-          topWinPct = pct;
-          topWinDate = h.date;
-          topWinCount = h.wins;
+        const winPct = h.wins / h.matches;
+        const matchCount = h.matches;
+        const wilsonScore =
+          (winPct + zScoreSquared / (2 * matchCount) - zScore * Math.sqrt(winPct * (1 - winPct) / matchCount + zScoreSquared / (4 * matchCount * matchCount))) /
+          (1 + zScoreSquared / matchCount);
+        if (wilsonScore > topWilsonScore) {
+          topWilsonScore = wilsonScore;
+          topWinEntry = h;
         }
       }
     }
 
-    stats.peakWinRate = topWinDate
-      ? { pct: Math.round(topWinPct * 100), wins: topWinCount, date: topWinDate }
+    stats.peakWinRate = topWinEntry
+      ? { pct: Math.round((topWinEntry.wins / topWinEntry.matches) * 100), wins: topWinEntry.wins, date: topWinEntry.date }
       : null;
 
     stats.lastUpdate = Date.now();

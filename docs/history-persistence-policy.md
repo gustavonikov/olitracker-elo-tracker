@@ -56,6 +56,17 @@ Both `peak` (ELO) and `peakWinRate` are **fully recalculated from history on eve
 
 **Rationale:** Prevents the peak from reflecting intraday highs that were subsequently lost before day-close. The final daily gain stored in history always matches the peak displayed in the UI.
 
+### `peakWinRate` Ranking Algorithm
+
+`peakWinRate` is ranked by **Wilson Score lower bound** (z = 1.96, 95% confidence), not raw win%.
+
+```js
+wilsonScore = (winPct + zScoreSquared / (2 * matchCount) - zScore * sqrt(winPct * (1 - winPct) / matchCount + zScoreSquared / (4 * matchCount²))) / (1 + zScoreSquared / matchCount)
+// where winPct = wins/matches, matchCount = matches, zScore = 1.96, zScoreSquared = zScore * zScore
+```
+
+This ensures sample size is weighted: a day with 27/28 (96.4%) ranks above 4/4 (100%) because the larger sample provides higher statistical confidence. The display still shows the raw win% (`pct`) and win count (`wins`) — the Wilson Score is used only for selection.
+
 ## 6. ELO Day Bridge Mechanism
 
 ### Problem
