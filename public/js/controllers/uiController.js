@@ -159,7 +159,7 @@ class UIController {
     const isToday = (label) => {
       const l = label.toLowerCase();
       const t = targetDay.toLowerCase();
-      return l === 'today' || l === t || l === t.replace(/ (\d)$/, ' 0$1');
+      return l === 'today' || l === 'live session' || l === t || l === t.replace(/ (\d)$/, ' 0$1');
     };
 
     if (displayDays.length > 0 && !isToday(displayDays[0].label)) {

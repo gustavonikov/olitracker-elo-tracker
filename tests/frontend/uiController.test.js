@@ -26,7 +26,6 @@ describe('UIController - Main Logic Suite', () => {
       <div id="refresh-badge"></div>
     `;
     jest.clearAllMocks();
-    // Reset all StorageService helpers to non-logged-in defaults
     global.StorageService.getCurrentUser.mockReturnValue(null);
     global.StorageService.isAdmin.mockReturnValue(false);
     global.StorageService.isOwner.mockReturnValue(false);
@@ -51,8 +50,19 @@ describe('UIController - Main Logic Suite', () => {
 
     UIController.setResult(mockData, 'lookup');
 
-    // window.buildDayCard should have been called TWICE (one for the dummy today date and one for the real data)
     expect(window.buildDayCard).toHaveBeenCalledTimes(2);
+  });
+
+  test('setResult should NOT inject extra today-card when backend returns Live Session fallback', () => {
+    const mockData = {
+      username: 'PlayerX',
+      days: [{ label: 'Live Session', currentElo: 97563, rank: '#3 UNREAL', entries: [], totalMatches: 0, netChange: '+0', winRate: '0%' }]
+    };
+
+    UIController.setResult(mockData, 'lookup');
+
+    expect(window.buildDayCard).toHaveBeenCalledTimes(1);
+    expect(window.buildDayCard.mock.calls[0][0].label).toBe('Live Session');
   });
 
   test('setResult passes isOwner=true when session.playerName matches searched username', () => {
@@ -64,13 +74,11 @@ describe('UIController - Main Logic Suite', () => {
 
     UIController.setResult(mockData, 'lookup');
 
-    // The first card (isFirst=true) should receive isOwner=true
     const firstCallContext = window.buildDayCard.mock.calls[0][1];
     expect(firstCallContext.isOwner).toBe(true);
   });
 
   test('setResult passes isOwner=false when session.playerName does not match', () => {
-    // isAdmin and isOwner both return false (default) — no-match scenario
     const mockData = {
       username: 'PlayerX',
       days: [{ label: 'Today', currentElo: 1000, entries: [] }]
@@ -91,15 +99,10 @@ describe('UIController - Main Logic Suite', () => {
     UIController.setCompareResult(players);
     const html = document.getElementById('result-area').innerHTML;
 
-    // Leader should have the Leader phrase (or the 🔥 icon)
     expect(html).toContain('Leader');
     expect(html).toContain('🔥');
-
-    // Grinder should have the Grinder phrase (or the ⚡ icon)
     expect(html).toContain('Grinder');
     expect(html).toContain('⚡');
-
-    // First place should have the Golden gradient
-    expect(html).toContain('var(--metal-gold-2)'); // Gold token
+    expect(html).toContain('var(--metal-gold-2)');
   });
 });
