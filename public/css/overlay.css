@@ -95,13 +95,14 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 .overlay-container {
   display: flex;
   align-items: stretch;
+  justify-content: space-evenly;
   gap: 0;
   position: relative;
   background: rgba(10, 12, 18, 0.96);
   backdrop-filter: blur(12px);
 
   /* 🌟 V4.5.1 Dynamic HUD: Grid-Aligned (Multiple of 8/4) */
-  min-width: fit-content;
+  min-width: 330px;
   max-width: 600px;
   min-height: 56px;
 
@@ -110,7 +111,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   border-left: 3px solid rgba(139, 92, 246, 0.6);
   border-right: 3px solid rgba(139, 92, 246, 0.6);
   border-radius: 0;
-  padding: 12px 0; /* Vertical padding aligned to 4pt grid */
+  padding: 12px 8px;
   overflow: hidden;
 
   box-shadow:
@@ -153,24 +154,17 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 0 12px; /* fallback */
   white-space: nowrap;
-}
-
-/* hibari-h: outer edges 8px (accent bar adds visual weight), inner edges 12px (divider breathing room) */
-.hibari-h > .overlay-section:first-child {
-  padding: 0 12px 0 8px;
-}
-
-.hibari-h > .overlay-section:last-child {
-  padding: 0 8px 0 12px;
 }
 
 .o-divider {
   width: 1px;
-  align-self: stretch;
-  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.25), transparent);
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.5), transparent);
   flex-shrink: 0;
+  margin: auto 12px;
+  position: relative;
+  overflow: hidden;
 }
 
 .o-rank-badge {
@@ -182,16 +176,6 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   letter-spacing: 0.8px;
   margin-bottom: 4px;
   line-height: 1;
-}
-
-/* ── Divider (Reverted to Original Shimmer Scan) ── */
-.o-divider {
-  width: 1px;
-  height: 44px;
-  background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.5), transparent);
-  margin: auto 0;
-  position: relative;
-  overflow: hidden;
 }
 
 /* Shimmer scan: a bright point travels down the divider */
@@ -235,18 +219,10 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 /* ── Layout: simplified-h (Horizontal alias — same as hibari-h, no daily gain) ── */
 .overlay-container.simplified-h {
   flex-direction: row;
-  min-width: fit-content;
+  min-width: 330px;
   max-width: 600px;
   min-height: 56px;
-  padding: 12px 0;
-}
-
-.simplified-h > .overlay-section:first-child {
-  padding: 0 12px 0 8px;
-}
-
-.simplified-h > .overlay-section:last-child {
-  padding: 0 8px 0 12px;
+  padding: 12px 8px;
 }
 
 /* ── Layout: simplified-v (Vertical alias — same as hibari-v, no daily gain) ── */
