@@ -341,7 +341,7 @@
           </div>
 
           <div id="overlay-status-tip" class="search-tip">
-            <strong class="tip-label">Setup:</strong> Add this URL as a Browser Source in OBS. Recommended: 250x70px.
+            <strong class="tip-label">Setup:</strong> Add this URL as a Browser Source in OBS. Recommended: 330x70px.
           </div>
         </div>
       </div>
@@ -1088,14 +1088,14 @@
 
       // Update recommended OBS dimensions per layout
       const LAYOUT_DIMENSIONS = {
-        'hibari-h': '236x64px',
+        'hibari-h': '330x70px',
         'hibari-v': '164x100px',
-        'simplified-h': '200x56px',
+        'simplified-h': '330x70px',
         'simplified-v': '164x88px'
       };
       const tip = document.getElementById('overlay-status-tip');
       if (tip) {
-        const dims = LAYOUT_DIMENSIONS[selectedLayout] || '250x70px';
+        const dims = LAYOUT_DIMENSIONS[selectedLayout] || '330x70px';
         tip.innerHTML = `<strong class="tip-label">Setup:</strong> Add this URL as a Browser Source in OBS. Recommended: ${dims}.`;
       }
     }
