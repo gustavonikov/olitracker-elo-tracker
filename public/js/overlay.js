@@ -469,7 +469,7 @@ function updateOverlay(data) {
   else if (rankLower.includes('platinum')) rankClass = 'rank-platinum';
 
   // Special styling for Number 1
-  const isNumberOne = rank.includes('#1 ') || rank.includes('#1');
+  const isNumberOne = /^#1\b/.test(rank);
   const rankDisplay = isNumberOne ? `<span class="o-rank-icon">👑</span> ${rank}` : rank;
 
   let gainHtml = '';
@@ -544,7 +544,7 @@ function updateOverlay(data) {
   // Match history rank (days[0].rank) can be stale after a position change.
   // Hibari layouts keep the match-history rank for consistency with netChange display.
   const snapshotRank = data.headerRank || rank;
-  const snapshotIsNumberOne = snapshotRank.includes('#1 ') || snapshotRank.includes('#1');
+  const snapshotIsNumberOne = /^#1\b/.test(snapshotRank);
   const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">👑</span> ${snapshotRank}` : snapshotRank;
   let snapshotRankClass = 'rank-unreal';
   const snapshotRankLower = snapshotRank.toLowerCase();

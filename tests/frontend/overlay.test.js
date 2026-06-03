@@ -159,6 +159,40 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(eloDaily.textContent).toContain('+0');
       expect(eloDaily.classList.contains('negative')).toBe(false);
     });
+
+    test('updateOverlay: rank #1 Unreal renders crown icon and adds is-number-one class', () => {
+      const mockData = {
+        username: 'Nikov',
+        days: [{
+          currentElo: 94072,
+          rank: '#1 Unreal',
+          netChange: '+50',
+          label: 'Today'
+        }]
+      };
+
+      window.updateOverlay(mockData);
+      const container = document.getElementById('overlay-hibari-h');
+      expect(container.classList.contains('is-number-one')).toBe(true);
+      expect(container.querySelector('.o-rank-icon')).not.toBeNull();
+    });
+
+    test('updateOverlay: rank #10 Unreal does NOT render crown (false-positive regression guard)', () => {
+      const mockData = {
+        username: 'Nikov',
+        days: [{
+          currentElo: 77307,
+          rank: '#10 Unreal',
+          netChange: '+57',
+          label: 'Today'
+        }]
+      };
+
+      window.updateOverlay(mockData);
+      const container = document.getElementById('overlay-hibari-h');
+      expect(container.classList.contains('is-number-one')).toBe(false);
+      expect(container.querySelector('.o-rank-icon')).toBeNull();
+    });
   });
 
   describe('Session Start ELO — localStorage persistence', () => {
