@@ -36,12 +36,18 @@ Based on telemetry analysis, the following commands are the most used:
 ### 3.2. Player & History Services
 
 - **`player:cache:username`** ~~(String/JSON): Scraper result cache shared across lambdas.~~ — **Removed V6.3** (write-side was never implemented; GET hit rate below break-even for polling intervals).
-- **`player:stats:username`** (String/JSON): Persistent ELO gains and daily history (Seasonal).
+- **`player:stats:{username}`** (String/JSON): Persistent ELO gains and daily history for the **active season**.
   - *Root fields:* `totalGain`, `activeDays`, `peak: {value, date}`, `peakWinRate: {pct, wins, date}`, `history[]`, `lastUpdate`.
   - *History entry fields:* `{ date, gain, matches, wins, rank, timestamp, endElo }`.
   - `wins` and `rank` are `null` for entries persisted before the Win Rate feature (graceful degradation — excluded from averages, display as N/A).
   - `endElo` is the confirmed ELO at end of day (`days[1].currentElo` from API). Used as **ELO Day Bridge**: the next fetch reads `history.find(d => d.date === dayBeforeYesterday)?.endElo` to compute the delta of yesterday's oldest match. Entries persisted before this feature have `endElo: null` (no impact — bridge degrades to `change=0` gracefully).
   - `Today` label is explicitly blocked from persistence; only completed days are saved.
+- **`player:stats:{suffix}:{username}`** (String/JSON): **Archived season** snapshot. Same shape as active key.
+  - Created by `archiveSeason(suffix)` which renames all active `player:stats:{username}` keys.
+  - Suffix convention: `{chapter}{season}` e.g. `c7s2`. Only letters, numbers, and hyphens allowed.
+  - After archiving, `archiveSeason` initializes fresh empty `player:stats:{username}` keys for all tracked players.
+  - Read by `migratePlayerData` (migrates all archived seasons on nick change) and `deletePlayerData` (wipes all archived seasons on player removal).
+  - *Retention:* No TTL — retained indefinitely for historical reference. Admin-initiated only.
 - **`stats:v2:tracked_players`** (Sorted Set): The automated sync list (Tracked players).
   - *Score:* Registration or activity timestamp.
   - *Member:* `username`.
