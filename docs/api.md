@@ -165,3 +165,27 @@ Triggered by Vercel Cron to sync the Redis leaderboard cache.
 ### `GET /api/admin/tracked-players`
 
 Returns the automated tracked player list for GitHub Actions to consume.
+
+### `POST /api/admin/archive-season`
+
+Closes the current season by atomically renaming all active `player:stats:{username}` keys to `player:stats:{suffix}:{username}`, then initializes fresh empty stat profiles for every tracked player. Triggered via the **Roll Season** action in the Admin Dashboard.
+
+**Body:**
+
+```json
+{ "suffix": "c7s2" }
+```
+
+> `suffix` — Season identifier slug. Lowercase, letters, numbers, and hyphens only. Must be unique across all archived seasons.
+
+**Response `200`:**
+
+```json
+{ "status": "Success", "suffix": "c7s2", "archived": 28, "initialized": 28 }
+```
+
+**Errors:**
+
+- `400` — Suffix missing from body.
+- `409` — A season with that suffix already exists (duplicate check via full Redis SCAN).
+- `500` — Unexpected server error (partial archive state possible — check Redis manually).

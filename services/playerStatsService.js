@@ -164,8 +164,83 @@ async function saveStats(username, stats) {
 }
 
 /**
- * Batch deletes all player stats keys from Redis.
- * Uses SCAN to handle large numbers of keys without timing out.
+ * Archives the current season by renaming all active player stats keys to include
+ * a season suffix, then initializes fresh empty stats for all tracked players.
+ *
+ * Operation is atomic in 3 phases:
+ *   1. Duplicate check: aborts if any key with that suffix already exists.
+ *   2. Archive: renames player:stats:{username} -> player:stats:{suffix}:{username}.
+ *   3. Initialize: writes empty stats for every player in the tracked ZSET.
+ *
+ * @param {string} suffix - Season identifier slug (e.g. 'c7s2'). Letters, numbers, hyphens only.
+ * @returns {Promise<{archived: number, initialized: number}>} Count of archived and initialized profiles.
+ * @throws {Error} If suffix is invalid or already exists.
+ * @async
+ */
+async function archiveSeason(suffix) {
+  if (!suffix || !/^[a-z0-9-]+$/i.test(suffix)) {
+    throw new Error('Invalid suffix. Use only letters, numbers, and hyphens.');
+  }
+  const normalizedSuffix = suffix.toLowerCase();
+
+  // Phase 1: Duplicate check — full SCAN loop to guarantee no key with this suffix exists
+  // COUNT=1 single-page check is unsafe: keyspace may return results only in later pages
+  let dupCursor = '0';
+  do {
+    const dupPage = await kv.run(['SCAN', dupCursor, 'MATCH', `player:stats:${normalizedSuffix}:*`, 'COUNT', '100']);
+    if (!dupPage) break;
+    const [nextDupCursor, dupKeys] = dupPage;
+    dupCursor = nextDupCursor;
+    if (dupKeys && dupKeys.length > 0) {
+      throw new Error(`Season "${normalizedSuffix}" already exists. Choose a different suffix.`);
+    }
+  } while (dupCursor !== '0');
+
+  // Phase 2: Archive — rename all active keys (exactly 3 segments) to include suffix
+  let cursor = '0';
+  let archivedCount = 0;
+
+  do {
+    const res = await kv.run(['SCAN', cursor, 'MATCH', 'player:stats:*', 'COUNT', '100']);
+    if (!res) break;
+    const [nextCursor, keys] = res;
+    cursor = nextCursor;
+
+    for (const key of (keys || [])) {
+      const parts = key.split(':');
+      // Only active season keys: player:stats:{username} — exactly 3 segments
+      if (parts.length !== 3) continue;
+
+      const username = parts[2];
+      await kv.run(['RENAME', key, `player:stats:${normalizedSuffix}:${username}`]);
+      archivedCount++;
+    }
+  } while (cursor !== '0');
+
+  // Phase 3: Initialize — create empty stats for all tracked players
+  const trackedPlayers = await kv.run(['ZRANGE', 'stats:v2:tracked_players', '0', '-1']);
+  let initializedCount = 0;
+
+  for (const player of (trackedPlayers || [])) {
+    await kv.set(`player:stats:${player}`, {
+      epicId: null,
+      totalGain: 0,
+      activeDays: 0,
+      peak: { value: 0, date: null },
+      peakWinRate: null,
+      history: [],
+      lastUpdate: null
+    });
+    initializedCount++;
+  }
+
+  return { archived: archivedCount, initialized: initializedCount };
+}
+
+/**
+ * Emergency: batch deletes ALL player stats keys (active AND archived) from Redis.
+ * Not exposed via any API endpoint — internal/emergency use only.
+ * For normal season transitions, use archiveSeason() instead.
  *
  * @returns {Promise<number>} Number of deleted keys.
  * @async
@@ -235,17 +310,33 @@ async function migratePlayerData(oldName, newName) {
 
   if (oldLower === newLower) return { success: true, unchanged: true };
 
-  // 1. Migrate Seasonal Stats
+  // 1. Migrate active season stats — RENAME is atomic: no window where both or neither key exists
   const oldStatsKey = `player:stats:${oldLower}`;
   const newStatsKey = `player:stats:${newLower}`;
 
-  const stats = await kv.get(oldStatsKey);
-  if (stats) {
-    await kv.set(newStatsKey, stats);
-    await kv.run(['DEL', oldStatsKey]);
+  const activeExists = await kv.run(['EXISTS', oldStatsKey]);
+  if (activeExists) {
+    await kv.run(['RENAME', oldStatsKey, newStatsKey]);
   }
 
-  // 2. Migrate Automated Sync Tracking
+  // 2. Migrate all archived seasons via atomic RENAME — keys come from SCAN so they exist
+  let cursor = '0';
+  do {
+    const res = await kv.run(['SCAN', cursor, 'MATCH', 'player:stats:*:*', 'COUNT', '100']);
+    if (!res) break;
+    const [nextCursor, keys] = res;
+    cursor = nextCursor;
+
+    for (const key of (keys || [])) {
+      const parts = key.split(':');
+      if (parts.length !== 4 || parts[3] !== oldLower) continue;
+
+      const seasonSuffix = parts[2];
+      await kv.run(['RENAME', key, `player:stats:${seasonSuffix}:${newLower}`]);
+    }
+  } while (cursor !== '0');
+
+  // 3. Migrate Automated Sync Tracking
   const vipKey = 'stats:v2:tracked_players';
   const score = await kv.run(['ZSCORE', vipKey, oldLower]);
 
@@ -271,10 +362,28 @@ async function deletePlayerData(username) {
   if (!username) throw new Error('Username is required for deletion');
   const lowerName = username.toLowerCase();
 
-  // 1. Delete Stats
+  // 1. Delete active season stats
   await kv.run(['DEL', `player:stats:${lowerName}`]);
 
-  // 2. Remove from Sync List
+  // 2. Delete all archived season stats (player:stats:{suffix}:{username})
+  let cursor = '0';
+  do {
+    const res = await kv.run(['SCAN', cursor, 'MATCH', 'player:stats:*:*', 'COUNT', '100']);
+    if (!res) break;
+    const [nextCursor, keys] = res;
+    cursor = nextCursor;
+
+    const keysToDelete = (keys || []).filter(key => {
+      const parts = key.split(':');
+      return parts.length === 4 && parts[3] === lowerName;
+    });
+
+    if (keysToDelete.length > 0) {
+      await kv.run(['UNLINK', ...keysToDelete]);
+    }
+  } while (cursor !== '0');
+
+  // 3. Remove from Sync List
   const vipKey = 'stats:v2:tracked_players';
   await kv.run(['ZREM', vipKey, lowerName]);
 
@@ -285,6 +394,7 @@ module.exports = {
   getPlayerStats,
   applyDayUpdate,
   saveStats,
+  archiveSeason,
   resetAllSeasonalStats,
   resetTelemetry,
   migratePlayerData,

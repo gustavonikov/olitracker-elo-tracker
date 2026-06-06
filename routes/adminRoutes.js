@@ -166,15 +166,24 @@ router.post('/reset-lockdown', requireAdminKey, (req, res) => {
 });
 
 /**
- * ADMIN ENDPOINT: Permanent Seasonal Stats Reset
+ * ADMIN ENDPOINT: Start a new season by archiving current stats and initializing fresh keys.
+ * Renames player:stats:{username} -> player:stats:{suffix}:{username} for all active profiles,
+ * then writes empty stats for all tracked players.
+ * Body: { suffix } — e.g. "c7s2"
  */
-router.post('/reset-season', requireAdminKey, async (req, res) => {
+router.post('/archive-season', requireAdminKey, async (req, res) => {
+  const { suffix } = req.body;
+  if (!suffix) return res.status(400).json({ error: 'Suffix is required (e.g. c7s2)' });
+
   try {
-    const deletedCount = await playerStatsService.resetAllSeasonalStats();
-    logger.info(`[ADMIN] 🧹 Seasonal Stats Reset! Deleted ${deletedCount} player profiles.`);
-    res.json({ status: 'Success', deleted: deletedCount });
+    const result = await playerStatsService.archiveSeason(suffix);
+    logger.info(`[ADMIN] 📦 Season archived as "${suffix}". Archived: ${result.archived}, Initialized: ${result.initialized}.`);
+    res.json({ status: 'Success', suffix, ...result });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    logger.error(`[ADMIN] archive-season failed: ${err.message}`);
+    // Distinguish duplicate suffix (user error) from server error
+    const isDuplicate = err.message.includes('already exists');
+    res.status(isDuplicate ? 409 : 500).json({ error: err.message });
   }
 });
 
