@@ -575,17 +575,20 @@ function renderSectionDangerZone() {
               <div style="display: flex; flex-direction: column; gap: 20px;">
 
                 <div class="admin-ops-row">
-                  <div>
-                    <div style="font-weight:700; font-size:1rem">Reset Seasonal Records</div>
-                    <div style="color:var(--sub); font-size:0.8rem">Permanently delete all player average/peak stats from Redis. GG Season!</div>
+                  <div style="flex: 1;">
+                    <div style="font-weight:700; font-size:1rem">Start New Season</div>
+                    <div style="color:var(--sub); font-size:0.8rem; margin-top: 2px;">Archives all active player stats under the given suffix, then initializes fresh empty profiles for all tracked players. The overlay will start from zero next sync.</div>
                   </div>
-                  <button onclick="confirmReset('season')" class="btn btn-danger btn-md btn-list">Purge Player Stats</button>
+                  <div class="admin-ops-input-row">
+                    <input type="text" id="seasonSuffix" placeholder="e.g. c7s2" style="width: 120px; text-transform: lowercase;" oninput="this.value=this.value.toLowerCase()">
+                    <button onclick="confirmRollSeason()" class="btn btn-danger btn-md btn-list">Roll Season</button>
+                  </div>
                 </div>
 
                 <div class="admin-ops-row" style="border-top: 1px solid var(--border); padding-top: 20px;">
                   <div>
                     <div style="font-weight:700; font-size:1rem">Clear Monthly Telemetry</div>
-                    <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and "Average Hits/Day" metrics.</div>
+                    <div style="color:var(--sub); font-size:0.8rem">Resets all dashboard charts and &quot;Average Hits/Day&quot; metrics.</div>
                   </div>
                   <button onclick="confirmReset('telemetry')" class="btn btn-danger btn-md btn-list">Clear Analytics</button>
                 </div>
@@ -1066,26 +1069,51 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               }
             }
 
-            async function confirmReset(type) {
-              const title = type === 'season' ? 'Reset Seasonal Records' : 'Clear Monthly Telemetry';
-              const msg = type === 'season' 
-                ? 'ATTENTION: This will PERMANENTLY delete all player averages, peaks, and seasonal records from Redis. This cannot be undone. Continue with season purge?'
-                : 'This will clear all telemetry charts and monthly totals. Continue with analytics reset?';
-              
-              Modal.show(title, msg, async () => {
-                const params = new URLSearchParams(window.location.search);
-                const key = params.get('key') || '';
-                const endpoint = type === 'season' ? '/api/admin/reset-season' : '/api/admin/reset-telemetry';
+            async function confirmRollSeason() {
+              const suffix = document.getElementById('seasonSuffix').value.trim().toLowerCase();
+              if (!suffix) return Toast.error('Season suffix is required (e.g. c7s2)', 3000);
+              if (!/^[a-z0-9-]+$/.test(suffix)) return Toast.error('Suffix must be letters, numbers, or hyphens only.', 3000);
 
-                const res = await fetch(endpoint, {
+              Modal.show(
+                'Start New Season',
+                'This will archive all active player stats as &ldquo;' + suffix + '&rdquo; ' +
+                'and initialize fresh empty profiles for all tracked players. ' +
+                'The overlay will show zero data until the next sync. This cannot be undone.',
+                async () => {
+                  const key = new URLSearchParams(window.location.search).get('key') || '';
+                  const res = await fetch('/api/admin/archive-season', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+                    body: JSON.stringify({ suffix })
+                  });
+                  const data = await res.json();
+                  if (res.ok) {
+                    if (window.trackTrackerEvent) window.trackTrackerEvent('admin_roll_season', { suffix, is_admin: true });
+                    Toast.success(
+                      'Season &ldquo;' + suffix + '&rdquo; started! ' +
+                      data.archived + ' profiles archived, ' + data.initialized + ' initialized.',
+                      6000
+                    );
+                    document.getElementById('seasonSuffix').value = '';
+                    setTimeout(() => location.reload(), 2500);
+                  } else {
+                    Toast.error(data.error || 'Failed to roll season. Check server logs.', 5000);
+                  }
+                }
+              );
+            }
+
+            async function confirmReset(type) {
+              Modal.show('Clear Monthly Telemetry', 'This will clear all telemetry charts and monthly totals. Continue?', async () => {
+                const key = new URLSearchParams(window.location.search).get('key') || '';
+                const res = await fetch('/api/admin/reset-telemetry', {
                   method: 'POST',
                   headers: { 'Authorization': 'Bearer ' + key }
                 });
 
                 if (res.ok) {
                   if (window.trackTrackerEvent) window.trackTrackerEvent('admin_purge_action', { type: type, is_admin: true });
-                  const data = await res.json();
-                  if (window.Toast) Toast.success(type === 'season' ? 'Purge complete! ' + data.deleted + ' profiles deleted.' : 'Analytics cleared!', 4000);
+                  if (window.Toast) Toast.success('Analytics cleared!', 4000);
                   setTimeout(() => location.reload(), 2000);
                 } else {
                   if (window.Toast) Toast.error('Failed to execute reset. Check master key.', 4000);

@@ -2,6 +2,7 @@ const {
   applyDayUpdate,
   getPlayerStats,
   saveStats,
+  archiveSeason,
   resetAllSeasonalStats,
   resetTelemetry,
   migratePlayerData,
@@ -290,7 +291,7 @@ describe('applyDayUpdate — Wins & peakWinRate', () => {
 
 describe('playerStatsService — Backend Persistence', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   test('getPlayerStats returns default if missing', async () => {
@@ -325,31 +326,58 @@ describe('playerStatsService — Backend Persistence', () => {
     expect(kv.run).toHaveBeenCalledWith(['UNLINK', 't1', 't2']);
   });
 
-  test('migratePlayerData transfers stats and sync status', async () => {
-    kv.get.mockResolvedValueOnce({ gain: 500 });
+  test('migratePlayerData renames active and archived season keys and migrates sync score', async () => {
     kv.run
-      .mockResolvedValueOnce('OK')      // DEL stats
-      .mockResolvedValueOnce('1000')    // ZSCORE
-      .mockResolvedValueOnce(1)         // ZADD
-      .mockResolvedValueOnce(1);        // ZREM
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(['next', ['player:stats:c7s2:old']])
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce('1000')
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(1);
 
     const res = await migratePlayerData('old', 'new');
     expect(res.success).toBe(true);
-    expect(kv.set).toHaveBeenCalledWith('player:stats:new', { gain: 500 });
+    expect(kv.run).toHaveBeenCalledWith(['RENAME', 'player:stats:old', 'player:stats:new']);
+    expect(kv.run).toHaveBeenCalledWith(['RENAME', 'player:stats:c7s2:old', 'player:stats:c7s2:new']);
     expect(kv.run).toHaveBeenCalledWith(['ZADD', 'stats:v2:tracked_players', '1000', 'new']);
   });
 
-  test('migratePlayerData skips sync if no score exists', async () => {
-    kv.get.mockResolvedValueOnce(null);
-    kv.run.mockResolvedValueOnce(null); // ZSCORE
+  test('migratePlayerData with no active key skips RENAME and skips sync registration when score is absent', async () => {
+    kv.run
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(null);
     const res = await migratePlayerData('old', 'new');
     expect(res.success).toBe(true);
+    expect(kv.run).not.toHaveBeenCalledWith(expect.arrayContaining(['RENAME']));
     expect(kv.run).not.toHaveBeenCalledWith(expect.arrayContaining(['ZADD']));
   });
 
-  test('deletePlayerData removes stats and sync', async () => {
+  test('migratePlayerData skips archived keys belonging to other players', async () => {
+    kv.run
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(['0', ['player:stats:c7s2:other', 'player:stats:c7s2:old']])
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(null);
+
+    await migratePlayerData('old', 'new');
+    expect(kv.run).toHaveBeenCalledWith(['RENAME', 'player:stats:c7s2:old', 'player:stats:c7s2:new']);
+    expect(kv.run).not.toHaveBeenCalledWith(['RENAME', 'player:stats:c7s2:other', expect.anything()]);
+  });
+
+  test('deletePlayerData removes active stats, all archived seasons, and sync', async () => {
+    kv.run
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(['next', ['player:stats:c7s2:niko']])
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(1);
+
     await deletePlayerData('niko');
     expect(kv.run).toHaveBeenCalledWith(['DEL', 'player:stats:niko']);
+    expect(kv.run).toHaveBeenCalledWith(['UNLINK', 'player:stats:c7s2:niko']);
     expect(kv.run).toHaveBeenCalledWith(['ZREM', 'stats:v2:tracked_players', 'niko']);
   });
 
@@ -357,5 +385,79 @@ describe('playerStatsService — Backend Persistence', () => {
     kv.get.mockResolvedValueOnce('{"totalGain": 123}');
     const stats = await getPlayerStats('niko');
     expect(stats.totalGain).toBe(123);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// SUITE 8: archiveSeason
+// ─────────────────────────────────────────────────────────────
+describe('archiveSeason', () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  test('throws on invalid suffix (special chars)', async () => {
+    await expect(archiveSeason('c7 s2!')).rejects.toThrow('Invalid suffix');
+  });
+
+  test('throws when any archived key with that suffix already exists', async () => {
+    kv.run.mockResolvedValueOnce(['0', ['player:stats:c7s2:emirrrsh']]);
+    await expect(archiveSeason('c7s2')).rejects.toThrow('already exists');
+  });
+
+  test('renames only active season keys and skips already-archived keys', async () => {
+    kv.run
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(['0', ['player:stats:emirrrsh', 'player:stats:c6s4:emirrrsh']])
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(['emirrrsh']);
+
+    const result = await archiveSeason('c7s2');
+    expect(kv.run).toHaveBeenCalledWith(['RENAME', 'player:stats:emirrrsh', 'player:stats:c7s2:emirrrsh']);
+    expect(kv.run).not.toHaveBeenCalledWith(['RENAME', 'player:stats:c6s4:emirrrsh', expect.anything()]);
+    expect(result.archived).toBe(1);
+  });
+
+  test('initializes empty stats for every tracked player after archiving', async () => {
+    kv.run
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(['emirrrsh', 'niko']);
+
+    const result = await archiveSeason('c7s2');
+    expect(kv.set).toHaveBeenCalledWith('player:stats:emirrrsh', expect.objectContaining({
+      totalGain: 0,
+      activeDays: 0,
+      history: []
+    }));
+    expect(kv.set).toHaveBeenCalledWith('player:stats:niko', expect.objectContaining({
+      totalGain: 0,
+      activeDays: 0,
+      history: []
+    }));
+    expect(result.initialized).toBe(2);
+  });
+
+  test('returns zero initialized when no tracked players are registered', async () => {
+    kv.run
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce([]);
+
+    const result = await archiveSeason('c7s2');
+    expect(result.initialized).toBe(0);
+    expect(result.archived).toBe(0);
+    expect(kv.set).not.toHaveBeenCalled();
+  });
+
+  test('returns correct archived and initialized counts', async () => {
+    kv.run
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(['0', ['player:stats:emirrrsh']])
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(['emirrrsh']);
+
+    const result = await archiveSeason('c7s2');
+    expect(result).toEqual({ archived: 1, initialized: 1 });
   });
 });
