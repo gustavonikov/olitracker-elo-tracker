@@ -1051,7 +1051,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
                     const p = players[i];
                     if (window.Toast) Toast.success(\`[\${i+1}/\${players.length}] Syncing \${p}...\`, 2000);
                     
-                    const fetchRes = await fetch('/api/search/' + encodeURIComponent(p) + '?trigger=admin_manual_sync', {
+                    const fetchRes = await fetch('/api/search/' + encodeURIComponent(p) + '?source=force-cron&trigger=admin_force_sync', {
                        headers: { 'Authorization': 'Bearer ' + key }
                     });
                     

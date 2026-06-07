@@ -87,6 +87,28 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     scraper.fetchPlayerData.mockResolvedValue({ username: 'Pro', days: [{currentElo: 3000}] });
 
     await playerService.getPlayerData('Pro', 'cron');
+
+    expect(playerStatsService.applyDayUpdate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      false
+    );
+    expect(playerStatsService.saveStats).toHaveBeenCalled();
+  });
+
+  test('force-cron: applyDayUpdate called with force=true (admin bypass for netIsApiCorrupted)', async () => {
+    statsService.isPlayerTracked.mockResolvedValue(true);
+    playerStatsService.getPlayerStats.mockResolvedValue({ history: [] });
+    playerStatsService.applyDayUpdate.mockReturnValue(true);
+    scraper.fetchPlayerData.mockResolvedValue({ username: 'Pro', days: [{ currentElo: 3000, netIsApiCorrupted: true }] });
+
+    await playerService.getPlayerData('Pro', 'force-cron');
+
+    expect(playerStatsService.applyDayUpdate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      true
+    );
     expect(playerStatsService.saveStats).toHaveBeenCalled();
   });
 

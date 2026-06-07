@@ -172,6 +172,8 @@ function transformBucket(bucket, allMatches, hasBridge) {
     netChange: netNum >= 0 ? `+${netNum}` : `${netNum}`,
     netIsEstimated,
     netIsApiCorrupted,
+    apiNetStart:  bucket.apiNetStart  ?? null,
+    apiNetEnd:    bucket.apiNetEnd    ?? null,
     currentElo: bucket.entries[0].elo,
     totalMatches: computedTotal,
     totalKills,

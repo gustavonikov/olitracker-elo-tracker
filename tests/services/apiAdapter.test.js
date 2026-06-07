@@ -255,5 +255,27 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       const result = adaptToDayBuckets(payload);
       expect(result.dayBuckets[0].apiNetChange).toBeUndefined();
     });
+
+    test('apiNetStart and apiNetEnd are extracted when all three elo fields are present', () => {
+      const payload = mkBucketPayload({ 'ranked-br-combined': { start: 34049, end: 34526, change: 477 } });
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].apiNetStart).toBe(34049);
+      expect(result.dayBuckets[0].apiNetEnd).toBe(34526);
+    });
+
+    test('season day-1: apiNetStart is null and apiNetEnd is set when start is null (new season pattern)', () => {
+      const payload = mkBucketPayload({ 'ranked-br-combined': { start: null, end: 3603, change: null } });
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].apiNetChange).toBeNull();
+      expect(result.dayBuckets[0].apiNetStart).toBeNull();
+      expect(result.dayBuckets[0].apiNetEnd).toBe(3603);
+    });
+
+    test('apiNetStart and apiNetEnd are null when bucket.elo is absent', () => {
+      const payload = mkBucketPayload(undefined);
+      const result = adaptToDayBuckets(payload);
+      expect(result.dayBuckets[0].apiNetStart).toBeNull();
+      expect(result.dayBuckets[0].apiNetEnd).toBeNull();
+    });
   });
 });

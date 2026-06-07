@@ -84,6 +84,35 @@ describe('applyDayUpdate — Guard Clauses', () => {
     expect(stats.history).toHaveLength(0);
     expect(stats.totalGain).toBe(0);
   });
+
+  test('force=true bypasses netIsApiCorrupted guard — season day-1 (start: null) uses apiNetEnd as gain', () => {
+    const stats = buildStats();
+    const seasonDay1 = {
+      ...buildDay('June 6', '+NaN', '77'),
+      netIsApiCorrupted: true,
+      apiNetStart: null,
+      apiNetEnd: 3603
+    };
+    const result = applyDayUpdate(stats, seasonDay1, true);
+    expect(result).toBe(true);
+    expect(stats.history).toHaveLength(1);
+    expect(stats.history[0].gain).toBe(3603);
+    expect(stats.totalGain).toBe(3603);
+  });
+
+  test('force=true bypasses netIsApiCorrupted guard — mid-season uses apiNetEnd - apiNetStart as gain', () => {
+    const stats = buildStats();
+    const midSeasonDay = {
+      ...buildDay('June 5', '+NaN', '20'),
+      netIsApiCorrupted: true,
+      apiNetStart: 3000,
+      apiNetEnd: 5000
+    };
+    const result = applyDayUpdate(stats, midSeasonDay, true);
+    expect(result).toBe(true);
+    expect(stats.history[0].gain).toBe(2000);
+    expect(stats.totalGain).toBe(2000);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────

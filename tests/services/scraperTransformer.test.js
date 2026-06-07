@@ -337,10 +337,50 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
         url: 'url'
       });
 
-      // Math fallback still runs for display purposes
       expect(res.days[0].netChange).toBe('+50');
-      // But the corruption flag must be set so applyDayUpdate skips writing to history
       expect(res.days[0].netIsApiCorrupted).toBe(true);
+    });
+
+    test('apiNetStart and apiNetEnd are propagated from bucket when present (DTO Field Gate — non-null)', () => {
+      const bucketWithEloSnapshot = [{
+        label: 'Today',
+        apiNetChange: null,
+        apiNetStart: 3000,
+        apiNetEnd: 5000,
+        entries: [
+          { elo: 1100, hasManualDelta: false },
+          { elo: 1050, hasManualDelta: false }
+        ]
+      }];
+
+      const res = transformPlayerData({
+        canonicalUsername: 'ForcePlayer',
+        dayBuckets: bucketWithEloSnapshot,
+        url: 'url'
+      });
+
+      expect(res.days[0].apiNetStart).toBe(3000);
+      expect(res.days[0].apiNetEnd).toBe(5000);
+    });
+
+    test('apiNetStart and apiNetEnd are null when absent from bucket (DTO Field Gate — null fallback)', () => {
+      const bucketWithoutSnapshot = [{
+        label: 'Today',
+        apiNetChange: null,
+        entries: [
+          { elo: 1100, hasManualDelta: false },
+          { elo: 1050, hasManualDelta: false }
+        ]
+      }];
+
+      const res = transformPlayerData({
+        canonicalUsername: 'NullFallback',
+        dayBuckets: bucketWithoutSnapshot,
+        url: 'url'
+      });
+
+      expect(res.days[0].apiNetStart).toBeNull();
+      expect(res.days[0].apiNetEnd).toBeNull();
     });
   });
 

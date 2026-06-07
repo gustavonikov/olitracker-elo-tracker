@@ -184,9 +184,14 @@ function adaptToDayBuckets(payload, url = '') {
       };
     });
 
-    const bucketEloChange = bucket.elo?.['ranked-br-combined']?.change;
+    const rankedBrElo = bucket.elo?.['ranked-br-combined'];
 
-    return { label, rank, winRate, wins, entries, apiNetChange: bucketEloChange };
+    return {
+      label, rank, winRate, wins, entries,
+      apiNetChange: rankedBrElo?.change,
+      apiNetStart: rankedBrElo?.start ?? null,
+      apiNetEnd: rankedBrElo?.end ?? null
+    };
   });
 
   return {
