@@ -91,7 +91,7 @@ describe('applyDayUpdate — Guard Clauses', () => {
       ...buildDay('June 6', '+NaN', '77'),
       netIsApiCorrupted: true,
       apiNetStart: null,
-      apiNetEnd: 3603,
+      apiNetEnd: 3603
     };
     const result = applyDayUpdate(stats, seasonDay1, true);
     expect(result).toBe(true);
@@ -106,7 +106,7 @@ describe('applyDayUpdate — Guard Clauses', () => {
       ...buildDay('June 5', '+NaN', '20'),
       netIsApiCorrupted: true,
       apiNetStart: 3000,
-      apiNetEnd: 5000,
+      apiNetEnd: 5000
     };
     const result = applyDayUpdate(stats, midSeasonDay, true);
     expect(result).toBe(true);
