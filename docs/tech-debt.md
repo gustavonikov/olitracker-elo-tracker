@@ -47,3 +47,11 @@ Cada item deve ser resolvido em sua própria branch ou agrupado com trabalho rel
 - **Impacto:** Baixo no perfil atual (~15–30 jogadores rastreados). Médio se o pool escalar acima de 80 jogadores.
 - **Resolução:** Refatorar para usar `/pipeline` do Upstash para batchear os RENAMEs e SETs em uma única requisição HTTP. Consultar `kvStore.js` para a API de pipeline existente.
 - **Descoberto em:** branch `feat/season-archive` — 2026-06-06
+
+### [INFRA] Non-atomic epicId map migration in migratePlayerData
+
+- **Arquivo:** `services/playerStatsService.js` — `migratePlayerData()` — Step 4
+- **Descrição:** A migração do `tracker:epicid:map` usa três operações sequenciais (HGET → HSET → HDEL). Redis não tem HRENAME nativo para campos de hash. Se o processo crashar entre HSET e HDEL, ambos os nomes (antigo e novo) coexistem no mapa temporariamente. Isso não causa perda de dados — o mapeamento novo estará correto — mas o antigo ficará como entrada órfã até a próxima migração do mesmo player.
+- **Impacto:** Baixo — operação admin-only, janela de inconsistência é pequena (~ms), e o dado ainda é funcional (novo nome mapeado corretamente). Não afeta a cadeia principal de busca por epicId.
+- **Resolução:** Implementar via Lua script (`EVAL`) para tornar as três operações atômicas no servidor Redis. Alternativa: aceitar a inconsistência e adicionar cleanup periódico de entradas órfãs (SCAN + validação contra ZSET).
+- **Descoberto em:** branch `fix/epicid-map-sync` — 2026-06-07

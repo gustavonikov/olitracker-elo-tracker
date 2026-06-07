@@ -335,6 +335,9 @@ describe('playerStatsService — Backend Persistence', () => {
       .mockResolvedValueOnce(['0', []])
       .mockResolvedValueOnce('1000')
       .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce('epic-abc-123')
+      .mockResolvedValueOnce(1)
       .mockResolvedValueOnce(1);
 
     const res = await migratePlayerData('old', 'new');
@@ -342,17 +345,23 @@ describe('playerStatsService — Backend Persistence', () => {
     expect(kv.run).toHaveBeenCalledWith(['RENAME', 'player:stats:old', 'player:stats:new']);
     expect(kv.run).toHaveBeenCalledWith(['RENAME', 'player:stats:c7s2:old', 'player:stats:c7s2:new']);
     expect(kv.run).toHaveBeenCalledWith(['ZADD', 'stats:v2:tracked_players', '1000', 'new']);
+    expect(kv.run).toHaveBeenCalledWith(['HGET', 'tracker:epicid:map', 'old']);
+    expect(kv.run).toHaveBeenCalledWith(['HSET', 'tracker:epicid:map', 'new', 'epic-abc-123']);
+    expect(kv.run).toHaveBeenCalledWith(['HDEL', 'tracker:epicid:map', 'old']);
   });
 
   test('migratePlayerData with no active key skips RENAME and skips sync registration when score is absent', async () => {
     kv.run
       .mockResolvedValueOnce(0)
       .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null);
     const res = await migratePlayerData('old', 'new');
     expect(res.success).toBe(true);
     expect(kv.run).not.toHaveBeenCalledWith(expect.arrayContaining(['RENAME']));
     expect(kv.run).not.toHaveBeenCalledWith(expect.arrayContaining(['ZADD']));
+    expect(kv.run).not.toHaveBeenCalledWith(expect.arrayContaining(['HSET']));
+    expect(kv.run).not.toHaveBeenCalledWith(expect.arrayContaining(['HDEL']));
   });
 
   test('migratePlayerData skips archived keys belonging to other players', async () => {
@@ -360,6 +369,7 @@ describe('playerStatsService — Backend Persistence', () => {
       .mockResolvedValueOnce(0)
       .mockResolvedValueOnce(['0', ['player:stats:c7s2:other', 'player:stats:c7s2:old']])
       .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null);
 
     await migratePlayerData('old', 'new');
@@ -373,12 +383,14 @@ describe('playerStatsService — Backend Persistence', () => {
       .mockResolvedValueOnce(['next', ['player:stats:c7s2:niko']])
       .mockResolvedValueOnce(1)
       .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(1)
       .mockResolvedValueOnce(1);
 
     await deletePlayerData('niko');
     expect(kv.run).toHaveBeenCalledWith(['DEL', 'player:stats:niko']);
     expect(kv.run).toHaveBeenCalledWith(['UNLINK', 'player:stats:c7s2:niko']);
     expect(kv.run).toHaveBeenCalledWith(['ZREM', 'stats:v2:tracked_players', 'niko']);
+    expect(kv.run).toHaveBeenCalledWith(['HDEL', 'tracker:epicid:map', 'niko']);
   });
 
   test('getPlayerStats should handle raw string result from KV', async () => {
@@ -410,7 +422,8 @@ describe('archiveSeason', () => {
       .mockResolvedValueOnce(['0', []])
       .mockResolvedValueOnce(['0', ['player:stats:emirrrsh', 'player:stats:c6s4:emirrrsh']])
       .mockResolvedValueOnce('OK')
-      .mockResolvedValueOnce(['emirrrsh']);
+      .mockResolvedValueOnce(['emirrrsh'])
+      .mockResolvedValueOnce('abc123');
 
     const result = await archiveSeason('c7s2');
     expect(kv.run).toHaveBeenCalledWith(['RENAME', 'player:stats:emirrrsh', 'player:stats:c7s2:emirrrsh']);
@@ -422,15 +435,19 @@ describe('archiveSeason', () => {
     kv.run
       .mockResolvedValueOnce(['0', []])
       .mockResolvedValueOnce(['0', []])
-      .mockResolvedValueOnce(['emirrrsh', 'niko']);
+      .mockResolvedValueOnce(['emirrrsh', 'niko'])
+      .mockResolvedValueOnce('epic-emirrrsh')
+      .mockResolvedValueOnce('epic-niko');
 
     const result = await archiveSeason('c7s2');
     expect(kv.set).toHaveBeenCalledWith('player:stats:emirrrsh', expect.objectContaining({
+      epicId: 'epic-emirrrsh',
       totalGain: 0,
       activeDays: 0,
       history: []
     }));
     expect(kv.set).toHaveBeenCalledWith('player:stats:niko', expect.objectContaining({
+      epicId: 'epic-niko',
       totalGain: 0,
       activeDays: 0,
       history: []
@@ -455,9 +472,24 @@ describe('archiveSeason', () => {
       .mockResolvedValueOnce(['0', []])
       .mockResolvedValueOnce(['0', ['player:stats:emirrrsh']])
       .mockResolvedValueOnce('OK')
-      .mockResolvedValueOnce(['emirrrsh']);
+      .mockResolvedValueOnce(['emirrrsh'])
+      .mockResolvedValueOnce('abc123');
 
     const result = await archiveSeason('c7s2');
     expect(result).toEqual({ archived: 1, initialized: 1 });
+  });
+
+  test('initializes with null epicId when player is absent from tracker:epicid:map', async () => {
+    kv.run
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(['0', []])
+      .mockResolvedValueOnce(['emirrrsh'])
+      .mockResolvedValueOnce(null);
+
+    await archiveSeason('c7s2');
+    expect(kv.set).toHaveBeenCalledWith('player:stats:emirrrsh', expect.objectContaining({
+      epicId: null,
+      history: []
+    }));
   });
 });

@@ -222,8 +222,9 @@ async function archiveSeason(suffix) {
   let initializedCount = 0;
 
   for (const player of (trackedPlayers || [])) {
+    const epicId = await kv.run(['HGET', 'tracker:epicid:map', player]) || null;
     await kv.set(`player:stats:${player}`, {
-      epicId: null,
+      epicId,
       totalGain: 0,
       activeDays: 0,
       peak: { value: 0, date: null },
@@ -294,7 +295,7 @@ async function resetTelemetry() {
 
 /**
  * Migrates all player data from an old name to a new one.
- * Transfers seasonal stats, history, and automated sync status.
+ * Transfers seasonal stats, history, automated sync status, and epicId map entry.
  * Deletes the old records after a successful transfer.
  *
  * @param {string} oldName - Original username.
@@ -305,14 +306,14 @@ async function resetTelemetry() {
 async function migratePlayerData(oldName, newName) {
   if (!oldName || !newName) throw new Error('Missing old or new username');
 
-  const oldLower = oldName.toLowerCase();
-  const newLower = newName.toLowerCase();
+  const normalizedOldName = oldName.toLowerCase();
+  const normalizedNewName = newName.toLowerCase();
 
-  if (oldLower === newLower) return { success: true, unchanged: true };
+  if (normalizedOldName === normalizedNewName) return { success: true, unchanged: true };
 
   // 1. Migrate active season stats — RENAME is atomic: no window where both or neither key exists
-  const oldStatsKey = `player:stats:${oldLower}`;
-  const newStatsKey = `player:stats:${newLower}`;
+  const oldStatsKey = `player:stats:${normalizedOldName}`;
+  const newStatsKey = `player:stats:${normalizedNewName}`;
 
   const activeExists = await kv.run(['EXISTS', oldStatsKey]);
   if (activeExists) {
@@ -329,20 +330,27 @@ async function migratePlayerData(oldName, newName) {
 
     for (const key of (keys || [])) {
       const parts = key.split(':');
-      if (parts.length !== 4 || parts[3] !== oldLower) continue;
+      if (parts.length !== 4 || parts[3] !== normalizedOldName) continue;
 
       const seasonSuffix = parts[2];
-      await kv.run(['RENAME', key, `player:stats:${seasonSuffix}:${newLower}`]);
+      await kv.run(['RENAME', key, `player:stats:${seasonSuffix}:${normalizedNewName}`]);
     }
   } while (cursor !== '0');
 
   // 3. Migrate Automated Sync Tracking
   const vipKey = 'stats:v2:tracked_players';
-  const score = await kv.run(['ZSCORE', vipKey, oldLower]);
+  const score = await kv.run(['ZSCORE', vipKey, normalizedOldName]);
 
   if (score !== null && score !== undefined) {
-    await kv.run(['ZADD', vipKey, score, newLower]);
-    await kv.run(['ZREM', vipKey, oldLower]);
+    await kv.run(['ZADD', vipKey, score, normalizedNewName]);
+    await kv.run(['ZREM', vipKey, normalizedOldName]);
+  }
+
+  // 4. Migrate EpicId Map — move playerName key in tracker:epicid:map
+  const epicId = await kv.run(['HGET', 'tracker:epicid:map', normalizedOldName]);
+  if (epicId) {
+    await kv.run(['HSET', 'tracker:epicid:map', normalizedNewName, epicId]);
+    await kv.run(['HDEL', 'tracker:epicid:map', normalizedOldName]);
   }
 
   return { success: true };
@@ -353,6 +361,7 @@ async function migratePlayerData(oldName, newName) {
  * - Seasonal Stats / History
  * - Scraper Cache
  * - Automated Sync status
+ * - EpicId Map entry (`tracker:epicid:map`)
  *
  * @param {string} username - Player username.
  * @returns {Promise<{success: boolean}>} Result status.
@@ -386,6 +395,9 @@ async function deletePlayerData(username) {
   // 3. Remove from Sync List
   const vipKey = 'stats:v2:tracked_players';
   await kv.run(['ZREM', vipKey, lowerName]);
+
+  // 4. Remove EpicId Map entry
+  await kv.run(['HDEL', 'tracker:epicid:map', lowerName]);
 
   return { success: true };
 }
