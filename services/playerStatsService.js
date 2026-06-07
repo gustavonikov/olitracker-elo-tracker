@@ -52,11 +52,13 @@ async function getPlayerStats(username) {
  * @param {string|number} day.totalMatches - Total match count for the day.
  * @param {number|null} [day.wins] - Number of wins for the day (from overall summary).
  * @param {string|null} [day.rank] - End-of-day rank string (e.g. '#4 Unreal').
+ * @param {boolean} [force=false] - Admin-only override: bypasses the netIsApiCorrupted guard
+ *   and computes gain from day.apiNetEnd - (day.apiNetStart ?? 0). Only set by force-cron source.
+ *   The cron path never passes force=true — the guard stays active for automated runs.
  * @returns {boolean} True if any changes were applied to the stats object.
  */
-function applyDayUpdate(stats, day) {
+function applyDayUpdate(stats, day, force = false) {
   let label = day.label;
-  const gain = parseInt(day.netChange?.toString().replace(/[^+\-\d]/g, '') || '0', 10);
   const matches = parseInt(day.totalMatches?.toString().replace(/\D/g, '') || '0', 10);
   const wins = (typeof day.wins === 'number') ? day.wins : null;
   const rank = day.rank || null;
@@ -65,9 +67,22 @@ function applyDayUpdate(stats, day) {
   const shouldSkipUpdate = !label || label === 'Live Session' || label === 'Today' || matches === 0;
   if (shouldSkipUpdate) return false;
 
-  // If the Oli API explicitly returned change: null for this day, the data is corrupted at source.
-  // Writing to history would persist a math-computed value that is known to be wrong.
-  if (day.netIsApiCorrupted) return false;
+  // If the Oli API returned change: null, the data is corrupted at source.
+  // The cron path always blocks here — the force flag is admin-only (force-cron source).
+  if (day.netIsApiCorrupted && !force) return false;
+
+  // Gain resolution:
+  //   Normal path: parse day.netChange string (e.g. '+3501').
+  //   Force path:  compute from API snapshot (end - start) — reliable even when netChange is NaN.
+  //   When start is null (season day 1, no prior ELO), treats start as 0.
+  let gain;
+  if (day.netIsApiCorrupted && force) {
+    const netEnd   = typeof day.apiNetEnd   === 'number' ? day.apiNetEnd   : 0;
+    const netStart = typeof day.apiNetStart === 'number' ? day.apiNetStart : 0;
+    gain = netEnd - netStart;
+  } else {
+    gain = parseInt(day.netChange?.toString().replace(/[^+\-\d]/g, '') || '0', 10);
+  }
 
   // Convert relative labels directly to absolute dates so the persistent store
   // (and the UI mapper) can correctly organize them by Month and Day.

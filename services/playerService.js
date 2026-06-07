@@ -186,9 +186,10 @@ const PlayerService = {
       if (isTracked) {
         persistentStats = preloadedStats || await playerStatsService.getPlayerStats(username);
 
-        if (source === 'cron') {
+        if (source === 'cron' || source === 'force-cron') {
+          const force = source === 'force-cron';
           for (const day of result.days) {
-            if (playerStatsService.applyDayUpdate(persistentStats, day)) isDirty = true;
+            if (playerStatsService.applyDayUpdate(persistentStats, day, force)) isDirty = true;
           }
         }
 
