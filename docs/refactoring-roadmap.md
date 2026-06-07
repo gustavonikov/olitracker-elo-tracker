@@ -116,3 +116,13 @@ Cada item documenta a violação identificada, o padrão esperado e o plano de r
 5. `cardRenderer.js` / `uiController.js` (dependem das análises detalhadas)
 
 > Cada item acima é uma branch separada. Não fazer mais de um split por branch.
+
+---
+
+## Tests
+
+### `tests/services/scraperTransformer.test.js` — **Baixo**
+
+- **Violação:** Comentários inline dentro de blocos `test()` (linhas 282-284, 300, 320-321, 341-342, 380, 394-396, etc.) — violam a regra TEST SELF-DOCUMENTATION (comentário inline = test name muito vago).
+- **Padrão esperado:** O nome do teste é a única documentação permitida. Extrair o contexto relevante para o nome do teste ou para uma função helper nomeada.
+- **Plano:** Renomear os testes afetados para que o valor divergente (ex: `999` vs `477`) e a razão estejam no nome. Remover todos os comentários inline dos bodies.

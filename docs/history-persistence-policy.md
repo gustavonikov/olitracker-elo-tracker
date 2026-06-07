@@ -125,3 +125,33 @@ const totalGain  = stats.history.reduce((sum, h) => sum + (h.gain || 0), 0);
 ### Implementation
 
 `playerService._buildSeasonalDTO` derives both values from history before building the seasonal DTO. `seasonRenderer.js` applies the same derivation client-side as a defense-in-depth layer.
+
+## 8. Force Sync — Admin Override (`source=force-cron`)
+
+### Problem
+
+On the first day of a new Fortnite season, the Oli API returns `elo.change: null` and `elo.start: null` for all players — the system cannot determine the per-match delta baseline yet. The standard cron path sets `netIsApiCorrupted: true` and skips persistence, leaving day-1 with zero recorded gain.
+
+### Solution
+
+The Admin Dashboard exposes a **"Push Force Sync"** button that triggers `GET /api/search/:player?source=force-cron`. The controller only accepts this source from trusted callers (`req.user?.role === 'admin'`). Non-admin requests are silently downgraded to `source='lookup'`.
+
+`playerService` detects `source === 'force-cron'` and calls `applyDayUpdate(stats, day, true)`.
+
+### Gain Calculation (force path)
+
+```js
+gain = apiNetEnd - (apiNetStart ?? 0)
+```
+
+| Scenario | `apiNetStart` | `apiNetEnd` | Result |
+| --- | --- | --- | --- |
+| Season day-1 (no prior ELO) | `null` | `3603` | `3603 - 0 = 3603` |
+| Mid-season (force recovery) | `3000` | `5000` | `5000 - 3000 = 2000` |
+| Both null (full API failure) | `null` | `null` | `0 - 0 = 0` (safe no-op) |
+
+### Safety Contracts
+
+- Guards in §1 (`shouldSkipUpdate`) still apply — `Today`, `Live Session`, and `matches === 0` are blocked even with `force=true`.
+- Idempotent (§3): pressing the button twice writes the same `gain` → dirty-check returns `false` → no double-write.
+- Cron path is unaffected — `force` defaults to `false` and the `netIsApiCorrupted` guard remains active.
