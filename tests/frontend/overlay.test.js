@@ -193,6 +193,39 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.classList.contains('is-number-one')).toBe(false);
       expect(container.querySelector('.o-rank-icon')).toBeNull();
     });
+
+    test('updateOverlay: rank #10 Unreal (≤ 500) applies is-elite-500 to container', () => {
+      const mockData = {
+        username: 'Nikov',
+        days: [{ currentElo: 77307, rank: '#10 Unreal', netChange: '+57', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+      const container = document.getElementById('overlay-hibari-h');
+      expect(container.classList.contains('is-elite-500')).toBe(true);
+    });
+
+    test('updateOverlay: rank #501 Unreal (> 500) does NOT apply is-elite-500', () => {
+      const mockData = {
+        username: 'Nikov',
+        days: [{ currentElo: 12000, rank: '#501 Unreal', netChange: '+10', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+      const container = document.getElementById('overlay-hibari-h');
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+    });
+
+    test('updateOverlay: rank without number (no #) does NOT apply is-elite-500', () => {
+      const mockData = {
+        username: 'Nikov',
+        days: [{ currentElo: 5000, rank: 'Unreal', netChange: '+5', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+      const container = document.getElementById('overlay-hibari-h');
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+    });
   });
 
   describe('Session Start ELO — localStorage persistence', () => {

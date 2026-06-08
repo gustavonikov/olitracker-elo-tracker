@@ -126,6 +126,23 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   padding: 10px 0; /* Padding is handled by sections for perfect symmetry */
 }
 
+/* 🌈 Elite Top 500 — gradient accent borders (left + right only) */
+.overlay-container.is-elite-500 {
+  border-left-color: transparent;
+  border-right-color: transparent;
+}
+
+.overlay-container.is-elite-500::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) left / 3px 100% no-repeat,
+    linear-gradient(to bottom, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) right / 3px 100% no-repeat;
+  z-index: 2;
+}
+
 /* 🧊 V3 Noise Texture */
 .overlay-container::before {
   content: '';
@@ -296,10 +313,32 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   }
 }
 
-.rank-unreal {
+.rank-unreal:not(.rank-elite-500) {
   color: #b87fff;
   font-weight: 900;
-  animation: rank-soft-pulse 6s infinite ease-in-out !important;
+  animation: rank-soft-pulse 6s infinite ease-in-out;
+}
+
+.rank-elite-500 {
+  background: linear-gradient(135deg,
+    var(--elite-teal)   0%,
+    var(--elite-violet) 25%,
+    var(--elite-pink)   50%,
+    var(--elite-amber)  75%,
+    var(--elite-teal)   100%
+  );
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: elite-500-sweep var(--elite-sweep-duration) linear infinite;
+  filter: none;
+  text-shadow: none;
+}
+
+@keyframes elite-500-sweep {
+  0%   { background-position: 0% 0; }
+  100% { background-position: 300% 0; }
 }
 
 .o-rank-icon {

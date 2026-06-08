@@ -338,7 +338,7 @@ const UI_CACHE_KEY = 'overlay_last_valid_state';
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne }) {
+function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -352,6 +352,8 @@ function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, curren
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
 }
 
@@ -361,7 +363,7 @@ function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, curren
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne }) {
+function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -375,6 +377,8 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
 }
 
@@ -384,7 +388,7 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, currentElo: number, isNumberOne: boolean }} payload
  */
-function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNumberOne }) {
+function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -396,6 +400,8 @@ function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNu
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
 }
 
@@ -405,7 +411,7 @@ function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNu
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, isNumberOne: boolean }} payload
  */
-function renderSimplifiedV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, isNumberOne }) {
+function renderSimplifiedV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -418,6 +424,8 @@ function renderSimplifiedV(container, { rankDisplay, rankClass, lastRankHtml, cu
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
 }
 
@@ -467,6 +475,10 @@ function updateOverlay(data) {
   else if (rankLower.includes('elite')) rankClass = 'rank-elite';
   else if (rankLower.includes('diamond')) rankClass = 'rank-diamond';
   else if (rankLower.includes('platinum')) rankClass = 'rank-platinum';
+
+  const rankNumMatch = rank.match(/#(\d+)/);
+  const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
+  if (rankNumVal !== null && rankNumVal <= 500) rankClass += ' rank-elite-500';
 
   // Special styling for Number 1
   const isNumberOne = /^#1\b/.test(rank);
@@ -534,7 +546,8 @@ function updateOverlay(data) {
     }
   }
 
-  const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne };
+  const isElite500 = rankNumVal !== null && rankNumVal <= 500;
+  const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 };
   // Simplified layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
   // This avoids showing a stale match-history ELO when the profile is cold.
   // Normal/hibari layouts keep currentElo (match history) for consistency with netChange.
@@ -553,6 +566,10 @@ function updateOverlay(data) {
   else if (snapshotRankLower.includes('diamond')) snapshotRankClass = 'rank-diamond';
   else if (snapshotRankLower.includes('platinum')) snapshotRankClass = 'rank-platinum';
 
+  const snapshotRankNumMatch = snapshotRank.match(/#(\d+)/);
+  const snapshotRankNumVal = snapshotRankNumMatch ? parseInt(snapshotRankNumMatch[1], 10) : null;
+  if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500) snapshotRankClass += ' rank-elite-500';
+
   // For simplified layouts, eloNeeded must also be recalculated with snapshotElo.
   // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
   // When snapshotElo != currentElo, the displayed ELO and eloNeeded would diverge.
@@ -566,7 +583,8 @@ function updateOverlay(data) {
     }
   }
 
-  const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, lastRankHtml: simplifiedLastRankHtml };
+  const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500;
+  const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
     if (ACTIVE_LAYOUT === 'hibari-v') {

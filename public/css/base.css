@@ -65,6 +65,13 @@
       --metal-bronze-2: #a8763e;
       --metal-bronze-3: #7c2d12;
 
+      /* ── Elite Top 500 Palette ───────────────────────────── */
+      --elite-teal:    #3dd6c8; /* Iridescent teal — start/end of elite gradient cycle */
+      --elite-violet:  #a78bfa; /* Soft violet — mid-point 1 of elite gradient */
+      --elite-pink:    #e040a0; /* Vivid pink — mid-point 2 of elite gradient */
+      --elite-amber:   #f0a030; /* Warm amber — mid-point 3 of elite gradient */
+      --elite-sweep-duration: 8s; /* Shimmer animation duration — shared between text and border */
+
       /* ── Third-party Brand Tokens ───────────────────────── */
       --brand-discord: #5865f2; /* Discord brand — isolated to prevent palette pollution */
 

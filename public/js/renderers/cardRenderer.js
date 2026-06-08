@@ -192,6 +192,9 @@ class CardRenderer {
    */
   static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried = false) {
     const safeUser = escapeHtml(username);
+    const rankMatch = day.rank ? day.rank.match(/#(\d+)/) : null;
+    const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
+    const isEliteRank = rankNum !== null && rankNum <= 500;
     const avatarHtml = avatar
       ? `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`
       : '';
@@ -204,7 +207,7 @@ class CardRenderer {
         <div class="result-player-header">
           <div class="result-player-header-left">${playerBadge}${avatarHtml}</div>
           <div class="result-player-name">${safeUser}</div>
-          <div class="result-player-header-right">${day.rank ? `<div class="result-rank">${escapeHtml(day.rank)}</div>` : ''}</div>
+          <div class="result-player-header-right">${day.rank ? `<div class="result-rank${isEliteRank ? ' result-rank--elite' : ''}">${escapeHtml(day.rank)}</div>` : ''}</div>
         </div>
         <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
           🔗 View full stats on Oli Tracker
