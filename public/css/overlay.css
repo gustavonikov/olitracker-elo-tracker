@@ -126,13 +126,15 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   padding: 10px 0; /* Padding is handled by sections for perfect symmetry */
 }
 
-/* 🌈 Elite Top 500 — gradient accent borders (left + right only) */
-.overlay-container.is-elite-500 {
-  border-left-color: transparent;
-  border-right-color: transparent;
+/* 🌈 Elite Top 500 — gradient accent borders */
+/* Horizontal layouts: left + right strips via ::after */
+.overlay-container.hibari-h.is-elite-500,
+.overlay-container.simplified-h.is-elite-500 {
+  border-color: transparent;
 }
 
-.overlay-container.is-elite-500::after {
+.overlay-container.hibari-h.is-elite-500::after,
+.overlay-container.simplified-h.is-elite-500::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -226,6 +228,14 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   border-bottom: 3px solid rgba(139, 92, 246, 0.6);
 }
 
+.overlay-container.hibari-v.is-elite-500 {
+  border-image: linear-gradient(to right, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) 1;
+  border-top-width: 3px;
+  border-bottom-width: 3px;
+  border-left-width: 0;
+  border-right-width: 0;
+}
+
 .hibari-v .overlay-section {
   width: 100%;
   align-items: center;
@@ -252,6 +262,14 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   border: 1px solid rgba(139, 92, 246, 0.12);
   border-top: 3px solid rgba(139, 92, 246, 0.6);
   border-bottom: 3px solid rgba(139, 92, 246, 0.6);
+}
+
+.overlay-container.simplified-v.is-elite-500 {
+  border-image: linear-gradient(to right, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) 1;
+  border-top-width: 3px;
+  border-bottom-width: 3px;
+  border-left-width: 0;
+  border-right-width: 0;
 }
 
 .simplified-v .overlay-section {
