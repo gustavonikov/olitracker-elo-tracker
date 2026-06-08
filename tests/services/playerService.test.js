@@ -23,6 +23,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
     leaderboardService.getNextRankInfo.mockResolvedValue({});
     leaderboardService.getLeadRankInfo.mockResolvedValue({});
     leaderboardService.getEloByRank.mockResolvedValue(null);
+    leaderboardService.getRankByName.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -201,6 +202,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       pss.applyDayUpdate.mockReturnValue(false);
       lb.getNextRankInfo.mockResolvedValue({});
       lb.getLeadRankInfo.mockResolvedValue({});
+      lb.getRankByName.mockResolvedValue(null);
     });
 
     test('non-overlay: getPlayerStats is called to pre-fetch bridge', async () => {
@@ -302,6 +304,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       lb.getNextRankInfo.mockResolvedValue({});
       lb.getLeadRankInfo.mockResolvedValue({});
       lb.getEloByRank.mockResolvedValue(null);
+      lb.getRankByName.mockResolvedValue(null);
     });
 
     test('simplified=true: eloChanged when headerElo changes even if days[0].currentElo is unchanged', async () => {
@@ -411,6 +414,87 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       expect(lb.getNextRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
       expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
+    });
+  });
+
+  describe('LB Rank Normalization', () => {
+    let ps, sc, ss, lb, pss;
+    beforeEach(() => {
+      jest.resetModules();
+      ps = require('../../services/playerService');
+      sc = require('../../services/dataResolver');
+      ss = require('../../services/statsService');
+      lb = require('../../services/leaderboardService');
+      pss = require('../../services/playerStatsService');
+      ss.isPlayerTracked.mockResolvedValue(false);
+      ss.recordError.mockReturnValue(Promise.resolve({}));
+      pss.getPlayerStats.mockResolvedValue({ totalGain: 0, activeDays: 0, history: [], peak: { value: 0, date: null } });
+      pss.applyDayUpdate.mockReturnValue(false);
+      lb.getNextRankInfo.mockResolvedValue({});
+      lb.getLeadRankInfo.mockResolvedValue({});
+      lb.getEloByRank.mockResolvedValue(null);
+    });
+
+    test('overrides days[0].rank and headerRank with LB rank when player is in top 100', async () => {
+      lb.getRankByName.mockResolvedValue('#8 Unreal');
+      lb.getEloByRank.mockResolvedValue(30652);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'nazctrl',
+        days: [{ currentElo: 30652, rank: '#22 Unreal' }],
+        headerRank: '#22 Unreal'
+      });
+
+      const result = await ps.getPlayerData('nazctrl', 'web');
+
+      expect(lb.getRankByName).toHaveBeenCalledWith('nazctrl');
+      expect(result.days[0].rank).toBe('#8 Unreal');
+      expect(result.headerRank).toBe('#8 Unreal');
+    });
+
+    test('keeps API rank unchanged when player is not in top-100 LB cache', async () => {
+      lb.getRankByName.mockResolvedValue(null);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'unknownplayer',
+        days: [{ currentElo: 5000, rank: '#234 Unreal' }],
+        headerRank: '#234 Unreal'
+      });
+
+      const result = await ps.getPlayerData('unknownplayer', 'web');
+
+      expect(result.days[0].rank).toBe('#234 Unreal');
+      expect(result.headerRank).toBe('#234 Unreal');
+    });
+
+    test('uses LB ELO for chip enrichment — prevents eloNeeded < 0 when API ELO is fresher than LB cache', async () => {
+      lb.getRankByName.mockResolvedValue('#8 Unreal');
+      lb.getEloByRank.mockResolvedValue(30652);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'nazctrl',
+        days: [{ currentElo: 99999, rank: '#22 Unreal' }],
+        headerElo: 99999,
+        headerRank: '#22 Unreal'
+      });
+
+      await ps.getPlayerData('nazctrl', 'web');
+
+      expect(lb.getEloByRank).toHaveBeenCalledWith('#8 Unreal');
+      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
+      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
+    });
+
+    test('LB rank override feeds into getNextRankInfo and getLeadRankInfo', async () => {
+      lb.getRankByName.mockResolvedValue('#8 Unreal');
+      lb.getEloByRank.mockResolvedValue(30652);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'nazctrl',
+        days: [{ currentElo: 30652, rank: '#22 Unreal' }],
+        headerRank: '#22 Unreal'
+      });
+
+      await ps.getPlayerData('nazctrl', 'web');
+
+      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
+      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
     });
   });
 });

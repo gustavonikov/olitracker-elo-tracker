@@ -335,11 +335,42 @@ async function getEloByRank(rankStr) {
   return player?.elo ?? null;
 }
 
+/**
+ * Returns the leaderboard rank string (e.g. '#8 Unreal') for a player found by display name.
+ * Uses a case-insensitive match against leaderboard cache names.
+ * The leaderboard is refreshed more frequently than the Oli stats API, so this rank
+ * is more current than the `unreal_placement` returned by /stats/<epicId>.
+ *
+ * Returns null when the player is not in the top-100 leaderboard cache,
+ * allowing callers to fall back to the API-provided rank gracefully.
+ *
+ * @param {string|null} playerName - Player display name to look up.
+ * @returns {Promise<string|null>} Rank string (e.g. '#8 Unreal') or null if not found.
+ */
+async function getRankByName(playerName) {
+  if (!playerName) return null;
+
+  if (!_initialized) {
+    _initialized = true;
+    _loadPromise = initialize();
+    await _loadPromise;
+  } else if (_loadPromise) {
+    await _loadPromise;
+  }
+
+  const normalizedName = playerName.toLowerCase();
+  const player = leaderboardCache.find(p => p.name.toLowerCase() === normalizedName);
+  if (!player) return null;
+
+  return `#${player.rank} Unreal`;
+}
+
 module.exports = {
   initialize,
   refreshCache,
   getNextRankInfo,
   getLeadRankInfo,
   getLeaderboardSuggestions,
-  getEloByRank
+  getEloByRank,
+  getRankByName
 };

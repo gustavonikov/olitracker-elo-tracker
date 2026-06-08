@@ -370,4 +370,56 @@ describe('LeaderboardService - Full Suite', () => {
       expect(elo).toBe(74210);
     });
   });
+
+  describe('getRankByName', () => {
+    test('returns rank string when player is found by exact name', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 8, name: 'nazctrl', elo: 30652 },
+        { rank: 9, name: 'Other', elo: 28000 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      expect(await leaderboardService.getRankByName('nazctrl')).toBe('#8 Unreal');
+    });
+
+    test('returns rank string when name casing differs (case-insensitive match)', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 3, name: 'Twitch Perkcules', elo: 45000 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      expect(await leaderboardService.getRankByName('twitch perkcules')).toBe('#3 Unreal');
+      expect(await leaderboardService.getRankByName('TWITCH PERKCULES')).toBe('#3 Unreal');
+    });
+
+    test('returns null when player is not in the top-100 cache', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 1, name: 'TopPlayer', elo: 90000 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      expect(await leaderboardService.getRankByName('unknownplayer')).toBeNull();
+    });
+
+    test('returns null when playerName is null or empty', async () => {
+      expect(await leaderboardService.getRankByName(null)).toBeNull();
+      expect(await leaderboardService.getRankByName('')).toBeNull();
+    });
+
+    test('returns null on cold start when cache has not been populated yet', async () => {
+      expect(await leaderboardService.getRankByName('nazctrl')).toBeNull();
+    });
+
+    test('triggers lazy init and returns rank when called before any other leaderboard method', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValue(JSON.stringify({
+        data: [{ rank: 8, name: 'nazctrl', elo: 30652 }],
+        timestamp: Date.now()
+      }));
+
+      const rank = await leaderboardService.getRankByName('nazctrl');
+
+      expect(rank).toBe('#8 Unreal');
+    });
+  });
 });

@@ -143,6 +143,24 @@ const PlayerService = {
       logger.info(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
+    // [LB Rank Normalization] The leaderboard refreshes every 5 min and reflects the current
+    // Fortnite rank more accurately than the stats API's unreal_placement, which only updates
+    // when Oli processes match data. Override days[0].rank and headerRank with the LB value
+    // when the player is found by name — ensures card badge matches dropdown badge.
+    // Also capture the player's ELO from the same LB snapshot: rank and ELO must come from
+    // the same source so that getNextRankInfo/getLeadRankInfo are internally consistent.
+    // Without this, a freshly gained ELO (API) can exceed rank #N-1's stale LB ELO, causing
+    // eloNeeded < 0 and nextRank = null even when the player is mid-pack in the top 100.
+    // Graceful: if cache is cold or player is not in top 100, both stay null.
+    const lbRank = await leaderboardService.getRankByName(result.username);
+    let lbPlayerElo = null;
+    if (lbRank) {
+      if (result.days?.[0]) result.days[0].rank = lbRank;
+      result.headerRank = lbRank;
+      lbPlayerElo = await leaderboardService.getEloByRank(lbRank);
+      logger.debug(`[PlayerService] 📍 LB rank override: ${result.username} → ${lbRank} (elo: ${lbPlayerElo})`);
+    }
+
     // Leaderboard ELO Fallback:
     // ranked_stats.elo can return null/0 from the Oli API (confirmed May 2026 — Unreal duo sessions).
     // Rank fallback: headerRank can also be null during full API failure — use days[0].rank as secondary
@@ -200,10 +218,10 @@ const PlayerService = {
       }
     }
 
-    // ELO for Threat/Next enrichment: prefer resolvedHeaderElo (real-time: API → LB) over history.
-    // lbEloFallback is the third tier: used for enrichment even when isSimplified=false,
-    // so that rank chips can be computed from leaderboard cache when Oli API is cold.
-    const playerEloForEnrichment = resolvedHeaderElo || lbEloFallback || currentElo;
+    // ELO for Threat/Next enrichment: LB ELO takes priority when the player is in the top 100
+    // (ensures rank and ELO are from the same LB snapshot — prevents eloNeeded < 0 on fresh gains).
+    // Falls back to resolvedHeaderElo (API real-time), then lbEloFallback, then history ELO.
+    const playerEloForEnrichment = lbPlayerElo || resolvedHeaderElo || lbEloFallback || currentElo;
 
     // Display coherence: if the history ELO is 0 but chips were computed from lbEloFallback,
     // backfill days[0].currentElo so the stats row ("Current: X ELO") reflects the same source.
