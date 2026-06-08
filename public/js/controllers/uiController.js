@@ -202,20 +202,30 @@ class UIController {
       if (window.renderChart) window.renderChart(data.progression);
 
       // Rank-chip cold-start retry: leaderboard may not be ready on first render.
-      // If the player has a rank but chip data is missing, retry after 4s (silent).
+      // If the player has a rank but ANY expected chip is missing, retry after 4s (silent).
+      // Uses the same rank-based expectation logic as cardRenderer to avoid retrying for
+      // legitimate nulls (e.g. rank #1 never has nextRank, rank #100 never has leadRank).
       const firstDay = displayDays[0];
-      if (firstDay?.rank && !data.nextRank && !data.leadRank && !data._rankRetried) {
-        clearTimeout(UIController._rankRetryTimer);
-        UIController._rankRetryTimer = setTimeout(async () => {
-          if (!document.querySelector('.rank-chip.skeleton')) return;
-          try {
-            const freshData = await window.fetchPlayerData(data.username, 'rank-chip-retry');
-            if (freshData) {
-              freshData._rankRetried = true;
-              UIController.setResult(freshData, currentTab);
-            }
-          } catch { /* silent — user can refresh manually if retry fails */ }
-        }, 4000);
+      if (!data._rankRetried && firstDay?.rank) {
+        const rankMatch = firstDay.rank.match(/#(\d+)/);
+        const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
+        const expectsNext = rankNum !== null && rankNum > 1;
+        const expectsLead = rankNum !== null && rankNum < 100;
+        const missingExpectedChip = (expectsNext && !data.nextRank) || (expectsLead && !data.leadRank);
+
+        if (missingExpectedChip) {
+          clearTimeout(UIController._rankRetryTimer);
+          UIController._rankRetryTimer = setTimeout(async () => {
+            if (!document.querySelector('.rank-chip.skeleton')) return;
+            try {
+              const freshData = await window.fetchPlayerData(data.username, 'rank-chip-retry');
+              if (freshData) {
+                freshData._rankRetried = true;
+                UIController.setResult(freshData, currentTab);
+              }
+            } catch { /* silent — user can refresh manually if retry fails */ }
+          }, 4000);
+        }
       }
     }
   }

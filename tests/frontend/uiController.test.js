@@ -105,4 +105,69 @@ describe('UIController - Main Logic Suite', () => {
     expect(html).toContain('⚡');
     expect(html).toContain('var(--metal-gold-2)');
   });
+
+  describe('rank-chip retry logic', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      UIController._rankRetryTimer = null;
+      global.window.fetchPlayerData = jest.fn().mockResolvedValue(null);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('schedules retry when only nextRank is missing for rank between 2 and 99', () => {
+      const mockData = {
+        username: 'PlayerX',
+        nextRank: null,
+        leadRank: { targetRank: '#23', targetElo: 18000, leadElo: 1500 },
+        days: [{ label: 'Today', currentElo: 19500, rank: '#22 Unreal', entries: [], totalMatches: 0, netChange: '+0', winRate: '0%' }]
+      };
+
+      UIController.setResult(mockData, 'lookup');
+
+      expect(jest.getTimerCount()).toBeGreaterThan(0);
+    });
+
+    test('does not schedule retry when both nextRank and leadRank are present', () => {
+      const mockData = {
+        username: 'PlayerX',
+        nextRank: { targetRank: '#21', targetElo: 20000, eloNeeded: 500 },
+        leadRank: { targetRank: '#23', targetElo: 18000, leadElo: 1500 },
+        days: [{ label: 'Today', currentElo: 19500, rank: '#22 Unreal', entries: [], totalMatches: 0, netChange: '+0', winRate: '0%' }]
+      };
+
+      UIController.setResult(mockData, 'lookup');
+
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test('does not schedule retry when _rankRetried is true', () => {
+      const mockData = {
+        username: 'PlayerX',
+        _rankRetried: true,
+        nextRank: null,
+        leadRank: null,
+        days: [{ label: 'Today', currentElo: 19500, rank: '#22 Unreal', entries: [], totalMatches: 0, netChange: '+0', winRate: '0%' }]
+      };
+
+      UIController.setResult(mockData, 'lookup');
+
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test('does not schedule retry for rank 1 where nextRank is legitimately absent', () => {
+      const mockData = {
+        username: 'PlayerX',
+        nextRank: null,
+        leadRank: { targetRank: '#2', targetElo: 55000, leadElo: 9261 },
+        days: [{ label: 'Today', currentElo: 64261, rank: '#1 Unreal', entries: [], totalMatches: 0, netChange: '+0', winRate: '0%' }]
+      };
+
+      UIController.setResult(mockData, 'lookup');
+
+      expect(jest.getTimerCount()).toBe(0);
+    });
+  });
 });
