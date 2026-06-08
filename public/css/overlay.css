@@ -127,22 +127,14 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 }
 
 /* 🌈 Elite Top 500 — gradient accent borders */
-/* Horizontal layouts: left + right strips via ::after */
+/* Horizontal layouts: left + right via border-image (to bottom) */
 .overlay-container.hibari-h.is-elite-500,
 .overlay-container.simplified-h.is-elite-500 {
-  border-color: transparent;
-}
-
-.overlay-container.hibari-h.is-elite-500::after,
-.overlay-container.simplified-h.is-elite-500::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) left / 3px 100% no-repeat,
-    linear-gradient(to bottom, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) right / 3px 100% no-repeat;
-  z-index: 2;
+  border-image: linear-gradient(to bottom, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) 1;
+  border-left-width: 3px;
+  border-right-width: 3px;
+  border-top-width: 0;
+  border-bottom-width: 0;
 }
 
 /* 🧊 V3 Noise Texture */
@@ -366,6 +358,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   transform: translateY(-2.5px);
   margin-top: 0;
   display: inline-flex;
+  -webkit-text-fill-color: initial;
 }
 
 .o-elo-main {
@@ -420,11 +413,12 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   justify-content: center;
   font-family: 'Outfit', sans-serif;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.9);
+  color: #fff;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
 .o-next-rank strong {
@@ -443,7 +437,8 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 .o-label-to {
   font-size: 9px;
   margin: 0 5px;
-  opacity: 0.9;
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.75);
   font-weight: 800;
 }
 
