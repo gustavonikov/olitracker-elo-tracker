@@ -143,22 +143,23 @@ const PlayerService = {
       logger.info(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
-    // [LB Rank Normalization] The leaderboard refreshes every 5 min and reflects the current
-    // Fortnite rank more accurately than the stats API's unreal_placement, which only updates
-    // when Oli processes match data. Override days[0].rank and headerRank with the LB value
-    // when the player is found by name — ensures card badge matches dropdown badge.
-    // Also capture the player's ELO from the same LB snapshot: rank and ELO must come from
-    // the same source so that getNextRankInfo/getLeadRankInfo are internally consistent.
-    // Without this, a freshly gained ELO (API) can exceed rank #N-1's stale LB ELO, causing
-    // eloNeeded < 0 and nextRank = null even when the player is mid-pack in the top 100.
+    // [LB Rank Normalization] Override days[0].rank (from ranked_data per-match, slow to update)
+    // with the LB cache value when the player is found by name — ensures card badge matches
+    // dropdown badge and enrichment chips use a consistent rank source.
+    // NOTE: headerRank (from ranked_stats snapshot) is intentionally NOT overridden here.
+    // ranked_stats.unreal_placement updates faster than the LB 5-min cron and is the more
+    // accurate real-time source for overlay display. Only ranked_data.unreal_placement (per-match)
+    // is genuinely stale and needs the LB correction.
+    // Also capture the player's ELO from the same LB snapshot for getNextRankInfo/getLeadRankInfo
+    // consistency — prevents eloNeeded < 0 when API ELO is fresher than the LB cache.
     // Graceful: if cache is cold or player is not in top 100, both stay null.
     const lbRank = await leaderboardService.getRankByName(result.username);
     let lbPlayerElo = null;
     if (lbRank) {
       if (result.days?.[0]) result.days[0].rank = lbRank;
-      result.headerRank = lbRank;
+      // result.headerRank intentionally preserved — ranked_stats.unreal_placement is fresher than LB cache.
       lbPlayerElo = await leaderboardService.getEloByRank(lbRank);
-      logger.debug(`[PlayerService] 📍 LB rank override: ${result.username} → ${lbRank} (elo: ${lbPlayerElo})`);
+      logger.debug(`[PlayerService] 📍 LB rank override (days[0] only): ${result.username} → ${lbRank} (elo: ${lbPlayerElo})`);
     }
 
     // Leaderboard ELO Fallback:

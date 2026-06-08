@@ -298,12 +298,9 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     }
 
     // 🧠 Store current ELO for next time (Stateless History)
-    // Simplified layouts display headerElo (real-time snapshot), not match history.
-    // eloMemory must mirror the displayed value so previousElo sent to the server
-    // matches the source used by the simplified layout — enabling correct match detection.
-    const eloToMemorize = ACTIVE_LAYOUT.startsWith('simplified')
-      ? (data.headerElo || data.days?.[0]?.currentElo)
-      : data.days?.[0]?.currentElo;
+    // All layouts display snapshotElo (headerElo when available) — eloMemory must mirror
+    // the displayed value so previousElo sent to the server enables correct match detection.
+    const eloToMemorize = data.headerElo || data.days?.[0]?.currentElo;
     if (eloToMemorize) {
       eloMemory[epicId] = eloToMemorize;
       console.log(`[OBS Overlay] 🧠 Memory Updated for ${epicId}: ${eloMemory[epicId]} ELO`);
@@ -548,14 +545,14 @@ function updateOverlay(data) {
 
   const isElite500 = rankNumVal !== null && rankNumVal <= 500;
   const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 };
-  // Simplified layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
-  // This avoids showing a stale match-history ELO when the profile is cold.
-  // Normal/hibari layouts keep currentElo (match history) for consistency with netChange.
+  // All layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
+  // rank and ELO must come from the same source (ranked_stats) so the viewer unit is
+  // coherent. The gain (gainHtml) stays from match-history deltas and is a separate metric.
   const snapshotElo = data.headerElo || currentElo;
 
-  // Simplified layouts use snapshotRank (ranked_stats.rank) — real-time rank from Oli API.
-  // Match history rank (days[0].rank) can be stale after a position change.
-  // Hibari layouts keep the match-history rank for consistency with netChange display.
+  // All layouts use snapshotRank (ranked_stats.unreal_placement) — more real-time than
+  // ranked_data.unreal_placement (per-match). Not overridden by LB cache on the server,
+  // preserving the Oli API snapshot which updates faster than the 5-min LB cron.
   const snapshotRank = data.headerRank || rank;
   const snapshotIsNumberOne = /^#1\b/.test(snapshotRank);
   const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">👑</span> ${snapshotRank}` : snapshotRank;
@@ -570,7 +567,7 @@ function updateOverlay(data) {
   const snapshotRankNumVal = snapshotRankNumMatch ? parseInt(snapshotRankNumMatch[1], 10) : null;
   if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500) snapshotRankClass += ' rank-elite-500';
 
-  // For simplified layouts, eloNeeded must also be recalculated with snapshotElo.
+  // eloNeeded must be recalculated with snapshotElo for all layouts.
   // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
   // When snapshotElo != currentElo, the displayed ELO and eloNeeded would diverge.
   let simplifiedLastRankHtml = lastRankHtml;
@@ -588,13 +585,13 @@ function updateOverlay(data) {
 
   if (container) {
     if (ACTIVE_LAYOUT === 'hibari-v') {
-      renderHibariV(container, payload);
+      renderHibariV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-h') {
       renderSimplifiedH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-v') {
       renderSimplifiedV(container, simplifiedPayload);
     } else {
-      renderHibariH(container, payload);
+      renderHibariH(container, simplifiedPayload);
     }
   }
 }

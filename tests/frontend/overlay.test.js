@@ -226,6 +226,22 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       const container = document.getElementById('overlay-hibari-h');
       expect(container.classList.contains('is-elite-500')).toBe(false);
     });
+
+    test('updateOverlay: hibari-h uses headerRank and headerElo over stale match-history rank and ELO', () => {
+      const mockData = {
+        username: 'Nikov',
+        headerRank: '#5 Unreal',
+        headerElo: 4738,
+        days: [{ currentElo: 4706, rank: '#7 Unreal', netChange: '+962', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-hibari-h');
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#5 Unreal');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('4738');
+      expect(container.querySelector('.o-elo-daily').textContent).toContain('+962');
+    });
   });
 
   describe('Session Start ELO — localStorage persistence', () => {

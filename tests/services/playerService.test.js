@@ -435,7 +435,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       lb.getEloByRank.mockResolvedValue(null);
     });
 
-    test('overrides days[0].rank and headerRank with LB rank when player is in top 100', async () => {
+    test('overrides days[0].rank with LB rank but preserves headerRank from ranked_stats snapshot', async () => {
       lb.getRankByName.mockResolvedValue('#8 Unreal');
       lb.getEloByRank.mockResolvedValue(30652);
       sc.fetchPlayerData.mockResolvedValue({
@@ -448,7 +448,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       expect(lb.getRankByName).toHaveBeenCalledWith('nazctrl');
       expect(result.days[0].rank).toBe('#8 Unreal');
-      expect(result.headerRank).toBe('#8 Unreal');
+      expect(result.headerRank).toBe('#22 Unreal');
     });
 
     test('keeps API rank unchanged when player is not in top-100 LB cache', async () => {
