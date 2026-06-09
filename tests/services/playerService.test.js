@@ -435,7 +435,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       lb.getEloByRank.mockResolvedValue(null);
     });
 
-    test('overrides days[0].rank with LB rank but preserves headerRank from ranked_stats snapshot', async () => {
+    test('LB rank is NOT applied to days[0].rank — used only for ELO enrichment', async () => {
       lb.getRankByName.mockResolvedValue('#8 Unreal');
       lb.getEloByRank.mockResolvedValue(30652);
       sc.fetchPlayerData.mockResolvedValue({
@@ -447,7 +447,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       const result = await ps.getPlayerData('nazctrl', 'web');
 
       expect(lb.getRankByName).toHaveBeenCalledWith('nazctrl');
-      expect(result.days[0].rank).toBe('#8 Unreal');
+      expect(result.days[0].rank).toBe('#22 Unreal');
       expect(result.headerRank).toBe('#22 Unreal');
     });
 
@@ -478,11 +478,11 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       await ps.getPlayerData('nazctrl', 'web');
 
       expect(lb.getEloByRank).toHaveBeenCalledWith('#8 Unreal');
-      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
-      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
+      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#22 Unreal', 30652, 'web');
+      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#22 Unreal', 30652, 'web');
     });
 
-    test('LB rank override feeds into getNextRankInfo and getLeadRankInfo', async () => {
+    test('LB rank override on days[0].rank does NOT affect enrichment when headerRank is present', async () => {
       lb.getRankByName.mockResolvedValue('#8 Unreal');
       lb.getEloByRank.mockResolvedValue(30652);
       sc.fetchPlayerData.mockResolvedValue({
@@ -493,8 +493,23 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('nazctrl', 'web');
 
-      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
-      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#8 Unreal', 30652, 'web');
+      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#22 Unreal', 30652, 'web');
+      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#22 Unreal', 30652, 'web');
+    });
+
+    test('rankForEnrichment falls back to days[0].rank when headerRank is null', async () => {
+      lb.getRankByName.mockResolvedValue(null);
+      lb.getEloByRank.mockResolvedValue(null);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'nazctrl',
+        days: [{ currentElo: 30000, rank: '#10 Unreal' }],
+        headerRank: null
+      });
+
+      await ps.getPlayerData('nazctrl', 'web');
+
+      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#10 Unreal', 30000, 'web');
+      expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#10 Unreal', 30000, 'web');
     });
   });
 });

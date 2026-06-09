@@ -143,23 +143,17 @@ const PlayerService = {
       logger.info(`[PlayerService] ✅ Processed ${result.username}: ${result.days.length} day(s) found.`);
     }
 
-    // [LB Rank Normalization] Override days[0].rank (from ranked_data per-match, slow to update)
-    // with the LB cache value when the player is found by name — ensures card badge matches
-    // dropdown badge and enrichment chips use a consistent rank source.
-    // NOTE: headerRank (from ranked_stats snapshot) is intentionally NOT overridden here.
-    // ranked_stats.unreal_placement updates faster than the LB 5-min cron and is the more
-    // accurate real-time source for overlay display. Only ranked_data.unreal_placement (per-match)
-    // is genuinely stale and needs the LB correction.
-    // Also capture the player's ELO from the same LB snapshot for getNextRankInfo/getLeadRankInfo
-    // consistency — prevents eloNeeded < 0 when API ELO is fresher than the LB cache.
-    // Graceful: if cache is cold or player is not in top 100, both stay null.
+    // [LB ELO Enrichment] Fetch the player's ELO from the LB snapshot for getNextRankInfo/getLeadRankInfo.
+    // The LB cache is used exclusively for its numeric ELO value — prevents eloNeeded < 0 when the
+    // API ELO is fresher than the 5-min LB cron (same-snapshot coherence for diff calculations).
+    // days[0].rank and headerRank are intentionally NOT overridden: headerRank (ranked_stats) is the
+    // most real-time rank source and is used for both badge display and enrichment rank targeting.
+    // Graceful: if cache is cold or player is not in top-100, lbPlayerElo stays null.
     const lbRank = await leaderboardService.getRankByName(result.username);
     let lbPlayerElo = null;
     if (lbRank) {
-      if (result.days?.[0]) result.days[0].rank = lbRank;
-      // result.headerRank intentionally preserved — ranked_stats.unreal_placement is fresher than LB cache.
       lbPlayerElo = await leaderboardService.getEloByRank(lbRank);
-      logger.debug(`[PlayerService] 📍 LB rank override (days[0] only): ${result.username} → ${lbRank} (elo: ${lbPlayerElo})`);
+      logger.debug(`[PlayerService] 📊 LB ELO resolved for enrichment: ${result.username} at ${lbRank} → ${lbPlayerElo} ELO`);
     }
 
     // Leaderboard ELO Fallback:
@@ -232,8 +226,12 @@ const PlayerService = {
       currentElo = lbEloFallback;
     }
 
-    const nextRank = await leaderboardService.getNextRankInfo(currentRank, playerEloForEnrichment, source);
-    const leadRank = await leaderboardService.getLeadRankInfo(currentRank, playerEloForEnrichment, source);
+    // Rank for enrichment: prefer headerRank (ranked_stats snapshot — updates faster than the
+    // 5-min LB cron). When the player just dropped a rank, the LB cache override on days[0].rank
+    // is stale and would cause getNextRankInfo to skip a position (e.g. show "to #4" for a #6).
+    const rankForEnrichment = result.headerRank || currentRank;
+    const nextRank = await leaderboardService.getNextRankInfo(rankForEnrichment, playerEloForEnrichment, source);
+    const leadRank = await leaderboardService.getLeadRankInfo(rankForEnrichment, playerEloForEnrichment, source);
 
     const processedData = {
       username: result.username,
