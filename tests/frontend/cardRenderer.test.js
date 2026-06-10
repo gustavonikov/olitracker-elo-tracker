@@ -185,7 +185,7 @@ describe('CardRenderer - Final UI Suite', () => {
   // Skeleton rank-chip logic (expectsNextRank / expectsLeadRank)
   // Mirrors the backend leaderboardService rules:
   //   - nextRank exists only if rankNum > 1
-  //   - leadRank exists only if rankNum < 100
+  //   - leadRank exists only if rankNum < 500
   // -----------------------------------------------------------------------
   describe('Rank skeleton chip rendering', () => {
     const mkDayRank = (rank) => ({
@@ -205,8 +205,20 @@ describe('CardRenderer - Final UI Suite', () => {
       expect(html).toContain('lead-rank-chip skeleton');
     });
 
-    test('#100 Unreal: next-skeleton present, no lead-skeleton (>=100)', () => {
+    test('#100 Unreal: next-skeleton present, lead-skeleton present (top-500 boundary)', () => {
       const html = CardRenderer.buildDayCard(mkDayRank('#100 Unreal'), showCtx);
+      expect(html).toContain('next-rank-chip skeleton');
+      expect(html).toContain('lead-rank-chip skeleton');
+    });
+
+    test('#499 Unreal: next-skeleton present, lead-skeleton present (last active rank)', () => {
+      const html = CardRenderer.buildDayCard(mkDayRank('#499 Unreal'), showCtx);
+      expect(html).toContain('next-rank-chip skeleton');
+      expect(html).toContain('lead-rank-chip skeleton');
+    });
+
+    test('#500 Unreal: next-skeleton present, no lead-skeleton (at boundary >=500)', () => {
+      const html = CardRenderer.buildDayCard(mkDayRank('#500 Unreal'), showCtx);
       expect(html).toContain('next-rank-chip skeleton');
       expect(html).not.toContain('lead-rank-chip skeleton');
     });

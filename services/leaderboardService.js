@@ -216,9 +216,9 @@ async function getNextRankInfo(currentRankStr, playerElo, _source = 'web') {
   // Decide target rank
   if (currentRankNum && currentRankNum > 1) {
     targetRankNum = currentRankNum - 1;
-    if (targetRankNum > 100) targetRankNum = 100;
+    if (targetRankNum > 500) targetRankNum = 500;
   } else if (!currentRankNum) {
-    targetRankNum = 100;
+    targetRankNum = 500;
   }
 
   // Find target in cache
@@ -266,7 +266,7 @@ async function getLeadRankInfo(currentRankStr, playerElo, _source = 'web') {
   const rankMatch = currentRankStr ? currentRankStr.match(/#(\d+)/) : null;
   const currentRankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
 
-  if (!currentRankNum || currentRankNum >= 100) return null;
+  if (!currentRankNum || currentRankNum >= 500) return null;
 
   const targetRankNum = currentRankNum + 1;
   const targetPlayer = leaderboardCache.find(p => p.rank === targetRankNum);

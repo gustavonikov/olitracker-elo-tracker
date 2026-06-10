@@ -41,9 +41,12 @@ function __injectMockInstance(instance) {
 
 const LEADERBOARD_API_URL = 'https://olitracker.com/api/ranked/battle-royale';
 const LEADERBOARD_TIMEOUT_MS = 8000;
+const LEADERBOARD_PAGES = 5; // 100 players per page → top 500
 
 /**
- * Fetches the top-100 leaderboard from the Oli Tracker REST API.
+ * Fetches the top-500 leaderboard from the Oli Tracker REST API.
+ * Paginates sequentially across 5 pages (100 players each) using the ?page= param.
+ * Sequential (not parallel) to avoid burst patterns that could trigger anti-bot measures.
  * Returns the same shape as the previous scraper: { rank, name, elo }[].
  *
  * @param {string} [source='cron'] - The origin of the request (e.g., 'cron', 'boot', 'manual').
@@ -51,30 +54,42 @@ const LEADERBOARD_TIMEOUT_MS = 8000;
  * @async
  */
 async function scrapeTopPlayers(source = 'cron') {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), LEADERBOARD_TIMEOUT_MS);
+  const allPlayers = [];
 
-  try {
-    const response = await fetch(LEADERBOARD_API_URL, { signal: controller.signal });
+  for (let page = 1; page <= LEADERBOARD_PAGES; page++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LEADERBOARD_TIMEOUT_MS);
 
-    if (!response.ok) {
-      throw new Error(`Leaderboard API returned HTTP ${response.status}`);
+    try {
+      const url = `${LEADERBOARD_API_URL}?page=${page}`;
+      const response = await fetch(url, { signal: controller.signal });
+
+      if (!response.ok) {
+        throw new Error(`Leaderboard API returned HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!Array.isArray(data) || data.length === 0) {
+        logger.warn(`[LeaderboardService] Page ${page} returned empty — stopping early.`);
+        break;
+      }
+
+      for (const item of data) {
+        allPlayers.push({ rank: item.rank, name: item.username, elo: item.elo });
+      }
+
+      logger.debug(`[LeaderboardService] Page ${page}/${LEADERBOARD_PAGES} fetched (${data.length} players).`);
+    } catch (err) {
+      logger.error(`[LeaderboardService] API fetch failed on page ${page}: ${err.message}`);
+      throw err;
+    } finally {
+      clearTimeout(timer);
     }
-
-    const data = await response.json();
-    await statsService.recordDataFetch(source, 'leaderboard', null, 'api');
-
-    return data.map(item => ({
-      rank: item.rank,
-      name: item.username,
-      elo: item.elo
-    }));
-  } catch (err) {
-    logger.error(`[LeaderboardService] API fetch failed: ${err.message}`);
-    throw err;
-  } finally {
-    clearTimeout(timer);
   }
+
+  await statsService.recordDataFetch(source, 'leaderboard', null, 'api');
+  return allPlayers;
 }
 
 /**

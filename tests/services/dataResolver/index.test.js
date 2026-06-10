@@ -56,10 +56,9 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         { user_id: 'abc', username: '7VEN Emip', rank: 1, division: 21, elo: 125973 },
         { user_id: 'def', username: 'Emirrrsh.', rank: 2, division: 21, elo: 110505 }
       ];
-      global.fetch = jest.fn().mockResolvedValue({
-        ok: true,
-        json: jest.fn().mockResolvedValue(payload)
-      });
+      global.fetch = jest.fn()
+        .mockResolvedValueOnce({ ok: true, json: jest.fn().mockResolvedValue(payload) })
+        .mockResolvedValue({ ok: true, json: jest.fn().mockResolvedValue([]) });
 
       const res = await scrapeTopPlayers('boot');
 
@@ -67,9 +66,21 @@ describe('Data Resolver Orchestrator (index.js)', () => {
       expect(res[0]).toEqual({ rank: 1, name: '7VEN Emip', elo: 125973 });
       expect(res[1]).toEqual({ rank: 2, name: 'Emirrrsh.', elo: 110505 });
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://olitracker.com/api/ranked/battle-royale',
+        'https://olitracker.com/api/ranked/battle-royale?page=1',
         expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
+    });
+
+    test('[pagination] stops early when a page returns an empty array', async () => {
+      const page1 = [{ user_id: 'a', username: 'P1', rank: 1, division: 21, elo: 5000 }];
+      global.fetch = jest.fn()
+        .mockResolvedValueOnce({ ok: true, json: jest.fn().mockResolvedValue(page1) })
+        .mockResolvedValue({ ok: true, json: jest.fn().mockResolvedValue([]) });
+
+      const res = await scrapeTopPlayers('cron');
+
+      expect(res).toHaveLength(1);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
     test('[error] rethrows when API returns non-200 status', async () => {
