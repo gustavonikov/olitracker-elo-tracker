@@ -114,11 +114,6 @@ class SeasonRenderer {
                         `;
   }).join('')}
                 </div>
-                
-                <div class="alert alert--info" style="margin-top: 32px; margin-bottom: 16px;">
-                    <span class="alert-label">Note</span>
-                    <span>The current season started on March 19, but this tracker was launched on April 3, meaning earlier days are not tracked. Additionally, some metrics (like <strong>WIN%</strong> and Performance) were introduced later, so older chips only reflect the data collected at that time.</span>
-                </div>
             </div>`;
   }
 
