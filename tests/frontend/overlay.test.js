@@ -395,25 +395,23 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-next-rank')).toBeNull();
     });
 
-    test('simplified-v renders rank, next rank and ELO but NO daily gain', () => {
-      const nextRankHtml = '<div class="o-next-rank"><strong>3864</strong> ELO to #3</div>';
-
+    test('simplified-v renders rank and ELO but NO next rank and NO daily gain', () => {
       window.renderSimplifiedV(
         document.getElementById('overlay-simplified-v'),
-        { rankDisplay: '#4 UNREAL', rankClass: 'rank-unreal', lastRankHtml: nextRankHtml, currentElo: 55092, isNumberOne: false }
+        { rankDisplay: '#4 UNREAL', rankClass: 'rank-unreal', currentElo: 55092, isNumberOne: false }
       );
 
       const container = document.getElementById('overlay-simplified-v');
       expect(container.querySelector('.o-rank-badge')).not.toBeNull();
-      expect(container.querySelector('.o-next-rank')).not.toBeNull();
+      expect(container.querySelector('.o-next-rank')).toBeNull();
       expect(container.querySelector('.o-elo-main').textContent).toContain('55092');
       expect(container.querySelector('.o-elo-daily')).toBeNull();
     });
 
-    test('simplified-v renders gracefully when nextRank is absent', () => {
+    test('simplified-v renders gracefully without next rank info', () => {
       window.renderSimplifiedV(
         document.getElementById('overlay-simplified-v'),
-        { rankDisplay: '#4 UNREAL', rankClass: 'rank-unreal', lastRankHtml: '', currentElo: 55092, isNumberOne: false }
+        { rankDisplay: '#4 UNREAL', rankClass: 'rank-unreal', currentElo: 55092, isNumberOne: false }
       );
 
       const container = document.getElementById('overlay-simplified-v');
@@ -438,7 +436,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       const container = document.getElementById('overlay-simplified-v');
       expect(container.querySelector('.o-elo-main').textContent).toContain('68937');
-      expect(container.querySelector('.o-next-rank strong').textContent).toBe('447');
+      expect(container.querySelector('.o-next-rank')).toBeNull();
     });
 
     test('updateOverlay: simplified-v falls back to currentElo when headerElo is absent (scraper path)', () => {
@@ -457,7 +455,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       const container = document.getElementById('overlay-simplified-v');
       expect(container.querySelector('.o-elo-main').textContent).toContain('68776');
-      expect(container.querySelector('.o-next-rank strong').textContent).toBe('608');
+      expect(container.querySelector('.o-next-rank')).toBeNull();
     });
 
     test('updateOverlay: simplified-v uses headerRank for rank display when position changes (profile cold)', () => {

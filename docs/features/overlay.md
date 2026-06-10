@@ -137,7 +137,7 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 | `hibari-h` | Hibari ☁️ (Cloud) | Horizontal (rank left / ELO right) | ✅ Default |
 | `hibari-v` | Hibari ☁️ (Cloud) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 | `simplified-h` | — | Horizontal (rank left / ELO right, no daily gain) | ✅ Implemented |
-| `simplified-v` | — | Vertical (rank + next rank top / ELO bottom, no daily gain) | ✅ Implemented |
+| `simplified-v` | — | Vertical (rank top / ELO bottom, no daily gain) | ✅ Implemented |
 
 > **Fallback:** If `?layout=` is absent or invalid, the system defaults to `hibari-h` with zero console error.
 
@@ -172,9 +172,9 @@ The displayed ELO value and rank position use **different data sources** dependi
 
 **Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` and `ranked_stats.rank` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` and `days[0].rank` reflect the pre-match values while `headerElo`/`headerRank` reflect the post-match state.
 
-**eloNeeded ("X ELO to #3") follows the same source policy.** The server always computes `nextRank.eloNeeded = targetElo - currentElo` (match-history ELO). For simplified layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering. Hibari layouts use the server value unchanged.
+**eloNeeded ("X ELO to #3") and display policy.** Simplified layouts (`simplified-h`, `simplified-v`) no longer display the rank chip — removed for information parity with `simplified-h`. For hibari layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering (stored in the `simplifiedLastRankHtml` variable, which — despite the name — exclusively feeds `lastRankHtml` for hibari-h and hibari-v via `simplifiedPayload`).
 
-> **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for simplified must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
+> **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for hibari must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
 
 ### Match Detection Engine — Layout-Aware (V4.3)
 

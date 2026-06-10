@@ -403,16 +403,16 @@ function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNu
 }
 
 /**
- * Renders the simplified-v (vertical, no daily gain, with next rank) layout into the given container.
+ * Renders the simplified-v (vertical, no daily gain) layout into the given container.
+ * Consistent with simplified-h: displays only rank badge and ELO, no next rank info.
  *
  * @param {HTMLElement} container
- * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, isNumberOne: boolean }} payload
+ * @param {{ rankDisplay: string, rankClass: string, currentElo: number, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderSimplifiedV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, isNumberOne, isElite500 }) {
+function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
-      ${lastRankHtml || ''}
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
