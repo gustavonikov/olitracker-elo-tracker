@@ -80,10 +80,6 @@
 
     .result-rank--elite {
       background: linear-gradient(135deg, var(--elite-teal) 0%, var(--elite-violet) 40%, var(--elite-pink) 70%, var(--elite-amber) 100%);
-      box-shadow:
-        0 0 12px rgba(61, 214, 200, 0.45),
-        0 0 20px rgba(224, 64, 160, 0.3),
-        0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
     .rank-badges-container {
