@@ -23,7 +23,7 @@ Returns the top-100 Unreal/ranked leaderboard as a JSON array. No authentication
 
 | Param | Status | Notes |
 | --- | --- | --- |
-| `page` | ✅ Whitelisted (May 2026) | 1-indexed. Returns 100 players per page. Default (no param) returns page 1 = top 100. Our pipeline omits the param — top 100 is sufficient. |
+| `page` | ✅ Whitelisted (May 2026) | 1-indexed. Returns 100 players per page. Default (no param) returns page 1 = top 100. Our pipeline fetches pages 1–5 sequentially to cover top 500. |
 
 **Response shape:**
 
@@ -289,3 +289,30 @@ GET /stats/<epicId>
 > *"The API currently does not support searching by name because Epic has semi-harsh rate limits on display name lookups which would affect my website at its scale. You could always use the unofficial endpoint that the search bar uses which is `/api/search?name=` but the issue with this is that it searches internally in the database, meaning that profiles that have never been looked up on OliTracker won't show up."*
 >
 > — Oli Tracker Developer
+
+---
+
+## ⚠️ Known API Quirks
+
+### `ranked_stats.elo` returns `null` for players outside ~top 1000
+
+**Confirmed:** 2026-06-10
+
+The Oli API appears to only persist `ranked_stats['ranked-br-combined'].elo` (and its derived `ranked_stats.unreal_placement`) for players within approximately the top 1000. Players ranked lower receive `elo: null` (and sometimes `unreal_placement: null`) even when their match history is valid.
+
+**Behavior observed:**
+
+| Player rank | `ranked_stats.elo` | `ranked_stats.unreal_placement` |
+| --- | --- | --- |
+| ≤ ~1000 | Populated after first Oli profile visit | Populated |
+| > ~1000 | `null` | Present (rank still returned) |
+| Any — first visit (cold profile) | `null` | `null` — becomes populated after Oli indexes the page |
+
+**Impact on our pipeline:**
+
+- `headerElo` and `headerRank` both derive from `ranked_stats`. When `elo = null`, `headerElo = null`.
+- `playerEloForEnrichment` chain (`lbPlayerElo || resolvedHeaderElo || lbEloFallback || currentElo`) collapses to `0` when the player is outside top 500 (not in LB cache) AND `headerElo = null`.
+- `getNextRankInfo`/`getLeadRankInfo` guard `playerElo > 0` blocks computation → Next/Threat chips are not rendered. This is correct behavior — showing a chip with ELO = 0 would produce a corrupt diff.
+- **Resolution after first Oli visit:** Once a user's profile is visited on Oli Tracker, the API indexes the snapshot and subsequent requests return the correct ELO. The chip appears on the next tracker fetch.
+
+**Mitigation (accepted — no fix possible):** This is a server-side constraint of the Oli API. No client-side workaround exists without access to the player's actual ELO from an external source.

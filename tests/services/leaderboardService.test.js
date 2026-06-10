@@ -75,6 +75,30 @@ describe('LeaderboardService - Full Suite', () => {
     expect(result.leadElo).toBe(200);
   });
 
+  test('getLeadRankInfo returns data for rank 100 (top-500 boundary — previously null at top-100)', async () => {
+    scraper.scrapeTopPlayers.mockResolvedValue([
+      { rank: 100, elo: 5000 },
+      { rank: 101, elo: 4800 }
+    ]);
+
+    await leaderboardService.refreshCache();
+    const result = await leaderboardService.getLeadRankInfo('#100 Unreal', 5000);
+    expect(result).not.toBeNull();
+    expect(result.targetRank).toBe('#101');
+    expect(result.leadElo).toBe(200);
+  });
+
+  test('getLeadRankInfo returns null when rank is 500 (at the top-500 boundary)', async () => {
+    scraper.scrapeTopPlayers.mockResolvedValue([
+      { rank: 500, elo: 1000 },
+      { rank: 501, elo: 900 }
+    ]);
+
+    await leaderboardService.refreshCache();
+    const result = await leaderboardService.getLeadRankInfo('#500 Unreal', 1000);
+    expect(result).toBeNull();
+  });
+
   describe('Storage & Initialization', () => {
     test('refreshCache saves to KV if configured', async () => {
       kvStore.isConfigured.mockReturnValue(true);
@@ -253,11 +277,11 @@ describe('LeaderboardService - Full Suite', () => {
       expect(result).toBeNull();
     });
 
-    test('getNextRankInfo handles missing rank regex match', async () => {
-      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 100, elo: 5000 }]);
+    test('getNextRankInfo handles missing rank regex match — targets rank 500 (top-500 boundary)', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 500, elo: 5000 }]);
       await leaderboardService.refreshCache();
       const res = await leaderboardService.getNextRankInfo('INVALID', 1000);
-      expect(res.targetRank).toBe('#100');
+      expect(res.targetRank).toBe('#500');
     });
 
     test('loadCacheFromFile handles valid disk data', async () => {

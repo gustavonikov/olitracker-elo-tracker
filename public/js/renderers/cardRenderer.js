@@ -217,9 +217,9 @@ class CardRenderer {
     const rankMatch = day.rank ? day.rank.match(/#(\d+)/) : null;
     const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
 
-    // Mirror backend logic: Next rank only exists if rank > 1. Threat only exists if rank < 100.
+    // Mirror backend logic: Next rank only exists if rank > 1. Threat only exists if rank < 500.
     const expectsNextRank = rankNum !== null && rankNum > 1 && !rankRetried;
-    const expectsLeadRank = rankNum !== null && rankNum < 100 && !rankRetried;
+    const expectsLeadRank = rankNum !== null && rankNum < 500 && !rankRetried;
 
     if (!nextRankInfo && !leadRankInfo && !hasRankPosition) return '';
 
