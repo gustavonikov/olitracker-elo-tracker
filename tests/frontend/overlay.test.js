@@ -543,6 +543,8 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
       expect(container.querySelector('.rain-splash')).not.toBeNull();
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+      expect(container.querySelector('.rank-elite-500')).toBeNull();
     });
 
     test('yamamoto-v renders structure with rain drops and daily gain vertically', () => {
@@ -566,6 +568,8 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
       expect(container.querySelector('.rain-splash')).not.toBeNull();
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+      expect(container.querySelector('.rank-elite-500')).toBeNull();
     });
   });
 

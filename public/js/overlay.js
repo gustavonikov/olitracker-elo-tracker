@@ -529,6 +529,7 @@ function updateOverlay(data) {
 
   const rankNumMatch = rank.match(/#(\d+)/);
   const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
+  if (rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari')) rankClass += ' rank-elite-500';
 
   // Special styling for Number 1
   const isNumberOne = /^#1\b/.test(rank);
@@ -596,7 +597,7 @@ function updateOverlay(data) {
     }
   }
 
-  const isElite500 = rankNumVal !== null && rankNumVal <= 500;
+  const isElite500 = rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari');
   const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 };
   // All layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
   // rank and ELO must come from the same source (ranked_stats) so the viewer unit is
@@ -618,6 +619,7 @@ function updateOverlay(data) {
 
   const snapshotRankNumMatch = snapshotRank.match(/#(\d+)/);
   const snapshotRankNumVal = snapshotRankNumMatch ? parseInt(snapshotRankNumMatch[1], 10) : null;
+  if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari')) snapshotRankClass += ' rank-elite-500';
 
   // eloNeeded must be recalculated with snapshotElo for all layouts.
   // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
@@ -632,7 +634,7 @@ function updateOverlay(data) {
     }
   }
 
-  const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500;
+  const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari');
   const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {

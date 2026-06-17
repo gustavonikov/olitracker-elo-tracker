@@ -262,20 +262,20 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 | `fadeUp` | `.o-security-view` | 0.6s one-shot | Entrance da tela de erro/bloqueio | On render |
 
 > **Ritmo de camadas (2.5s → 6s → 12s):** divider (rápido, pequeno) → glow + Unreal pulse (médio) → ELO shimmer (lento, ambiente). Separação deliberada para evitar competição visual.
-> **Especificidade elite:** A classe `is-elite-500` no container ativa as bordas gradient (sem `::after` nos novos layouts horizontais/verticais). Controlado pelos tokens `--elite-teal`, `--elite-violet`, `--elite-pink`, `--elite-amber` em `:root`. A animação de texto do Unreal permanece a do tema original (`rank-soft-pulse` em Hibari, `rain-wet-fall` em Yamamoto) para todos os ranks.
+> **Especificidade elite (Hibari-only):** A classe `is-elite-500` no container ativa bordas gradient e o texto iridescente (`rank-elite-500`) **apenas em layouts Hibari**. Demais temas (Yamamoto, Simplified, futuros) usam a cor canônica do tema para todos os ranks. Tokens: `--elite-teal`, `--elite-violet`, `--elite-pink`, `--elite-amber` em `:root`.
 
 ### Implementadas (Yamamoto — Rain Flame)
 
 | Animação | Elemento | Duração | Natureza | Trigger |
 | --- | --- | --- | --- | --- |
-| `rain-drops` | `.yamamoto-h .overlay-container`, `.yamamoto-v .overlay-container` | 0.62s loop | Chuva caindo contínua (background linear-gradient repeat) | Sempre |
+| `rain-drops` | `.yamamoto-h .overlay-container`, `.yamamoto-v .overlay-container` | 0.50s loop | Chuva caindo contínua (background linear-gradient repeat) | Sempre |
 | `divider-scan-rain` | `.o-divider::after` (yamamoto-h) | 3s loop | Scan horizontal da linha em azul/cyan | Sempre |
 | `divider-scan-rain-h` | `.o-divider-h::after` (yamamoto-v) | 3s loop | Scan vertical da linha em azul/cyan | Sempre |
-| `rank-badge-glow` | `.yamamoto-h:not(.is-elite-500) .o-rank-badge`, `.yamamoto-v:not(.is-elite-500) .o-rank-badge` | 4s loop | Pulse cyan no drop-shadow do rank | Sempre |
+| `rank-badge-glow` | `.yamamoto-h .o-rank-badge`, `.yamamoto-v .o-rank-badge` | 4s loop | Pulse cyan no drop-shadow do rank | Sempre |
 | `rain-wet-fall` | `.rank-unreal` | 3s loop | Gradiente vertical fluindo para baixo (efeito água) | Sempre |
-| `rain-splash-ripple` | `.rain-splash span` | 0.62s loop | Ondulação/respingo de água na borda inferior | Sempre (delays mapeados) |
+| `rain-splash-ripple` | `.rain-splash span` | 0.50s loop | Ondulação/respingo de água na borda inferior | Sempre (delays mapeados) |
 
-> **Coerência visual (Rain-Sync):** A animação `rain-drops` e `rain-splash-ripple` compartilham a mesma velocidade de ciclo de `0.62s`. Os delays individuais de cada ripple (`animation-delay`) são calculados com base na distância de queda vertical e na velocidade das colunas de chuva correspondentes (`t = (70px - offset) / speed`). Isso garante que o respingo de água ocorra exatamente no instante em que a gota correspondente atinge a borda inferior.
+> **Coerência visual (Rain-Sync):** A animação `rain-drops` e `rain-splash-ripple` compartilham a mesma velocidade de ciclo de `0.50s` (~20% mais rápido que o original 0.62s). Os delays individuais de cada ripple (`animation-delay`) são calculados proporcionalmente com base na distância de queda vertical e na velocidade das colunas de chuva correspondentes.
 
 ### Regras para Novos Temas
 
