@@ -173,7 +173,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   height: 44px;
   background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.5), transparent);
   flex-shrink: 0;
-  margin: auto 12px;
+  margin: auto 8px;
   position: relative;
   overflow: hidden;
 }
@@ -305,7 +305,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   text-shadow: 1px 1px 0px rgba(0,0,0,1);
   display: flex !important;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 @keyframes rank-soft-pulse {
