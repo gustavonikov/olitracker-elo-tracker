@@ -41,6 +41,12 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       <div id="wrapper-simplified-v" class="overlay-version-wrapper">
         <div id="overlay-simplified-v" class="overlay-container simplified-v hidden"></div>
       </div>
+      <div id="wrapper-yamamoto-h" class="overlay-version-wrapper">
+        <div id="overlay-yamamoto-h" class="overlay-container yamamoto-h hidden"></div>
+      </div>
+      <div id="wrapper-yamamoto-v" class="overlay-version-wrapper">
+        <div id="overlay-yamamoto-v" class="overlay-container yamamoto-v hidden"></div>
+      </div>
     `;
 
     jest.useFakeTimers();
@@ -512,6 +518,58 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       const container = document.getElementById('overlay-simplified-h');
       expect(container.querySelector('.o-elo-main').textContent).toContain('68937');
       expect(container.querySelector('.o-rank-badge').textContent).toContain('#3 Unreal');
+    });
+  });
+
+  describe('Yamamoto Layouts', () => {
+    test('yamamoto-h renders structure with rain drops and daily gain', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=yamamoto-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 1350,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 1300, rank: '#15 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-yamamoto-h');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#10 Unreal');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
+      expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
+      expect(container.querySelector('.rain-splash')).not.toBeNull();
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+      expect(container.querySelector('.rank-elite-500')).toBeNull();
+    });
+
+    test('yamamoto-v renders structure with rain drops and daily gain vertically', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=yamamoto-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Nikov',
+        headerElo: 1350,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 1300, rank: '#15 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-yamamoto-v');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#10 Unreal');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
+      expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
+      expect(container.querySelector('.rain-splash')).not.toBeNull();
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+      expect(container.querySelector('.rank-elite-500')).toBeNull();
     });
   });
 
