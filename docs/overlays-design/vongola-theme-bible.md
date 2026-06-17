@@ -4,7 +4,7 @@ Mapeamento canônico de personagens de **Katekyo Hitman Reborn** para temas de o
 Cada personagem define uma paleta de cores, personalidade visual e estilo de layout.
 
 > **Convenção de nomenclatura:** `<personagem>-h` (horizontal) / `<personagem>-v` (vertical)
-> **Implementado:** hibari-h ✅ | hibari-v ✅
+> **Implementado:** hibari-h ✅ | hibari-v ✅ | yamamoto-h ✅ | yamamoto-v ✅
 
 ---
 
@@ -20,13 +20,16 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | --- | --- |
 | **Chama** | Cloud (Nuvem) |
 | **Cor primária** | Roxo / Violeta |
-| **Hex** | `#7c3aed` (base) · `#b87fff` (glow) |
-| **Personalidade** | Solitário, agressivo, disciplinado, não tolera fraqueza. "Irei mordê-lo até a morte." |
-| **Vibe do overlay** | Dark, minimal, bordas duras, zero ornamentação desnecessária |
+| **Hex atual (impl.)** | `#7c3aed` (base) · `#b87fff` (glow) |
+| **Hex canônico** | `#b942ca` (Cloud Flame oficial — magenta-roxo) · `#d897e2` (glow) |
+| **Personalidade** | Solitário, agressivo, disciplinado, não tolera fraqueza. Chairman do Disciplinary Committee de Namimori. "Irei mordê-lo até a morte." Lone wolf ISTP. |
+| **Vibe do overlay** | Dark, minimal, bordas duras, zero ornamentação desnecessária. Autoridade imposta por força. |
 | **CSS core** | `background: rgba(10,12,18,0.96)` · bordas roxas com baixa opacidade · noise texture · glow-pulse roxo |
 | **Diferencial** | Sem suavidade. Tudo é preciso, cortante, frio. |
+| **Elemento de chama** | Cloud Flame = "small rounds" (bolhas arredondadas que se propagam/multiplicam). Atributo: Propagação. Visual ideal: partículas nebulosas expandindo do centro — AUSENTE na implementação atual. |
+| **Gap atual** | Implementação atual é "dark purple default" — acerta personalidade mas ignora o elemento visual da chama. Hex levemente azulado demais vs. canônico magenta. Sem representação de propagação/cloud. |
 | **Layouts** | hibari-h ✅ · hibari-v ✅ |
-| **Status** | ✅ Overlay atual |
+| **Status** | ✅ Implementado (fidelidade parcial — refatoração futura necessária para Cloud Flame visual) |
 
 ---
 
@@ -35,14 +38,15 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Rain (Chuva) |
-| **Cor primária** | Azul / Cobalto |
-| **Hex** | `#2563eb` (base) · `#60a5fa` (glow) |
+| **Cor primária** | Cyan Elétrico (Rain Flame canônico) |
+| **Hex canônico** | `#0ea5e9` (sky-500 base) · `#22d3ee` (cyan-400 glow) · `#38bdf8` (sky-400 flame) · `#00ccff` (peak — cor da espada) |
+| **Hex anterior (errado)** | ~~`#2563eb` (base) · `#60a5fa` (glow)~~ — era azul cobalto genérico, não o cyan da Rain Flame |
 | **Personalidade** | Descontraído, gentil, leal. Estrela de baseball que virou espadachim sem perceber. |
-| **Vibe do overlay** | Clean, fluido, elegante. Linhas suaves, sem agressividade. |
-| **CSS core** | `background: rgba(8,15,30,0.95)` · bordas azuis suaves · divider com shimmer azul · sem noise pesada |
-| **Diferencial** | O mais "legível" e amigável visualmente. Contraste alto sem agressão. |
-| **Layouts** | yamamoto-h · yamamoto-v |
-| **Status** | 🎯 Futuro — você! |
+| **Vibe do overlay** | Clean, fluido, elegante. Cyan elétrico luminoso. Linhas suaves, sem agressividade. |
+| **CSS core** | `background: rgba(2,10,40,0.88)` · bordas cyan suaves · divider com shimmer cyan · rain drops `#22d3ee` · sem noise pesada |
+| **Diferencial** | O mais "legível" e amigável visualmente. Contraste alto sem agressão. Cyan da espada Shigure Kintoki. |
+| **Layouts** | yamamoto-h ✅ · yamamoto-v ✅ |
+| **Status** | ✅ Overlay implementado — paleta atualizada para canon cyan |
 
 ---
 
@@ -173,7 +177,7 @@ Mapeamento indica se valem um tema próprio ou se são redundantes.
 | **Chama** | Rain (Chuva) — mesma chama que Yamamoto |
 | **Personalidade** | Militar, competitivo, barulhento. Fuzil + falcão. COMSUBIN. |
 | **Vibe vs Yamamoto** | Yamamoto = fluido/espadachim. Colonnello = tático/soldado. |
-| **CSS diferencial** | Azul mais frio e saturado (`#1d4ed8`) vs Yamamoto suave (`#2563eb`). Bordas mais duras. |
+| **CSS diferencial** | Azul mais frio e saturado (`#1d4ed8`) vs Yamamoto (canon cyan `#0ea5e9`). Bordas mais duras. |
 | **Veredito** | ⚠️ Estilo próximo do Yamamoto mas com personalidade suficientemente diferente. Implementar como variante: `colonnello-h` com bordas mais rígidas e azul mais intenso. |
 
 ---
@@ -226,7 +230,7 @@ Mapeamento indica se valem um tema próprio ou se são redundantes.
 | Tema | Personagem | Grupo | Prioridade | Status |
 | --- | --- | --- | --- | --- |
 | `hibari` | Hibari Kyoya | Guardião (Cloud) | P0 | ✅ Fase 1 |
-| `yamamoto` | Takeshi Yamamoto | Guardião (Rain) | P1 | 🎯 Futuro |
+| `yamamoto` | Takeshi Yamamoto | Guardião (Rain) | P1 | ✅ Implementado |
 | `gokudera` | Hayato Gokudera | Guardião (Storm) | P1 | 🎯 Futuro |
 | `tsuna` | Tsunayoshi Sawada | Guardião (Sky) | P1 | 🎯 Futuro |
 | `ryohei` | Ryohei Sasagawa | Guardião (Sun) | P2 | 🎯 Futuro |
@@ -253,13 +257,25 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 | `glow-pulse` | `.overlay-container` | 6s loop | Ambient — respiro do container | Sempre |
 | `divider-scan` | `.o-divider::after` (hibari-h) | 2.5s loop | Scan horizontal da linha | Sempre |
 | `divider-scan-h` | `.o-divider-h::after` (hibari-v) | 2.5s loop | Scan vertical da linha | Sempre |
-| `rank-soft-pulse` | `.rank-unreal:not(.rank-elite-500)` | 6s loop | Pulse roxo suave — só rank Unreal não-elite | Unreal > #500 |
-| `elite-500-sweep` | `.rank-elite-500` | 8s loop | Shimmer iridescente teal→violet→pink→amber→teal | Unreal ≤ #500 |
+| `rank-soft-pulse` | `.rank-unreal` | 6s loop | Pulse roxo suave — rank Unreal de Hibari | Sempre |
 | `shine-sweep` | `.o-elo-main` | 12s loop | Metal shimmer no número de ELO | Sempre |
 | `fadeUp` | `.o-security-view` | 0.6s one-shot | Entrance da tela de erro/bloqueio | On render |
 
-> **Ritmo de camadas (2.5s → 6s → 8s → 12s):** divider (rápido, pequeno) → glow + Unreal pulse (médio) → elite-500-sweep (lento, iridescente — substitui rank-soft-pulse para top 500) → ELO shimmer (lento, ambiente). Separação deliberada para evitar competição visual.
-> **Especificidade elite:** `.rank-unreal` usa `:not(.rank-elite-500)` para ceder a animação quando a classe elite está presente — sem `!important`. A classe `is-elite-500` no container ativa as bordas gradient via `::after` (pseudo-element com dois strips left/right). Controlado pelos tokens `--elite-teal`, `--elite-violet`, `--elite-pink`, `--elite-amber`, `--elite-sweep-duration` em `:root`.
+> **Ritmo de camadas (2.5s → 6s → 12s):** divider (rápido, pequeno) → glow + Unreal pulse (médio) → ELO shimmer (lento, ambiente). Separação deliberada para evitar competição visual.
+> **Especificidade elite:** A classe `is-elite-500` no container ativa as bordas gradient (sem `::after` nos novos layouts horizontais/verticais). Controlado pelos tokens `--elite-teal`, `--elite-violet`, `--elite-pink`, `--elite-amber` em `:root`. A animação de texto do Unreal permanece a do tema original (`rank-soft-pulse` em Hibari, `rain-wet-fall` em Yamamoto) para todos os ranks.
+
+### Implementadas (Yamamoto — Rain Flame)
+
+| Animação | Elemento | Duração | Natureza | Trigger |
+| --- | --- | --- | --- | --- |
+| `rain-drops` | `.yamamoto-h .overlay-container`, `.yamamoto-v .overlay-container` | 0.62s loop | Chuva caindo contínua (background linear-gradient repeat) | Sempre |
+| `divider-scan-rain` | `.o-divider::after` (yamamoto-h) | 3s loop | Scan horizontal da linha em azul/cyan | Sempre |
+| `divider-scan-rain-h` | `.o-divider-h::after` (yamamoto-v) | 3s loop | Scan vertical da linha em azul/cyan | Sempre |
+| `rank-badge-glow` | `.yamamoto-h:not(.is-elite-500) .o-rank-badge`, `.yamamoto-v:not(.is-elite-500) .o-rank-badge` | 4s loop | Pulse cyan no drop-shadow do rank | Sempre |
+| `rain-wet-fall` | `.rank-unreal` | 3s loop | Gradiente vertical fluindo para baixo (efeito água) | Sempre |
+| `rain-splash-ripple` | `.rain-splash span` | 0.62s loop | Ondulação/respingo de água na borda inferior | Sempre (delays mapeados) |
+
+> **Coerência visual (Rain-Sync):** A animação `rain-drops` e `rain-splash-ripple` compartilham a mesma velocidade de ciclo de `0.62s`. Os delays individuais de cada ripple (`animation-delay`) são calculados com base na distância de queda vertical e na velocidade das colunas de chuva correspondentes (`t = (70px - offset) / speed`). Isso garante que o respingo de água ocorra exatamente no instante em que a gota correspondente atinge a borda inferior.
 
 ### Regras para Novos Temas
 

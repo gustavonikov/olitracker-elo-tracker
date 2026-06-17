@@ -31,7 +31,7 @@ const ACTIVE_LAYOUT = (() => {
     ? window.NavigationService.getSearch()
     : window.location.search;
   const t = new URLSearchParams(search).get('layout') || 'hibari-h';
-  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v'];
+  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v'];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
 })();
 
@@ -380,6 +380,60 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
 }
 
 /**
+ * Renders the yamamoto-h (horizontal) layout into the given container.
+ * Structurally identical to hibari-h — Rain Flame visual identity is 100% CSS.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+  container.innerHTML = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider"></div>
+    <div class="overlay-section right">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+    <div class="rain-splash" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+}
+
+/**
+ * Renders the yamamoto-v (vertical) layout into the given container.
+ * Structurally identical to hibari-v — Rain Flame visual identity is 100% CSS.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+  container.innerHTML = `
+    <div class="overlay-section top">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider-h"></div>
+    <div class="overlay-section bottom">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+    <div class="rain-splash" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+}
+
+/**
  * Renders the simplified-h (horizontal, no daily gain) layout into the given container.
  *
  * @param {HTMLElement} container
@@ -475,7 +529,6 @@ function updateOverlay(data) {
 
   const rankNumMatch = rank.match(/#(\d+)/);
   const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
-  if (rankNumVal !== null && rankNumVal <= 500) rankClass += ' rank-elite-500';
 
   // Special styling for Number 1
   const isNumberOne = /^#1\b/.test(rank);
@@ -565,7 +618,6 @@ function updateOverlay(data) {
 
   const snapshotRankNumMatch = snapshotRank.match(/#(\d+)/);
   const snapshotRankNumVal = snapshotRankNumMatch ? parseInt(snapshotRankNumMatch[1], 10) : null;
-  if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500) snapshotRankClass += ' rank-elite-500';
 
   // eloNeeded must be recalculated with snapshotElo for all layouts.
   // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
@@ -590,6 +642,10 @@ function updateOverlay(data) {
       renderSimplifiedH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-v') {
       renderSimplifiedV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'yamamoto-h') {
+      renderYamamotoH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'yamamoto-v') {
+      renderYamamotoV(container, simplifiedPayload);
     } else {
       renderHibariH(container, simplifiedPayload);
     }
@@ -811,6 +867,8 @@ window.runRefreshLoop = runRefreshLoop;
 window.renderErrorState = renderErrorState;
 window.renderSimplifiedH = renderSimplifiedH;
 window.renderSimplifiedV = renderSimplifiedV;
+window.renderYamamotoH = renderYamamotoH;
+window.renderYamamotoV = renderYamamotoV;
 window.getRandomInterval = getRandomInterval;
 window.restoreLastValidState = restoreLastValidState;
 window.isStreamingActive = isStreamingActive;
