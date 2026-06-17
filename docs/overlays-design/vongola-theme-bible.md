@@ -259,7 +259,6 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 | `fadeUp` | `.o-security-view` | 0.6s one-shot | Entrance da tela de erro/bloqueio | On render |
 
 > **Ritmo de camadas (2.5s → 6s → 8s → 12s):** divider (rápido, pequeno) → glow + Unreal pulse (médio) → elite-500-sweep (lento, iridescente — substitui rank-soft-pulse para top 500) → ELO shimmer (lento, ambiente). Separação deliberada para evitar competição visual.
-
 > **Especificidade elite:** `.rank-unreal` usa `:not(.rank-elite-500)` para ceder a animação quando a classe elite está presente — sem `!important`. A classe `is-elite-500` no container ativa as bordas gradient via `::after` (pseudo-element com dois strips left/right). Controlado pelos tokens `--elite-teal`, `--elite-violet`, `--elite-pink`, `--elite-amber`, `--elite-sweep-duration` em `:root`.
 
 ### Regras para Novos Temas
