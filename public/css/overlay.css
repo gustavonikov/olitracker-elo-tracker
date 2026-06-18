@@ -522,7 +522,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 
 /* -- yamamoto-h: Horizontal Layout -- */
 .overlay-container.yamamoto-h {
-  background: rgba(2, 10, 40, 0.88);
+  background: rgba(2, 10, 40, 0.96);
   border: none;
   overflow: visible;
   box-shadow:
@@ -538,7 +538,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   max-width: 210px;
   min-height: fit-content;
   padding: 0;
-  background: rgba(2, 10, 40, 0.88);
+  background: rgba(2, 10, 40, 0.96);
   border: none;
   overflow: visible;
   box-shadow:
