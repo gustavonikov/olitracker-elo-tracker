@@ -43,7 +43,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | **Hex anterior (errado)** | ~~`#2563eb` (base) · `#60a5fa` (glow)~~ — era azul cobalto genérico, não o cyan da Rain Flame |
 | **Personalidade** | Descontraído, gentil, leal. Estrela de baseball que virou espadachim sem perceber. |
 | **Vibe do overlay** | Clean, fluido, elegante. Cyan elétrico luminoso. Linhas suaves, sem agressividade. |
-| **CSS core** | `background: rgba(2,10,40,0.88)` · bordas cyan suaves · divider com shimmer cyan · rain drops `#22d3ee` · sem noise pesada |
+| **CSS core** | `background: rgba(2,10,40,1)` · bordas cyan suaves · divider com shimmer cyan (0.55 h / 0.45 v) · rain drops `#22d3ee` · sem noise pesada |
 | **Diferencial** | O mais "legível" e amigável visualmente. Contraste alto sem agressão. Cyan da espada Shigure Kintoki. |
 | **Layouts** | yamamoto-h ✅ · yamamoto-v ✅ |
 | **Status** | ✅ Overlay implementado — paleta atualizada para canon cyan |
