@@ -744,7 +744,7 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
 
 /* ── Divider vertical (yamamoto-h) — scan azul suave ── */
 .yamamoto-h .o-divider {
-  background: linear-gradient(to bottom, transparent, rgba(34, 211, 238, 0.35), transparent);
+  background: linear-gradient(to bottom, transparent, rgba(34, 211, 238, 0.55), transparent);
 }
 
 .yamamoto-h .o-divider::after {
@@ -759,7 +759,7 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
 
 /* ── Divider horizontal (yamamoto-v) — scan azul suave ── */
 .yamamoto-v .o-divider-h {
-  background: linear-gradient(to right, transparent, rgba(34, 211, 238, 0.25), transparent);
+  background: linear-gradient(to right, transparent, rgba(34, 211, 238, 0.45), transparent);
 }
 
 .yamamoto-v .o-divider-h::after {
