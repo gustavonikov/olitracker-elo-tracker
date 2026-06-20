@@ -122,6 +122,7 @@ function renderConcurrentPlatforms(breakdown) {
   const p = [];
   if (breakdown.twitch > 0) p.push(`<b>${breakdown.twitch}</b> Twitch`);
   if (breakdown.tiktok > 0) p.push(`<b>${breakdown.tiktok}</b> TikTok`);
+  if (breakdown.youtube > 0) p.push(`<b>${breakdown.youtube}</b> YouTube`);
   if (breakdown.other > 0) p.push(`<b>${breakdown.other}</b> Other`);
   return p.length > 0 ? `<span style="opacity:0.8; margin-left: 5px;">(${p.join(', ')})</span>` : '';
 }
@@ -337,7 +338,7 @@ function renderSectionOverlayManagement(stats, config, secret) {
                     ${player.displayName}
                     <div style="display: flex; gap: 4px;">
                       ${Array.from(player.platforms).map(p => `
-                        <span class="platform-indicator p-${p === 'twitch' ? 'twitch' : p === 'tiktok' ? 'tiktok' : 'other'}">${p === 'twitch' ? 'TW' : p === 'tiktok' ? 'TT' : '??'}</span>
+                        <span class="platform-indicator p-${p === 'twitch' ? 'twitch' : p === 'tiktok' ? 'tiktok' : p === 'youtube' ? 'youtube' : 'other'}">${p === 'twitch' ? 'TW' : p === 'tiktok' ? 'TT' : p === 'youtube' ? 'YT' : '??'}</span>
                       `).join('')}
                     </div>
                   </div>
@@ -749,6 +750,7 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
           .platform-indicator { font-size: 0.6rem; padding: 2px 5px; border-radius: 4px; color: white; font-weight: 800; text-transform: uppercase; }
           .p-twitch { background: #a855f7; box-shadow: 0 0 5px rgba(168, 85, 247, 0.4); }
           .p-tiktok { background: #ff0050; box-shadow: 0 0 5px rgba(255, 0, 80, 0.4); }
+          .p-youtube { background: #FF0000; box-shadow: 0 0 5px rgba(255, 0, 0, 0.4); }
           .p-other { background: #525252; }
           
           .box { background: var(--card); border: 1px solid var(--border); padding: 24px; border-radius: 12px; margin-bottom: 20px; width: 100%; }

@@ -39,7 +39,7 @@ class EnvironmentService {
   static isStreamingEnv() {
     const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;
     const urlParams = new URLSearchParams(search);
-    const isPlatformExplicit = ['twitch', 'tiktok'].includes(urlParams.get('platform')?.toLowerCase());
+    const isPlatformExplicit = ['twitch', 'tiktok', 'youtube'].includes(urlParams.get('platform')?.toLowerCase());
 
     return this.isOBS() ||
            this.isStreamlabs() ||

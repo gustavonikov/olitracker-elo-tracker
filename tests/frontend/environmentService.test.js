@@ -68,6 +68,15 @@ describe('EnvironmentService', () => {
     expect(window.EnvironmentService.isStreamingEnv()).toBe(true);
   });
 
+  test('isStreamingEnv recognizes platform=youtube in chromeless windows', () => {
+    Object.defineProperty(window, 'outerHeight', { value: 600, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 600, configurable: true });
+
+    window.NavigationService = { getSearch: () => '?platform=youtube' };
+
+    expect(window.EnvironmentService.isStreamingEnv()).toBe(true);
+  });
+
   test('sendRemoteLog sends POST request with payload', async () => {
     window.NavigationService = { getSearch: () => '?id=nikov&platform=test' };
 

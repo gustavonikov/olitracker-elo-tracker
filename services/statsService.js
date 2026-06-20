@@ -202,7 +202,7 @@ async function getAllStats() {
 
     // 3. Process Live Overlays
     const uniquePlayers = new Set();
-    const instanceBreakdown = { twitch: 0, tiktok: 0, other: 0, members: [] };
+    const instanceBreakdown = { twitch: 0, tiktok: 0, youtube: 0, other: 0, members: [] };
 
     for (let i = 0; i < (activeOverlaysRaw || []).length; i += 2) {
       const member = activeOverlaysRaw[i];
