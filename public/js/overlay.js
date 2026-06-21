@@ -508,7 +508,7 @@ function spawnAmbientParticles(container) {
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderGokudéraH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -535,7 +535,7 @@ function renderGokudéraH(container, { rankDisplay, rankClass, lastRankHtml, cur
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderGokudéraV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -929,11 +929,11 @@ function updateOverlay(data) {
     } else if (ACTIVE_LAYOUT === 'yamamoto-v') {
       renderYamamotoV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'gokudera-v') {
-      renderGokudéraV(container, simplifiedPayload);
+      renderGokuderaV(container, simplifiedPayload);
       startStormEmitter(container);
       startEloEmitter(container);
     } else if (ACTIVE_LAYOUT === 'gokudera-h') {
-      renderGokudéraH(container, simplifiedPayload);
+      renderGokuderaH(container, simplifiedPayload);
       startStormEmitter(container);
       startEloEmitter(container);
     } else {
