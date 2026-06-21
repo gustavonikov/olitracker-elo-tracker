@@ -19,6 +19,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Cloud (Nuvem) |
+| **Atributo** | Propagação (Multiplicação/Expansão) |
 | **Cor primária** | Roxo / Violeta |
 | **Hex atual (impl.)** | `#7c3aed` (base) · `#b87fff` (glow) |
 | **Hex canônico** | `#b942ca` (Cloud Flame oficial — magenta-roxo) · `#d897e2` (glow) |
@@ -38,6 +39,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Rain (Chuva) |
+| **Atributo** | Tranquilidade (Pacificar/Lavar) |
 | **Cor primária** | Cyan Elétrico (Rain Flame canônico) |
 | **Hex canônico** | `#0ea5e9` (sky-500 base) · `#22d3ee` (cyan-400 glow) · `#38bdf8` (sky-400 flame) · `#00ccff` (peak — cor da espada) |
 | **Hex anterior (errado)** | ~~`#2563eb` (base) · `#60a5fa` (glow)~~ — era azul cobalto genérico, não o cyan da Rain Flame |
@@ -55,6 +57,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Storm (Tempestade) |
+| **Atributo** | Degeneração (Desintegração/Corrosão) |
 | **Cor primária** | Vermelho / Crimson |
 | **Hex** | `#dc2626` (base) · `#f87171` (glow) |
 | **Personalidade** | Intenso, explosivo, leal ao extremo, arrogante com os outros. Dinossauro de naipe. |
@@ -71,6 +74,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Sky (Céu) |
+| **Atributo** | Harmonia (Equilíbrio/Assimilação) |
 | **Cor primária** | Laranja / Dourado |
 | **Hex** | `#ea580c` (base) · `#fb923c` (glow) · `#fbbf24` (accent) |
 | **Personalidade** | Hesitante que cresce em herói. Protege a todos. Emocional, determinado, magnético. |
@@ -87,6 +91,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Sun (Sol) |
+| **Atributo** | Ativação (Estímulo/Cura) |
 | **Cor primária** | Amarelo / Lima-Amarelo |
 | **Hex** | `#ca8a04` (base) · `#facc15` (glow) |
 | **Personalidade** | EXTREMAMENTE entusiasmado. "ATÉ O EXTREMO!". Boxeador, energia pura, zero filtro. |
@@ -103,6 +108,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Mist (Névoa) |
+| **Atributo** | Construção (Ilusões Reais) |
 | **Cor primária** | Índigo / Dark Indigo |
 | **Hex** | `#4338ca` (base) · `#818cf8` (glow) |
 | **Personalidade** | Misterioso, manipulador, illusionista. "Kufufufu". Nunca é o que parece. |
@@ -119,6 +125,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | Campo | Valor |
 | --- | --- |
 | **Chama** | Lightning (Raio) |
+| **Atributo** | Solidificação (Endurecimento/Escudo) |
 | **Cor primária** | Verde / Lima Elétrico |
 | **Hex** | `#16a34a` (base) · `#4ade80` (glow) · `#86efac` (bright) |
 | **Personalidade** | Criança chorona que vira adulto badass. Caótico, imprevisível, engraçado. |
