@@ -381,7 +381,6 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
 
 /**
  * Renders the yamamoto-h (horizontal) layout into the given container.
- * Structurally identical to hibari-h — Rain Flame visual identity is 100% CSS.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -397,18 +396,18 @@ function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, curr
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="rain-splash" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <canvas class="rain-canvas" aria-hidden="true"></canvas>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
+  startRainCanvas(container);
 }
 
 /**
  * Renders the yamamoto-v (vertical) layout into the given container.
- * Structurally identical to hibari-v — Rain Flame visual identity is 100% CSS.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -424,13 +423,14 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="rain-splash" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <canvas class="rain-canvas" aria-hidden="true"></canvas>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
+  startRainCanvas(container);
 }
 
 /** @constant {number} Number of ambient disintegration particle spans per Gokudera layout */
@@ -760,6 +760,173 @@ function startEloEmitter(container) {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Yamamoto Rain Canvas ────────────────────────────────────────────────────
+/** @type {number|null} Animation frame ID for the active rain loop */
+let _rainAnimId = null;
+/** @type {Function|null} Resize handler to clean up */
+let _rainResizeHandler = null;
+
+/**
+ * Stops the rain canvas animation loop and cleans up.
+ */
+function stopRainCanvas() {
+  if (_rainAnimId !== null) {
+    window.cancelAnimationFrame(_rainAnimId);
+    _rainAnimId = null;
+  }
+  if (_rainResizeHandler !== null) {
+    window.removeEventListener('resize', _rainResizeHandler);
+    _rainResizeHandler = null;
+  }
+}
+
+/**
+ * Starts the rain canvas animation loop inside the container.
+ *
+ * @param {HTMLElement} container - The active overlay container
+ */
+function startRainCanvas(container) {
+  stopRainCanvas();
+
+  const canvas = container.querySelector('.rain-canvas');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // Track window resize to keep canvas matching the container dimensions
+  let containerHeight = 0;
+  const updateSize = () => {
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+    containerHeight = container.clientHeight;
+  };
+  updateSize();
+  _rainResizeHandler = updateSize;
+  window.addEventListener('resize', _rainResizeHandler);
+
+  // Initialize rain drops: 42 drops for horizontal, ~26 for vertical
+  const isVertical = container.classList.contains('yamamoto-v');
+  const dropCount = isVertical ? 26 : 42;
+  const drops = [];
+
+  // Create a rain drop
+  const createDrop = (initialY = false) => {
+    const layer = Math.floor(Math.random() * 3); // 0 = background, 1 = midground, 2 = foreground
+    let vy = 0, length = 0, opacity = 0;
+
+    switch (layer) {
+      case 0: // background (distant, slow, thin)
+        vy = 0.3 + Math.random() * 0.15;
+        length = 2.5 + Math.random() * 1.0;
+        opacity = 0.12 + Math.random() * 0.08;
+        break;
+      case 1: // midground (medium)
+        vy = 0.55 + Math.random() * 0.2;
+        length = 4.5 + Math.random() * 1.5;
+        opacity = 0.24 + Math.random() * 0.08;
+        break;
+      case 2: // foreground (close, slower, thick)
+        vy = 0.85 + Math.random() * 0.3;
+        length = 6.5 + Math.random() * 2.0;
+        opacity = 0.35 + Math.random() * 0.10;
+        break;
+    }
+
+    return {
+      x: Math.random() * canvas.width,
+      y: initialY ? Math.random() * containerHeight : -20 - Math.random() * 30,
+      vy,
+      length,
+      opacity,
+      layer
+    };
+  };
+
+  // Populate initial drops
+  for (let i = 0; i < dropCount; i++) {
+    drops.push(createDrop(true));
+  }
+
+  // Active ripples list
+  let ripples = [];
+
+  const spawnSplash = (x, y) => {
+    // Spawn expanding ripple (puddle)
+    ripples.push({
+      x,
+      y,
+      maxR: 14 + Math.random() * 5, // final width radius matching scaleX(3.5)
+      life: 15, // matches the 0.25s (15 frames at 60fps) visible window of original 0.5s animation
+      maxLife: 15
+    });
+  };
+
+  // Animation frame loop
+  const frame = () => {
+    if (!container.isConnected || _rainAnimId === null) {
+      stopRainCanvas();
+      return;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Update and draw drops
+    drops.forEach((d) => {
+      d.y += d.vy;
+
+      // Reset drop if it exits bottom of the visible container
+      if (d.y > containerHeight) {
+        if (Math.random() < 0.14) { // 14% chance to spawn a ripple for a serene, uncluttered vibe
+          spawnSplash(d.x, containerHeight);
+        }
+        Object.assign(d, createDrop(false));
+      }
+
+      // Draw drop line (perfectly vertical)
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${d.opacity})`;
+      ctx.lineWidth = d.layer === 2 ? 1.5 : 1.0;
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x, d.y - d.length);
+      ctx.stroke();
+    });
+
+    // Update and draw ripples (puddles)
+    ripples = ripples.filter((r) => {
+      r.life--;
+      if (r.life <= 0) return false;
+
+      const progress = 1 - (r.life / r.maxLife); // 0 to 1
+
+      // Interpolate radiusX and radiusY matching the original CSS scale keyframes
+      const radiusX = 2 + (r.maxR - 2) * progress;
+      const radiusY = 1.5 + (r.maxR * 0.314 - 1.5) * progress;
+
+      // Interpolate alpha matching the original CSS opacity decay curve
+      let alpha = 0;
+      if (progress <= 0.6) {
+        alpha = 0.65 - 0.51 * (progress / 0.6);
+      } else {
+        alpha = 0.14 * (1 - (progress - 0.6) / 0.4);
+      }
+
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+      ctx.lineWidth = 1.0;
+      // Draw ellipse with bottom edge pinned slightly inside containerHeight (matching transform-origin: center bottom)
+      ctx.ellipse(r.x, containerHeight - radiusY - 3, radiusX, radiusY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      return true;
+    });
+
+    _rainAnimId = window.requestAnimationFrame(frame);
+  };
+
+  _rainAnimId = window.requestAnimationFrame(frame);
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 function updateOverlay(data) {
   const container = getActiveLayoutContainer();
 
@@ -918,6 +1085,15 @@ function updateOverlay(data) {
   const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
+    // Systematic clean up of other layouts' timers/canvas
+    if (!ACTIVE_LAYOUT.startsWith('gokudera')) {
+      stopStormEmitter();
+      stopEloEmitter();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('yamamoto')) {
+      stopRainCanvas();
+    }
+
     if (ACTIVE_LAYOUT === 'hibari-v') {
       renderHibariV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-h') {
@@ -937,8 +1113,6 @@ function updateOverlay(data) {
       startStormEmitter(container);
       startEloEmitter(container);
     } else {
-      stopStormEmitter();
-      stopEloEmitter();
       renderHibariH(container, simplifiedPayload);
     }
   }

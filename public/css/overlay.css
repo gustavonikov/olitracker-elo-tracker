@@ -522,12 +522,12 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 
 /* -- yamamoto-h: Horizontal Layout -- */
 .overlay-container.yamamoto-h {
-  background: rgba(2, 10, 40, 1);
+  background: linear-gradient(to right, #010618 0%, #03113b 50%, #010618 100%);
   border: none;
   overflow: visible;
   box-shadow:
-    inset 6px 0 20px rgba(0, 180, 240, 0.12),
-    inset -6px 0 20px rgba(0, 180, 240, 0.12);
+    inset 3px 0 12px rgba(0, 180, 240, 0.08),
+    inset -3px 0 12px rgba(0, 180, 240, 0.08);
   animation: glow-pulse-rain-h 7s infinite ease-in-out;
 }
 
@@ -538,12 +538,12 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   max-width: 210px;
   min-height: fit-content;
   padding: 0;
-  background: rgba(2, 10, 40, 1);
+  background: linear-gradient(to bottom, #010618 0%, #03113b 50%, #010618 100%);
   border: none;
   overflow: visible;
   box-shadow:
-    inset 0 6px 20px rgba(0, 180, 240, 0.12),
-    inset 0 -6px 20px rgba(0, 180, 240, 0.12);
+    inset 0 3px 12px rgba(0, 180, 240, 0.08),
+    inset 0 -3px 12px rgba(0, 180, 240, 0.08);
   animation: glow-pulse-rain-v 7s infinite ease-in-out;
 }
 
@@ -552,6 +552,16 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   align-items: center;
   padding: 8px;
   text-align: center;
+}
+
+/* Canvas de chuva (Yamamoto Rain Canvas) */
+.yamamoto-h .rain-canvas,
+.yamamoto-v .rain-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* Sections acima da camada de chuva (::after z-index 0) */
@@ -572,13 +582,13 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 @keyframes glow-pulse-rain-h {
   0%, 100% {
     box-shadow:
-      inset 6px 0 18px rgba(0, 180, 240, 0.08),
-      inset -6px 0 18px rgba(0, 180, 240, 0.08);
+      inset 3px 0 10px rgba(0, 180, 240, 0.06),
+      inset -3px 0 10px rgba(0, 180, 240, 0.06);
   }
   50% {
     box-shadow:
-      inset 6px 0 30px rgba(0, 180, 240, 0.22),
-      inset -6px 0 30px rgba(0, 180, 240, 0.22);
+      inset 3px 0 18px rgba(0, 180, 240, 0.13),
+      inset -3px 0 18px rgba(0, 180, 240, 0.13);
   }
 }
 
@@ -586,13 +596,13 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 @keyframes glow-pulse-rain-v {
   0%, 100% {
     box-shadow:
-      inset 0 6px 18px rgba(0, 180, 240, 0.08),
-      inset 0 -6px 18px rgba(0, 180, 240, 0.08);
+      inset 0 3px 10px rgba(0, 180, 240, 0.06),
+      inset 0 -3px 10px rgba(0, 180, 240, 0.06);
   }
   50% {
     box-shadow:
-      inset 0 6px 30px rgba(0, 180, 240, 0.22),
-      inset 0 -6px 30px rgba(0, 180, 240, 0.22);
+      inset 0 3px 18px rgba(0, 180, 240, 0.13),
+      inset 0 -3px 18px rgba(0, 180, 240, 0.13);
   }
 }
 
@@ -600,16 +610,16 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 body#overlay-body.is-web .overlay-container.yamamoto-h {
   box-shadow:
     0 25px 60px rgba(0, 0, 0, 0.90),
-    inset 6px 0 20px rgba(0, 180, 240, 0.14),
-    inset -6px 0 20px rgba(0, 180, 240, 0.14);
+    inset 3px 0 12px rgba(0, 180, 240, 0.09),
+    inset -3px 0 12px rgba(0, 180, 240, 0.09);
   animation: glow-pulse-rain-h-web 7s infinite ease-in-out;
 }
 
 body#overlay-body.is-web .overlay-container.yamamoto-v {
   box-shadow:
     0 25px 60px rgba(0, 0, 0, 0.90),
-    inset 0 6px 20px rgba(0, 180, 240, 0.14),
-    inset 0 -6px 20px rgba(0, 180, 240, 0.14);
+    inset 0 3px 12px rgba(0, 180, 240, 0.09),
+    inset 0 -3px 12px rgba(0, 180, 240, 0.09);
   animation: glow-pulse-rain-v-web 7s infinite ease-in-out;
 }
 
@@ -617,14 +627,14 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
   0%, 100% {
     box-shadow:
       0 20px 50px rgba(0, 0, 0, 0.85),
-      inset 6px 0 18px rgba(0, 180, 240, 0.12),
-      inset -6px 0 18px rgba(0, 180, 240, 0.12);
+      inset 3px 0 10px rgba(0, 180, 240, 0.08),
+      inset -3px 0 10px rgba(0, 180, 240, 0.08);
   }
   50% {
     box-shadow:
       0 28px 70px rgba(0, 0, 0, 0.92),
-      inset 6px 0 28px rgba(0, 180, 240, 0.22),
-      inset -6px 0 28px rgba(0, 180, 240, 0.22);
+      inset 3px 0 18px rgba(0, 180, 240, 0.15),
+      inset -3px 0 18px rgba(0, 180, 240, 0.15);
   }
 }
 
@@ -632,14 +642,14 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
   0%, 100% {
     box-shadow:
       0 20px 50px rgba(0, 0, 0, 0.85),
-      inset 0 6px 18px rgba(0, 180, 240, 0.12),
-      inset 0 -6px 18px rgba(0, 180, 240, 0.12);
+      inset 0 3px 10px rgba(0, 180, 240, 0.08),
+      inset 0 -3px 10px rgba(0, 180, 240, 0.08);
   }
   50% {
     box-shadow:
       0 28px 70px rgba(0, 0, 0, 0.92),
-      inset 0 6px 28px rgba(0, 180, 240, 0.22),
-      inset 0 -6px 28px rgba(0, 180, 240, 0.22);
+      inset 0 3px 18px rgba(0, 180, 240, 0.15),
+      inset 0 -3px 18px rgba(0, 180, 240, 0.15);
   }
 }
 
@@ -647,99 +657,6 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
 .overlay-container.yamamoto-h::before,
 .overlay-container.yamamoto-v::before {
   opacity: 0;
-}
-
-/* ── Rain drops — 9 colunas independentes com timings diferentes ── */
-.overlay-container.yamamoto-h::after,
-.overlay-container.yamamoto-v::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.06) 0, rgba(34,211,238,0.32) 1.5px,
-      rgba(34,211,238,0.40) 3px, rgba(34,211,238,0.40) 5px,
-      rgba(34,211,238,0.18) 7px, rgba(34,211,238,0.06) 9px,
-      transparent 11px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.05) 0, rgba(34,211,238,0.27) 2px,
-      rgba(34,211,238,0.34) 4px, rgba(34,211,238,0.34) 6px,
-      rgba(34,211,238,0.14) 9px, rgba(34,211,238,0.04) 11px,
-      transparent 13px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.05) 0, rgba(34,211,238,0.28) 2px,
-      rgba(34,211,238,0.35) 4px, rgba(34,211,238,0.35) 6px,
-      rgba(34,211,238,0.15) 9px, rgba(34,211,238,0.05) 11px,
-      transparent 13px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.06) 0, rgba(34,211,238,0.33) 1.5px,
-      rgba(34,211,238,0.41) 3px, rgba(34,211,238,0.41) 5px,
-      rgba(34,211,238,0.18) 7px, rgba(34,211,238,0.06) 9px,
-      transparent 11px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.06) 0, rgba(34,211,238,0.30) 1.5px,
-      rgba(34,211,238,0.38) 3px, rgba(34,211,238,0.38) 5px,
-      rgba(34,211,238,0.16) 7px, rgba(34,211,238,0.05) 9px,
-      transparent 11px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.06) 0, rgba(34,211,238,0.31) 1.5px,
-      rgba(34,211,238,0.39) 3px, rgba(34,211,238,0.39) 5px,
-      rgba(34,211,238,0.17) 7px, rgba(34,211,238,0.06) 9px,
-      transparent 11px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.05) 0, rgba(34,211,238,0.25) 2px,
-      rgba(34,211,238,0.32) 4px, rgba(34,211,238,0.32) 6px,
-      rgba(34,211,238,0.13) 8px, rgba(34,211,238,0.04) 10px,
-      transparent 12px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.05) 0, rgba(34,211,238,0.26) 2px,
-      rgba(34,211,238,0.33) 4px, rgba(34,211,238,0.33) 6px,
-      rgba(34,211,238,0.13) 8px, rgba(34,211,238,0.04) 10px,
-      transparent 12px, transparent 100%),
-    linear-gradient(to bottom,
-      transparent 0, rgba(34,211,238,0.06) 0, rgba(34,211,238,0.28) 1.5px,
-      rgba(34,211,238,0.36) 3px, rgba(34,211,238,0.36) 5px,
-      rgba(34,211,238,0.15) 7px, rgba(34,211,238,0.05) 9px,
-      transparent 11px, transparent 100%);
-  background-size:
-    3px 85px,
-    3px 75px,
-    3px 110px,
-    3px 88px,
-    3px 70px,
-    3px 92px,
-    3px 95px,
-    3px 68px,
-    3px 80px;
-  background-repeat: repeat-y;
-  background-position:
-    12% 15px,
-    22% 38px,
-    30% 52px,
-    40% 22px,
-    52% 28px,
-    62% 12px,
-    72%  5px,
-    82% 35px,
-    90% 42px;
-  animation: rain-drops 0.50s linear infinite;
-  pointer-events: none;
-  z-index: 0;
-}
-
-@keyframes rain-drops {
-  to {
-    background-position:
-      12% 100px,
-      22% 113px,
-      30% 162px,
-      40% 110px,
-      52%  98px,
-      62% 104px,
-      72% 100px,
-      82% 103px,
-      90% 122px;
-  }
 }
 
 /* ── Divider vertical (yamamoto-h) — scan azul suave ── */
@@ -839,77 +756,6 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
 .yamamoto-v .o-elo-daily.negative {
   color: var(--red-400);
   text-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
-}
-
-/* ── Rain splash — ripple na borda inferior do overlay ── */
-.yamamoto-h .rain-splash,
-.yamamoto-v .rain-splash {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.yamamoto-h .rain-splash span,
-.yamamoto-v .rain-splash span {
-  position: absolute;
-  bottom: 0;
-  display: block;
-  width: 10px;
-  height: 5px;
-  margin-left: -5px;
-  border-radius: 50%;
-  border: 1px solid rgba(34, 211, 238, 0);
-  opacity: 0;
-  transform-origin: center bottom;
-  animation: rain-splash-ripple 0.50s linear infinite;
-}
-
-/* X positions matching rain columns */
-/* Delays derived from drop phase: t = (70px - initial_offset) / column_speed */
-.yamamoto-h .rain-splash span:nth-child(1),
-.yamamoto-v .rain-splash span:nth-child(1) { left: 12%; animation-delay: 0.29s; }
-.yamamoto-h .rain-splash span:nth-child(2),
-.yamamoto-v .rain-splash span:nth-child(2) { left: 22%; animation-delay: 0.18s; }
-.yamamoto-h .rain-splash span:nth-child(3),
-.yamamoto-v .rain-splash span:nth-child(3) { left: 30%; animation-delay: 0.06s; }
-.yamamoto-h .rain-splash span:nth-child(4),
-.yamamoto-v .rain-splash span:nth-child(4) { left: 40%; animation-delay: 0.02s; }
-.yamamoto-h .rain-splash span:nth-child(5),
-.yamamoto-v .rain-splash span:nth-child(5) { left: 52%; animation-delay: 0.27s; }
-.yamamoto-h .rain-splash span:nth-child(6),
-.yamamoto-v .rain-splash span:nth-child(6) { left: 62%; animation-delay: 0.09s; }
-.yamamoto-h .rain-splash span:nth-child(7),
-.yamamoto-v .rain-splash span:nth-child(7) { left: 72%; animation-delay: 0.32s; }
-.yamamoto-h .rain-splash span:nth-child(8),
-.yamamoto-v .rain-splash span:nth-child(8) { left: 82%; animation-delay: 0.22s; }
-.yamamoto-h .rain-splash span:nth-child(9),
-.yamamoto-v .rain-splash span:nth-child(9) { left: 90%; animation-delay: 0.15s; }
-
-@keyframes rain-splash-ripple {
-  0% {
-    border-color: rgba(34, 211, 238, 0.65);
-    transform: scaleX(0.4) scaleY(0.6);
-    opacity: 1;
-  }
-  30% {
-    border-color: rgba(34, 211, 238, 0.28);
-    transform: scaleX(2.5) scaleY(1.6);
-    opacity: 0.5;
-  }
-  50% {
-    border-color: rgba(34, 211, 238, 0);
-    transform: scaleX(3.5) scaleY(2.2);
-    opacity: 0;
-  }
-  51%, 100% {
-    border-color: rgba(34, 211, 238, 0);
-    transform: scaleX(0) scaleY(0);
-    opacity: 0;
-  }
 }
 
 /* =======================================================
