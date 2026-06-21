@@ -973,174 +973,326 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   z-index: 1;
 }
 
-/* Background: Explosoes individuais (Storm Flame) */
-.gokudera-h .storm-explosions,
-.gokudera-v .storm-explosions {
+/* Background: Partículas de corrosão/degradação (Storm Flame) */
+.gokudera-h .storm-particles,
+.gokudera-v .storm-particles {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  /* Splatter estático: manchas de chama espalhadas no fundo */
+  background:
+    radial-gradient(circle 18px at 10% 55%, rgba(200, 15, 15, 0.10), transparent 80%),
+    radial-gradient(circle 10px at 28% 20%, rgba(220, 25, 25, 0.08), transparent 80%),
+    radial-gradient(circle 24px at 62% 70%, rgba(190, 10, 10, 0.11), transparent 80%),
+    radial-gradient(circle 14px at 80% 30%, rgba(215, 20, 20, 0.09), transparent 80%),
+    radial-gradient(circle  8px at 92% 60%, rgba(200, 15, 15, 0.08), transparent 80%),
+    radial-gradient(circle 12px at 45% 85%, rgba(210, 18, 18, 0.07), transparent 80%);
 }
 
-.gokudera-h .storm-explosions span,
-.gokudera-v .storm-explosions span {
+/* Base: partícula de corrosão — aparece e dissolve sem expandir */
+.gokudera-h .storm-particles span,
+.gokudera-v .storm-particles span {
   position: absolute;
   mix-blend-mode: screen;
   opacity: 0;
-  transform: scale(0.3);
-  filter: blur(1px);
-  clip-path: polygon(
-    100% 50%,
-    87%  60%,
-    93%  75%,
-    77%  77%,
-    75%  93%,
-    60%  87%,
-    50% 100%,
-    40%  87%,
-    25%  93%,
-    23%  77%,
-     7%  75%,
-    13%  60%,
-     0%  50%,
-    13%  40%,
-     7%  25%,
-    23%  23%,
-    25%   7%,
-    40%  13%,
-    50%   0%,
-    60%  13%,
-    75%   7%,
-    77%  23%,
-    93%  25%,
-    87%  40%
-  );
 }
 
-/* Impares: rotacao positiva (onda de choque pra direita) */
-.gokudera-h .storm-explosions span:nth-child(odd),
-.gokudera-v .storm-explosions span:nth-child(odd) {
-  animation: storm-ember-a 6s infinite;
+/* Ímpares: fragmento cristalino (diamante 45deg) */
+.gokudera-h .storm-particles span:nth-child(odd),
+.gokudera-v .storm-particles span:nth-child(odd) {
+  border-radius: 2px;
+  animation: storm-corrosion-crystal 6s infinite;
 }
 
-/* Pares: rotacao negativa (onda de choque pra esquerda) */
-.gokudera-h .storm-explosions span:nth-child(even),
-.gokudera-v .storm-explosions span:nth-child(even) {
-  animation: storm-ember-b 6s infinite;
+/* Pares: fragmento angular (não redondo) */
+.gokudera-h .storm-particles span:nth-child(even),
+.gokudera-v .storm-particles span:nth-child(even) {
+  border-radius: 1px;
+  animation: storm-corrosion-dot 6s infinite;
 }
 
-/* Cada span: posição + tamanho + delay único */
-.gokudera-h .storm-explosions span:nth-child(1),
-.gokudera-v .storm-explosions span:nth-child(1) {
-  left: 8%; top: 45%;
-  width: 28px; height: 18px;
-  background: radial-gradient(ellipse,
-    rgba(255, 210, 210, 0.95) 0%,
-    rgba(255, 80,  80,  0.75) 30%,
-    rgba(200, 0,   0,   0.50) 62%,
-    rgba(160, 0,   0,   0.15) 82%,
-    transparent 100%);
+/* Posição + tamanho + delay únicos por span */
+/* Cristais (ímpares): lascas elongadas — shard diagonal após rotate(45deg) */
+/* Círculos (pares):   ligeiramente oblongos — matéria em dissolução */
+
+/* Lado esquerdo: menores para não competir com rank/UNREAL */
+.gokudera-h .storm-particles span:nth-child(1),
+.gokudera-v .storm-particles span:nth-child(1) {
+  left: 5%;  top: 42%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.90);
   animation-delay: 0s;
 }
-.gokudera-h .storm-explosions span:nth-child(2),
-.gokudera-v .storm-explosions span:nth-child(2) {
-  left: 24%; top: 20%;
-  width: 28px; height: 18px;
-  background: radial-gradient(ellipse,
-    rgba(255, 210, 210, 0.90) 0%,
-    rgba(255, 70,  70,  0.70) 32%,
-    rgba(195, 0,   0,   0.45) 64%,
-    rgba(150, 0,   0,   0.12) 84%,
-    transparent 100%);
-  animation-delay: 1.7s;
+.gokudera-h .storm-particles span:nth-child(2),
+.gokudera-v .storm-particles span:nth-child(2) {
+  left: 11%; top: 65%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  animation-delay: 1.1s;
 }
-.gokudera-h .storm-explosions span:nth-child(3),
-.gokudera-v .storm-explosions span:nth-child(3) {
-  left: 40%; top: 65%;
-  width: 32px; height: 22px;
-  background: radial-gradient(ellipse,
-    rgba(255, 200, 200, 0.90) 0%,
-    rgba(255, 75,  75,  0.72) 30%,
-    rgba(205, 0,   0,   0.48) 62%,
-    rgba(155, 0,   0,   0.14) 82%,
-    transparent 100%);
+.gokudera-h .storm-particles span:nth-child(3),
+.gokudera-v .storm-particles span:nth-child(3) {
+  left: 18%; top: 78%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  animation-delay: 3.4s;
+}
+.gokudera-h .storm-particles span:nth-child(4),
+.gokudera-v .storm-particles span:nth-child(4) {
+  left: 9%;  top: 78%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.82);
+  animation-delay: 0.5s;
+}
+.gokudera-h .storm-particles span:nth-child(5),
+.gokudera-v .storm-particles span:nth-child(5) {
+  left: 25%; top: 55%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.86);
+  animation-delay: 2.2s;
+}
+.gokudera-h .storm-particles span:nth-child(6),
+.gokudera-v .storm-particles span:nth-child(6) {
+  left: 32%; top: 72%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  animation-delay: 4.7s;
+}
+.gokudera-h .storm-particles span:nth-child(7),
+.gokudera-v .storm-particles span:nth-child(7) {
+  left: 40%; top: 72%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.84);
+  animation-delay: 1.9s;
+}
+.gokudera-h .storm-particles span:nth-child(8),
+.gokudera-v .storm-particles span:nth-child(8) {
+  left: 47%; top: 80%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.86);
+  animation-delay: 3.8s;
+}
+
+/* Lado direito: maiores — hierarquia no lado do ELO */
+.gokudera-h .storm-particles span:nth-child(9),
+.gokudera-v .storm-particles span:nth-child(9) {
+  left: 55%; top: 60%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.90);
   animation-delay: 0.9s;
 }
-.gokudera-h .storm-explosions span:nth-child(4),
-.gokudera-v .storm-explosions span:nth-child(4) {
-  left: 55%; top: 30%;
-  width: 24px; height: 16px;
-  background: radial-gradient(ellipse,
-    rgba(255, 215, 215, 0.92) 0%,
-    rgba(255, 80,  80,  0.73) 30%,
-    rgba(200, 0,   0,   0.46) 62%,
-    rgba(155, 0,   0,   0.12) 84%,
-    transparent 100%);
+.gokudera-h .storm-particles span:nth-child(10),
+.gokudera-v .storm-particles span:nth-child(10) {
+  left: 61%; top: 22%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  animation-delay: 4.1s;
+}
+.gokudera-h .storm-particles span:nth-child(11),
+.gokudera-v .storm-particles span:nth-child(11) {
+  left: 67%; top: 75%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  animation-delay: 2.6s;
+}
+.gokudera-h .storm-particles span:nth-child(12),
+.gokudera-v .storm-particles span:nth-child(12) {
+  left: 72%; top: 40%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.90);
+  animation-delay: 1.3s;
+}
+.gokudera-h .storm-particles span:nth-child(13),
+.gokudera-v .storm-particles span:nth-child(13) {
+  left: 77%; top: 18%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.86);
+  animation-delay: 5.1s;
+}
+.gokudera-h .storm-particles span:nth-child(14),
+.gokudera-v .storm-particles span:nth-child(14) {
+  left: 81%; top: 68%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  animation-delay: 0.4s;
+}
+.gokudera-h .storm-particles span:nth-child(15),
+.gokudera-v .storm-particles span:nth-child(15) {
+  left: 85%; top: 32%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.84);
   animation-delay: 3.2s;
 }
-.gokudera-h .storm-explosions span:nth-child(5),
-.gokudera-v .storm-explosions span:nth-child(5) {
-  left: 68%; top: 58%;
-  width: 54px; height: 36px;
-  background: radial-gradient(ellipse,
-    rgba(255, 205, 205, 0.88) 0%,
-    rgba(255, 70,  70,  0.68) 32%,
-    rgba(195, 0,   0,   0.44) 63%,
-    rgba(150, 0,   0,   0.12) 83%,
-    transparent 100%);
-  animation-delay: 2.1s;
+.gokudera-h .storm-particles span:nth-child(16),
+.gokudera-v .storm-particles span:nth-child(16) {
+  left: 89%; top: 58%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.86);
+  animation-delay: 1.7s;
 }
-.gokudera-h .storm-explosions span:nth-child(6),
-.gokudera-v .storm-explosions span:nth-child(6) {
-  left: 80%; top: 25%;
-  width: 48px; height: 32px;
-  background: radial-gradient(ellipse,
-    rgba(255, 210, 210, 0.90) 0%,
-    rgba(255, 75,  75,  0.70) 30%,
-    rgba(198, 0,   0,   0.46) 62%,
-    rgba(152, 0,   0,   0.12) 82%,
-    transparent 100%);
-  animation-delay: 4.5s;
+.gokudera-h .storm-particles span:nth-child(17),
+.gokudera-v .storm-particles span:nth-child(17) {
+  left: 92%; top: 24%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  animation-delay: 4.4s;
 }
-.gokudera-h .storm-explosions span:nth-child(7),
-.gokudera-v .storm-explosions span:nth-child(7) {
-  left: 18%; top: 72%;
-  width: 26px; height: 17px;
-  background: radial-gradient(ellipse,
-    rgba(255, 200, 200, 0.88) 0%,
-    rgba(255, 65,  65,  0.68) 32%,
-    rgba(190, 0,   0,   0.42) 64%,
-    rgba(148, 0,   0,   0.11) 84%,
-    transparent 100%);
-  animation-delay: 5.3s;
+.gokudera-h .storm-particles span:nth-child(18),
+.gokudera-v .storm-particles span:nth-child(18) {
+  left: 95%; top: 72%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.84);
+  animation-delay: 2.9s;
 }
-.gokudera-h .storm-explosions span:nth-child(8),
-.gokudera-v .storm-explosions span:nth-child(8) {
-  left: 90%; top: 50%;
-  width: 22px; height: 15px;
-  background: radial-gradient(ellipse,
-    rgba(255, 215, 215, 0.90) 0%,
-    rgba(255, 80,  80,  0.72) 30%,
-    rgba(203, 0,   0,   0.46) 62%,
-    rgba(155, 0,   0,   0.12) 82%,
-    transparent 100%);
+.gokudera-h .storm-particles span:nth-child(19),
+.gokudera-v .storm-particles span:nth-child(19) {
+  left: 74%; top: 82%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.87);
+  animation-delay: 0.2s;
+}
+.gokudera-h .storm-particles span:nth-child(20),
+.gokudera-v .storm-particles span:nth-child(20) {
+  left: 58%; top: 85%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.83);
+  animation-delay: 5.5s;
+}
+.gokudera-h .storm-particles span:nth-child(21),
+.gokudera-v .storm-particles span:nth-child(21) {
+  left: 16%; top: 48%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
   animation-delay: 2.8s;
 }
-
-@keyframes storm-ember-a {
-  0%         { opacity: 0;    transform: scale(0.15); }
-  3%         { opacity: 0.85; transform: scale(1.05); }
-  22%        { opacity: 0;    transform: scale(1.35); }
-  23%, 100%  { opacity: 0;    transform: scale(0.15); }
+.gokudera-h .storm-particles span:nth-child(22),
+.gokudera-v .storm-particles span:nth-child(22) {
+  left: 35%; top: 62%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.84);
+  animation-delay: 0.6s;
+}
+.gokudera-h .storm-particles span:nth-child(23),
+.gokudera-v .storm-particles span:nth-child(23) {
+  left: 50%; top: 15%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.87);
+  animation-delay: 4.2s;
+}
+.gokudera-h .storm-particles span:nth-child(24),
+.gokudera-v .storm-particles span:nth-child(24) {
+  left: 65%; top: 50%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.83);
+  animation-delay: 1.4s;
+}
+.gokudera-h .storm-particles span:nth-child(25),
+.gokudera-v .storm-particles span:nth-child(25) {
+  left: 80%; top: 78%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.86);
+  animation-delay: 3.6s;
+}
+.gokudera-h .storm-particles span:nth-child(26),
+.gokudera-v .storm-particles span:nth-child(26) {
+  left: 48%; top: 50%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.82);
+  animation-delay: 5.8s;
 }
 
-@keyframes storm-ember-b {
-  0%         { opacity: 0;    transform: scale(0.15); }
-  3%         { opacity: 0.75; transform: scale(0.95); }
-  22%        { opacity: 0;    transform: scale(1.22); }
-  23%, 100%  { opacity: 0;    transform: scale(0.15); }
+/* Lado direito reforçado — balanceia o pó das letras UNREAL no esquerdo */
+.gokudera-h .storm-particles span:nth-child(27),
+.gokudera-v .storm-particles span:nth-child(27) {
+  left: 56%; top: 30%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.87);
+  animation-delay: 1.2s;
+}
+.gokudera-h .storm-particles span:nth-child(28),
+.gokudera-v .storm-particles span:nth-child(28) {
+  left: 63%; top: 55%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.84);
+  animation-delay: 3.1s;
+}
+.gokudera-h .storm-particles span:nth-child(29),
+.gokudera-v .storm-particles span:nth-child(29) {
+  left: 70%; top: 18%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  animation-delay: 0.7s;
+}
+.gokudera-h .storm-particles span:nth-child(30),
+.gokudera-v .storm-particles span:nth-child(30) {
+  left: 77%; top: 70%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.83);
+  animation-delay: 4.5s;
+}
+.gokudera-h .storm-particles span:nth-child(31),
+.gokudera-v .storm-particles span:nth-child(31) {
+  left: 86%; top: 42%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.86);
+  animation-delay: 2.3s;
+}
+.gokudera-h .storm-particles span:nth-child(32),
+.gokudera-v .storm-particles span:nth-child(32) {
+  left: 94%; top: 25%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  animation-delay: 5.1s;
 }
 
+/* Canto direito — densidade extra no lado do ELO */
+.gokudera-h .storm-particles span:nth-child(33),
+.gokudera-v .storm-particles span:nth-child(33) {
+  left: 82%; top: 60%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.87);
+  animation-delay: 1.6s;
+}
+.gokudera-h .storm-particles span:nth-child(34),
+.gokudera-v .storm-particles span:nth-child(34) {
+  left: 88%; top: 28%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  animation-delay: 3.9s;
+}
+.gokudera-h .storm-particles span:nth-child(35),
+.gokudera-v .storm-particles span:nth-child(35) {
+  left: 92%; top: 75%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  animation-delay: 0.8s;
+}
+.gokudera-h .storm-particles span:nth-child(36),
+.gokudera-v .storm-particles span:nth-child(36) {
+  left: 98%; top: 48%;
+  width: 3px; height: 2px;
+  background: rgba(255, 255, 255, 0.84);
+  animation-delay: 4.7s;
+}
+
+/* Fragmento cristalino: aparece, gira e viaja diagonalmente pelo container */
+@keyframes storm-corrosion-crystal {
+  0%         { opacity: 0;    transform: rotate(45deg) scale(0.8) translate(0, 0); }
+  5%         { opacity: 0.82; transform: rotate(45deg) scale(1)   translate(0, 0); }
+  60%        { opacity: 0.30; transform: rotate(58deg) scale(1)   translate(10px, -20px); }
+  85%        { opacity: 0;    transform: rotate(70deg) scale(0.9) translate(14px, -30px); }
+  86%, 100%  { opacity: 0;    transform: rotate(45deg) scale(0.8) translate(0, 0); }
+}
+
+/* Ponto de corrosão: aparece e deriva pra cima-esquerda enquanto dissolve */
+@keyframes storm-corrosion-dot {
+  0%         { opacity: 0;    transform: translate(0, 0); }
+  5%         { opacity: 0.75; transform: translate(0, 0); }
+  60%        { opacity: 0.28; transform: translate(-7px, -18px); }
+  85%        { opacity: 0;    transform: translate(-11px, -28px); }
+  86%, 100%  { opacity: 0;    transform: translate(0, 0); }
+}
 
 /* Limpa os pseudo-elementos que eram usados antes */
 .overlay-container.gokudera-h::before,
@@ -1154,26 +1306,34 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
 .gokudera-h .o-divider {
   width: 10px;
   overflow: visible;
-  background: linear-gradient(to bottom,
-    rgba(255, 100, 100, 0.85) 0%,
-    rgba(255,  30,  60, 1.00) 25%,
-    rgba(220,  10,  10, 1.00) 50%,
-    rgba(200,   0,   0, 0.90) 75%,
-    rgba(255,  30,  60, 0.30) 100%);
+  background: linear-gradient(to bottom, rgb(28 2 3) 0%, rgb(255 229 229) 25%, rgb(255 255 255) 50%, rgb(255 255 255 / 90%) 75%, rgb(20 2 3) 100%);
   clip-path: polygon(
-    40%  -28%,
-    58% 20%,
-    39% 28%,
-    96% 45%,
-    45% 61%,
-    70% 78%,
-    52% 100%,
-    38% 107%,
-    62% 78%,
-    16% 62%,
-    54% 47%,
-    8% 30%,
-    47% 17%
+    52%   -5%,
+    55%   12%,
+    45%   22%,
+    48%   28%,
+    62%   38%,
+    60%   42%,
+    38%   55%,
+    42%   58%,
+    58%   68%,
+    56%   72%,
+    64%   82%,
+    48%   95%,
+    50%  103%,
+    44%  103%,
+    36%   95%,
+    56%   82%,
+    44%   72%,
+    45%   68%,
+    28%   58%,
+    32%   55%,
+    54%   42%,
+    52%   38%,
+    32%   28%,
+    35%   22%,
+    41%   12%,
+    46%   -5%
   );
   filter: drop-shadow(0 0 2px rgba(255, 30, 60, 0.90)) drop-shadow(0 0 6px rgba(200, 0, 0, 0.50));
 }
@@ -1196,26 +1356,36 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
 .gokudera-v .o-divider-h {
   height: 10px;
   overflow: visible;
-  background: linear-gradient(to right,
-    rgba(255, 100, 100, 0.85) 0%,
-    rgba(255,  30,  60, 1.00) 25%,
-    rgba(220,  10,  10, 1.00) 50%,
-    rgba(200,   0,   0, 0.90) 75%,
-    rgba(255,  30,  60, 0.30) 100%);
+  background: linear-gradient(
+    to right,
+    rgba(255, 30, 60, 0.90)  0%,
+    rgba(255, 255, 255, 0.95) 42%,
+    rgba(255, 255, 255, 0.95) 58%,
+    rgba(255, 30, 60, 0.90) 100%
+  );
   clip-path: polygon(
-     0%  50%,
-    15%  71%,
-    28%  32%,
-    48%  86%,
-    64%  28%,
-    78%  86%,
-    100% 35%,
-    100% 39%,
-    78%  62%,
-    62%  -5%,
-    41%  60%,
-    29%  15%,
-    15%  55%
+    -3%  60%,
+    12%  55%,
+    15%  70%,
+    30%  45%,
+    32%  48%,
+    50%  72%,
+    55%  70%,
+    68%  40%,
+    72%  42%,
+    85%  65%,
+   103%  58%,
+   103%  42%,
+    85%  48%,
+    72%  28%,
+    68%  30%,
+    55%  55%,
+    50%  52%,
+    32%  28%,
+    30%  32%,
+    15%  58%,
+    12%  40%,
+    -3%  45%
   );
   filter: drop-shadow(0 0 2px rgba(255, 30, 60, 0.90)) drop-shadow(0 0 6px rgba(200, 0, 0, 0.50));
 }
@@ -1263,12 +1433,11 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   background: linear-gradient(
     135deg,
     #ff1e3c  0%,
-    #ff1e3c 18%,
-    #ff4444 32%,
-    #e0001a 45%,
-    #b30000 52%,
-    #ff1e3c 65%,
-    #8b0000 78%,
+    #e8002e 16%,
+    #ff1e3c 33%,
+    #ff3852 50%,
+    #ff1e3c 66%,
+    #e8002e 82%,
     #ff1e3c 100%
   );
   background-size: 300% auto;
@@ -1276,6 +1445,29 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: storm-flame-sweep 10s linear infinite;
+  position: relative;
+}
+
+/* Partícula emitida pelo texto UNREAL — voa para fora das letras */
+.storm-emit-particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 0.85s ease-out, opacity 0.85s ease-out;
+}
+
+/* Partícula emitida pelo número ELO — fragmento que se desintegra para cima pela Chama da Tempestade */
+.elo-emit-particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 0.75s ease-out, opacity 0.75s ease-out;
 }
 
 @keyframes storm-flame-sweep {
@@ -1286,14 +1478,14 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
 /* Next rank target */
 .gokudera-h .o-next-rank-target,
 .gokudera-v .o-next-rank-target {
-  color: #ff6868;
+  color: #bb3030;
 }
 
 /* ELO daily gain */
 .gokudera-h .o-elo-daily,
 .gokudera-v .o-elo-daily {
-  color: #fb3030;
-  text-shadow: 0 0 10px rgba(229, 44, 44, 0.35);
+  color: #ff8281;
+  text-shadow: 0 0 10px rgb(28 0 0 / 35%);
 }
 .gokudera-h .o-elo-daily.negative,
 .gokudera-v .o-elo-daily.negative {

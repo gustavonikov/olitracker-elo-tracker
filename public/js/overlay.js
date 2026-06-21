@@ -435,7 +435,7 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
 
 /**
  * Renders the gokudera-h (horizontal) layout into the given container.
- * Adds storm-explosions DOM layer for independent per-explosion stagger.
+ * Adds storm-particles DOM layer (36 spans) for corrosion/degradation effect.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -451,7 +451,7 @@ function renderGokudéraH(container, { rankDisplay, rankClass, lastRankHtml, cur
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="storm-explosions" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="storm-particles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
@@ -462,7 +462,7 @@ function renderGokudéraH(container, { rankDisplay, rankClass, lastRankHtml, cur
 
 /**
  * Renders the gokudera-v (vertical) layout into the given container.
- * Adds storm-explosions DOM layer for independent per-explosion stagger.
+ * Adds storm-particles DOM layer (36 spans) for corrosion/degradation effect.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -478,7 +478,7 @@ function renderGokudéraV(container, { rankDisplay, rankClass, lastRankHtml, cur
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="storm-explosions" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="storm-particles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
@@ -533,6 +533,167 @@ function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, isNu
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
 }
+
+// ─── Storm Flame Particle Emitter (UNREAL text) ──────────────────────────────
+/** @type {number|null} Interval ID for the active storm emitter */
+let _stormEmitterTimer = null;
+
+/**
+ * Stops the storm particle emitter if running.
+ */
+function stopStormEmitter() {
+  if (_stormEmitterTimer !== null) {
+    clearInterval(_stormEmitterTimer);
+    _stormEmitterTimer = null;
+  }
+}
+
+/**
+ * Emits one micro-speck per letter zone of the UNREAL rank text simultaneously.
+ * Divides the text bounding box into ZONES equal slices (≈ 1 per letter),
+ * spawning one particle per active zone to simulate all letters dissolving at once.
+ *
+ * @param {HTMLElement} container - The overlay container element
+ */
+function spawnStormEmitParticle(container) {
+  const rankEl = container.querySelector('.rank-unreal');
+  if (!rankEl) return;
+
+  const containerRect = container.getBoundingClientRect();
+  const rankRect      = rankEl.getBoundingClientRect();
+
+  const ZONES     = 10;
+  const usableW   = rankRect.width * 0.95; // cobre até a borda direita do texto
+  const offsetX   = rankRect.width * 0.02;
+  const zoneWidth = usableW / ZONES;
+
+  for (let zone = 0; zone < ZONES; zone++) {
+    // Assimetria agressiva: direita emite quase sempre, esquerda pula mais
+    const skipChance = zone < ZONES / 2 ? 0.25 : 0.05;
+    if (Math.random() < skipChance) continue;
+
+    const p = document.createElement('div');
+    p.className = 'storm-emit-particle';
+
+    // Position within this zone (com offset para evitar padding do badge)
+    const x = rankRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
+    const y = rankRect.top  - containerRect.top  + Math.random() * rankRect.height;
+
+    // Micro-speck 1-2px
+    const size = 1 + Math.random();
+
+    // Right-ward cone: ±35deg from horizontal
+    const angleDeg = -35 + Math.random() * 70;
+    const angleRad = angleDeg * (Math.PI / 180);
+    const dist     = 10 + Math.random() * 18;
+    const dx = Math.cos(angleRad) * dist;
+    const dy = Math.sin(angleRad) * dist;
+
+    p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;`;
+    container.appendChild(p);
+
+    // Each particle closure captures its own dx/dy
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        p.style.transform = `translate(${dx}px,${dy}px)`;
+        p.style.opacity   = '0';
+      });
+    });
+
+    setTimeout(() => p.remove(), 900);
+  }
+}
+
+/**
+ * Starts the storm particle emitter: fires one zone-burst every 480ms,
+ * which emits ~6 particles spread across all letter zones simultaneously.
+ *
+ * @param {HTMLElement} container
+ */
+function startStormEmitter(container) {
+  stopStormEmitter();
+  _stormEmitterTimer = setInterval(() => {
+    spawnStormEmitParticle(container);
+  }, 480);
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ─── Storm Flame Particle Emitter (ELO number) ───────────────────────────────
+/** @type {number|null} Interval ID for the active ELO emitter */
+let _eloEmitterTimer = null;
+
+/**
+ * Stops the ELO particle emitter if running.
+ */
+function stopEloEmitter() {
+  if (_eloEmitterTimer !== null) {
+    clearInterval(_eloEmitterTimer);
+    _eloEmitterTimer = null;
+  }
+}
+
+/**
+ * Emits one micro-speck per zone of the ELO number upward simultaneously.
+ * Divides the element into 6 zones (≈ one per digit), each firing a 1px fragment
+ * in a rightward cone (±35° from horizontal) — same Storm Flame disintegration as UNREAL.
+ *
+ * @param {HTMLElement} container - The overlay container element
+ */
+function spawnEloEmitParticle(container) {
+  const eloEl = container.querySelector('.o-elo-main');
+  if (!eloEl) return;
+
+  const containerRect = container.getBoundingClientRect();
+  const eloRect       = eloEl.getBoundingClientRect();
+
+  const ZONES     = 6;
+  const usableW   = eloRect.width * 0.85;
+  const offsetX   = eloRect.width * 0.05;
+  const zoneWidth = usableW / ZONES;
+
+  for (let zone = 0; zone < ZONES; zone++) {
+    if (Math.random() < 0.20) continue;
+
+    const p = document.createElement('div');
+    p.className = 'elo-emit-particle';
+
+    const x = eloRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
+    const y = eloRect.top  - containerRect.top  + Math.random() * eloRect.height;
+
+    // Rightward cone: ±35deg from horizontal — same disintegration direction as UNREAL
+    const angleDeg = -35 + Math.random() * 70;
+    const angleRad = angleDeg * (Math.PI / 180);
+    const dist     = 8 + Math.random() * 14;
+    const dx = Math.cos(angleRad) * dist;
+    const dy = Math.sin(angleRad) * dist;
+
+    p.style.cssText = `left:${x}px;top:${y}px;width:1px;height:1px;`;
+    container.appendChild(p);
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        p.style.transform = `translate(${dx}px,${dy}px)`;
+        p.style.opacity   = '0';
+      });
+    });
+
+    setTimeout(() => p.remove(), 750);
+  }
+}
+
+/**
+ * Starts the ELO particle emitter: fires one zone-burst every 650ms,
+ * emitting upward micro-fragments from the ELO number — matter consumed by the Storm Flame.
+ *
+ * @param {HTMLElement} container
+ */
+function startEloEmitter(container) {
+  stopEloEmitter();
+  _eloEmitterTimer = setInterval(() => {
+    spawnEloEmitParticle(container);
+  }, 650);
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 function updateOverlay(data) {
   const container = getActiveLayoutContainer();
@@ -704,9 +865,15 @@ function updateOverlay(data) {
       renderYamamotoV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'gokudera-v') {
       renderGokudéraV(container, simplifiedPayload);
+      startStormEmitter(container);
+      startEloEmitter(container);
     } else if (ACTIVE_LAYOUT === 'gokudera-h') {
       renderGokudéraH(container, simplifiedPayload);
+      startStormEmitter(container);
+      startEloEmitter(container);
     } else {
+      stopStormEmitter();
+      stopEloEmitter();
       renderHibariH(container, simplifiedPayload);
     }
   }
