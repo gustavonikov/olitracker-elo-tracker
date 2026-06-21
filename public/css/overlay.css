@@ -1012,287 +1012,27 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   animation: storm-corrosion-dot 6s infinite;
 }
 
-/* Posição + tamanho + delay únicos por span */
-/* Cristais (ímpares): lascas elongadas — shard diagonal após rotate(45deg) */
-/* Círculos (pares):   ligeiramente oblongos — matéria em dissolução */
+/* Position, size and delay generated via renderStormParticles() — overlay.js */
 
-/* Lado esquerdo: menores para não competir com rank/UNREAL */
-.gokudera-h .storm-particles span:nth-child(1),
-.gokudera-v .storm-particles span:nth-child(1) {
-  left: 5%;  top: 42%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.90);
-  animation-delay: 0s;
-}
-.gokudera-h .storm-particles span:nth-child(2),
-.gokudera-v .storm-particles span:nth-child(2) {
-  left: 11%; top: 65%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.85);
-  animation-delay: 1.1s;
-}
-.gokudera-h .storm-particles span:nth-child(3),
-.gokudera-v .storm-particles span:nth-child(3) {
-  left: 18%; top: 78%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 3.4s;
-}
-.gokudera-h .storm-particles span:nth-child(4),
-.gokudera-v .storm-particles span:nth-child(4) {
-  left: 9%;  top: 78%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.82);
-  animation-delay: 0.5s;
-}
-.gokudera-h .storm-particles span:nth-child(5),
-.gokudera-v .storm-particles span:nth-child(5) {
-  left: 25%; top: 55%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.86);
-  animation-delay: 2.2s;
-}
-.gokudera-h .storm-particles span:nth-child(6),
-.gokudera-v .storm-particles span:nth-child(6) {
-  left: 32%; top: 72%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 4.7s;
-}
-.gokudera-h .storm-particles span:nth-child(7),
-.gokudera-v .storm-particles span:nth-child(7) {
-  left: 40%; top: 72%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.84);
-  animation-delay: 1.9s;
-}
-.gokudera-h .storm-particles span:nth-child(8),
-.gokudera-v .storm-particles span:nth-child(8) {
-  left: 47%; top: 80%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.86);
-  animation-delay: 3.8s;
-}
-
-/* Lado direito: maiores — hierarquia no lado do ELO */
-.gokudera-h .storm-particles span:nth-child(9),
-.gokudera-v .storm-particles span:nth-child(9) {
-  left: 55%; top: 60%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.90);
-  animation-delay: 0.9s;
-}
-.gokudera-h .storm-particles span:nth-child(10),
-.gokudera-v .storm-particles span:nth-child(10) {
-  left: 61%; top: 22%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 4.1s;
-}
-.gokudera-h .storm-particles span:nth-child(11),
-.gokudera-v .storm-particles span:nth-child(11) {
-  left: 67%; top: 75%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.85);
-  animation-delay: 2.6s;
-}
-.gokudera-h .storm-particles span:nth-child(12),
-.gokudera-v .storm-particles span:nth-child(12) {
-  left: 72%; top: 40%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.90);
-  animation-delay: 1.3s;
-}
-.gokudera-h .storm-particles span:nth-child(13),
-.gokudera-v .storm-particles span:nth-child(13) {
-  left: 77%; top: 18%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.86);
-  animation-delay: 5.1s;
-}
-.gokudera-h .storm-particles span:nth-child(14),
-.gokudera-v .storm-particles span:nth-child(14) {
-  left: 81%; top: 68%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 0.4s;
-}
-.gokudera-h .storm-particles span:nth-child(15),
-.gokudera-v .storm-particles span:nth-child(15) {
-  left: 85%; top: 32%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.84);
-  animation-delay: 3.2s;
-}
-.gokudera-h .storm-particles span:nth-child(16),
-.gokudera-v .storm-particles span:nth-child(16) {
-  left: 89%; top: 58%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.86);
-  animation-delay: 1.7s;
-}
-.gokudera-h .storm-particles span:nth-child(17),
-.gokudera-v .storm-particles span:nth-child(17) {
-  left: 92%; top: 24%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 4.4s;
-}
-.gokudera-h .storm-particles span:nth-child(18),
-.gokudera-v .storm-particles span:nth-child(18) {
-  left: 95%; top: 72%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.84);
-  animation-delay: 2.9s;
-}
-.gokudera-h .storm-particles span:nth-child(19),
-.gokudera-v .storm-particles span:nth-child(19) {
-  left: 74%; top: 82%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.87);
-  animation-delay: 0.2s;
-}
-.gokudera-h .storm-particles span:nth-child(20),
-.gokudera-v .storm-particles span:nth-child(20) {
-  left: 58%; top: 85%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.83);
-  animation-delay: 5.5s;
-}
-.gokudera-h .storm-particles span:nth-child(21),
-.gokudera-v .storm-particles span:nth-child(21) {
-  left: 16%; top: 48%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 2.8s;
-}
-.gokudera-h .storm-particles span:nth-child(22),
-.gokudera-v .storm-particles span:nth-child(22) {
-  left: 35%; top: 62%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.84);
-  animation-delay: 0.6s;
-}
-.gokudera-h .storm-particles span:nth-child(23),
-.gokudera-v .storm-particles span:nth-child(23) {
-  left: 50%; top: 15%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.87);
-  animation-delay: 4.2s;
-}
-.gokudera-h .storm-particles span:nth-child(24),
-.gokudera-v .storm-particles span:nth-child(24) {
-  left: 65%; top: 50%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.83);
-  animation-delay: 1.4s;
-}
-.gokudera-h .storm-particles span:nth-child(25),
-.gokudera-v .storm-particles span:nth-child(25) {
-  left: 80%; top: 78%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.86);
-  animation-delay: 3.6s;
-}
-.gokudera-h .storm-particles span:nth-child(26),
-.gokudera-v .storm-particles span:nth-child(26) {
-  left: 48%; top: 50%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.82);
-  animation-delay: 5.8s;
-}
-
-/* Lado direito reforçado — balanceia o pó das letras UNREAL no esquerdo */
-.gokudera-h .storm-particles span:nth-child(27),
-.gokudera-v .storm-particles span:nth-child(27) {
-  left: 56%; top: 30%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.87);
-  animation-delay: 1.2s;
-}
-.gokudera-h .storm-particles span:nth-child(28),
-.gokudera-v .storm-particles span:nth-child(28) {
-  left: 63%; top: 55%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.84);
-  animation-delay: 3.1s;
-}
-.gokudera-h .storm-particles span:nth-child(29),
-.gokudera-v .storm-particles span:nth-child(29) {
-  left: 70%; top: 18%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 0.7s;
-}
-.gokudera-h .storm-particles span:nth-child(30),
-.gokudera-v .storm-particles span:nth-child(30) {
-  left: 77%; top: 70%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.83);
-  animation-delay: 4.5s;
-}
-.gokudera-h .storm-particles span:nth-child(31),
-.gokudera-v .storm-particles span:nth-child(31) {
-  left: 86%; top: 42%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.86);
-  animation-delay: 2.3s;
-}
-.gokudera-h .storm-particles span:nth-child(32),
-.gokudera-v .storm-particles span:nth-child(32) {
-  left: 94%; top: 25%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.85);
-  animation-delay: 5.1s;
-}
-
-/* Canto direito — densidade extra no lado do ELO */
-.gokudera-h .storm-particles span:nth-child(33),
-.gokudera-v .storm-particles span:nth-child(33) {
-  left: 82%; top: 60%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.87);
-  animation-delay: 1.6s;
-}
-.gokudera-h .storm-particles span:nth-child(34),
-.gokudera-v .storm-particles span:nth-child(34) {
-  left: 88%; top: 28%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.85);
-  animation-delay: 3.9s;
-}
-.gokudera-h .storm-particles span:nth-child(35),
-.gokudera-v .storm-particles span:nth-child(35) {
-  left: 92%; top: 75%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.88);
-  animation-delay: 0.8s;
-}
-.gokudera-h .storm-particles span:nth-child(36),
-.gokudera-v .storm-particles span:nth-child(36) {
-  left: 98%; top: 48%;
-  width: 3px; height: 2px;
-  background: rgba(255, 255, 255, 0.84);
-  animation-delay: 4.7s;
-}
-
-/* Fragmento cristalino: aparece, gira e viaja diagonalmente pelo container */
+/* Fragmento cristalino: aparece, gira e deriva para a direita — desintegração pela Storm Flame */
 @keyframes storm-corrosion-crystal {
   0%         { opacity: 0;    transform: rotate(45deg) scale(0.8) translate(0, 0); }
   5%         { opacity: 0.82; transform: rotate(45deg) scale(1)   translate(0, 0); }
-  60%        { opacity: 0.30; transform: rotate(58deg) scale(1)   translate(10px, -20px); }
-  85%        { opacity: 0;    transform: rotate(70deg) scale(0.9) translate(14px, -30px); }
+  60%        { opacity: 0.30; transform: rotate(58deg) scale(1)   translate(14px, -6px); }
+  85%        { opacity: 0;    transform: rotate(70deg) scale(0.9) translate(20px, -10px); }
   86%, 100%  { opacity: 0;    transform: rotate(45deg) scale(0.8) translate(0, 0); }
 }
 
-/* Ponto de corrosão: aparece e deriva pra cima-esquerda enquanto dissolve */
+
+/* Ponto de corrosão: aparece e deriva para a direita — dispersão pela Storm Flame */
 @keyframes storm-corrosion-dot {
   0%         { opacity: 0;    transform: translate(0, 0); }
   5%         { opacity: 0.75; transform: translate(0, 0); }
-  60%        { opacity: 0.28; transform: translate(-7px, -18px); }
-  85%        { opacity: 0;    transform: translate(-11px, -28px); }
+  60%        { opacity: 0.28; transform: translate(12px, 8px); }
+  85%        { opacity: 0;    transform: translate(18px, 12px); }
   86%, 100%  { opacity: 0;    transform: translate(0, 0); }
 }
+
 
 /* Limpa os pseudo-elementos que eram usados antes */
 .overlay-container.gokudera-h::before,
@@ -1432,13 +1172,14 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   text-shadow: none !important;
   background: linear-gradient(
     135deg,
-    #ff1e3c  0%,
-    #e8002e 16%,
-    #ff1e3c 33%,
-    #ff3852 50%,
-    #ff1e3c 66%,
-    #e8002e 82%,
-    #ff1e3c 100%
+    #cc2233  0%,
+    #e8002e 24%,
+    #ff3355 34%,
+    #ff8888 42%,
+    #ff3355 50%,
+    #e8002e 60%,
+    #dd1122 72%,
+    #cc2233 100%
   );
   background-size: 300% auto;
   -webkit-background-clip: text;
@@ -1448,26 +1189,36 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   position: relative;
 }
 
-/* Partícula emitida pelo texto UNREAL — voa para fora das letras */
+/* Partícula emitida pelo texto UNREAL — emerge e dissolve pela Storm Flame */
 .storm-emit-particle {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 30, 60, 0.82);
   mix-blend-mode: screen;
   pointer-events: none;
   z-index: 2;
-  transition: transform 0.85s ease-out, opacity 0.85s ease-out;
+  opacity: 0;
+  animation: storm-emit-dissolve 1.6s ease-out forwards;
+  transition: transform 1.6s cubic-bezier(0.2, 0.6, 0.4, 1);
 }
 
-/* Partícula emitida pelo número ELO — fragmento que se desintegra para cima pela Chama da Tempestade */
+/* Partícula emitida pelo número ELO — fragmento que se desintegra pela Chama da Tempestade */
 .elo-emit-particle {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 80, 80, 0.65);
   mix-blend-mode: screen;
   pointer-events: none;
   z-index: 2;
-  transition: transform 0.75s ease-out, opacity 0.75s ease-out;
+  opacity: 0;
+  animation: storm-emit-dissolve 1.4s ease-out forwards;
+  transition: transform 1.4s cubic-bezier(0.2, 0.6, 0.4, 1);
+}
+
+@keyframes storm-emit-dissolve {
+  0%   { opacity: 0; }
+  15%  { opacity: 0.85; }
+  100% { opacity: 0; }
 }
 
 @keyframes storm-flame-sweep {
@@ -1478,14 +1229,14 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
 /* Next rank target */
 .gokudera-h .o-next-rank-target,
 .gokudera-v .o-next-rank-target {
-  color: #bb3030;
+  color: #bf1826;
 }
 
 /* ELO daily gain */
 .gokudera-h .o-elo-daily,
 .gokudera-v .o-elo-daily {
-  color: #ff8281;
-  text-shadow: 0 0 10px rgb(28 0 0 / 35%);
+  color: #ff9a98;
+  text-shadow: 0 0 10px rgb(63 0 0 / 35%);
 }
 .gokudera-h .o-elo-daily.negative,
 .gokudera-v .o-elo-daily.negative {

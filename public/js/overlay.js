@@ -433,9 +433,77 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
   container.classList.remove('hidden');
 }
 
+/** @constant {number} Number of ambient disintegration particle spans per Gokudera layout */
+const STORM_PARTICLE_COUNT = 48;
+
+/**
+ * Spawns STORM_PARTICLE_COUNT ambient corrosion particles positioned within the
+ * actual bounding boxes of each overlay text element. Must be called after the
+ * container is made visible so getBoundingClientRect() returns real coordinates.
+ *
+ * Target distribution:
+ *   - .rank-unreal          (25%): UNREAL rank text
+ *   - .o-elo-main           (25%): ELO main number
+ *   - .o-next-rank-target   (23%): small next-rank line
+ *   - .o-elo-daily          (23%): daily gain line
+ *   - .o-divider/.o-divider-h (4%): fracture divider
+ *
+ * @param {HTMLElement} container - Visible overlay container (must not be display:none)
+ */
+function spawnAmbientParticles(container) {
+  const existing = container.querySelector('.storm-particles');
+  if (existing) existing.remove();
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'storm-particles';
+  wrapper.setAttribute('aria-hidden', 'true');
+
+  const cRect = container.getBoundingClientRect();
+
+  const targets = [
+    { sel: '.rank-unreal',             share: 0.25 },
+    { sel: '.o-elo-main',              share: 0.25 },
+    { sel: '.o-next-rank',             share: 0.23 },
+    { sel: '.o-elo-daily',             share: 0.23 },
+    { sel: '.o-divider, .o-divider-h', share: 0.04 }
+  ];
+
+  let remaining = STORM_PARTICLE_COUNT;
+
+  targets.forEach((target, idx) => {
+    const el = container.querySelector(target.sel);
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    if (!rect.width && !rect.height) return;
+
+    const count = idx === targets.length - 1
+      ? remaining
+      : Math.round(STORM_PARTICLE_COUNT * target.share);
+    remaining -= count;
+
+    for (let i = 0; i < count; i++) {
+      const span   = document.createElement('span');
+      const leftPx = rect.left - cRect.left + Math.random() * Math.max(rect.width,  4);
+      const topPx  = rect.top  - cRect.top  + Math.random() * Math.max(rect.height, 4);
+      const left   = (leftPx / cRect.width  * 100).toFixed(1);
+      const top    = (topPx  / cRect.height * 100).toFixed(1);
+      const w      = 2 + Math.floor(Math.random() * 3);
+      const h      = 1 + Math.floor(Math.random() * 3);
+      const alpha  = (0.78 + Math.random() * 0.14).toFixed(2);
+      // Negative delay: pre-plays the animation so particles are visible immediately at render time
+      const delay  = (-Math.random() * 6).toFixed(2);
+      span.style.cssText = `left:${left}%;top:${top}%;width:${w}px;height:${h}px;background:rgba(255,30,60,${alpha});box-shadow:0 0 3px rgba(248,113,113,${alpha});animation-delay:${delay}s`;
+      wrapper.appendChild(span);
+    }
+  });
+
+  container.appendChild(wrapper);
+}
+
 /**
  * Renders the gokudera-h (horizontal) layout into the given container.
- * Adds storm-particles DOM layer (36 spans) for corrosion/degradation effect.
+ * After DOM is visible, spawnAmbientParticles() positions particles within real element bounds.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -451,18 +519,18 @@ function renderGokudéraH(container, { rankDisplay, rankClass, lastRankHtml, cur
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="storm-particles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
+  spawnAmbientParticles(container);
 }
 
 /**
  * Renders the gokudera-v (vertical) layout into the given container.
- * Adds storm-particles DOM layer (36 spans) for corrosion/degradation effect.
+ * After DOM is visible, spawnAmbientParticles() positions particles within real element bounds.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -478,13 +546,13 @@ function renderGokudéraV(container, { rankDisplay, rankClass, lastRankHtml, cur
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="storm-particles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
+  spawnAmbientParticles(container);
 }
 
 /**
@@ -563,44 +631,41 @@ function spawnStormEmitParticle(container) {
   const rankRect      = rankEl.getBoundingClientRect();
 
   const ZONES     = 10;
-  const usableW   = rankRect.width * 0.95; // cobre até a borda direita do texto
+  const usableW   = rankRect.width * 0.95;
   const offsetX   = rankRect.width * 0.02;
   const zoneWidth = usableW / ZONES;
 
   for (let zone = 0; zone < ZONES; zone++) {
-    // Assimetria agressiva: direita emite quase sempre, esquerda pula mais
+    // Assimetria: direita emite quase sempre, esquerda pula mais
     const skipChance = zone < ZONES / 2 ? 0.25 : 0.05;
     if (Math.random() < skipChance) continue;
 
-    const p = document.createElement('div');
-    p.className = 'storm-emit-particle';
-
-    // Position within this zone (com offset para evitar padding do badge)
-    const x = rankRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
-    const y = rankRect.top  - containerRect.top  + Math.random() * rankRect.height;
-
-    // Micro-speck 1-2px
+    // Pre-compute before stagger delay (captures per-zone randomness)
+    const x    = rankRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
+    const y    = rankRect.top  - containerRect.top  + Math.random() * rankRect.height;
     const size = 1 + Math.random();
-
-    // Right-ward cone: ±35deg from horizontal
-    const angleDeg = -35 + Math.random() * 70;
+    const angleDeg = -20 + Math.random() * 40;
     const angleRad = angleDeg * (Math.PI / 180);
-    const dist     = 10 + Math.random() * 18;
+    const dist     = 8 + Math.random() * 14;
     const dx = Math.cos(angleRad) * dist;
     const dy = Math.sin(angleRad) * dist;
 
-    p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;`;
-    container.appendChild(p);
+    // Stagger: each zone fires 35ms after the previous — eliminates synchronized burst
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'storm-emit-particle';
+      p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;`;
+      container.appendChild(p);
 
-    // Each particle closure captures its own dx/dy
-    window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        p.style.transform = `translate(${dx}px,${dy}px)`;
-        p.style.opacity   = '0';
+        window.requestAnimationFrame(() => {
+          p.style.transform = `translate(${dx}px,${dy}px)`;
+          // Opacity lifecycle controlled by CSS animation storm-emit-dissolve
+        });
       });
-    });
 
-    setTimeout(() => p.remove(), 900);
+      setTimeout(() => p.remove(), 1700);
+    }, zone * 35);
   }
 }
 
@@ -654,30 +719,30 @@ function spawnEloEmitParticle(container) {
   for (let zone = 0; zone < ZONES; zone++) {
     if (Math.random() < 0.20) continue;
 
-    const p = document.createElement('div');
-    p.className = 'elo-emit-particle';
-
-    const x = eloRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
-    const y = eloRect.top  - containerRect.top  + Math.random() * eloRect.height;
-
-    // Rightward cone: ±35deg from horizontal — same disintegration direction as UNREAL
-    const angleDeg = -35 + Math.random() * 70;
+    // Pre-compute before stagger delay
+    const x    = eloRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
+    const y    = eloRect.top  - containerRect.top  + Math.random() * eloRect.height;
+    const angleDeg = -20 + Math.random() * 40;
     const angleRad = angleDeg * (Math.PI / 180);
     const dist     = 8 + Math.random() * 14;
     const dx = Math.cos(angleRad) * dist;
     const dy = Math.sin(angleRad) * dist;
 
-    p.style.cssText = `left:${x}px;top:${y}px;width:1px;height:1px;`;
-    container.appendChild(p);
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'elo-emit-particle';
+      p.style.cssText = `left:${x}px;top:${y}px;width:1px;height:1px;`;
+      container.appendChild(p);
 
-    window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        p.style.transform = `translate(${dx}px,${dy}px)`;
-        p.style.opacity   = '0';
+        window.requestAnimationFrame(() => {
+          p.style.transform = `translate(${dx}px,${dy}px)`;
+          // Opacity lifecycle controlled by CSS animation storm-emit-dissolve
+        });
       });
-    });
 
-    setTimeout(() => p.remove(), 750);
+      setTimeout(() => p.remove(), 1500);
+    }, zone * 30);
   }
 }
 
