@@ -55,7 +55,7 @@ o que elimina a percepção de profundidade — gotas "próximas" e "distantes" 
 
 ### Loop
 
-```
+```text
 initDrops(canvas):
   Cria 40-60 drops com distribuição por layer:
     layer 0: vy 1.5-2.5, length 4-7px,  opacity 0.15-0.25
