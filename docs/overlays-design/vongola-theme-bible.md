@@ -288,17 +288,29 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 
 | Animação | Elemento | Duração | Natureza | Trigger |
 | --- | --- | --- | --- | --- |
-| `storm-ember-a` | `.storm-explosions span:nth-child(odd)` | 6s loop | Flash instantâneo (0→3%) + dissipação lenta com expansão (3→22%) | Sempre (delays staggerados) |
-| `storm-ember-b` | `.storm-explosions span:nth-child(even)` | 6s loop | Idem, opacity/scale menores — explosão satélite | Sempre (delays staggerados) |
+| `storm-ember-a` | `.storm-particles span:nth-child(odd)` | 6s loop | Flash instantâneo (0→3%) + dissipação lenta com expansão (3→22%) | Sempre (delays staggerados) |
+| `storm-ember-b` | `.storm-particles span:nth-child(even)` | 6s loop | Idem, opacity/scale menores — explosão satélite | Sempre (delays staggerados) |
 | `storm-flame-sweep` | `.rank-unreal` | 10s loop | Gradient sweep horizontal vermelho no texto do rank Unreal | Sempre |
+| `divider-crack-shimmer` | `.gokudera-h .o-divider::after` | 2.2s loop | Faixa de luz percorrendo a rachadura vertical de cima a baixo | Sempre |
+| `divider-crack-shimmer-v` | `.gokudera-v .o-divider-h::after` | 2.2s loop | Faixa de luz percorrendo a rachadura horizontal da esquerda à direita | Sempre |
 
-> **Decisão de isolamento de cor:** Container sem `box-shadow: inset` vermelho. Fundo escuríssimo sem glow periférico faz os elementos vermelhos (explosões, rachadura, rank) dominarem por contraste — qualquer glow de borda dilui o vermelho intencional.
+**Emitters dinâmicos (JS — `overlay.js`):**
+
+| Emitter | Target | Intervalo | Partículas/burst | Cor | Direção |
+| --- | --- | --- | --- | --- | --- |
+| `startStormEmitter` | `.rank-unreal` | 480ms | ~8 (10 zonas, skip 25%/5%) | branco (`rgba(255,255,255,0.82)`) | →direita ±35° |
+| `startEloEmitter` | `.o-elo-main` | 650ms | ~5 (6 zonas, skip 20%) | branco (`rgba(255,255,255,0.65)`) | →direita ±35° |
+
+> **Semântica de cor:** Partículas dinâmicas (emitters) = fragmentos de matéria desintegrada pela Storm Flame = branco brilhante. Spans estáticos (`.storm-particles`) = aura passiva da Storm Flame = branco (rgba(255,255,255,0.82–0.90)). A Storm Flame em si é expressa pelo crimson do texto UNREAL e pelo divider.
+>
+> **Decisão de isolamento de cor:** Container sem `box-shadow: inset` vermelho. Fundo escuríssimo sem glow periférico faz os elementos vermelhos (rank, rachadura) dominarem por contraste — qualquer glow de borda dilui o vermelho intencional.
 >
 > **Shape das explosões:** `clip-path: polygon()` 12 pontas com `inner_r = 76% × outer_r` — soft starburst (bumps curtos). `filter: blur(1px)` suaviza bordas. `mix-blend-mode: screen` para composição aditiva.
 >
-> **Hierarquia de tamanho:** Spans 5 (`left: 68%`) e 6 (`left: 80%`) são maiores (54×36px, 48×32px). Lado esquerdo (rank/UNREAL) usa spans menores para não competir com a animação `storm-flame-sweep`.
+> **Hierarquia de tamanho:** Spans 33–36 (direita). Spans 3, 6, 8 reposicionados para base-esquerda para não competir com a área do emitter do UNREAL.
 >
-> **Divider rachadura:** `clip-path: polygon()` 13 pontos, ponta única no topo (`40% -28%`), 6 dobras irregulares assimétricas. Gradiente `rgba(255,100,100)` no topo → `rgba(255,30,60)` transparente na base.
+> **Divider rachadura:** Polígono orgânico de 26 pontos (H) / 22 pontos (V) com largura variável (4%–16%). Gradiente vertical: `rgb(28 2 3)` escuro nas bordas → branco no centro — estrutura idêntica à Storm Flame (exterior escuro, núcleo brilhante). Rachadura horizontal tem gradiente invertido: vermelho nas pontas, branco no centro (crack se abrindo, perdendo cor).
+
 
 ### Regras para Novos Temas
 
