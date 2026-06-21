@@ -31,7 +31,7 @@ const ACTIVE_LAYOUT = (() => {
     ? window.NavigationService.getSearch()
     : window.location.search;
   const t = new URLSearchParams(search).get('layout') || 'hibari-h';
-  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v'];
+  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v'];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
 })();
 
@@ -434,6 +434,60 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
 }
 
 /**
+ * Renders the gokudera-h (horizontal) layout into the given container.
+ * Adds storm-explosions DOM layer for independent per-explosion stagger.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderGokudéraH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+  container.innerHTML = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider"></div>
+    <div class="overlay-section right">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+    <div class="storm-explosions" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+}
+
+/**
+ * Renders the gokudera-v (vertical) layout into the given container.
+ * Adds storm-explosions DOM layer for independent per-explosion stagger.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderGokudéraV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+  container.innerHTML = `
+    <div class="overlay-section top">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider-h"></div>
+    <div class="overlay-section bottom">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+    <div class="storm-explosions" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+}
+
+/**
  * Renders the simplified-h (horizontal, no daily gain) layout into the given container.
  *
  * @param {HTMLElement} container
@@ -648,6 +702,10 @@ function updateOverlay(data) {
       renderYamamotoH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'yamamoto-v') {
       renderYamamotoV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'gokudera-v') {
+      renderGokudéraV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'gokudera-h') {
+      renderGokudéraH(container, simplifiedPayload);
     } else {
       renderHibariH(container, simplifiedPayload);
     }

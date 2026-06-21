@@ -298,6 +298,12 @@
                     <div class="custom-select-option" data-value="yamamoto-v" role="option">
                       <span>Yamamoto — Vertical</span>
                     </div>
+                    <div class="custom-select-option" data-value="gokudera-h" role="option">
+                      <span>Gokudera — Horizontal</span>
+                    </div>
+                    <div class="custom-select-option" data-value="gokudera-v" role="option">
+                      <span>Gokudera — Vertical</span>
+                    </div>
                   </div>
                   <select id="layout-select" style="display:none;" aria-hidden="true" tabindex="-1">
                     <option value="hibari-h" selected>Hibari — Horizontal</option>
@@ -306,6 +312,8 @@
                     <option value="simplified-v">Simplified — Vertical</option>
                     <option value="yamamoto-h">Yamamoto — Horizontal</option>
                     <option value="yamamoto-v">Yamamoto — Vertical</option>
+                    <option value="gokudera-h">Gokudera — Horizontal</option>
+                    <option value="gokudera-v">Gokudera — Vertical</option>
                   </select>
                 </div>
               </div>
@@ -1121,7 +1129,9 @@
         'simplified-h': '330x70px',
         'simplified-v': '164x88px',
         'yamamoto-h': '330x70px',
-        'yamamoto-v': '164x100px'
+        'yamamoto-v': '164x100px',
+        'gokudera-h': '330x70px',
+        'gokudera-v': '164x100px'
       };
       const tip = document.getElementById('overlay-status-tip');
       if (tip) {
