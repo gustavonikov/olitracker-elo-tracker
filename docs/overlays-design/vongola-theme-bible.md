@@ -300,6 +300,7 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 | --- | --- | --- | --- | --- | --- |
 | `startStormEmitter` | `.rank-unreal` | 480ms | ~8 (10 zonas, skip 25%/5%) | branco (`rgba(255,255,255,0.82)`) | →direita ±35° |
 | `startEloEmitter` | `.o-elo-main` | 650ms | ~5 (6 zonas, skip 20%) | branco (`rgba(255,255,255,0.65)`) | →direita ±35° |
+| `soot particles` | background canvas | contínuo | 35 (ambient pool) | vermelho (`rgba(180,20,20,0.22)`) | →direita (70% wind bias) |
 
 > **Semântica de cor:** Partículas dinâmicas (emitters) = fragmentos de matéria desintegrada pela Storm Flame = branco brilhante. Spans estáticos (`.storm-particles`) = aura passiva da Storm Flame = branco (rgba(255,255,255,0.82–0.90)). A Storm Flame em si é expressa pelo crimson do texto UNREAL e pelo divider.
 >

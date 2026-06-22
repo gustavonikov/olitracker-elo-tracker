@@ -576,7 +576,8 @@ function startStormCanvas(container) {
   const stormId = Math.random().toString(36).substring(2);
   _activeStormId = stormId;
 
-  const STORM_PARTICLE_COUNT = 48;
+  const STORM_PARTICLE_COUNT = 160;
+  const SOOT_COUNT = 35; // Separate ambient soot pool — never competes with tornado particles
   const targets = [
     { sel: '.o-rank-badge',            share: 0.22 },
     { sel: '.o-elo-main',              share: 0.30 },
@@ -616,19 +617,25 @@ function startStormCanvas(container) {
   const createParticle = (rectList, isAmbient = false) => {
     if (rectList.length === 0) return null;
 
-    const rand = Math.random();
-    let rect = rectList[0];
-    let cumulative = 0;
-    for (const r of rectList) {
-      cumulative += r.share;
-      if (rand <= cumulative) {
-        rect = r;
-        break;
-      }
-    }
+    const cx = canvas.width / 2;
+    const phase = Math.random() * Math.PI * 2;
+    const phaseSpeed = 0.11 + Math.random() * 0.06;
+    const isBorder = Math.random() < 0.20; // 20% particles peel off the borders
+    let isLeft = false;
 
-    const rx = rect.left + Math.random() * rect.width;
-    const ry = rect.top + Math.random() * rect.height;
+    let ry = 0;
+    let rx = 0;
+    let r = 0;
+    if (isBorder) {
+      ry = Math.random() * canvas.height;
+      isLeft = Math.random() < 0.30; // 30% on the left, 70% on the right (avoiding Unreal badge pollution)
+      rx = isLeft ? (3 + Math.random() * 5) : (canvas.width - 3 - Math.random() * 5);
+    } else {
+      ry = isAmbient ? Math.random() * (canvas.height + 15) : (canvas.height + 15);
+      const progressVal = Math.max(0, (canvas.height - ry) / (canvas.height || 1));
+      r = (12 + progressVal * 24) + Math.sin(ry * 0.06) * 5;
+      rx = cx + Math.sin(phase) * r;
+    }
 
     const randLayer = Math.random();
     let layer = 1; // midground (70%)
@@ -638,7 +645,10 @@ function startStormCanvas(container) {
       layer = 2; // foreground (5%)
     }
 
-    let size = 1.8 + Math.random() * 1.7;
+    let size = 0.75 + Math.random() * 1.1;
+    if (isBorder) {
+      size = 0.4 + Math.random() * 0.5; // very small particles
+    }
     if (layer === 0) {
       size *= 0.5;
     } else if (layer === 2) {
@@ -668,10 +678,14 @@ function startStormCanvas(container) {
       { indices: [1, 5, 6, 2], shade: 0.90 }  // Right
     );
 
-    const sign = Math.random() < 0.5 ? -1 : 1;
-    let vx = (0.24 + Math.random() * 0.36) * sign;
-    let vy = -0.04 + Math.random() * 0.08;
-    let decay = 0.003 + Math.random() * 0.005;
+    let vx = 0.8 + Math.random() * 0.8;
+    if (isBorder) {
+      vx *= isLeft ? 1 : -1; // Drift inward towards center
+    } else {
+      vx *= (Math.random() < 0.5 ? -1 : 1);
+    }
+    let vy = -0.15 + Math.random() * 0.3;
+    let decay = 0.0033 + Math.random() * 0.0033;
 
     if (layer === 0) {
       vx *= 0.45;
@@ -683,23 +697,26 @@ function startStormCanvas(container) {
       decay *= 2.2;
     }
 
-    const rotX = 0.5 + (Math.random() - 0.5) * 0.2;
-    const rotY = 0.6 + (Math.random() - 0.5) * 0.2;
-    const vRotX = 0;
-    const vRotY = 0;
-
-    const phase = Math.random() * Math.PI * 2;
-    const phaseSpeed = 0.01 + Math.random() * 0.02;
+    const rotX = Math.random() * Math.PI * 2;
+    const rotY = Math.random() * Math.PI * 2;
+    const vRotX = (Math.random() - 0.5) * 0.15;
+    const vRotY = (Math.random() - 0.5) * 0.15;
 
     const life = isAmbient ? Math.random() : 1.0;
 
     const fillRGB = { r: 255, g: 30, b: 60 };
     const strokeRGB = { r: 244, g: 63, b: 94 };
     const history = [];
+    const pullFactor = isBorder ? (0.04 + Math.random() * 0.04) : 0.38;
+
+    if (isBorder) {
+      decay *= 1.35;
+    }
 
     return {
       x: rx,
       y: ry,
+      z: Math.cos(phase) * r,
       vx,
       vy,
       size,
@@ -717,7 +734,23 @@ function startStormCanvas(container) {
       strokeRGB,
       isAmbient,
       layer,
-      history
+      history,
+      pullFactor
+    };
+  };
+
+  // Separate helper: creates a single ambient soot particle (simple 2D dot, no 3D cube)
+  const createSootParticle = () => {
+    const windDir = Math.random() < 0.70 ? 1 : -1; // 70% rightward, 30% leftward cross-wind
+    return {
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: windDir * (0.30 + Math.random() * 0.60),
+      vy: -(0.03 + Math.random() * 0.07),
+      size: 0.7 + Math.random() * 1.1,
+      life: Math.random(),
+      wobbleOffset: Math.random() * Math.PI * 2,
+      windDir
     };
   };
 
@@ -725,6 +758,11 @@ function startStormCanvas(container) {
   for (let i = 0; i < STORM_PARTICLE_COUNT; i++) {
     const p = createParticle(rects, true);
     if (p) particles.push(p);
+  }
+
+  let sootParticles = [];
+  for (let i = 0; i < SOOT_COUNT; i++) {
+    sootParticles.push(createSootParticle());
   }
 
   let lastTime = window.performance.now();
@@ -740,9 +778,29 @@ function startStormCanvas(container) {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    // 0. Soot Pass — rendered first (behind tornado), simple 2D circles, no filter
+    ctx.filter = 'none';
+    sootParticles.forEach((s, i) => {
+      s.x += (s.vx + Math.sin(now * 0.0006 + s.wobbleOffset) * 0.3 * s.windDir) * dt;
+      s.y += s.vy * dt;
+      s.life -= 0.0012 * dt;
+      if (s.life <= 0 || s.x > canvas.width + 12 || s.x < -12 || s.y < -10) {
+        sootParticles[i] = createSootParticle();
+        // Respawn on the edge opposite to travel direction
+        sootParticles[i].x = sootParticles[i].windDir > 0 ? -2 : canvas.width + 2;
+        sootParticles[i].y = Math.random() * canvas.height;
+        return;
+      }
+      const sootAlpha = Math.min(s.life, 0.22);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(180, 20, 20, ${sootAlpha})`;
+      ctx.fill();
+    });
+
     // Continuous individual emission
-    if (rects.length > 0 && particles.length < 48) {
-      if (Math.random() < 0.12) {
+    if (rects.length > 0 && particles.length < STORM_PARTICLE_COUNT) {
+      if (Math.random() < 0.65) {
         const p = createParticle(rects, false);
         if (p) particles.push(p);
       }
@@ -762,25 +820,57 @@ function startStormCanvas(container) {
         return;
       }
 
-      // Update physics using Curl Noise
-      const t = now * 0.001;
-      const scale = 0.03;
-      let windX = Math.sin(p.y * scale + t) * Math.cos(p.x * scale * 0.8 - t) * 0.45;
-      let windY = (Math.cos(p.x * scale + t) * Math.sin(p.y * scale * 0.8 - t) - 0.55) * 0.3;
-      if (p.layer === 0) {
-        windX *= 0.5;
-        windY *= 0.5;
-      } else if (p.layer === 2) {
-        windX *= 1.2;
-        windY *= 1.2;
+      // Moving storm vortex center (tornado eye) sways slowly for fluid, natural drift
+      const cx = canvas.width / 2 + Math.sin(now * 0.00025) * 80;
+
+      // Tornado vertical rise speed (slowed down slightly for smooth visible loops)
+      const riseSpeed = 0.26 + Math.random() * 0.16;
+      p.y -= riseSpeed * dt;
+
+      // Funnel radius grows as the particle rises, styled as a wavy twisting cylinder
+      const progress = Math.max(0, (canvas.height - p.y) / (canvas.height || 1));
+      const funnelRadius = (12 + progress * 24) + Math.sin(p.y * 0.06 + now * 0.003) * 5;
+
+      // Increment angular phase (swirl slightly faster near the top to prevent edge clustering)
+      p.phase += p.phaseSpeed * (1.0 + progress * 0.65) * dt;
+
+      // Target 3D coordinates of orbit
+      const targetX = cx + Math.sin(p.phase) * funnelRadius;
+      const targetZ = Math.cos(p.phase) * funnelRadius;
+
+      // Interpolate towards 3D orbit (higher follow-speed for fluid motion without lag clumps)
+      const pull = p.pullFactor || 0.38;
+      p.x += (targetX - p.x) * pull * dt;
+      p.z = p.z || 0;
+      p.z += (targetZ - p.z) * pull * dt;
+
+      // Add high-frequency Curl Noise local turbulence to make it organic and wind-blown
+      const t = now * 0.007;
+      const scale = 0.02;
+      const curlX = Math.sin(p.y * scale + t) * Math.cos(p.x * scale * 0.8 - t) * 1.8;
+      const curlY = Math.cos(p.x * scale + t) * Math.sin(p.y * scale * 0.8 - t) * 0.8;
+
+      p.x += curlX * dt;
+      p.y += curlY * dt;
+
+      // Accelerated decay when particle exits the top of the canvas
+      if (p.y < 0) {
+        p.life -= 0.05 * dt;
       }
-      p.x += (p.vx + windX) * dt;
-      p.y += (p.vy + windY) * dt;
+
+      // Dynamically assign layer based on z-depth for volumetric rendering compatibility
+      if (p.z < -40) {
+        p.layer = 0; // background
+      } else if (p.z > 60) {
+        p.layer = 2; // foreground
+      } else {
+        p.layer = 1; // midground
+      }
 
       // Update history for Midground trails
       if (p.layer === 1) {
         p.history.push({ x: p.x, y: p.y });
-        if (p.history.length > 3) {
+        if (p.history.length > 10) {
           p.history.shift();
         }
       }
@@ -795,9 +885,9 @@ function startStormCanvas(container) {
     renderQueue.forEach(p => {
       let opacity = 0;
       if (p.life > 0.15) {
-        opacity = 1.0;
+        opacity = 0.40; // Lowered opacity for text readability and elegance
       } else {
-        opacity = p.life / 0.15;
+        opacity = (p.life / 0.15) * 0.40;
       }
       if (p.layer === 0) {
         opacity *= 0.15;
@@ -859,18 +949,41 @@ function startStormCanvas(container) {
         ctx.filter = 'none';
       }
 
-      // Draw trails for Midground particles
+      // Draw trails (tapering glowing ribbon) for Midground particles
       if (p.layer === 1 && p.history.length > 1) {
-        ctx.beginPath();
-        ctx.moveTo(p.history[0].x, p.history[0].y);
-        for (let h = 1; h < p.history.length; h++) {
-          ctx.lineTo(p.history[h].x, p.history[h].y);
-        }
-        ctx.strokeStyle = `rgba(248, 113, 113, ${opacity * 0.35})`;
-        ctx.lineWidth = 0.6;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-        ctx.stroke();
+
+        for (let h = 1; h < p.history.length; h++) {
+          const p1 = p.history[h - 1];
+          const p2 = p.history[h];
+          const progress = h / p.history.length; // 0 to 1
+          const segWidth = 0.2 + progress * 1.0; // Thinner lines
+
+          // Thermodynamic trail colors (strictly red/crimson storm flame)
+          let rgb = '220, 38, 38'; // mid-life intense red
+          if (p.life > 0.8) {
+            rgb = '255, 80, 80';   // birth glowing light crimson
+          } else if (p.life < 0.3) {
+            rgb = '130, 20, 25';   // death cooling smoldering dark red
+          }
+
+          // Pass 1: Wider soft glow
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${opacity * 0.18 * progress})`;
+          ctx.lineWidth = segWidth * 2.5;
+          ctx.stroke();
+
+          // Pass 2: Thinner bright core
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${opacity * 0.45 * progress})`;
+          ctx.lineWidth = segWidth;
+          ctx.stroke();
+        }
       }
 
       // Thermodynamic Color Cycle (Birth -> Life -> Death)
@@ -880,23 +993,23 @@ function startStormCanvas(container) {
       let strokeColor = '';
 
       if (p.life > 0.8) {
-        // Birth: Incandescent glowing salmon/yellow
-        topColor = `rgba(255, 180, 100, ${opacity})`;
-        frontColor = `rgba(255, 60, 90, ${opacity})`;
-        sideColor = `rgba(200, 40, 50, ${opacity})`;
-        strokeColor = `rgba(255, 180, 100, ${opacity})`;
+        // Birth: Incandescent glowing crimson red (highly energetic)
+        topColor = `rgba(255, 80, 80, ${opacity})`;
+        frontColor = `rgba(239, 68, 68, ${opacity})`;
+        sideColor = `rgba(185, 28, 28, ${opacity})`;
+        strokeColor = `rgba(255, 120, 120, ${opacity})`;
       } else if (p.life > 0.3) {
-        // Mid-life: Normal burning state
-        topColor = `rgba(248, 113, 113, ${opacity})`;
-        frontColor = `rgba(255, 30, 60, ${opacity})`;
-        sideColor = `rgba(170, 20, 40, ${opacity})`;
-        strokeColor = `rgba(248, 113, 113, ${opacity})`;
+        // Mid-life: Intense burning red/crimson
+        topColor = `rgba(220, 38, 38, ${opacity})`;
+        frontColor = `rgba(185, 28, 28, ${opacity})`;
+        sideColor = `rgba(127, 29, 29, ${opacity})`;
+        strokeColor = `rgba(239, 68, 68, ${opacity})`;
       } else {
-        // Death: Cooling charcoal ember/ash state
-        topColor = `rgba(50, 45, 50, ${opacity})`;
-        frontColor = `rgba(45, 40, 45, ${opacity})`;
-        sideColor = `rgba(35, 30, 35, ${opacity})`;
-        strokeColor = `rgba(248, 113, 113, ${opacity * 0.15})`;
+        // Death: Cooling charcoal/dark-crimson ash (smoldering ember)
+        topColor = `rgba(40, 10, 12, ${opacity})`;
+        frontColor = `rgba(30, 8, 10, ${opacity})`;
+        sideColor = `rgba(20, 5, 5, ${opacity})`;
+        strokeColor = `rgba(153, 27, 27, ${opacity * 0.15})`;
       }
 
       // Draw faces
@@ -1171,9 +1284,25 @@ function updateOverlay(data) {
   const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
   if (rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari')) rankClass += ' rank-elite-500';
 
+  // Resolve layout-specific crown colors
+  let crownStroke = '#fbbf24'; // Default gold (Hibari / Simplified)
+  let crownFill = 'rgba(251, 191, 36, 0.15)';
+  let crownGlow = 'rgba(251, 191, 36, 0.5)';
+
+  if (ACTIVE_LAYOUT.startsWith('gokudera')) {
+    crownStroke = '#ff3355'; // Storm neon red
+    crownFill = 'rgba(255, 51, 85, 0.15)';
+    crownGlow = 'rgba(255, 51, 85, 0.5)';
+  } else if (ACTIVE_LAYOUT.startsWith('yamamoto')) {
+    crownStroke = '#00f0ff'; // Rain neon cyan
+    crownFill = 'rgba(0, 240, 255, 0.15)';
+    crownGlow = 'rgba(0, 240, 255, 0.5)';
+  }
+
   // Special styling for Number 1
   const isNumberOne = /^#1\b/.test(rank);
-  const rankDisplay = isNumberOne ? `<span class="o-rank-icon">👑</span> ${rank}` : rank;
+  const crownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const rankDisplay = isNumberOne ? `<span class="o-rank-icon">${crownSvg}</span> ${rank}` : rank;
 
   let gainHtml = '';
   if (isPositive) {
@@ -1249,7 +1378,8 @@ function updateOverlay(data) {
   // preserving the Oli API snapshot which updates faster than the 5-min LB cron.
   const snapshotRank = data.headerRank || rank;
   const snapshotIsNumberOne = /^#1\b/.test(snapshotRank);
-  const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">👑</span> ${snapshotRank}` : snapshotRank;
+  const snapshotCrownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">${snapshotCrownSvg}</span> ${snapshotRank}` : snapshotRank;
   let snapshotRankClass = 'rank-unreal';
   const snapshotRankLower = snapshotRank.toLowerCase();
   if (snapshotRankLower.includes('champion')) snapshotRankClass = 'rank-champion';

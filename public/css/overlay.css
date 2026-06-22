@@ -847,11 +847,11 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
     52%   -5%,
     55%   12%,
     45%   22%,
-    48%   28%,
+    45%   30%,
     62%   38%,
     60%   42%,
-    38%   55%,
-    42%   58%,
+    38%   60%,
+    40%   57%,
     58%   68%,
     56%   72%,
     64%   82%,
@@ -968,17 +968,7 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
 .gokudera-v .rank-unreal {
   font-weight: 900;
   text-shadow: none !important;
-  background: linear-gradient(
-    135deg,
-    #cc2233  0%,
-    #e8002e 24%,
-    #ff3355 34%,
-    #ff8888 42%,
-    #ff3355 50%,
-    #e8002e 60%,
-    #dd1122 72%,
-    #cc2233 100%
-  );
+  background: linear-gradient(135deg, #cc2233 0%, #e8002e 24%, #ff3355 34%, #ff8888 42%, #ff3355 50%, #e92536 60%, #e8002e 72%, #cc2233 100%);
   background-size: 300% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -1003,14 +993,14 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
 /* Next rank target */
 .gokudera-h .o-next-rank-target,
 .gokudera-v .o-next-rank-target {
-  color: #bf1826;
+  color: #b12833;
 }
 
 /* ELO daily gain */
 .gokudera-h .o-elo-daily,
 .gokudera-v .o-elo-daily {
-  color: #ff9a98;
-  text-shadow: 0 0 10px rgb(63 0 0 / 35%);
+  color: #ff5a70;
+  text-shadow: 0 0 10px rgb(255 210 210 / 35%);
 }
 .gokudera-h .o-elo-daily.negative,
 .gokudera-v .o-elo-daily.negative {

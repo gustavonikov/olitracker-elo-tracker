@@ -8,7 +8,7 @@ The Overlay is a high-fidelity, real-time ELO HUD designed for broadcasters (OBS
 
 The overlay UI is optically balanced for clarity at any scale:
 
-* **Rank Badge & The Crown 👑:** Displays the current rank emblem. If ranked **#1**, a golden crown is rendered.
+* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Hibari/Simplified, Storm Red (`#ff3355`) for Gokudera, and Rain Cyan (`#00f0ff`) for Yamamoto.
 * **ELO Precision:** Shows true current standing. For the #1 player, dynamically shows the **ELO Lead** over the runner-up.
 * **Progress Bar:**
   * **Standard:** Shows "ELO Needed to [Next Rank]".
