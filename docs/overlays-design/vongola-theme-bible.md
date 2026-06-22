@@ -311,7 +311,6 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 >
 > **Divider rachadura:** Polígono orgânico de 26 pontos (H) / 22 pontos (V) com largura variável (4%–16%). Gradiente vertical: `rgb(28 2 3)` escuro nas bordas → branco no centro — estrutura idêntica à Storm Flame (exterior escuro, núcleo brilhante). Rachadura horizontal tem gradiente invertido: vermelho nas pontas, branco no centro (crack se abrindo, perdendo cor).
 
-
 ### Regras para Novos Temas
 
 - Cada tema deve definir sua **duração de `glow-pulse`** e **cor do `scan`** baseados na personalidade do personagem.
