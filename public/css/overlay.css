@@ -993,14 +993,14 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
 /* Next rank target */
 .gokudera-h .o-next-rank-target,
 .gokudera-v .o-next-rank-target {
-  color: #e3313f;
+  color: #e52c3a;
 }
 
 /* ELO daily gain */
 .gokudera-h .o-elo-daily,
 .gokudera-v .o-elo-daily {
-  color: #ff5a70;
-  text-shadow: 0 0 10px rgb(255 89 89 / 35%);
+color: #fb5369;
+    text-shadow: 0 0 10px rgb(0 0 0 / 35%);
 }
 .gokudera-h .o-elo-daily.negative,
 .gokudera-v .o-elo-daily.negative {
