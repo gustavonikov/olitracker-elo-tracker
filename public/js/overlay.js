@@ -577,7 +577,7 @@ function startStormCanvas(container) {
   _activeStormId = stormId;
 
   const STORM_PARTICLE_COUNT = 160;
-  const SOOT_COUNT = 35; // Separate ambient soot pool — never competes with tornado particles
+  const SOOT_COUNT = 30; // Separate ambient soot pool — never competes with tornado particles
   const targets = [
     { sel: '.o-rank-badge',            share: 0.22 },
     { sel: '.o-elo-main',              share: 0.30 },
@@ -740,16 +740,31 @@ function startStormCanvas(container) {
   };
 
   // Separate helper: creates a single ambient soot particle (simple 2D dot, no 3D cube)
+  // Physics tuned for air/smoke behaviour: variable bursts, strong upward drift, rapid dissipation.
   const createSootParticle = () => {
-    const windDir = Math.random() < 0.70 ? 1 : -1; // 70% rightward, 30% leftward cross-wind
+    const windDir = Math.random() < 0.70 ? 1 : -1;
+    // Burst speed: most particles are slow, a few get a strong gust kick
+    const burstMult = Math.random() < 0.15 ? (1.8 + Math.random() * 1.4) : 1.0;
+    const baseVx = windDir * (0.08 + Math.random() * 0.35) * burstMult;
+    // Strong upward rise — smoke rises, doesn't slide sideways
+    const baseVy = -(0.18 + Math.random() * 0.55);
     return {
       x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      vx: windDir * (0.30 + Math.random() * 0.60),
-      vy: -(0.03 + Math.random() * 0.07),
-      size: 0.7 + Math.random() * 1.1,
-      life: Math.random(),
+      y: canvas.height * 0.2 + Math.random() * canvas.height * 0.8,
+      vx: baseVx,
+      vy: baseVy,
+      // Acceleration accumulators for turbulent gusts
+      ax: 0,
+      ay: 0,
+      // High-frequency wobble uses two overlapping phases for chaos
       wobbleOffset: Math.random() * Math.PI * 2,
+      wobbleOffset2: Math.random() * Math.PI * 2,
+      wobbleFreq: 0.003 + Math.random() * 0.006,
+      wobbleFreq2: 0.009 + Math.random() * 0.012,
+      wobbleAmp: 0.12 + Math.random() * 0.28,
+      size: 0.7 + Math.random() * 1.0,
+      // Short life — air particles dissipate fast
+      life: 0.4 + Math.random() * 0.6,
       windDir
     };
   };
@@ -779,19 +794,35 @@ function startStormCanvas(container) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // 0. Soot Pass — rendered first (behind tornado), simple 2D circles, no filter
+    // Air physics: chaotic high-frequency turbulence + strong vertical rise.
     ctx.filter = 'none';
     sootParticles.forEach((s, i) => {
-      s.x += (s.vx + Math.sin(now * 0.0006 + s.wobbleOffset) * 0.3 * s.windDir) * dt;
+      // Two-layer turbulence: a slow drift layer + a fast chaotic jitter layer
+      const turb1 = Math.sin(now * s.wobbleFreq  + s.wobbleOffset)  * s.wobbleAmp;
+      const turb2 = Math.cos(now * s.wobbleFreq2 + s.wobbleOffset2) * s.wobbleAmp * 0.5;
+      const turbX = (turb1 + turb2) * s.windDir;
+
+      // Gravity-like vertical deceleration as particle rises (buoyancy fades at top)
+      s.vy += 0.004 * dt; // slight drag — air particle slows as it climbs
+
+      s.x += (s.vx + turbX) * dt;
       s.y += s.vy * dt;
-      s.life -= 0.0012 * dt;
+
+      // Rapid dissipation: faster decay than liquid (was 0.0012, now 3-5× faster)
+      s.life -= (0.004 + Math.random() * 0.002) * dt;
+
       if (s.life <= 0 || s.x > canvas.width + 12 || s.x < -12 || s.y < -10) {
         sootParticles[i] = createSootParticle();
-        // Respawn on the edge opposite to travel direction
-        sootParticles[i].x = sootParticles[i].windDir > 0 ? -2 : canvas.width + 2;
-        sootParticles[i].y = Math.random() * canvas.height;
+        // Respawn spread across bottom half so upward rise reads clearly
+        sootParticles[i].x = Math.random() * canvas.width;
+        sootParticles[i].y = canvas.height * 0.5 + Math.random() * canvas.height * 0.5;
         return;
       }
-      const sootAlpha = Math.min(s.life, 0.22);
+
+      // Alpha tapers in AND out: fade-in at birth, fade-out near death
+      const fadeIn  = Math.min(1, (1 - s.life) * 6);   // first ~16% of life
+      const fadeOut = Math.min(1, s.life * 5);           // last  ~20% of life
+      const sootAlpha = Math.min(fadeIn, fadeOut) * 0.18;
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(180, 20, 20, ${sootAlpha})`;
