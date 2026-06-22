@@ -619,7 +619,7 @@ function startStormCanvas(container) {
 
     const cx = canvas.width / 2;
     const phase = Math.random() * Math.PI * 2;
-    const phaseSpeed = 0.11 + Math.random() * 0.06;
+    const phaseSpeed = 0.1155 + Math.random() * 0.063;
     const isBorder = Math.random() < 0.10; // 10% particles peel off the borders
     let isLeft = false;
 
@@ -698,8 +698,8 @@ function startStormCanvas(container) {
 
     const rotX = Math.random() * Math.PI * 2;
     const rotY = Math.random() * Math.PI * 2;
-    const vRotX = (Math.random() - 0.5) * 0.15;
-    const vRotY = (Math.random() - 0.5) * 0.15;
+    const vRotX = (Math.random() - 0.5) * 0.1575;
+    const vRotY = (Math.random() - 0.5) * 0.1575;
 
     const life = isAmbient ? Math.random() : 1.0;
 
@@ -707,7 +707,7 @@ function startStormCanvas(container) {
     const strokeRGB = { r: 244, g: 63, b: 94 };
     const history = [];
     // Border particles use force-based suction — pullFactor only applies to tornado particles
-    const pullFactor = isBorder ? 0 : 0.38;
+    const pullFactor = isBorder ? 0 : 0.399;
 
     if (isBorder) {
       decay *= 1.35;
@@ -854,15 +854,15 @@ function startStormCanvas(container) {
       }
 
       // Moving storm vortex center (tornado eye) sways slowly for fluid, natural drift
-      const cx = canvas.width / 2 + Math.sin(now * 0.00025) * 80;
+      const cx = canvas.width / 2 + Math.sin(now * 0.0002625) * 80;
 
       // Tornado vertical rise speed (slowed down slightly for smooth visible loops)
-      const riseSpeed = 0.26 + Math.random() * 0.16;
+      const riseSpeed = 0.273 + Math.random() * 0.168;
       p.y -= riseSpeed * dt;
 
       // Funnel radius grows as the particle rises, styled as a wavy twisting cylinder
       const progress = Math.max(0, (canvas.height - p.y) / (canvas.height || 1));
-      const funnelRadius = (12 + progress * 24) + Math.sin(p.y * 0.06 + now * 0.003) * 5;
+      const funnelRadius = (12 + progress * 24) + Math.sin(p.y * 0.06 + now * 0.00315) * 5;
 
       // Increment angular phase (swirl slightly faster near the top to prevent edge clustering)
       p.phase += p.phaseSpeed * (1.0 + progress * 0.65) * dt;
@@ -876,7 +876,7 @@ function startStormCanvas(container) {
       //             the visual reads: distant=slow, near=fast (natural suction feel)
       if (p.isBorder) {
         const ageProgress = 1 - p.life;             // 0=freshly spawned → 1=about to die
-        const baseSpeed = 1.2 + ageProgress * 3.0; // 1.2→4.2 px/frame over lifetime
+        const baseSpeed = 1.26 + ageProgress * 3.15; // 1.26→4.41 px/frame over lifetime
         p.x += p.borderDir * baseSpeed * dt;        // fixed birth direction — never reverses at center
         // Absorption zone: rapid fade when entering the tornado eye (~30px radius)
         if (Math.abs(p.x - cx) < 30) {
@@ -892,8 +892,8 @@ function startStormCanvas(container) {
       // Add high-frequency Curl Noise local turbulence to make it organic and wind-blown
       const t = now * 0.007;
       const scale = 0.02;
-      const curlX = Math.sin(p.y * scale + t) * Math.cos(p.x * scale * 0.8 - t) * 1.8;
-      const curlY = Math.cos(p.x * scale + t) * Math.sin(p.y * scale * 0.8 - t) * 0.8;
+      const curlX = Math.sin(p.y * scale + t) * Math.cos(p.x * scale * 0.8 - t) * 1.89;
+      const curlY = Math.cos(p.x * scale + t) * Math.sin(p.y * scale * 0.8 - t) * 0.84;
       // Border particles: zero vertical curl so riseSpeed governs y cleanly (no up/down wobble)
       const curlScaleX = p.isBorder ? 0.1 : 1.0;
       const curlScaleY = p.isBorder ? 0.0 : 1.0;
