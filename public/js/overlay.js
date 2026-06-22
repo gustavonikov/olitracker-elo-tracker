@@ -630,7 +630,20 @@ function startStormCanvas(container) {
     const rx = rect.left + Math.random() * rect.width;
     const ry = rect.top + Math.random() * rect.height;
 
-    const size = 1.8 + Math.random() * 1.7;
+    const randLayer = Math.random();
+    let layer = 1; // midground (70%)
+    if (randLayer < 0.25) {
+      layer = 0; // background (25%)
+    } else if (randLayer > 0.95) {
+      layer = 2; // foreground (5%)
+    }
+
+    let size = 1.8 + Math.random() * 1.7;
+    if (layer === 0) {
+      size *= 0.5;
+    } else if (layer === 2) {
+      size *= 2.2;
+    }
 
     const vertices = [];
     const faces = [];
@@ -656,8 +669,19 @@ function startStormCanvas(container) {
     );
 
     const sign = Math.random() < 0.5 ? -1 : 1;
-    const vx = (0.24 + Math.random() * 0.36) * sign;
-    const vy = -0.04 + Math.random() * 0.08;
+    let vx = (0.24 + Math.random() * 0.36) * sign;
+    let vy = -0.04 + Math.random() * 0.08;
+    let decay = 0.003 + Math.random() * 0.005;
+
+    if (layer === 0) {
+      vx *= 0.45;
+      vy *= 0.45;
+      decay *= 0.65;
+    } else if (layer === 2) {
+      vx *= 1.8;
+      vy *= 1.8;
+      decay *= 2.2;
+    }
 
     const rotX = 0.5 + (Math.random() - 0.5) * 0.2;
     const rotY = 0.6 + (Math.random() - 0.5) * 0.2;
@@ -668,10 +692,10 @@ function startStormCanvas(container) {
     const phaseSpeed = 0.01 + Math.random() * 0.02;
 
     const life = isAmbient ? Math.random() : 1.0;
-    const decay = 0.003 + Math.random() * 0.005;
 
     const fillRGB = { r: 255, g: 30, b: 60 };
     const strokeRGB = { r: 244, g: 63, b: 94 };
+    const history = [];
 
     return {
       x: rx,
@@ -691,7 +715,9 @@ function startStormCanvas(container) {
       decay,
       fillRGB,
       strokeRGB,
-      isAmbient
+      isAmbient,
+      layer,
+      history
     };
   };
 
@@ -722,6 +748,7 @@ function startStormCanvas(container) {
       }
     }
 
+    // 1. Update Phase
     particles.forEach((p, idx) => {
       p.life -= p.decay * dt;
 
@@ -735,16 +762,47 @@ function startStormCanvas(container) {
         return;
       }
 
-      p.phase += p.phaseSpeed * dt;
-      const windDrift = Math.sin(p.phase) * 0.12;
-      p.x += (p.vx + windDrift) * dt;
-      p.y += p.vy * dt;
+      // Update physics using Curl Noise
+      const t = now * 0.001;
+      const scale = 0.03;
+      let windX = Math.sin(p.y * scale + t) * Math.cos(p.x * scale * 0.8 - t) * 0.45;
+      let windY = (Math.cos(p.x * scale + t) * Math.sin(p.y * scale * 0.8 - t) - 0.55) * 0.3;
+      if (p.layer === 0) {
+        windX *= 0.5;
+        windY *= 0.5;
+      } else if (p.layer === 2) {
+        windX *= 1.2;
+        windY *= 1.2;
+      }
+      p.x += (p.vx + windX) * dt;
+      p.y += (p.vy + windY) * dt;
 
+      // Update history for Midground trails
+      if (p.layer === 1) {
+        p.history.push({ x: p.x, y: p.y });
+        if (p.history.length > 3) {
+          p.history.shift();
+        }
+      }
+    });
+
+    particles = particles.filter(p => p !== null);
+
+    // 2. Depth Sort Phase (Background first, then Midground, then Foreground)
+    const renderQueue = [...particles].sort((a, b) => a.layer - b.layer);
+
+    // 3. Render Phase
+    renderQueue.forEach(p => {
       let opacity = 0;
       if (p.life > 0.15) {
         opacity = 1.0;
       } else {
         opacity = p.life / 0.15;
+      }
+      if (p.layer === 0) {
+        opacity *= 0.15;
+      } else if (p.layer === 2) {
+        opacity *= 0.30;
       }
 
       const sizeMultiplier = Math.max(0.1, p.life);
@@ -792,6 +850,55 @@ function startStormCanvas(container) {
       // Painter's algorithm sort
       const sortedFaces = [...p.faces].sort((a, b) => a.avgZ - b.avgZ);
 
+      // Apply Layer Blur
+      if (p.layer === 0) {
+        ctx.filter = 'blur(1.5px)';
+      } else if (p.layer === 2) {
+        ctx.filter = 'blur(4px)';
+      } else {
+        ctx.filter = 'none';
+      }
+
+      // Draw trails for Midground particles
+      if (p.layer === 1 && p.history.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(p.history[0].x, p.history[0].y);
+        for (let h = 1; h < p.history.length; h++) {
+          ctx.lineTo(p.history[h].x, p.history[h].y);
+        }
+        ctx.strokeStyle = `rgba(248, 113, 113, ${opacity * 0.35})`;
+        ctx.lineWidth = 0.6;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      // Thermodynamic Color Cycle (Birth -> Life -> Death)
+      let topColor = '';
+      let frontColor = '';
+      let sideColor = '';
+      let strokeColor = '';
+
+      if (p.life > 0.8) {
+        // Birth: Incandescent glowing salmon/yellow
+        topColor = `rgba(255, 180, 100, ${opacity})`;
+        frontColor = `rgba(255, 60, 90, ${opacity})`;
+        sideColor = `rgba(200, 40, 50, ${opacity})`;
+        strokeColor = `rgba(255, 180, 100, ${opacity})`;
+      } else if (p.life > 0.3) {
+        // Mid-life: Normal burning state
+        topColor = `rgba(248, 113, 113, ${opacity})`;
+        frontColor = `rgba(255, 30, 60, ${opacity})`;
+        sideColor = `rgba(170, 20, 40, ${opacity})`;
+        strokeColor = `rgba(248, 113, 113, ${opacity})`;
+      } else {
+        // Death: Cooling charcoal ember/ash state
+        topColor = `rgba(50, 45, 50, ${opacity})`;
+        frontColor = `rgba(45, 40, 45, ${opacity})`;
+        sideColor = `rgba(35, 30, 35, ${opacity})`;
+        strokeColor = `rgba(248, 113, 113, ${opacity * 0.15})`;
+      }
+
       // Draw faces
       sortedFaces.forEach(f => {
         ctx.beginPath();
@@ -805,21 +912,19 @@ function startStormCanvas(container) {
         });
         ctx.closePath();
 
-        // Apply solid flat-shaded fills
         let colorStr = '';
         if (f.shade === 1.00) {
-          colorStr = `rgba(248, 113, 113, ${opacity})`; // Salmon for Top
+          colorStr = topColor;
         } else if (f.shade === 0.85) {
-          colorStr = `rgba(255, 30, 60, ${opacity})`;   // Crimson for Front
+          colorStr = frontColor;
         } else {
-          colorStr = `rgba(170, 20, 40, ${opacity})`;   // Dark Crimson for Sides/Back/Bottom
+          colorStr = sideColor;
         }
 
         ctx.fillStyle = colorStr;
         ctx.fill();
 
-        // Draw a glowing Salmon border with rounded joins to prevent star/cross distortion
-        ctx.strokeStyle = `rgba(248, 113, 113, ${opacity})`;
+        ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 0.8;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
@@ -827,6 +932,7 @@ function startStormCanvas(container) {
       });
     });
 
+    ctx.filter = 'none'; // reset filter
     particles = particles.filter(p => p !== null);
     _stormAnimId = window.requestAnimationFrame(tick);
   };
