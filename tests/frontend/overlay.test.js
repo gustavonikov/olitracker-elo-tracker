@@ -600,7 +600,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-rank-badge').textContent).toContain('#10 Unreal');
       expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
-      expect(container.querySelectorAll('.storm-emit-particle')).not.toBeNull();
+      expect(container.querySelector('.storm-canvas')).not.toBeNull();
     });
 
     test('gokudera-v renders structure and spawns storm emitters vertically', () => {
@@ -623,7 +623,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-rank-badge').textContent).toContain('#10 Unreal');
       expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
-      expect(container.querySelectorAll('.storm-emit-particle')).not.toBeNull();
+      expect(container.querySelector('.storm-canvas')).not.toBeNull();
     });
   });
 

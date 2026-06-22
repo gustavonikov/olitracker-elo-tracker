@@ -433,77 +433,8 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
   startRainCanvas(container);
 }
 
-/** @constant {number} Number of ambient disintegration particle spans per Gokudera layout */
-const STORM_PARTICLE_COUNT = 48;
-
-/**
- * Spawns STORM_PARTICLE_COUNT ambient corrosion particles positioned within the
- * actual bounding boxes of each overlay text element. Must be called after the
- * container is made visible so getBoundingClientRect() returns real coordinates.
- *
- * Target distribution:
- *   - .rank-unreal          (25%): UNREAL rank text
- *   - .o-elo-main           (25%): ELO main number
- *   - .o-next-rank-target   (23%): small next-rank line
- *   - .o-elo-daily          (23%): daily gain line
- *   - .o-divider/.o-divider-h (4%): fracture divider
- *
- * @param {HTMLElement} container - Visible overlay container (must not be display:none)
- */
-function spawnAmbientParticles(container) {
-  const existing = container.querySelector('.storm-particles');
-  if (existing) existing.remove();
-
-  const wrapper = document.createElement('div');
-  wrapper.className = 'storm-particles';
-  wrapper.setAttribute('aria-hidden', 'true');
-
-  const cRect = container.getBoundingClientRect();
-
-  const targets = [
-    { sel: '.rank-unreal',             share: 0.25 },
-    { sel: '.o-elo-main',              share: 0.25 },
-    { sel: '.o-next-rank',             share: 0.23 },
-    { sel: '.o-elo-daily',             share: 0.23 },
-    { sel: '.o-divider, .o-divider-h', share: 0.04 }
-  ];
-
-  let remaining = STORM_PARTICLE_COUNT;
-
-  targets.forEach((target, idx) => {
-    const el = container.querySelector(target.sel);
-    if (!el) return;
-
-    const rect = el.getBoundingClientRect();
-    if (!rect.width && !rect.height) return;
-
-    const count = idx === targets.length - 1
-      ? remaining
-      : Math.round(STORM_PARTICLE_COUNT * target.share);
-    remaining -= count;
-
-    for (let i = 0; i < count; i++) {
-      const span   = document.createElement('span');
-      const leftPx = rect.left - cRect.left + Math.random() * Math.max(rect.width,  4);
-      const topPx  = rect.top  - cRect.top  + Math.random() * Math.max(rect.height, 4);
-      const left   = (leftPx / cRect.width  * 100).toFixed(1);
-      const top    = (topPx  / cRect.height * 100).toFixed(1);
-      const w      = 2 + Math.floor(Math.random() * 3);
-      const h      = 1 + Math.floor(Math.random() * 3);
-      const alpha  = (0.78 + Math.random() * 0.14).toFixed(2);
-      // Negative delay: pre-plays the animation so particles are visible immediately at render time
-      const delay  = (-Math.random() * 6).toFixed(2);
-      span.style.cssText = `left:${left}%;top:${top}%;width:${w}px;height:${h}px;background:rgba(255,30,60,${alpha});box-shadow:0 0 3px rgba(248,113,113,${alpha});animation-delay:${delay}s`;
-      wrapper.appendChild(span);
-    }
-  });
-
-  container.appendChild(wrapper);
-}
-
 /**
  * Renders the gokudera-h (horizontal) layout into the given container.
- * After DOM is visible, spawnAmbientParticles() positions particles within real element bounds.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -519,18 +450,18 @@ function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, curr
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
+    <canvas class="storm-canvas" aria-hidden="true"></canvas>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
-  spawnAmbientParticles(container);
+  startStormCanvas(container);
 }
 
 /**
  * Renders the gokudera-v (vertical) layout into the given container.
- * After DOM is visible, spawnAmbientParticles() positions particles within real element bounds.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -546,13 +477,14 @@ function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, curr
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
+    <canvas class="storm-canvas" aria-hidden="true"></canvas>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
-  spawnAmbientParticles(container);
+  startStormCanvas(container);
 }
 
 /**
@@ -602,161 +534,304 @@ function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, isNu
   container.classList.remove('hidden');
 }
 
-// ─── Storm Flame Particle Emitter (UNREAL text) ──────────────────────────────
-/** @type {number|null} Interval ID for the active storm emitter */
-let _stormEmitterTimer = null;
+// ─── Storm Disintegration Canvas ─────────────────────────────────────────────
+/** @type {number|null} Animation frame ID for the active storm loop */
+let _stormAnimId = null;
+/** @type {Function|null} Resize handler to clean up */
+let _stormResizeHandler = null;
+/** @type {string|null} Unique ID of the active storm loop */
+let _activeStormId = null;
 
 /**
- * Stops the storm particle emitter if running.
+ * Stops the storm disintegration canvas animation loop and cleans up.
  */
-function stopStormEmitter() {
-  if (_stormEmitterTimer !== null) {
-    clearInterval(_stormEmitterTimer);
-    _stormEmitterTimer = null;
+function stopStormCanvas() {
+  _activeStormId = null;
+  if (_stormAnimId !== null) {
+    window.cancelAnimationFrame(_stormAnimId);
+    _stormAnimId = null;
+  }
+  if (_stormResizeHandler !== null) {
+    window.removeEventListener('resize', _stormResizeHandler);
+    _stormResizeHandler = null;
   }
 }
 
 /**
- * Emits one micro-speck per letter zone of the UNREAL rank text simultaneously.
- * Divides the text bounding box into ZONES equal slices (≈ 1 per letter),
- * spawning one particle per active zone to simulate all letters dissolving at once.
+ * Starts the storm disintegration canvas animation loop inside the container.
+ * Renders irregular ash flakes and dust peeling off and drifting in 3D (Thanos snap style).
  *
- * @param {HTMLElement} container - The overlay container element
+ * @param {HTMLElement} container - The active overlay container
  */
-function spawnStormEmitParticle(container) {
-  const rankEl = container.querySelector('.rank-unreal');
-  if (!rankEl) return;
+function startStormCanvas(container) {
+  stopStormCanvas();
+  if (document.hidden) return;
 
-  const containerRect = container.getBoundingClientRect();
-  const rankRect      = rankEl.getBoundingClientRect();
+  const canvas = container.querySelector('.storm-canvas');
+  if (!canvas) return;
 
-  const ZONES     = 10;
-  const usableW   = rankRect.width * 0.95;
-  const offsetX   = rankRect.width * 0.02;
-  const zoneWidth = usableW / ZONES;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
-  for (let zone = 0; zone < ZONES; zone++) {
-    // Assimetria: direita emite quase sempre, esquerda pula mais
-    const skipChance = zone < ZONES / 2 ? 0.25 : 0.05;
-    if (Math.random() < skipChance) continue;
+  const stormId = Math.random().toString(36).substring(2);
+  _activeStormId = stormId;
 
-    // Pre-compute before stagger delay (captures per-zone randomness)
-    const x    = rankRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
-    const y    = rankRect.top  - containerRect.top  + Math.random() * rankRect.height;
-    const size = 1 + Math.random();
-    const angleDeg = -20 + Math.random() * 40;
-    const angleRad = angleDeg * (Math.PI / 180);
-    const dist     = 8 + Math.random() * 14;
-    const dx = Math.cos(angleRad) * dist;
-    const dy = Math.sin(angleRad) * dist;
+  const STORM_PARTICLE_COUNT = 48;
+  const targets = [
+    { sel: '.o-rank-badge',            share: 0.22 },
+    { sel: '.o-elo-main',              share: 0.30 },
+    { sel: '.o-next-rank',             share: 0.23 },
+    { sel: '.o-elo-daily',             share: 0.21 },
+    { sel: '.o-divider, .o-divider-h', share: 0.04 }
+  ];
 
-    // Stagger: each zone fires 35ms after the previous — eliminates synchronized burst
-    setTimeout(() => {
-      const p = document.createElement('div');
-      p.className = 'storm-emit-particle';
-      p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;`;
-      container.appendChild(p);
+  const activeTargets = [];
+  targets.forEach(t => {
+    const el = container.querySelector(t.sel);
+    if (el) activeTargets.push({ el, share: t.share, sel: t.sel });
+  });
 
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          p.style.transform = `translate(${dx}px,${dy}px)`;
-          // Opacity lifecycle controlled by CSS animation storm-emit-dissolve
-        });
+  let rects = [];
+  const updateSize = () => {
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+    const cRect = canvas.getBoundingClientRect();
+    rects = activeTargets.map(t => {
+      const r = t.el.getBoundingClientRect();
+      return {
+        left: r.left - cRect.left,
+        top: r.top - cRect.top,
+        width: r.width,
+        height: r.height,
+        share: t.share,
+        selector: t.sel
+      };
+    }).filter(t => t.width > 0 && t.height > 0);
+  };
+  updateSize();
+  _stormResizeHandler = updateSize;
+  window.addEventListener('resize', _stormResizeHandler);
+
+  // Helper to create a single particle
+  const createParticle = (rectList, isAmbient = false) => {
+    if (rectList.length === 0) return null;
+
+    const rand = Math.random();
+    let rect = rectList[0];
+    let cumulative = 0;
+    for (const r of rectList) {
+      cumulative += r.share;
+      if (rand <= cumulative) {
+        rect = r;
+        break;
+      }
+    }
+
+    const rx = rect.left + Math.random() * rect.width;
+    const ry = rect.top + Math.random() * rect.height;
+
+    const size = 1.8 + Math.random() * 1.7;
+
+    const vertices = [];
+    const faces = [];
+
+    const w = size / 2;
+    vertices.push(
+      { x: -w, y: -w, z: -w },
+      { x:  w, y: -w, z: -w },
+      { x:  w, y:  w, z: -w },
+      { x: -w, y:  w, z: -w },
+      { x: -w, y: -w, z:  w },
+      { x:  w, y: -w, z:  w },
+      { x:  w, y:  w, z:  w },
+      { x: -w, y:  w, z:  w }
+    );
+    faces.push(
+      { indices: [0, 1, 2, 3], shade: 0.85 }, // Front
+      { indices: [5, 4, 7, 6], shade: 0.65 }, // Back
+      { indices: [4, 5, 1, 0], shade: 1.00 }, // Top
+      { indices: [3, 2, 6, 7], shade: 0.50 }, // Bottom
+      { indices: [4, 0, 3, 7], shade: 0.75 }, // Left
+      { indices: [1, 5, 6, 2], shade: 0.90 }  // Right
+    );
+
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    const vx = (0.24 + Math.random() * 0.36) * sign;
+    const vy = -0.04 + Math.random() * 0.08;
+
+    const rotX = 0.5 + (Math.random() - 0.5) * 0.2;
+    const rotY = 0.6 + (Math.random() - 0.5) * 0.2;
+    const vRotX = 0;
+    const vRotY = 0;
+
+    const phase = Math.random() * Math.PI * 2;
+    const phaseSpeed = 0.01 + Math.random() * 0.02;
+
+    const life = isAmbient ? Math.random() : 1.0;
+    const decay = 0.003 + Math.random() * 0.005;
+
+    const fillRGB = { r: 255, g: 30, b: 60 };
+    const strokeRGB = { r: 244, g: 63, b: 94 };
+
+    return {
+      x: rx,
+      y: ry,
+      vx,
+      vy,
+      size,
+      vertices,
+      faces,
+      rotX,
+      rotY,
+      vRotX,
+      vRotY,
+      phase,
+      phaseSpeed,
+      life,
+      decay,
+      fillRGB,
+      strokeRGB,
+      isAmbient
+    };
+  };
+
+  let particles = [];
+  for (let i = 0; i < STORM_PARTICLE_COUNT; i++) {
+    const p = createParticle(rects, true);
+    if (p) particles.push(p);
+  }
+
+  let lastTime = window.performance.now();
+  const tick = () => {
+    if (!canvas.isConnected || _activeStormId !== stormId) {
+      return;
+    }
+    const now = window.performance.now();
+    let dt = (now - lastTime) / 16.666;
+    if (dt < 0) dt = 0;
+    if (dt > 3.0) dt = 1.0; // clamp to prevent jumps on tab wake
+    lastTime = now;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Continuous individual emission
+    if (rects.length > 0 && particles.length < 48) {
+      if (Math.random() < 0.12) {
+        const p = createParticle(rects, false);
+        if (p) particles.push(p);
+      }
+    }
+
+    particles.forEach((p, idx) => {
+      p.life -= p.decay * dt;
+
+      if (p.life <= 0) {
+        if (p.isAmbient) {
+          const newP = createParticle(rects, true);
+          if (newP) particles[idx] = newP;
+        } else {
+          particles[idx] = null;
+        }
+        return;
+      }
+
+      p.phase += p.phaseSpeed * dt;
+      const windDrift = Math.sin(p.phase) * 0.12;
+      p.x += (p.vx + windDrift) * dt;
+      p.y += p.vy * dt;
+
+      let opacity = 0;
+      if (p.life > 0.15) {
+        opacity = 1.0;
+      } else {
+        opacity = p.life / 0.15;
+      }
+
+      const sizeMultiplier = Math.max(0.1, p.life);
+
+      p.rotX += p.vRotX * dt;
+      p.rotY += p.vRotY * dt;
+
+      const cosX = Math.cos(p.rotX);
+      const sinX = Math.sin(p.rotX);
+      const cosY = Math.cos(p.rotY);
+      const sinY = Math.sin(p.rotY);
+
+      // Project vertices
+      const projectedVertices = p.vertices.map(pt => {
+        const x0 = pt.x * sizeMultiplier;
+        const y0 = pt.y * sizeMultiplier;
+        const z0 = pt.z * sizeMultiplier;
+
+        const y1 = y0 * cosX - z0 * sinX;
+        const z1 = y0 * sinX + z0 * cosX;
+
+        const x2 = x0 * cosY + z1 * sinY;
+        const z2 = -x0 * sinY + z1 * cosY;
+
+        const finalX = x2;
+        const finalY = y1;
+
+        const perspectiveFactor = 300 / (300 - z2);
+        return {
+          x: p.x + finalX * perspectiveFactor,
+          y: p.y + finalY * perspectiveFactor,
+          z: z2
+        };
       });
 
-      setTimeout(() => p.remove(), 1700);
-    }, zone * 35);
-  }
-}
-
-/**
- * Starts the storm particle emitter: fires one zone-burst every 480ms,
- * which emits ~6 particles spread across all letter zones simultaneously.
- *
- * @param {HTMLElement} container
- */
-function startStormEmitter(container) {
-  stopStormEmitter();
-  _stormEmitterTimer = setInterval(() => {
-    spawnStormEmitParticle(container);
-  }, 480);
-}
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─── Storm Flame Particle Emitter (ELO number) ───────────────────────────────
-/** @type {number|null} Interval ID for the active ELO emitter */
-let _eloEmitterTimer = null;
-
-/**
- * Stops the ELO particle emitter if running.
- */
-function stopEloEmitter() {
-  if (_eloEmitterTimer !== null) {
-    clearInterval(_eloEmitterTimer);
-    _eloEmitterTimer = null;
-  }
-}
-
-/**
- * Emits one micro-speck per zone of the ELO number upward simultaneously.
- * Divides the element into 6 zones (≈ one per digit), each firing a 1px fragment
- * in a rightward cone (±35° from horizontal) — same Storm Flame disintegration as UNREAL.
- *
- * @param {HTMLElement} container - The overlay container element
- */
-function spawnEloEmitParticle(container) {
-  const eloEl = container.querySelector('.o-elo-main');
-  if (!eloEl) return;
-
-  const containerRect = container.getBoundingClientRect();
-  const eloRect       = eloEl.getBoundingClientRect();
-
-  const ZONES     = 6;
-  const usableW   = eloRect.width * 0.85;
-  const offsetX   = eloRect.width * 0.05;
-  const zoneWidth = usableW / ZONES;
-
-  for (let zone = 0; zone < ZONES; zone++) {
-    if (Math.random() < 0.20) continue;
-
-    // Pre-compute before stagger delay
-    const x    = eloRect.left - containerRect.left + offsetX + zone * zoneWidth + Math.random() * zoneWidth;
-    const y    = eloRect.top  - containerRect.top  + Math.random() * eloRect.height;
-    const angleDeg = -20 + Math.random() * 40;
-    const angleRad = angleDeg * (Math.PI / 180);
-    const dist     = 8 + Math.random() * 14;
-    const dx = Math.cos(angleRad) * dist;
-    const dy = Math.sin(angleRad) * dist;
-
-    setTimeout(() => {
-      const p = document.createElement('div');
-      p.className = 'elo-emit-particle';
-      p.style.cssText = `left:${x}px;top:${y}px;width:1px;height:1px;`;
-      container.appendChild(p);
-
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          p.style.transform = `translate(${dx}px,${dy}px)`;
-          // Opacity lifecycle controlled by CSS animation storm-emit-dissolve
+      // Compute avgZ for each face
+      p.faces.forEach(f => {
+        let sumZ = 0;
+        f.indices.forEach(vIdx => {
+          sumZ += projectedVertices[vIdx].z;
         });
+        f.avgZ = sumZ / f.indices.length;
       });
 
-      setTimeout(() => p.remove(), 1500);
-    }, zone * 30);
-  }
-}
+      // Painter's algorithm sort
+      const sortedFaces = [...p.faces].sort((a, b) => a.avgZ - b.avgZ);
 
-/**
- * Starts the ELO particle emitter: fires one zone-burst every 650ms,
- * emitting upward micro-fragments from the ELO number — matter consumed by the Storm Flame.
- *
- * @param {HTMLElement} container
- */
-function startEloEmitter(container) {
-  stopEloEmitter();
-  _eloEmitterTimer = setInterval(() => {
-    spawnEloEmitParticle(container);
-  }, 650);
+      // Draw faces
+      sortedFaces.forEach(f => {
+        ctx.beginPath();
+        f.indices.forEach((vIdx, ptIdx) => {
+          const pt = projectedVertices[vIdx];
+          if (ptIdx === 0) {
+            ctx.moveTo(pt.x, pt.y);
+          } else {
+            ctx.lineTo(pt.x, pt.y);
+          }
+        });
+        ctx.closePath();
+
+        // Apply solid flat-shaded fills
+        let colorStr = '';
+        if (f.shade === 1.00) {
+          colorStr = `rgba(248, 113, 113, ${opacity})`; // Salmon for Top
+        } else if (f.shade === 0.85) {
+          colorStr = `rgba(255, 30, 60, ${opacity})`;   // Crimson for Front
+        } else {
+          colorStr = `rgba(170, 20, 40, ${opacity})`;   // Dark Crimson for Sides/Back/Bottom
+        }
+
+        ctx.fillStyle = colorStr;
+        ctx.fill();
+
+        // Draw a glowing Salmon border with rounded joins to prevent star/cross distortion
+        ctx.strokeStyle = `rgba(248, 113, 113, ${opacity})`;
+        ctx.lineWidth = 0.8;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      });
+    });
+
+    particles = particles.filter(p => p !== null);
+    _stormAnimId = window.requestAnimationFrame(tick);
+  };
+
+  _stormAnimId = window.requestAnimationFrame(tick);
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -765,11 +840,14 @@ function startEloEmitter(container) {
 let _rainAnimId = null;
 /** @type {Function|null} Resize handler to clean up */
 let _rainResizeHandler = null;
+/** @type {string|null} Unique ID of the active rain loop */
+let _activeRainId = null;
 
 /**
  * Stops the rain canvas animation loop and cleans up.
  */
 function stopRainCanvas() {
+  _activeRainId = null;
   if (_rainAnimId !== null) {
     window.cancelAnimationFrame(_rainAnimId);
     _rainAnimId = null;
@@ -787,12 +865,16 @@ function stopRainCanvas() {
  */
 function startRainCanvas(container) {
   stopRainCanvas();
+  if (document.hidden) return;
 
   const canvas = container.querySelector('.rain-canvas');
   if (!canvas) return;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+
+  const rainId = Math.random().toString(36).substring(2);
+  _activeRainId = rainId;
 
   // Track window resize to keep canvas matching the container dimensions
   let containerHeight = 0;
@@ -817,17 +899,17 @@ function startRainCanvas(container) {
 
     switch (layer) {
       case 0: // background (distant, slow, thin)
-        vy = 0.3 + Math.random() * 0.15;
+        vy = (0.3 + Math.random() * 0.15) * 4.0;
         length = 2.5 + Math.random() * 1.0;
         opacity = 0.12 + Math.random() * 0.08;
         break;
       case 1: // midground (medium)
-        vy = 0.55 + Math.random() * 0.2;
+        vy = (0.55 + Math.random() * 0.2) * 4.0;
         length = 4.5 + Math.random() * 1.5;
         opacity = 0.24 + Math.random() * 0.08;
         break;
       case 2: // foreground (close, slower, thick)
-        vy = 0.85 + Math.random() * 0.3;
+        vy = (0.85 + Math.random() * 0.3) * 4.0;
         length = 6.5 + Math.random() * 2.0;
         opacity = 0.35 + Math.random() * 0.10;
         break;
@@ -857,23 +939,28 @@ function startRainCanvas(container) {
       x,
       y,
       maxR: 14 + Math.random() * 5, // final width radius matching scaleX(3.5)
-      life: 15, // matches the 0.25s (15 frames at 60fps) visible window of original 0.5s animation
-      maxLife: 15
+      life: 20, // matches the 0.33s (20 frames at 60fps) visible window
+      maxLife: 20
     });
   };
 
+  let lastTime = window.performance.now();
   // Animation frame loop
   const frame = () => {
-    if (!container.isConnected || _rainAnimId === null) {
-      stopRainCanvas();
+    if (!canvas.isConnected || _activeRainId !== rainId) {
       return;
     }
+    const now = window.performance.now();
+    let dt = (now - lastTime) / 16.666;
+    if (dt < 0) dt = 0;
+    if (dt > 3.0) dt = 1.0; // clamp to prevent jumps on tab wake
+    lastTime = now;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Update and draw drops
     drops.forEach((d) => {
-      d.y += d.vy;
+      d.y += d.vy * dt;
 
       // Reset drop if it exits bottom of the visible container
       if (d.y > containerHeight) {
@@ -894,7 +981,7 @@ function startRainCanvas(container) {
 
     // Update and draw ripples (puddles)
     ripples = ripples.filter((r) => {
-      r.life--;
+      r.life -= dt;
       if (r.life <= 0) return false;
 
       const progress = 1 - (r.life / r.maxLife); // 0 to 1
@@ -1087,8 +1174,7 @@ function updateOverlay(data) {
   if (container) {
     // Systematic clean up of other layouts' timers/canvas
     if (!ACTIVE_LAYOUT.startsWith('gokudera')) {
-      stopStormEmitter();
-      stopEloEmitter();
+      stopStormCanvas();
     }
     if (!ACTIVE_LAYOUT.startsWith('yamamoto')) {
       stopRainCanvas();
@@ -1106,12 +1192,8 @@ function updateOverlay(data) {
       renderYamamotoV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'gokudera-v') {
       renderGokuderaV(container, simplifiedPayload);
-      startStormEmitter(container);
-      startEloEmitter(container);
     } else if (ACTIVE_LAYOUT === 'gokudera-h') {
       renderGokuderaH(container, simplifiedPayload);
-      startStormEmitter(container);
-      startEloEmitter(container);
     } else {
       renderHibariH(container, simplifiedPayload);
     }
@@ -1248,9 +1330,24 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
   }
 }
 
-// Handle browser resuming from sleep/minimized state
+// Handle browser resuming from sleep/minimized state and canvas animation pauses
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
+  const container = getActiveLayoutContainer();
+
+  if (document.hidden) {
+    // Pause canvas loops immediately when tab is inactive to save CPU/GPU and prevent queue build-up
+    stopStormCanvas();
+    stopRainCanvas();
+  } else {
+    // Resume canvas loops immediately if active layout is Gokudera/Yamamoto
+    if (container) {
+      if (ACTIVE_LAYOUT.startsWith('gokudera')) {
+        startStormCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('yamamoto')) {
+        startRainCanvas(container);
+      }
+    }
+
     // 🛡️ WEB/PREVIEW GUARD: Only poll in real streaming environments (OBS/Streamlabs/TikTok).
     // Web browser views and preview iframes are snapshot-only — no polling on wake.
     const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;

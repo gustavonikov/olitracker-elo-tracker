@@ -819,64 +819,14 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   z-index: 1;
 }
 
-/* Background: Partículas de corrosão/degradação (Storm Flame) */
-.gokudera-h .storm-particles,
-.gokudera-v .storm-particles {
+/* Background: Partículas de corrosão/degradação (Storm Flame Canvas) */
+.gokudera-h .storm-canvas,
+.gokudera-v .storm-canvas {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  /* Splatter estático: manchas de chama espalhadas no fundo */
-  background:
-    radial-gradient(circle 18px at 10% 55%, rgba(200, 15, 15, 0.10), transparent 80%),
-    radial-gradient(circle 10px at 28% 20%, rgba(220, 25, 25, 0.08), transparent 80%),
-    radial-gradient(circle 24px at 62% 70%, rgba(190, 10, 10, 0.11), transparent 80%),
-    radial-gradient(circle 14px at 80% 30%, rgba(215, 20, 20, 0.09), transparent 80%),
-    radial-gradient(circle  8px at 92% 60%, rgba(200, 15, 15, 0.08), transparent 80%),
-    radial-gradient(circle 12px at 45% 85%, rgba(210, 18, 18, 0.07), transparent 80%);
-}
-
-/* Base: partícula de corrosão — aparece e dissolve sem expandir */
-.gokudera-h .storm-particles span,
-.gokudera-v .storm-particles span {
-  position: absolute;
-  mix-blend-mode: screen;
-  opacity: 0;
-}
-
-/* Ímpares: fragmento cristalino (diamante 45deg) */
-.gokudera-h .storm-particles span:nth-child(odd),
-.gokudera-v .storm-particles span:nth-child(odd) {
-  border-radius: 2px;
-  animation: storm-corrosion-crystal 6s infinite;
-}
-
-/* Pares: fragmento angular (não redondo) */
-.gokudera-h .storm-particles span:nth-child(even),
-.gokudera-v .storm-particles span:nth-child(even) {
-  border-radius: 1px;
-  animation: storm-corrosion-dot 6s infinite;
-}
-
-/* Position, size and delay generated via renderStormParticles() — overlay.js */
-
-/* Fragmento cristalino: aparece, gira e deriva para a direita — desintegração pela Storm Flame */
-@keyframes storm-corrosion-crystal {
-  0%         { opacity: 0;    transform: rotate(45deg) scale(0.8) translate(0, 0); }
-  5%         { opacity: 0.82; transform: rotate(45deg) scale(1)   translate(0, 0); }
-  60%        { opacity: 0.30; transform: rotate(58deg) scale(1)   translate(14px, -6px); }
-  85%        { opacity: 0;    transform: rotate(70deg) scale(0.9) translate(20px, -10px); }
-  86%, 100%  { opacity: 0;    transform: rotate(45deg) scale(0.8) translate(0, 0); }
-}
-
-
-/* Ponto de corrosão: aparece e deriva para a direita — dispersão pela Storm Flame */
-@keyframes storm-corrosion-dot {
-  0%         { opacity: 0;    transform: translate(0, 0); }
-  5%         { opacity: 0.75; transform: translate(0, 0); }
-  60%        { opacity: 0.28; transform: translate(12px, 8px); }
-  85%        { opacity: 0;    transform: translate(18px, 12px); }
-  86%, 100%  { opacity: 0;    transform: translate(0, 0); }
+  filter: drop-shadow(0 0 2px rgba(248, 113, 113, 0.85));
 }
 
 
@@ -922,6 +872,7 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
     46%   -5%
   );
   filter: drop-shadow(0 0 2px rgba(255, 30, 60, 0.90)) drop-shadow(0 0 6px rgba(200, 0, 0, 0.50));
+  animation: divider-glow-flicker 3s infinite ease-in-out;
 }
 .gokudera-h .o-divider::after {
   content: '';
@@ -974,6 +925,7 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
     -3%  45%
   );
   filter: drop-shadow(0 0 2px rgba(255, 30, 60, 0.90)) drop-shadow(0 0 6px rgba(200, 0, 0, 0.50));
+  animation: divider-glow-flicker 3s infinite ease-in-out;
 }
 .gokudera-v .o-divider-h::after {
   content: '';
@@ -1035,36 +987,12 @@ body#overlay-body.is-web .overlay-container.gokudera-v {
   position: relative;
 }
 
-/* Partícula emitida pelo texto UNREAL — emerge e dissolve pela Storm Flame */
-.storm-emit-particle {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 30, 60, 0.82);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 0;
-  animation: storm-emit-dissolve 1.6s ease-out forwards;
-  transition: transform 1.6s cubic-bezier(0.2, 0.6, 0.4, 1);
-}
 
-/* Partícula emitida pelo número ELO — fragmento que se desintegra pela Chama da Tempestade */
-.elo-emit-particle {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 80, 80, 0.65);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 0;
-  animation: storm-emit-dissolve 1.4s ease-out forwards;
-  transition: transform 1.4s cubic-bezier(0.2, 0.6, 0.4, 1);
-}
 
-@keyframes storm-emit-dissolve {
-  0%   { opacity: 0; }
-  15%  { opacity: 0.85; }
-  100% { opacity: 0; }
+/* Tremor e flutuação caótica no brilho do divider (Volcanic Pulse) */
+@keyframes divider-glow-flicker {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 30, 60, 0.90)) drop-shadow(0 0 5px rgba(200, 0, 0, 0.40)); }
+  50%      { filter: drop-shadow(0 0 3px rgba(255, 30, 60, 0.95)) drop-shadow(0 0 8px rgba(200, 0, 0, 0.60)); }
 }
 
 @keyframes storm-flame-sweep {
