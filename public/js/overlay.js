@@ -31,7 +31,7 @@ const ACTIVE_LAYOUT = (() => {
     ? window.NavigationService.getSearch()
     : window.location.search;
   const t = new URLSearchParams(search).get('layout') || 'hibari-h';
-  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v'];
+  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v'];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
 })();
 
@@ -381,7 +381,6 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
 
 /**
  * Renders the yamamoto-h (horizontal) layout into the given container.
- * Structurally identical to hibari-h — Rain Flame visual identity is 100% CSS.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -397,18 +396,18 @@ function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, curr
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="rain-splash" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <canvas class="rain-canvas" aria-hidden="true"></canvas>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
+  startRainCanvas(container);
 }
 
 /**
  * Renders the yamamoto-v (vertical) layout into the given container.
- * Structurally identical to hibari-v — Rain Flame visual identity is 100% CSS.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
@@ -424,13 +423,68 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
       <div class="o-elo-main">${currentElo} ELO</div>
       ${gainHtml}
     </div>
-    <div class="rain-splash" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <canvas class="rain-canvas" aria-hidden="true"></canvas>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
   else container.classList.remove('is-number-one');
   if (isElite500) container.classList.add('is-elite-500');
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
+  startRainCanvas(container);
+}
+
+/**
+ * Renders the gokudera-h (horizontal) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+  container.innerHTML = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider"></div>
+    <div class="overlay-section right">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+    <canvas class="storm-canvas" aria-hidden="true"></canvas>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+  startStormCanvas(container);
+}
+
+/**
+ * Renders the gokudera-v (vertical) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+  container.innerHTML = `
+    <div class="overlay-section top">
+      <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider-h"></div>
+    <div class="overlay-section bottom">
+      <div class="o-elo-main">${currentElo} ELO</div>
+      ${gainHtml}
+    </div>
+    <canvas class="storm-canvas" aria-hidden="true"></canvas>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+  startStormCanvas(container);
 }
 
 /**
@@ -479,6 +533,705 @@ function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, isNu
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
 }
+
+// ─── Storm Disintegration Canvas ─────────────────────────────────────────────
+/** @type {number|null} Animation frame ID for the active storm loop */
+let _stormAnimId = null;
+/** @type {Function|null} Resize handler to clean up */
+let _stormResizeHandler = null;
+/** @type {string|null} Unique ID of the active storm loop */
+let _activeStormId = null;
+
+/**
+ * Stops the storm disintegration canvas animation loop and cleans up.
+ */
+function stopStormCanvas() {
+  _activeStormId = null;
+  if (_stormAnimId !== null) {
+    window.cancelAnimationFrame(_stormAnimId);
+    _stormAnimId = null;
+  }
+  if (_stormResizeHandler !== null) {
+    window.removeEventListener('resize', _stormResizeHandler);
+    _stormResizeHandler = null;
+  }
+}
+
+/**
+ * Starts the storm disintegration canvas animation loop inside the container.
+ * Renders irregular ash flakes and dust peeling off and drifting in 3D (Thanos snap style).
+ *
+ * @param {HTMLElement} container - The active overlay container
+ */
+function startStormCanvas(container) {
+  stopStormCanvas();
+  if (document.hidden) return;
+
+  const canvas = container.querySelector('.storm-canvas');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const stormId = Math.random().toString(36).substring(2);
+  _activeStormId = stormId;
+
+  const STORM_PARTICLE_COUNT = 160;
+  const SOOT_COUNT = 35; // Separate ambient soot pool — never competes with tornado particles
+  const targets = [
+    { sel: '.o-rank-badge',            share: 0.22 },
+    { sel: '.o-elo-main',              share: 0.30 },
+    { sel: '.o-next-rank',             share: 0.23 },
+    { sel: '.o-elo-daily',             share: 0.21 },
+    { sel: '.o-divider, .o-divider-h', share: 0.04 }
+  ];
+
+  const activeTargets = [];
+  targets.forEach(t => {
+    const el = container.querySelector(t.sel);
+    if (el) activeTargets.push({ el, share: t.share, sel: t.sel });
+  });
+
+  let rects = [];
+  const updateSize = () => {
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+    const cRect = canvas.getBoundingClientRect();
+    rects = activeTargets.map(t => {
+      const r = t.el.getBoundingClientRect();
+      return {
+        left: r.left - cRect.left,
+        top: r.top - cRect.top,
+        width: r.width,
+        height: r.height,
+        share: t.share,
+        selector: t.sel
+      };
+    }).filter(t => t.width > 0 && t.height > 0);
+  };
+  updateSize();
+  _stormResizeHandler = updateSize;
+  window.addEventListener('resize', _stormResizeHandler);
+
+  // Helper to create a single particle
+  const createParticle = (rectList, isAmbient = false) => {
+    if (rectList.length === 0) return null;
+
+    const cx = canvas.width / 2;
+    const phase = Math.random() * Math.PI * 2;
+    const phaseSpeed = 0.11 + Math.random() * 0.06;
+    const isBorder = Math.random() < 0.20; // 20% particles peel off the borders
+    let isLeft = false;
+
+    let ry = 0;
+    let rx = 0;
+    let r = 0;
+    if (isBorder) {
+      ry = Math.random() * canvas.height;
+      isLeft = Math.random() < 0.30; // 30% on the left, 70% on the right (avoiding Unreal badge pollution)
+      rx = isLeft ? (3 + Math.random() * 5) : (canvas.width - 3 - Math.random() * 5);
+    } else {
+      ry = isAmbient ? Math.random() * (canvas.height + 15) : (canvas.height + 15);
+      const progressVal = Math.max(0, (canvas.height - ry) / (canvas.height || 1));
+      r = (12 + progressVal * 24) + Math.sin(ry * 0.06) * 5;
+      rx = cx + Math.sin(phase) * r;
+    }
+
+    const randLayer = Math.random();
+    let layer = 1; // midground (70%)
+    if (randLayer < 0.25) {
+      layer = 0; // background (25%)
+    } else if (randLayer > 0.95) {
+      layer = 2; // foreground (5%)
+    }
+
+    let size = 0.75 + Math.random() * 1.1;
+    if (isBorder) {
+      size = 0.4 + Math.random() * 0.5; // very small particles
+    }
+    if (layer === 0) {
+      size *= 0.5;
+    } else if (layer === 2) {
+      size *= 2.2;
+    }
+
+    const vertices = [];
+    const faces = [];
+
+    const w = size / 2;
+    vertices.push(
+      { x: -w, y: -w, z: -w },
+      { x:  w, y: -w, z: -w },
+      { x:  w, y:  w, z: -w },
+      { x: -w, y:  w, z: -w },
+      { x: -w, y: -w, z:  w },
+      { x:  w, y: -w, z:  w },
+      { x:  w, y:  w, z:  w },
+      { x: -w, y:  w, z:  w }
+    );
+    faces.push(
+      { indices: [0, 1, 2, 3], shade: 0.85 }, // Front
+      { indices: [5, 4, 7, 6], shade: 0.65 }, // Back
+      { indices: [4, 5, 1, 0], shade: 1.00 }, // Top
+      { indices: [3, 2, 6, 7], shade: 0.50 }, // Bottom
+      { indices: [4, 0, 3, 7], shade: 0.75 }, // Left
+      { indices: [1, 5, 6, 2], shade: 0.90 }  // Right
+    );
+
+    let vx = 0.8 + Math.random() * 0.8;
+    if (isBorder) {
+      vx *= isLeft ? 1 : -1; // Drift inward towards center
+    } else {
+      vx *= (Math.random() < 0.5 ? -1 : 1);
+    }
+    let vy = -0.15 + Math.random() * 0.3;
+    let decay = 0.0033 + Math.random() * 0.0033;
+
+    if (layer === 0) {
+      vx *= 0.45;
+      vy *= 0.45;
+      decay *= 0.65;
+    } else if (layer === 2) {
+      vx *= 1.8;
+      vy *= 1.8;
+      decay *= 2.2;
+    }
+
+    const rotX = Math.random() * Math.PI * 2;
+    const rotY = Math.random() * Math.PI * 2;
+    const vRotX = (Math.random() - 0.5) * 0.15;
+    const vRotY = (Math.random() - 0.5) * 0.15;
+
+    const life = isAmbient ? Math.random() : 1.0;
+
+    const fillRGB = { r: 255, g: 30, b: 60 };
+    const strokeRGB = { r: 244, g: 63, b: 94 };
+    const history = [];
+    const pullFactor = isBorder ? (0.04 + Math.random() * 0.04) : 0.38;
+
+    if (isBorder) {
+      decay *= 1.35;
+    }
+
+    return {
+      x: rx,
+      y: ry,
+      z: Math.cos(phase) * r,
+      vx,
+      vy,
+      size,
+      vertices,
+      faces,
+      rotX,
+      rotY,
+      vRotX,
+      vRotY,
+      phase,
+      phaseSpeed,
+      life,
+      decay,
+      fillRGB,
+      strokeRGB,
+      isAmbient,
+      layer,
+      history,
+      pullFactor
+    };
+  };
+
+  // Separate helper: creates a single ambient soot particle (simple 2D dot, no 3D cube)
+  const createSootParticle = () => {
+    const windDir = Math.random() < 0.70 ? 1 : -1; // 70% rightward, 30% leftward cross-wind
+    return {
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: windDir * (0.30 + Math.random() * 0.60),
+      vy: -(0.03 + Math.random() * 0.07),
+      size: 0.7 + Math.random() * 1.1,
+      life: Math.random(),
+      wobbleOffset: Math.random() * Math.PI * 2,
+      windDir
+    };
+  };
+
+  let particles = [];
+  for (let i = 0; i < STORM_PARTICLE_COUNT; i++) {
+    const p = createParticle(rects, true);
+    if (p) particles.push(p);
+  }
+
+  let sootParticles = [];
+  for (let i = 0; i < SOOT_COUNT; i++) {
+    sootParticles.push(createSootParticle());
+  }
+
+  let lastTime = window.performance.now();
+  const tick = () => {
+    if (!canvas.isConnected || _activeStormId !== stormId) {
+      return;
+    }
+    const now = window.performance.now();
+    let dt = (now - lastTime) / 16.666;
+    if (dt < 0) dt = 0;
+    if (dt > 3.0) dt = 1.0; // clamp to prevent jumps on tab wake
+    lastTime = now;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 0. Soot Pass — rendered first (behind tornado), simple 2D circles, no filter
+    ctx.filter = 'none';
+    sootParticles.forEach((s, i) => {
+      s.x += (s.vx + Math.sin(now * 0.0006 + s.wobbleOffset) * 0.3 * s.windDir) * dt;
+      s.y += s.vy * dt;
+      s.life -= 0.0012 * dt;
+      if (s.life <= 0 || s.x > canvas.width + 12 || s.x < -12 || s.y < -10) {
+        sootParticles[i] = createSootParticle();
+        // Respawn on the edge opposite to travel direction
+        sootParticles[i].x = sootParticles[i].windDir > 0 ? -2 : canvas.width + 2;
+        sootParticles[i].y = Math.random() * canvas.height;
+        return;
+      }
+      const sootAlpha = Math.min(s.life, 0.22);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(180, 20, 20, ${sootAlpha})`;
+      ctx.fill();
+    });
+
+    // Continuous individual emission
+    if (rects.length > 0 && particles.length < STORM_PARTICLE_COUNT) {
+      if (Math.random() < 0.65) {
+        const p = createParticle(rects, false);
+        if (p) particles.push(p);
+      }
+    }
+
+    // 1. Update Phase
+    particles.forEach((p, idx) => {
+      p.life -= p.decay * dt;
+
+      if (p.life <= 0) {
+        if (p.isAmbient) {
+          const newP = createParticle(rects, true);
+          if (newP) particles[idx] = newP;
+        } else {
+          particles[idx] = null;
+        }
+        return;
+      }
+
+      // Moving storm vortex center (tornado eye) sways slowly for fluid, natural drift
+      const cx = canvas.width / 2 + Math.sin(now * 0.00025) * 80;
+
+      // Tornado vertical rise speed (slowed down slightly for smooth visible loops)
+      const riseSpeed = 0.26 + Math.random() * 0.16;
+      p.y -= riseSpeed * dt;
+
+      // Funnel radius grows as the particle rises, styled as a wavy twisting cylinder
+      const progress = Math.max(0, (canvas.height - p.y) / (canvas.height || 1));
+      const funnelRadius = (12 + progress * 24) + Math.sin(p.y * 0.06 + now * 0.003) * 5;
+
+      // Increment angular phase (swirl slightly faster near the top to prevent edge clustering)
+      p.phase += p.phaseSpeed * (1.0 + progress * 0.65) * dt;
+
+      // Target 3D coordinates of orbit
+      const targetX = cx + Math.sin(p.phase) * funnelRadius;
+      const targetZ = Math.cos(p.phase) * funnelRadius;
+
+      // Interpolate towards 3D orbit (higher follow-speed for fluid motion without lag clumps)
+      const pull = p.pullFactor || 0.38;
+      p.x += (targetX - p.x) * pull * dt;
+      p.z = p.z || 0;
+      p.z += (targetZ - p.z) * pull * dt;
+
+      // Add high-frequency Curl Noise local turbulence to make it organic and wind-blown
+      const t = now * 0.007;
+      const scale = 0.02;
+      const curlX = Math.sin(p.y * scale + t) * Math.cos(p.x * scale * 0.8 - t) * 1.8;
+      const curlY = Math.cos(p.x * scale + t) * Math.sin(p.y * scale * 0.8 - t) * 0.8;
+
+      p.x += curlX * dt;
+      p.y += curlY * dt;
+
+      // Accelerated decay when particle exits the top of the canvas
+      if (p.y < 0) {
+        p.life -= 0.05 * dt;
+      }
+
+      // Dynamically assign layer based on z-depth for volumetric rendering compatibility
+      if (p.z < -40) {
+        p.layer = 0; // background
+      } else if (p.z > 60) {
+        p.layer = 2; // foreground
+      } else {
+        p.layer = 1; // midground
+      }
+
+      // Update history for Midground trails
+      if (p.layer === 1) {
+        p.history.push({ x: p.x, y: p.y });
+        if (p.history.length > 10) {
+          p.history.shift();
+        }
+      }
+    });
+
+    particles = particles.filter(p => p !== null);
+
+    // 2. Depth Sort Phase (Background first, then Midground, then Foreground)
+    const renderQueue = [...particles].sort((a, b) => a.layer - b.layer);
+
+    // 3. Render Phase
+    renderQueue.forEach(p => {
+      let opacity = 0;
+      if (p.life > 0.15) {
+        opacity = 0.40; // Lowered opacity for text readability and elegance
+      } else {
+        opacity = (p.life / 0.15) * 0.40;
+      }
+      if (p.layer === 0) {
+        opacity *= 0.15;
+      } else if (p.layer === 2) {
+        opacity *= 0.30;
+      }
+
+      const sizeMultiplier = Math.max(0.1, p.life);
+
+      p.rotX += p.vRotX * dt;
+      p.rotY += p.vRotY * dt;
+
+      const cosX = Math.cos(p.rotX);
+      const sinX = Math.sin(p.rotX);
+      const cosY = Math.cos(p.rotY);
+      const sinY = Math.sin(p.rotY);
+
+      // Project vertices
+      const projectedVertices = p.vertices.map(pt => {
+        const x0 = pt.x * sizeMultiplier;
+        const y0 = pt.y * sizeMultiplier;
+        const z0 = pt.z * sizeMultiplier;
+
+        const y1 = y0 * cosX - z0 * sinX;
+        const z1 = y0 * sinX + z0 * cosX;
+
+        const x2 = x0 * cosY + z1 * sinY;
+        const z2 = -x0 * sinY + z1 * cosY;
+
+        const finalX = x2;
+        const finalY = y1;
+
+        const perspectiveFactor = 300 / (300 - z2);
+        return {
+          x: p.x + finalX * perspectiveFactor,
+          y: p.y + finalY * perspectiveFactor,
+          z: z2
+        };
+      });
+
+      // Compute avgZ for each face
+      p.faces.forEach(f => {
+        let sumZ = 0;
+        f.indices.forEach(vIdx => {
+          sumZ += projectedVertices[vIdx].z;
+        });
+        f.avgZ = sumZ / f.indices.length;
+      });
+
+      // Painter's algorithm sort
+      const sortedFaces = [...p.faces].sort((a, b) => a.avgZ - b.avgZ);
+
+      // Apply Layer Blur
+      if (p.layer === 0) {
+        ctx.filter = 'blur(1.5px)';
+      } else if (p.layer === 2) {
+        ctx.filter = 'blur(4px)';
+      } else {
+        ctx.filter = 'none';
+      }
+
+      // Draw trails (tapering glowing ribbon) for Midground particles
+      if (p.layer === 1 && p.history.length > 1) {
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        for (let h = 1; h < p.history.length; h++) {
+          const p1 = p.history[h - 1];
+          const p2 = p.history[h];
+          const progress = h / p.history.length; // 0 to 1
+          const segWidth = 0.2 + progress * 1.0; // Thinner lines
+
+          // Thermodynamic trail colors (strictly red/crimson storm flame)
+          let rgb = '220, 38, 38'; // mid-life intense red
+          if (p.life > 0.8) {
+            rgb = '255, 80, 80';   // birth glowing light crimson
+          } else if (p.life < 0.3) {
+            rgb = '130, 20, 25';   // death cooling smoldering dark red
+          }
+
+          // Pass 1: Wider soft glow
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${opacity * 0.18 * progress})`;
+          ctx.lineWidth = segWidth * 2.5;
+          ctx.stroke();
+
+          // Pass 2: Thinner bright core
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${opacity * 0.45 * progress})`;
+          ctx.lineWidth = segWidth;
+          ctx.stroke();
+        }
+      }
+
+      // Thermodynamic Color Cycle (Birth -> Life -> Death)
+      let topColor = '';
+      let frontColor = '';
+      let sideColor = '';
+      let strokeColor = '';
+
+      if (p.life > 0.8) {
+        // Birth: Incandescent glowing crimson red (highly energetic)
+        topColor = `rgba(255, 80, 80, ${opacity})`;
+        frontColor = `rgba(239, 68, 68, ${opacity})`;
+        sideColor = `rgba(185, 28, 28, ${opacity})`;
+        strokeColor = `rgba(255, 120, 120, ${opacity})`;
+      } else if (p.life > 0.3) {
+        // Mid-life: Intense burning red/crimson
+        topColor = `rgba(220, 38, 38, ${opacity})`;
+        frontColor = `rgba(185, 28, 28, ${opacity})`;
+        sideColor = `rgba(127, 29, 29, ${opacity})`;
+        strokeColor = `rgba(239, 68, 68, ${opacity})`;
+      } else {
+        // Death: Cooling charcoal/dark-crimson ash (smoldering ember)
+        topColor = `rgba(40, 10, 12, ${opacity})`;
+        frontColor = `rgba(30, 8, 10, ${opacity})`;
+        sideColor = `rgba(20, 5, 5, ${opacity})`;
+        strokeColor = `rgba(153, 27, 27, ${opacity * 0.15})`;
+      }
+
+      // Draw faces
+      sortedFaces.forEach(f => {
+        ctx.beginPath();
+        f.indices.forEach((vIdx, ptIdx) => {
+          const pt = projectedVertices[vIdx];
+          if (ptIdx === 0) {
+            ctx.moveTo(pt.x, pt.y);
+          } else {
+            ctx.lineTo(pt.x, pt.y);
+          }
+        });
+        ctx.closePath();
+
+        let colorStr = '';
+        if (f.shade === 1.00) {
+          colorStr = topColor;
+        } else if (f.shade === 0.85) {
+          colorStr = frontColor;
+        } else {
+          colorStr = sideColor;
+        }
+
+        ctx.fillStyle = colorStr;
+        ctx.fill();
+
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 0.8;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      });
+    });
+
+    ctx.filter = 'none'; // reset filter
+    particles = particles.filter(p => p !== null);
+    _stormAnimId = window.requestAnimationFrame(tick);
+  };
+
+  _stormAnimId = window.requestAnimationFrame(tick);
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ─── Yamamoto Rain Canvas ────────────────────────────────────────────────────
+/** @type {number|null} Animation frame ID for the active rain loop */
+let _rainAnimId = null;
+/** @type {Function|null} Resize handler to clean up */
+let _rainResizeHandler = null;
+/** @type {string|null} Unique ID of the active rain loop */
+let _activeRainId = null;
+
+/**
+ * Stops the rain canvas animation loop and cleans up.
+ */
+function stopRainCanvas() {
+  _activeRainId = null;
+  if (_rainAnimId !== null) {
+    window.cancelAnimationFrame(_rainAnimId);
+    _rainAnimId = null;
+  }
+  if (_rainResizeHandler !== null) {
+    window.removeEventListener('resize', _rainResizeHandler);
+    _rainResizeHandler = null;
+  }
+}
+
+/**
+ * Starts the rain canvas animation loop inside the container.
+ *
+ * @param {HTMLElement} container - The active overlay container
+ */
+function startRainCanvas(container) {
+  stopRainCanvas();
+  if (document.hidden) return;
+
+  const canvas = container.querySelector('.rain-canvas');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const rainId = Math.random().toString(36).substring(2);
+  _activeRainId = rainId;
+
+  // Track window resize to keep canvas matching the container dimensions
+  let containerHeight = 0;
+  const updateSize = () => {
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+    containerHeight = container.clientHeight;
+  };
+  updateSize();
+  _rainResizeHandler = updateSize;
+  window.addEventListener('resize', _rainResizeHandler);
+
+  // Initialize rain drops: 42 drops for horizontal, ~26 for vertical
+  const isVertical = container.classList.contains('yamamoto-v');
+  const dropCount = isVertical ? 26 : 42;
+  const drops = [];
+
+  // Create a rain drop
+  const createDrop = (initialY = false) => {
+    const layer = Math.floor(Math.random() * 3); // 0 = background, 1 = midground, 2 = foreground
+    let vy = 0, length = 0, opacity = 0;
+
+    switch (layer) {
+      case 0: // background (distant, slow, thin)
+        vy = (0.3 + Math.random() * 0.15) * 4.6;
+        length = 2.5 + Math.random() * 1.0;
+        opacity = 0.12 + Math.random() * 0.08;
+        break;
+      case 1: // midground (medium)
+        vy = (0.55 + Math.random() * 0.2) * 4.6;
+        length = 4.5 + Math.random() * 1.5;
+        opacity = 0.24 + Math.random() * 0.08;
+        break;
+      case 2: // foreground (close, slower, thick)
+        vy = (0.85 + Math.random() * 0.3) * 4.6;
+        length = 6.5 + Math.random() * 2.0;
+        opacity = 0.35 + Math.random() * 0.10;
+        break;
+    }
+
+    return {
+      x: Math.random() * canvas.width,
+      y: initialY ? Math.random() * containerHeight : -20 - Math.random() * 30,
+      vy,
+      length,
+      opacity,
+      layer
+    };
+  };
+
+  // Populate initial drops
+  for (let i = 0; i < dropCount; i++) {
+    drops.push(createDrop(true));
+  }
+
+  // Active ripples list
+  let ripples = [];
+
+  const spawnSplash = (x, y) => {
+    // Spawn expanding ripple (puddle)
+    ripples.push({
+      x,
+      y,
+      maxR: 14 + Math.random() * 5, // final width radius matching scaleX(3.5)
+      life: 20, // matches the 0.33s (20 frames at 60fps) visible window
+      maxLife: 20
+    });
+  };
+
+  let lastTime = window.performance.now();
+  // Animation frame loop
+  const frame = () => {
+    if (!canvas.isConnected || _activeRainId !== rainId) {
+      return;
+    }
+    const now = window.performance.now();
+    let dt = (now - lastTime) / 16.666;
+    if (dt < 0) dt = 0;
+    if (dt > 3.0) dt = 1.0; // clamp to prevent jumps on tab wake
+    lastTime = now;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Update and draw drops
+    drops.forEach((d) => {
+      d.y += d.vy * dt;
+
+      // Reset drop if it exits bottom of the visible container
+      if (d.y > containerHeight) {
+        if (Math.random() < 0.14) { // 14% chance to spawn a ripple for a serene, uncluttered vibe
+          spawnSplash(d.x, containerHeight);
+        }
+        Object.assign(d, createDrop(false));
+      }
+
+      // Draw drop line (perfectly vertical)
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${d.opacity})`;
+      ctx.lineWidth = d.layer === 2 ? 1.5 : 1.0;
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x, d.y - d.length);
+      ctx.stroke();
+    });
+
+    // Update and draw ripples (puddles)
+    ripples = ripples.filter((r) => {
+      r.life -= dt;
+      if (r.life <= 0) return false;
+
+      const progress = 1 - (r.life / r.maxLife); // 0 to 1
+
+      // Interpolate radiusX and radiusY matching the original CSS scale keyframes
+      const radiusX = 2 + (r.maxR - 2) * progress;
+      const radiusY = 1.5 + (r.maxR * 0.314 - 1.5) * progress;
+
+      // Interpolate alpha matching the original CSS opacity decay curve
+      let alpha = 0;
+      if (progress <= 0.6) {
+        alpha = 0.65 - 0.51 * (progress / 0.6);
+      } else {
+        alpha = 0.14 * (1 - (progress - 0.6) / 0.4);
+      }
+
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+      ctx.lineWidth = 1.0;
+      // Draw ellipse with bottom edge pinned slightly inside containerHeight (matching transform-origin: center bottom)
+      ctx.ellipse(r.x, containerHeight - radiusY - 3, radiusX, radiusY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      return true;
+    });
+
+    _rainAnimId = window.requestAnimationFrame(frame);
+  };
+
+  _rainAnimId = window.requestAnimationFrame(frame);
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 function updateOverlay(data) {
   const container = getActiveLayoutContainer();
@@ -531,9 +1284,25 @@ function updateOverlay(data) {
   const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
   if (rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari')) rankClass += ' rank-elite-500';
 
+  // Resolve layout-specific crown colors
+  let crownStroke = '#fbbf24'; // Default gold (Hibari / Simplified)
+  let crownFill = 'rgba(251, 191, 36, 0.15)';
+  let crownGlow = 'rgba(251, 191, 36, 0.5)';
+
+  if (ACTIVE_LAYOUT.startsWith('gokudera')) {
+    crownStroke = '#ff3355'; // Storm neon red
+    crownFill = 'rgba(255, 51, 85, 0.15)';
+    crownGlow = 'rgba(255, 51, 85, 0.5)';
+  } else if (ACTIVE_LAYOUT.startsWith('yamamoto')) {
+    crownStroke = '#00f0ff'; // Rain neon cyan
+    crownFill = 'rgba(0, 240, 255, 0.15)';
+    crownGlow = 'rgba(0, 240, 255, 0.5)';
+  }
+
   // Special styling for Number 1
   const isNumberOne = /^#1\b/.test(rank);
-  const rankDisplay = isNumberOne ? `<span class="o-rank-icon">👑</span> ${rank}` : rank;
+  const crownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const rankDisplay = isNumberOne ? `<span class="o-rank-icon">${crownSvg}</span> ${rank}` : rank;
 
   let gainHtml = '';
   if (isPositive) {
@@ -609,7 +1378,8 @@ function updateOverlay(data) {
   // preserving the Oli API snapshot which updates faster than the 5-min LB cron.
   const snapshotRank = data.headerRank || rank;
   const snapshotIsNumberOne = /^#1\b/.test(snapshotRank);
-  const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">👑</span> ${snapshotRank}` : snapshotRank;
+  const snapshotCrownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">${snapshotCrownSvg}</span> ${snapshotRank}` : snapshotRank;
   let snapshotRankClass = 'rank-unreal';
   const snapshotRankLower = snapshotRank.toLowerCase();
   if (snapshotRankLower.includes('champion')) snapshotRankClass = 'rank-champion';
@@ -638,6 +1408,14 @@ function updateOverlay(data) {
   const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
+    // Systematic clean up of other layouts' timers/canvas
+    if (!ACTIVE_LAYOUT.startsWith('gokudera')) {
+      stopStormCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('yamamoto')) {
+      stopRainCanvas();
+    }
+
     if (ACTIVE_LAYOUT === 'hibari-v') {
       renderHibariV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-h') {
@@ -648,6 +1426,10 @@ function updateOverlay(data) {
       renderYamamotoH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'yamamoto-v') {
       renderYamamotoV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'gokudera-v') {
+      renderGokuderaV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'gokudera-h') {
+      renderGokuderaH(container, simplifiedPayload);
     } else {
       renderHibariH(container, simplifiedPayload);
     }
@@ -784,9 +1566,24 @@ async function runRefreshLoop(trigger = 'scheduled_refresh') {
   }
 }
 
-// Handle browser resuming from sleep/minimized state
+// Handle browser resuming from sleep/minimized state and canvas animation pauses
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
+  const container = getActiveLayoutContainer();
+
+  if (document.hidden) {
+    // Pause canvas loops immediately when tab is inactive to save CPU/GPU and prevent queue build-up
+    stopStormCanvas();
+    stopRainCanvas();
+  } else {
+    // Resume canvas loops immediately if active layout is Gokudera/Yamamoto
+    if (container) {
+      if (ACTIVE_LAYOUT.startsWith('gokudera')) {
+        startStormCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('yamamoto')) {
+        startRainCanvas(container);
+      }
+    }
+
     // 🛡️ WEB/PREVIEW GUARD: Only poll in real streaming environments (OBS/Streamlabs/TikTok).
     // Web browser views and preview iframes are snapshot-only — no polling on wake.
     const search = window.NavigationService ? window.NavigationService.getSearch() : window.location.search;

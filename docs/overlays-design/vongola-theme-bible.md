@@ -4,7 +4,7 @@ Mapeamento canônico de personagens de **Katekyo Hitman Reborn** para temas de o
 Cada personagem define uma paleta de cores, personalidade visual e estilo de layout.
 
 > **Convenção de nomenclatura:** `<personagem>-h` (horizontal) / `<personagem>-v` (vertical)
-> **Implementado:** hibari-h ✅ | hibari-v ✅ | yamamoto-h ✅ | yamamoto-v ✅
+> **Implementado:** hibari-h ✅ | hibari-v ✅ | yamamoto-h ✅ | yamamoto-v ✅ | gokudera-h ✅ | gokudera-v ✅
 
 ---
 
@@ -62,10 +62,10 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | **Hex** | `#dc2626` (base) · `#f87171` (glow) |
 | **Personalidade** | Intenso, explosivo, leal ao extremo, arrogante com os outros. Dinossauro de naipe. |
 | **Vibe do overlay** | High contrast, angular, urgente. Vermelho que não descansa. |
-| **CSS core** | `background: rgba(12,5,5,0.97)` · bordas crimson · glow-pulse vermelho · tipografia mais apertada |
-| **Diferencial** | O mais "alarmante" visualmente — ideal para jogadores agressivos e playstyles de pressão. |
-| **Layouts** | gokudera-h · gokudera-v |
-| **Status** | 🎯 Futuro |
+| **CSS core** | `background: linear-gradient(to right, rgb(8 0 0/97%) → rgb(20 2 2/97%))` · sem borda (isolamento de cor) · divider rachadura (clip-path 13 pontos, ponta no topo) · storm explosions (8 spans, soft-starburst 12 pontas, `filter: blur(1px)`, `mix-blend-mode: screen`) · `storm-flame-sweep` no rank Unreal |
+| **Diferencial** | Sem glow periférico — fundo escuríssimo faz os elementos vermelhos (explosões, rachadura, rank) dominarem por contraste puro. |
+| **Layouts** | gokudera-h ✅ · gokudera-v ✅ |
+| **Status** | ✅ Implementado |
 
 ---
 
@@ -238,7 +238,7 @@ Mapeamento indica se valem um tema próprio ou se são redundantes.
 | --- | --- | --- | --- | --- |
 | `hibari` | Hibari Kyoya | Guardião (Cloud) | P0 | ✅ Fase 1 |
 | `yamamoto` | Takeshi Yamamoto | Guardião (Rain) | P1 | ✅ Implementado |
-| `gokudera` | Hayato Gokudera | Guardião (Storm) | P1 | 🎯 Futuro |
+| `gokudera` | Hayato Gokudera | Guardião (Storm) | P1 | ✅ Implementado |
 | `tsuna` | Tsunayoshi Sawada | Guardião (Sky) | P1 | 🎯 Futuro |
 | `ryohei` | Ryohei Sasagawa | Guardião (Sun) | P2 | 🎯 Futuro |
 | `mukuro` | Mukuro Rokudo | Guardião (Mist) | P1 | 🎯 Futuro |
@@ -283,6 +283,34 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 | `rain-splash-ripple` | `.rain-splash span` | 0.50s loop | Ondulação/respingo de água na borda inferior | Sempre (delays mapeados) |
 
 > **Coerência visual (Rain-Sync):** A animação `rain-drops` e `rain-splash-ripple` compartilham a mesma velocidade de ciclo de `0.50s` (~20% mais rápido que o original 0.62s). Os delays individuais de cada ripple (`animation-delay`) são calculados proporcionalmente com base na distância de queda vertical e na velocidade das colunas de chuva correspondentes.
+
+### Implementadas (Gokudera — Storm Flame)
+
+| Animação | Elemento | Duração | Natureza | Trigger |
+| --- | --- | --- | --- | --- |
+| `storm-ember-a` | `.storm-particles span:nth-child(odd)` | 6s loop | Flash instantâneo (0→3%) + dissipação lenta com expansão (3→22%) | Sempre (delays staggerados) |
+| `storm-ember-b` | `.storm-particles span:nth-child(even)` | 6s loop | Idem, opacity/scale menores — explosão satélite | Sempre (delays staggerados) |
+| `storm-flame-sweep` | `.rank-unreal` | 10s loop | Gradient sweep horizontal vermelho no texto do rank Unreal | Sempre |
+| `divider-crack-shimmer` | `.gokudera-h .o-divider::after` | 2.2s loop | Faixa de luz percorrendo a rachadura vertical de cima a baixo | Sempre |
+| `divider-crack-shimmer-v` | `.gokudera-v .o-divider-h::after` | 2.2s loop | Faixa de luz percorrendo a rachadura horizontal da esquerda à direita | Sempre |
+
+**Emitters dinâmicos (JS — `overlay.js`):**
+
+| Emitter | Target | Intervalo | Partículas/burst | Cor | Direção |
+| --- | --- | --- | --- | --- | --- |
+| `startStormEmitter` | `.rank-unreal` | 480ms | ~8 (10 zonas, skip 25%/5%) | branco (`rgba(255,255,255,0.82)`) | →direita ±35° |
+| `startEloEmitter` | `.o-elo-main` | 650ms | ~5 (6 zonas, skip 20%) | branco (`rgba(255,255,255,0.65)`) | →direita ±35° |
+| `soot particles` | background canvas | contínuo | 35 (ambient pool) | vermelho (`rgba(180,20,20,0.22)`) | →direita (70% wind bias) |
+
+> **Semântica de cor:** Partículas dinâmicas (emitters) = fragmentos de matéria desintegrada pela Storm Flame = branco brilhante. Spans estáticos (`.storm-particles`) = aura passiva da Storm Flame = branco (rgba(255,255,255,0.82–0.90)). A Storm Flame em si é expressa pelo crimson do texto UNREAL e pelo divider.
+>
+> **Decisão de isolamento de cor:** Container sem `box-shadow: inset` vermelho. Fundo escuríssimo sem glow periférico faz os elementos vermelhos (rank, rachadura) dominarem por contraste — qualquer glow de borda dilui o vermelho intencional.
+>
+> **Shape das explosões:** `clip-path: polygon()` 12 pontas com `inner_r = 76% × outer_r` — soft starburst (bumps curtos). `filter: blur(1px)` suaviza bordas. `mix-blend-mode: screen` para composição aditiva.
+>
+> **Hierarquia de tamanho:** Spans 33–36 (direita). Spans 3, 6, 8 reposicionados para base-esquerda para não competir com a área do emitter do UNREAL.
+>
+> **Divider rachadura:** Polígono orgânico de 26 pontos (H) / 22 pontos (V) com largura variável (4%–16%). Gradiente vertical: `rgb(28 2 3)` escuro nas bordas → branco no centro — estrutura idêntica à Storm Flame (exterior escuro, núcleo brilhante). Rachadura horizontal tem gradiente invertido: vermelho nas pontas, branco no centro (crack se abrindo, perdendo cor).
 
 ### Regras para Novos Temas
 

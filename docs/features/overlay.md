@@ -8,7 +8,7 @@ The Overlay is a high-fidelity, real-time ELO HUD designed for broadcasters (OBS
 
 The overlay UI is optically balanced for clarity at any scale:
 
-* **Rank Badge & The Crown 👑:** Displays the current rank emblem. If ranked **#1**, a golden crown is rendered.
+* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Hibari/Simplified, Storm Red (`#ff3355`) for Gokudera, and Rain Cyan (`#00f0ff`) for Yamamoto.
 * **ELO Precision:** Shows true current standing. For the #1 player, dynamically shows the **ELO Lead** over the runner-up.
 * **Progress Bar:**
   * **Standard:** Shows "ELO Needed to [Next Rank]".
@@ -140,6 +140,8 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 | `simplified-v` | — | Vertical (rank top / ELO bottom, no daily gain) | ✅ Implemented |
 | `yamamoto-h` | Yamamoto 🌧️ (Rain) | Horizontal (rank left / ELO right) | ✅ Implemented |
 | `yamamoto-v` | Yamamoto 🌧️ (Rain) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `gokudera-h` | Gokudera 🌪️ (Storm) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `gokudera-v` | Gokudera 🌪️ (Storm) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 
 > **Fallback:** If `?layout=` is absent or invalid, the system defaults to `hibari-h` with zero console error.
 
@@ -153,7 +155,7 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 
 * The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
 * The preview iframe updates in real time when the layout changes.
-* OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `236×64px`, `hibari-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`.
+* OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `236×64px`, `hibari-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`, `gokudera-h` → `330×70px`, `gokudera-v` → `164×100px`.
 
 ### FOIT Prevention (Flash of Incorrect Style)
 
@@ -169,7 +171,7 @@ The displayed ELO value and rank position use **different data sources** dependi
 
 | Layout family | ELO source | Rank source | Rationale |
 | --- | --- | --- | --- |
-| `hibari-h`, `hibari-v` | Match history — `days[0].currentElo` | Match history — `days[0].rank` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
+| `hibari-h`, `hibari-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v` | Match history — `days[0].currentElo` | Match history — `days[0].rank` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
 | `simplified-h`, `simplified-v` | Real-time API snapshot — `headerElo` (`ranked_stats.elo`) | Real-time API snapshot — `headerRank` (`ranked_stats.rank`) | No daily gain displayed, so consistency with `netChange` is not required. Both fields always reflect the post-match state, even when the match history bucket is stale (profile cold). |
 
 **Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` and `ranked_stats.rank` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` and `days[0].rank` reflect the pre-match values while `headerElo`/`headerRank` reflect the post-match state.
@@ -190,14 +192,14 @@ When the active layout is `simplified-h` or `simplified-v`, `overlay.js` appends
 
 | Layout | `previousElo` stored in `eloMemory` | Server comparison source (`currentEloForDetection`) |
 | --- | --- | --- |
-| `hibari-h`, `hibari-v` | `data.days[0].currentElo` | `currentElo` (match history) |
+| `hibari-h`, `hibari-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v` | `data.days[0].currentElo` | `currentElo` (match history) |
 | `simplified-h`, `simplified-v` | `data.headerElo` (snapshot) | `result.headerElo \|\| currentElo` |
 
 **Cold-start fallback (no `previousEloOverride` in request):**
 
 | Layout | Server fallback source |
 | --- | --- |
-| hibari | `cachedEntry.data.days[0].currentElo` |
+| hibari / yamamoto / gokudera | `cachedEntry.data.days[0].currentElo` |
 | simplified | `cachedEntry.data.headerElo` |
 
 If both `eloMemory` and `searchCache` are empty (page reload + cold instance), `previousElo = 0` and no change is detected on the first poll — same behavior for all layouts.
