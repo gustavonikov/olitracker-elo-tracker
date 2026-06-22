@@ -576,7 +576,7 @@ function startStormCanvas(container) {
   const stormId = Math.random().toString(36).substring(2);
   _activeStormId = stormId;
 
-  const STORM_PARTICLE_COUNT = 160;
+  const STORM_PARTICLE_COUNT = 150;
   const SOOT_COUNT = 30; // Separate ambient soot pool — never competes with tornado particles
   const targets = [
     { sel: '.o-rank-badge',            share: 0.22 },
@@ -620,7 +620,7 @@ function startStormCanvas(container) {
     const cx = canvas.width / 2;
     const phase = Math.random() * Math.PI * 2;
     const phaseSpeed = 0.11 + Math.random() * 0.06;
-    const isBorder = Math.random() < 0.20; // 20% particles peel off the borders
+    const isBorder = Math.random() < 0.10; // 10% particles peel off the borders
     let isLeft = false;
 
     let ry = 0;
@@ -678,10 +678,9 @@ function startStormCanvas(container) {
       { indices: [1, 5, 6, 2], shade: 0.90 }  // Right
     );
 
-    let vx = 0.8 + Math.random() * 0.8;
-    if (isBorder) {
-      vx *= isLeft ? 1 : -1; // Drift inward towards center
-    } else {
+    // Suction physics: border particles start at rest — vortex force accelerates them inward
+    let vx = isBorder ? 0 : (0.8 + Math.random() * 0.8);
+    if (!isBorder) {
       vx *= (Math.random() < 0.5 ? -1 : 1);
     }
     let vy = -0.15 + Math.random() * 0.3;
@@ -707,7 +706,8 @@ function startStormCanvas(container) {
     const fillRGB = { r: 255, g: 30, b: 60 };
     const strokeRGB = { r: 244, g: 63, b: 94 };
     const history = [];
-    const pullFactor = isBorder ? (0.04 + Math.random() * 0.04) : 0.38;
+    // Border particles use force-based suction — pullFactor only applies to tornado particles
+    const pullFactor = isBorder ? 0 : 0.38;
 
     if (isBorder) {
       decay *= 1.35;
@@ -733,6 +733,8 @@ function startStormCanvas(container) {
       fillRGB,
       strokeRGB,
       isAmbient,
+      isBorder,
+      borderDir: isBorder ? (isLeft ? 1 : -1) : 0, // fixed birth direction — never reverses
       layer,
       history,
       pullFactor
@@ -869,20 +871,35 @@ function startStormCanvas(container) {
       const targetX = cx + Math.sin(p.phase) * funnelRadius;
       const targetZ = Math.cos(p.phase) * funnelRadius;
 
-      // Interpolate towards 3D orbit (higher follow-speed for fluid motion without lag clumps)
-      const pull = p.pullFactor || 0.38;
-      p.x += (targetX - p.x) * pull * dt;
+      // x-movement: border = age-based velocity (slow at birth, fast at death);
+      //             since particles spawn at edge (life=1) and die near center (life≈0),
+      //             the visual reads: distant=slow, near=fast (natural suction feel)
+      if (p.isBorder) {
+        const ageProgress = 1 - p.life;             // 0=freshly spawned → 1=about to die
+        const baseSpeed = 1.2 + ageProgress * 3.0; // 1.2→4.2 px/frame over lifetime
+        p.x += p.borderDir * baseSpeed * dt;        // fixed birth direction — never reverses at center
+        // Absorption zone: rapid fade when entering the tornado eye (~30px radius)
+        if (Math.abs(p.x - cx) < 30) {
+          p.life -= 0.08 * dt;
+        }
+      } else {
+        const pull = p.pullFactor || 0.38;
+        p.x += (targetX - p.x) * pull * dt;
+      }
       p.z = p.z || 0;
-      p.z += (targetZ - p.z) * pull * dt;
+      p.z += (targetZ - p.z) * (p.pullFactor || 0.38) * dt;
 
       // Add high-frequency Curl Noise local turbulence to make it organic and wind-blown
       const t = now * 0.007;
       const scale = 0.02;
       const curlX = Math.sin(p.y * scale + t) * Math.cos(p.x * scale * 0.8 - t) * 1.8;
       const curlY = Math.cos(p.x * scale + t) * Math.sin(p.y * scale * 0.8 - t) * 0.8;
+      // Border particles: zero vertical curl so riseSpeed governs y cleanly (no up/down wobble)
+      const curlScaleX = p.isBorder ? 0.1 : 1.0;
+      const curlScaleY = p.isBorder ? 0.0 : 1.0;
 
-      p.x += curlX * dt;
-      p.y += curlY * dt;
+      p.x += curlX * curlScaleX * dt;
+      p.y += curlY * curlScaleY * dt;
 
       // Accelerated decay when particle exits the top of the canvas
       if (p.y < 0) {
