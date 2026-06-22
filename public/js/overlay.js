@@ -1154,9 +1154,9 @@ function startRainCanvas(container) {
   _rainResizeHandler = updateSize;
   window.addEventListener('resize', _rainResizeHandler);
 
-  // Initialize rain drops: 42 drops for horizontal, ~26 for vertical
+  // Initialize rain drops: 56 drops for horizontal, ~34 for vertical
   const isVertical = container.classList.contains('yamamoto-v');
-  const dropCount = isVertical ? 26 : 42;
+  const dropCount = isVertical ? 34 : 56;
   const drops = [];
 
   // Create a rain drop
@@ -1166,17 +1166,17 @@ function startRainCanvas(container) {
 
     switch (layer) {
       case 0: // background (distant, slow, thin)
-        vy = (0.3 + Math.random() * 0.15) * 4.6;
+        vy = (0.3 + Math.random() * 0.15) * 5.1;
         length = 2.5 + Math.random() * 1.0;
         opacity = 0.12 + Math.random() * 0.08;
         break;
       case 1: // midground (medium)
-        vy = (0.55 + Math.random() * 0.2) * 4.6;
+        vy = (0.55 + Math.random() * 0.2) * 5.1;
         length = 4.5 + Math.random() * 1.5;
         opacity = 0.24 + Math.random() * 0.08;
         break;
       case 2: // foreground (close, slower, thick)
-        vy = (0.85 + Math.random() * 0.3) * 4.6;
+        vy = (0.85 + Math.random() * 0.3) * 5.1;
         length = 6.5 + Math.random() * 2.0;
         opacity = 0.35 + Math.random() * 0.10;
         break;
