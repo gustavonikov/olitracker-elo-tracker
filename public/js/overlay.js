@@ -576,7 +576,7 @@ function startStormCanvas(container) {
   const stormId = Math.random().toString(36).substring(2);
   _activeStormId = stormId;
 
-  const STORM_PARTICLE_COUNT = 150;
+  const STORM_PARTICLE_COUNT = 160;
   const SOOT_COUNT = 30; // Separate ambient soot pool — never competes with tornado particles
   const targets = [
     { sel: '.o-rank-badge',            share: 0.22 },
@@ -620,7 +620,7 @@ function startStormCanvas(container) {
     const cx = canvas.width / 2;
     const phase = Math.random() * Math.PI * 2;
     const phaseSpeed = 0.1155 + Math.random() * 0.063;
-    const isBorder = Math.random() < 0.10; // 10% particles peel off the borders
+    const isBorder = Math.random() < 0.15; // 15% particles peel off the borders
     let isLeft = false;
 
     let ry = 0;
@@ -647,7 +647,7 @@ function startStormCanvas(container) {
 
     let size = 0.75 + Math.random() * 1.1;
     if (isBorder) {
-      size = 0.4 + Math.random() * 0.5; // very small particles
+      size = 0.5 + Math.random() * 0.5; // very small particles
     }
     if (layer === 0) {
       size *= 0.5;
