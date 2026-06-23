@@ -768,10 +768,10 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
 /* -- gokudera-h: Horizontal Layout -- */
 .overlay-container.gokudera-h {
   background: linear-gradient(to right,
-    rgb(8 0 0 / 97%) 0%,
-    rgb(20 2 2 / 97%) 40%,
-    rgb(20 2 2 / 97%) 60%,
-    rgb(8 0 0 / 97%) 100%);
+    rgb(8 0 0) 0%,
+    rgb(20 2 2) 40%,
+    rgb(20 2 2) 60%,
+    rgb(8 0 0) 100%);
   border: none;
   overflow: visible;
   box-shadow: none;
@@ -786,10 +786,10 @@ body#overlay-body.is-web .overlay-container.yamamoto-v {
   min-height: fit-content;
   padding: 0;
   background: linear-gradient(to bottom,
-    rgb(8 0 0 / 97%) 0%,
-    rgb(20 2 2 / 97%) 40%,
-    rgb(20 2 2 / 97%) 60%,
-    rgb(8 0 0 / 97%) 100%);
+    rgb(8 0 0) 0%,
+    rgb(20 2 2) 40%,
+    rgb(20 2 2) 60%,
+    rgb(8 0 0) 100%);
   border: none;
   overflow: visible;
   box-shadow: none;
