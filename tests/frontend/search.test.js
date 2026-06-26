@@ -78,6 +78,25 @@ describe('Search Expansion & Defense (search.js / ui.js)', () => {
       expect(dropdown.style.display).toBe('none');
     });
 
+    test('[null guard] does not crash when topUnrealPlayers contains entries with null or missing name', () => {
+      const input = document.querySelector('[data-id="main-search-input"]');
+      input.value = '';
+
+      const topPlayersWithNulls = [
+        { name: null, rank: 1 },
+        { name: 'ValidPlayer', rank: 2 },
+        { rank: 3 }
+      ];
+
+      expect(() => {
+        window.renderSearchDropdown(input, topPlayersWithNulls);
+      }).not.toThrow();
+
+      const dropdown = document.getElementById('search-dropdown');
+      expect(dropdown.innerHTML).toContain('ValidPlayer');
+      expect(dropdown.innerHTML).not.toContain('null');
+    });
+
     test('renders categories (Favorites, Recent) in correct order', () => {
       window.getFavorites.mockReturnValue(['FavA']);
       window.getHistory.mockReturnValue(['HistB']);
