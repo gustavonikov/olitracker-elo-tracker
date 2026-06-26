@@ -1157,6 +1157,8 @@ function startRainCanvas(container) {
   // Initialize rain drops: 64 drops for horizontal, ~39 for vertical
   const isVertical = container.classList.contains('yamamoto-v');
   const dropCount = isVertical ? 39 : 64;
+  // Vertical layout has a taller canvas — boost speed so cadence feels equivalent to horizontal
+  const VERTICAL_SPEED_MULT = isVertical ? 1.25 : 1.0;
   const drops = [];
 
   // Create a rain drop
@@ -1166,17 +1168,17 @@ function startRainCanvas(container) {
 
     switch (layer) {
       case 0: // background (distant, slow, thin)
-        vy = (0.3 + Math.random() * 0.15) * 5.36;
+        vy = (0.3 + Math.random() * 0.15) * 5.36 * VERTICAL_SPEED_MULT;
         length = 2.5 + Math.random() * 1.0;
         opacity = 0.12 + Math.random() * 0.08;
         break;
       case 1: // midground (medium)
-        vy = (0.55 + Math.random() * 0.2) * 5.36;
+        vy = (0.55 + Math.random() * 0.2) * 5.36 * VERTICAL_SPEED_MULT;
         length = 4.5 + Math.random() * 1.5;
         opacity = 0.24 + Math.random() * 0.08;
         break;
       case 2: // foreground (close, slower, thick)
-        vy = (0.85 + Math.random() * 0.3) * 5.36;
+        vy = (0.85 + Math.random() * 0.3) * 5.36 * VERTICAL_SPEED_MULT;
         length = 6.5 + Math.random() * 2.0;
         opacity = 0.35 + Math.random() * 0.10;
         break;
@@ -1224,6 +1226,13 @@ function startRainCanvas(container) {
     lastTime = now;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Clip all drawing to the canvas bounds so drops never visually overflow
+    // the container (yamamoto containers use overflow:visible for glow effects).
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, canvas.height);
+    ctx.clip();
 
     // Update and draw drops
     drops.forEach((d) => {
@@ -1274,6 +1283,7 @@ function startRainCanvas(container) {
       return true;
     });
 
+    ctx.restore(); // Release canvas clip
     _rainAnimId = window.requestAnimationFrame(frame);
   };
 
