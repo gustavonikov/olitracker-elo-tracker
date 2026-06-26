@@ -576,6 +576,10 @@ function startStormCanvas(container) {
   const stormId = Math.random().toString(36).substring(2);
   _activeStormId = stormId;
 
+  // Vertical layout has a taller canvas — boost riseSpeed so cadence feels equivalent to horizontal
+  const isVertical = container.classList.contains('gokudera-v');
+  const VERTICAL_SPEED_MULT = isVertical ? 1.25 : 1.0;
+
   const STORM_PARTICLE_COUNT = 160;
   const SOOT_COUNT = 30; // Separate ambient soot pool — never competes with tornado particles
   const targets = [
@@ -857,7 +861,7 @@ function startStormCanvas(container) {
       const cx = canvas.width / 2 + Math.sin(now * 0.0002625) * 80;
 
       // Tornado vertical rise speed (slowed down slightly for smooth visible loops)
-      const riseSpeed = 0.273 + Math.random() * 0.168;
+      const riseSpeed = (0.273 + Math.random() * 0.168) * VERTICAL_SPEED_MULT;
       p.y -= riseSpeed * dt;
 
       // Funnel radius grows as the particle rises, styled as a wavy twisting cylinder
