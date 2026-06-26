@@ -76,6 +76,9 @@ async function scrapeTopPlayers(source = 'cron') {
       }
 
       for (const item of data) {
+        // Guard: Oli API occasionally returns entries with null/missing username
+        // (deleted or anonymous players). Skip them to prevent downstream crashes.
+        if (!item.username) continue;
         allPlayers.push({ rank: item.rank, name: item.username, elo: item.elo });
       }
 

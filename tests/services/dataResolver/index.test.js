@@ -94,6 +94,22 @@ describe('Data Resolver Orchestrator (index.js)', () => {
 
       await expect(scrapeTopPlayers('cron')).rejects.toThrow('ECONNREFUSED');
     });
+
+    test('[null guard] skips entries with null or missing username without crashing', async () => {
+      const payload = [
+        { user_id: 'abc', username: null, rank: 1, division: 21, elo: 125973 },
+        { user_id: 'def', username: 'ValidPlayer', rank: 2, division: 21, elo: 110505 },
+        { user_id: 'ghi', rank: 3, division: 21, elo: 90000 }
+      ];
+      global.fetch = jest.fn()
+        .mockResolvedValueOnce({ ok: true, json: jest.fn().mockResolvedValue(payload) })
+        .mockResolvedValue({ ok: true, json: jest.fn().mockResolvedValue([]) });
+
+      const res = await scrapeTopPlayers('boot');
+
+      expect(res).toHaveLength(1);
+      expect(res[0]).toEqual({ rank: 2, name: 'ValidPlayer', elo: 110505 });
+    });
   });
 
   describe('fetchPlayerData() — Logic Paths', () => {
