@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Aurora Wave Param Tuner</title>
+  <style>
+    body {
+      background: #111;
+      color: #eee;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 20px;
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .preview-box {
+      position: relative;
+      border: 2px solid #444;
+      background: #000;
+    }
+    .preview-box img {
+      display: block;
+      opacity: 0.85;
+    }
+    .preview-box canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 900px;
+      background: #222;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    .control-group {
+      background: #333;
+      padding: 15px;
+      border-radius: 6px;
+    }
+    h3 {
+      margin-top: 0;
+      border-bottom: 1px solid #555;
+      padding-bottom: 5px;
+      color: #ff9800;
+    }
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .slider-row label {
+      flex: 1;
+      font-size: 0.9rem;
+    }
+    .slider-row input[type="range"] {
+      flex: 2;
+      margin: 0 10px;
+    }
+    .slider-row span {
+      width: 60px;
+      text-align: right;
+      font-family: monospace;
+    }
+    pre {
+      background: #000;
+      padding: 15px;
+      border-radius: 6px;
+      width: 100%;
+      max-width: 900px;
+      box-sizing: border-box;
+      overflow-x: auto;
+      border: 1px solid #444;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Tuner de Silhueta da Aurora (Tsuna Horizontal)</h2>
+  <p>Ajuste os parâmetros abaixo para alinhar perfeitamente com a linha amarela desenhada.</p>
+
+  <div class="preview-box" id="previewBox">
+    <!-- Usaremos a imagem com o desenho amarelo como background -->
+    <img id="bgImg" src="/media__1782289517663.png" alt="Background com desenho" width="660" height="140">
+    <canvas id="tunerCanvas" width="660" height="140"></canvas>
+  </div>
+
+  <div class="controls">
+    <!-- WAVE 1 (Superior) -->
+    <div class="control-group">
+      <h3>Linha Superior (Wave 1)</h3>
+      <div class="slider-row">
+        <label>Centro Y:</label>
+        <input type="range" id="w1_y" min="0" max="1" step="0.005" value="0.40">
+        <span id="w1_y_val">0.40</span>
+      </div>
+      <div class="slider-row">
+        <label>Amplitude Y:</label>
+        <input type="range" id="w1_amp" min="0" max="0.5" step="0.005" value="0.12">
+        <span id="w1_amp_val">0.12</span>
+      </div>
+      <div class="slider-row">
+        <label>Frequência K1:</label>
+        <input type="range" id="w1_k1" min="1" max="30" step="0.05" value="15.7">
+        <span id="w1_k1_val">15.7</span>
+      </div>
+      <div class="slider-row">
+        <label>Fase 1:</label>
+        <input type="range" id="w1_phase1" min="-6.28" max="6.28" step="0.01" value="-2.83">
+        <span id="w1_phase1_val">-2.83</span>
+      </div>
+      <div class="slider-row">
+        <label>Início (uStart):</label>
+        <input type="range" id="w1_start" min="0" max="1" step="0.01" value="0.00">
+        <span id="w1_start_val">0.00</span>
+      </div>
+      <div class="slider-row">
+        <label>Fim (uEnd):</label>
+        <input type="range" id="w1_end" min="0" max="1" step="0.01" value="0.88">
+        <span id="w1_end_val">0.88</span>
+      </div>
+    </div>
+
+    <!-- WAVE 2 (Inferior) -->
+    <div class="control-group">
+      <h3>Linha Inferior (Wave 2)</h3>
+      <div class="slider-row">
+        <label>Centro Y:</label>
+        <input type="range" id="w2_y" min="0" max="1" step="0.005" value="0.71">
+        <span id="w2_y_val">0.71</span>
+      </div>
+      <div class="slider-row">
+        <label>Amplitude Y:</label>
+        <input type="range" id="w2_amp" min="0" max="0.5" step="0.005" value="0.09">
+        <span id="w2_amp_val">0.09</span>
+      </div>
+      <div class="slider-row">
+        <label>Frequência K2:</label>
+        <input type="range" id="w2_k2" min="1" max="30" step="0.05" value="15.4">
+        <span id="w2_k2_val">15.4</span>
+      </div>
+      <div class="slider-row">
+        <label>Fase 2:</label>
+        <input type="range" id="w2_phase2" min="-6.28" max="6.28" step="0.01" value="-6.73">
+        <span id="w2_phase2_val">-6.73</span>
+      </div>
+      <div class="slider-row">
+        <label>Início (uStart):</label>
+        <input type="range" id="w2_start" min="0" max="1" step="0.01" value="0.41">
+        <span id="w2_start_val">0.41</span>
+      </div>
+      <div class="slider-row">
+        <label>Fim (uEnd):</label>
+        <input type="range" id="w2_end" min="0" max="1" step="0.01" value="1.00">
+        <span id="w2_end_val">1.00</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Código Gerado para overlay.js</h3>
+  <pre id="outputCode"></pre>
+</div>
+
+<script>
+  const canvas = document.getElementById('tunerCanvas');
+  const ctx = canvas.getContext('2d');
+  const bgImg = document.getElementById('bgImg');
+
+  bgImg.onerror = () => {
+    // Tenta a outra imagem caso a primeira falhe ou não tenha o desenho amarelo
+    if (bgImg.src.includes('media__1782289517663.png')) {
+      bgImg.src = '/media__1782289513791.png';
+    }
+  };
+
+  const sliders = {
+    w1_y: document.getElementById('w1_y'),
+    w1_amp: document.getElementById('w1_amp'),
+    w1_k1: document.getElementById('w1_k1'),
+    w1_phase1: document.getElementById('w1_phase1'),
+    w1_start: document.getElementById('w1_start'),
+    w1_end: document.getElementById('w1_end'),
+
+    w2_y: document.getElementById('w2_y'),
+    w2_amp: document.getElementById('w2_amp'),
+    w2_k2: document.getElementById('w2_k2'),
+    w2_phase2: document.getElementById('w2_phase2'),
+    w2_start: document.getElementById('w2_start'),
+    w2_end: document.getElementById('w2_end'),
+  };
+
+  function update() {
+    for (const key in sliders) {
+      document.getElementById(key + '_val').textContent = sliders[key].value;
+    }
+
+    const w1_y = parseFloat(sliders.w1_y.value);
+    const w1_amp = parseFloat(sliders.w1_amp.value);
+    const w1_k1 = parseFloat(sliders.w1_k1.value);
+    const w1_phase1 = parseFloat(sliders.w1_phase1.value);
+    const w1_start = parseFloat(sliders.w1_start.value);
+    const w1_end = parseFloat(sliders.w1_end.value);
+
+    const w2_y = parseFloat(sliders.w2_y.value);
+    const w2_amp = parseFloat(sliders.w2_amp.value);
+    const w2_k2 = parseFloat(sliders.w2_k2.value);
+    const w2_phase2 = parseFloat(sliders.w2_phase2.value);
+    const w2_start = parseFloat(sliders.w2_start.value);
+    const w2_end = parseFloat(sliders.w2_end.value);
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw Wave 1 (cyan/blue to contrast)
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#00ffff';
+    ctx.beginPath();
+    let first = true;
+    for (let u = w1_start; u <= w1_end; u += 0.005) {
+      const x = W * u;
+      const y = H * (w1_y + w1_amp * Math.sin(u * w1_k1 + w1_phase1));
+      if (first) { ctx.moveTo(x, y); first = false; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Draw Wave 2 (magenta to contrast)
+    ctx.strokeStyle = '#ff00ff';
+    ctx.beginPath();
+    first = true;
+    for (let u = w2_start; u <= w2_end; u += 0.005) {
+      const x = W * u;
+      const y = H * (w2_y + w2_amp * Math.sin(u * w2_k2 + w2_phase2));
+      if (first) { ctx.moveTo(x, y); first = false; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Update Output code
+    const code = `// Wave baseline generators
+const getWave1 = (u, time, W, H) => ({
+  x: W * u,
+  y: H * (${w1_y.toFixed(3)} + ${w1_amp.toFixed(3)} * Math.sin(u * ${w1_k1.toFixed(3)} + (${w1_phase1.toFixed(3)}) + Math.sin(time * 1.2) * 0.06))
+});
+
+const getWave2 = (u, time, W, H) => ({
+  x: W * u,
+  y: H * (${w2_y.toFixed(3)} + ${w2_amp.toFixed(3)} * Math.sin(u * ${w2_k2.toFixed(3)} + (${w2_phase2.toFixed(3)}) + Math.sin(time * 0.9) * 0.06))
+});
+
+// drawBand calls:
+drawBand(u => getWave1(u, time, W, H), 1.00, false, ${w1_start.toFixed(2)}, ${w1_end.toFixed(2)});
+drawBand(u => getWave2(u, time, W, H), 0.65, false, ${w2_start.toFixed(2)}, ${w2_end.toFixed(2)});`;
+
+    document.getElementById('outputCode').textContent = code;
+  }
+
+  for (const key in sliders) {
+    sliders[key].addEventListener('input', update);
+  }
+
+  bgImg.onload = () => {
+    canvas.width = bgImg.naturalWidth;
+    canvas.height = bgImg.naturalHeight;
+    update();
+  };
+</script>
+</body>
+</html>
