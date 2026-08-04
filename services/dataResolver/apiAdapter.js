@@ -65,9 +65,10 @@ function getLabel(dateStr) {
  */
 function getRankString(rankedData) {
   if (!rankedData) return null;
-  const { division, unreal_placement } = rankedData;
-  if ((division === 21 || division === 17) && unreal_placement != null) {
-    return `#${unreal_placement} Unreal`;
+  const { division, unreal_placement, current_unreal_placement } = rankedData;
+  const placement = unreal_placement ?? current_unreal_placement;
+  if ((division === 21 || division === 17) && placement != null) {
+    return `#${placement} Unreal`;
   }
   return DIVISION_MAP[division] ?? 'Unknown';
 }
@@ -136,7 +137,7 @@ function adaptToDayBuckets(payload, url = '') {
   const rankedBrSnapshot = ranked_stats?.['ranked-br-combined'];
   const headerElo = rankedBrSnapshot?.elo ?? 0;
   const headerRank = rankedBrSnapshot
-    ? getRankString({ division: rankedBrSnapshot.division, unreal_placement: rankedBrSnapshot.unreal_placement })
+    ? getRankString(rankedBrSnapshot)
     : null;
 
   const dayBuckets = (match_history || []).map(bucket => {
