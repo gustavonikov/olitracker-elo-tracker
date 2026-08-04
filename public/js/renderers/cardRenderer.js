@@ -198,8 +198,8 @@ class CardRenderer {
     const isVideoAvatar = avatar && /\.(mp4|webm)/i.test(avatar);
     const avatarHtml = avatar
       ? (isVideoAvatar
-          ? `<video class="player-avatar" src="${escapeHtml(avatar)}" autoplay loop muted playsinline alt="${safeUser} avatar"></video>`
-          : `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`)
+        ? `<video class="player-avatar" src="${escapeHtml(avatar)}" autoplay loop muted playsinline alt="${safeUser} avatar"></video>`
+        : `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`)
       : '';
     const playerBadge = isOwner
       ? ''
