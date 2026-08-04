@@ -21,7 +21,7 @@ Generates the full HTML string for a single day result card displayed in the loo
 | `context.nextRankInfo` | `Object\|null` | ❌ (default: `null`) | Next promotion rank info (`{ targetRank, targetElo, eloNeeded }`). |
 | `context.leadRankInfo` | `Object\|null` | ❌ (default: `null`) | **Threat** chip: the player ranked just below who is chasing you (`{ targetRank, targetElo, leadElo }`). Label renders as "Threat" in the UI. |
 | `context.seasonal` | `Object\|null` | ❌ (default: `null`) | Seasonal stats for the Automated Sync status. |
-| `context.avatar` | `string\|null` | ❌ (default: `null`) | URL from `cached_avatar` (Oli Tracker API). Renders a circular `<img class="player-avatar">` in the left slot of the header grid, next to the player name. `null` on scraper-fallback path — header renders without image. Only passed for the first card (`showName: true`). |
+| `context.avatar` | `string\|null` | ❌ (default: `null`) | URL from `cached_avatar` (Oli Tracker API). Renders a circular `<img class="player-avatar">` (or `<video class="player-avatar" autoplay loop muted playsinline>` for `.mp4`/`.webm` videos) in the left slot of the header grid, next to the player name. `null` on scraper-fallback path — header renders without image. Only passed for the first card (`showName: true`). |
 
 ### Returns
 

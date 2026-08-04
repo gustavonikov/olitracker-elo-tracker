@@ -106,12 +106,13 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 {
   "user_id": "b897818f564847dfa3af3a2d07a123ca",
   "cached_username": "nazctrl",
-  "cached_avatar": "https://olitracker.com/cdn/...",
+  "cached_avatar": "https://olitracker.com/cdn/avatars/b897818f564847dfa3af3a2d07a123ca-https___i.imgur.com_example.mp4",
   "ranked_stats": {
     "ranked-br-combined": {
       "division": 21,
       "promotion_progression": 100,
-      "unreal_placement": 9,
+      "current_unreal_placement": 9,
+      "peak_unreal_placement": 9,
       "elo": 34049
     }
   },
@@ -298,11 +299,11 @@ GET /stats/<epicId>
 
 **Confirmed:** 2026-06-10
 
-The Oli API appears to only persist `ranked_stats['ranked-br-combined'].elo` (and its derived `ranked_stats.unreal_placement`) for players within approximately the top 1000. Players ranked lower receive `elo: null` (and sometimes `unreal_placement: null`) even when their match history is valid.
+The Oli API appears to only persist `ranked_stats['ranked-br-combined'].elo` (and its derived `ranked_stats.current_unreal_placement` / `unreal_placement`) for players within approximately the top 1000. Players ranked lower receive `elo: null` (and sometimes `current_unreal_placement: null`) even when their match history is valid.
 
 **Behavior observed:**
 
-| Player rank | `ranked_stats.elo` | `ranked_stats.unreal_placement` |
+| Player rank | `ranked_stats.elo` | `ranked_stats.current_unreal_placement` |
 | --- | --- | --- |
 | ≤ ~1000 | Populated after first Oli profile visit | Populated |
 | > ~1000 | `null` | Present (rank still returned) |
