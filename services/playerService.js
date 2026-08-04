@@ -229,7 +229,14 @@ const PlayerService = {
     // Rank for enrichment: prefer headerRank (ranked_stats snapshot — updates faster than the
     // 5-min LB cron). When the player just dropped a rank, the LB cache override on days[0].rank
     // is stale and would cause getNextRankInfo to skip a position (e.g. show "to #4" for a #6).
-    const rankForEnrichment = result.headerRank || currentRank;
+    // LB Fallback: if headerRank is missing numeric placement (e.g. plain "Unreal"), use lbRank (#placement Unreal).
+    let rankForEnrichment = result.headerRank || currentRank;
+    if (lbRank && (!rankForEnrichment || !/#(\d+)/.test(rankForEnrichment))) {
+      rankForEnrichment = lbRank;
+      if (!result.headerRank || !/#(\d+)/.test(result.headerRank)) {
+        result.headerRank = lbRank;
+      }
+    }
     const nextRank = await leaderboardService.getNextRankInfo(rankForEnrichment, playerEloForEnrichment, source);
     const leadRank = await leaderboardService.getLeadRankInfo(rankForEnrichment, playerEloForEnrichment, source);
 
