@@ -195,8 +195,11 @@ class CardRenderer {
     const rankMatch = day.rank ? day.rank.match(/#(\d+)/) : null;
     const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
     const isEliteRank = rankNum !== null && rankNum <= 500;
+    const isVideoAvatar = avatar && /\.(mp4|webm)/i.test(avatar);
     const avatarHtml = avatar
-      ? `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`
+      ? (isVideoAvatar
+          ? `<video class="player-avatar" src="${escapeHtml(avatar)}" autoplay loop muted playsinline alt="${safeUser} avatar"></video>`
+          : `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`)
       : '';
     const playerBadge = isOwner
       ? ''
