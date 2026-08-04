@@ -37,6 +37,12 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       };
       const resultNew = adaptToDayBuckets(payloadNew);
       expect(resultNew.headerRank).toBe('#84 Unreal');
+
+      const payloadCurrentPlacement = {
+        ranked_stats: { 'ranked-br-combined': { division: 21, current_unreal_placement: 1, elo: 120000 } }
+      };
+      const resultCurrentPlacement = adaptToDayBuckets(payloadCurrentPlacement);
+      expect(resultCurrentPlacement.headerRank).toBe('#1 Unreal');
     });
 
     test('fallbacks to Unknown for invalid division', () => {
