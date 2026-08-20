@@ -83,13 +83,20 @@ describe('Data Resolver Orchestrator (index.js)', () => {
       expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
-    test('[error] rethrows when API returns non-200 status', async () => {
-      global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+    test('[resilience] stops gracefully and returns accumulated players when API returns non-200 status', async () => {
+      const page1 = [{ user_id: 'a', username: 'P1', rank: 1, division: 21, elo: 5000 }];
+      global.fetch = jest.fn()
+        .mockResolvedValueOnce({ ok: true, json: jest.fn().mockResolvedValue(page1) })
+        .mockResolvedValueOnce({ ok: false, status: 500 });
 
-      await expect(scrapeTopPlayers('cron')).rejects.toThrow('Leaderboard API returned HTTP 503');
+      const res = await scrapeTopPlayers('cron');
+
+      expect(res).toHaveLength(1);
+      expect(res[0]).toEqual({ rank: 1, name: 'P1', elo: 5000 });
+      expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
-    test('[error] rethrows when fetch itself fails (network error)', async () => {
+    test('[error] rethrows when fetch itself fails on page 1 (network error)', async () => {
       global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
 
       await expect(scrapeTopPlayers('cron')).rejects.toThrow('ECONNREFUSED');

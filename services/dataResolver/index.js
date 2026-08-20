@@ -65,7 +65,8 @@ async function scrapeTopPlayers(source = 'cron') {
       const response = await fetch(url, { signal: controller.signal });
 
       if (!response.ok) {
-        throw new Error(`Leaderboard API returned HTTP ${response.status}`);
+        logger.warn(`[LeaderboardService] Page ${page} returned HTTP ${response.status} — stopping pagination early.`);
+        break;
       }
 
       const data = await response.json();
@@ -85,6 +86,9 @@ async function scrapeTopPlayers(source = 'cron') {
       logger.debug(`[LeaderboardService] Page ${page}/${LEADERBOARD_PAGES} fetched (${data.length} players).`);
     } catch (err) {
       logger.error(`[LeaderboardService] API fetch failed on page ${page}: ${err.message}`);
+      if (allPlayers.length > 0) {
+        break;
+      }
       throw err;
     } finally {
       clearTimeout(timer);
