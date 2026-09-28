@@ -41,6 +41,19 @@ The `info-icon` explaining match grouping differences renders whenever:
 
 ---
 
+## Conditional Rendering: ELO Tracking Unavailable
+
+Oli Tracker only exposes live ELO numbers via API for players ranked within ~top 1,000. For players outside this range who have not recorded matches yet in the current day bucket:
+
+1. Guard condition: `(day.currentElo == null || day.currentElo === 0) && matchCount === 0`.
+2. When active:
+   - Suppresses the `.elo-section` (preventing misleading `+0` display when ELO is simply unranked/unavailable).
+   - Suppresses the `.breakdown` section.
+   - Renders `.alert.alert--info` inline notice with text: *"ELO Tracking Unavailable: Oli Tracker only provides ELO data for players within ~top 1,000. It will appear here automatically once in range."*
+3. If matches are recorded (`matchCount > 0`), the breakdown is preserved even if ELO is unranked.
+
+---
+
 ## Rank Chip Cold-Start Behavior (Skeleton + Retry)
 
 When the leaderboard cache is cold (first render after server start), `nextRankInfo` and `leadRankInfo` may be `null` even for Unreal-ranked players.

@@ -36,8 +36,7 @@ describe('CardRenderer - Final UI Suite', () => {
   });
 
   test('buildDayCard should show empty match notice when entries are empty', () => {
-    // Scenario where the scraper returns a day with no matches (empty)
-    const mockDay = { label: 'Today', netChange: '0', entries: [] };
+    const mockDay = { label: 'Today', netChange: '0', entries: [], currentElo: 5000 };
     const html = CardRenderer.buildDayCard(mockDay, {
       username: 'Empty',
       url: 'http://test.com',
@@ -47,7 +46,7 @@ describe('CardRenderer - Final UI Suite', () => {
     expect(html).toContain('No matches recorded yet.');
   });
 
-  test('buildDayCard should correctly switch to Overlay layout (showName=false)', () => {
+  test('buildDayCard with showName=false does not render player header section', () => {
     const mockDay = { label: 'Overlay', netChange: '+10', entries: ['+10|0|0|Win'] };
     const html = CardRenderer.buildDayCard(mockDay, {
       username: 'Nikov',
@@ -56,7 +55,7 @@ describe('CardRenderer - Final UI Suite', () => {
     });
 
     expect(html).not.toContain('result-player-name');
-    expect(html).toContain('session-notice');
+    expect(html).not.toContain('session-notice');
   });
 
   test('buildDayCard renders player-avatar img when avatar URL is provided (API path)', () => {
@@ -228,5 +227,45 @@ describe('CardRenderer - Final UI Suite', () => {
       expect(html).not.toContain('next-rank-chip skeleton');
       expect(html).not.toContain('lead-rank-chip skeleton');
     });
-  });
-});
+  }); // end: Rank skeleton chip rendering
+
+  // -----------------------------------------------------------------------
+  // eloUnavailable guard — Oli API only returns ELO for ~top 1000 players
+  // -----------------------------------------------------------------------
+  describe('eloUnavailable guard', () => {
+    test('shows ELO unavailable notice when currentElo is null and matchCount is 0', () => {
+      const day = { label: 'Today', netChange: '+0', entries: [], totalMatches: 0, currentElo: null };
+      const html = CardRenderer.buildDayCard(day, { username: 'P', url: 'http://x', showName: true });
+
+      expect(html).toContain('ELO Tracking Unavailable');
+      expect(html).toContain('alert--info');
+      expect(html).not.toContain('elo-section');
+      expect(html).not.toContain('breakdown');
+    });
+
+    test('shows ELO unavailable notice when currentElo is 0 and matchCount is 0', () => {
+      const day = { label: 'Today', netChange: '+0', entries: [], totalMatches: 0, currentElo: 0 };
+      const html = CardRenderer.buildDayCard(day, { username: 'P', url: 'http://x', showName: true });
+
+      expect(html).toContain('ELO Tracking Unavailable');
+      expect(html).not.toContain('elo-section');
+    });
+
+    test('does NOT show notice when currentElo is null but player has real matches', () => {
+      const day = { label: 'Yesterday', netChange: '+0', entries: ['+0|2|10|Defeat (Solos)'], totalMatches: 1, currentElo: null };
+      const html = CardRenderer.buildDayCard(day, { username: 'P', url: 'http://x', showName: false });
+
+      expect(html).not.toContain('ELO Tracking Unavailable');
+      expect(html).toContain('elo-section');
+      expect(html).toContain('breakdown');
+    });
+
+    test('does NOT show notice when currentElo is populated (player in top ~1000)', () => {
+      const day = { label: 'Today', netChange: '+0', entries: [], totalMatches: 0, currentElo: 34049 };
+      const html = CardRenderer.buildDayCard(day, { username: 'P', url: 'http://x', showName: false });
+
+      expect(html).not.toContain('ELO Tracking Unavailable');
+      expect(html).toContain('elo-section');
+    });
+  }); // end: eloUnavailable guard
+}); // end: CardRenderer - Final UI Suite

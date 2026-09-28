@@ -100,7 +100,7 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 **Response shape — full confirmed payload (April 2026):**
 
 > [!NOTE]
-> `match_history` returns at most **2 day buckets** (today + yesterday UTC). This is a confirmed API constraint and the root cause of the **ELO Day Bridge** mechanism (see `docs/history-persistence-policy.md §6`).
+> `match_history` returns at most **6 day buckets** (today + up to 5 previous days, UTC). This was confirmed after a Oli Tracker update in late 2026 — previously limited to 2 days. The **ELO Day Bridge** mechanism (see `docs/history-persistence-policy.md §6`) remains active for the oldest bucket whose prior state is still unknown.
 
 ```json
 {

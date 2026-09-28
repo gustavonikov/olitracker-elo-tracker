@@ -291,13 +291,22 @@ class CardRenderer {
   }
 
   /**
-   * Builds the session notice shown below older (non-current) day cards.
+   * @deprecated Session info is now merged into the UTC tooltip on the card label.
+   * Kept as a no-op to avoid breaking any external references.
    */
-  static _buildSessionNotice(showName) {
-    if (showName) return '';
-    return `<div class="session-notice">
-         <strong class="session-notice-label">Notice:</strong> Older session data is <strong>temporary</strong>. Access to these earlier matches depends on each profile's Oli Tracker history, which may not be available for all players or once today's match logs cycle out older records.
-       </div>`;
+  static _buildSessionNotice() { return ''; }
+
+  /**
+   * Builds the inline ELO unavailable notice.
+   * Shown in place of the elo-section when Oli does not return ELO data (~below top 1000).
+   *
+   * @returns {string}
+   */
+  static _buildEloUnavailableNotice() {
+    return `<div class="alert alert--info" style="margin: 16px 20px 8px; text-align: left;">
+        <span class="alert-label">ELO Tracking Unavailable</span>
+        Oli Tracker only provides ELO data for players within ~top 1,000. It will appear here automatically once in range.
+      </div>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -348,13 +357,23 @@ class CardRenderer {
     const resetDate = new Date();
     resetDate.setUTCHours(0, 0, 0, 0);
     const localResetTime = resetDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const utcNote = `Oli Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
+    // Older card: merge session info into the UTC tooltip so it's accessible without
+    // taking up card space. Reflects that Oli now retains up to 6 days of history.
+    const sessionNote = !showName
+      ? ' Older session data depends on the player\'s Oli Tracker history — Oli retains up to 6 days.'
+      : '';
+    const utcNote = `Oli Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.${sessionNote}`;
+
+    // ELO unavailable: Oli API only returns ELO for ~top 1000 players.
+    // When currentElo is null/0 and there are no real matches with ELO data,
+    // suppress the elo-section and breakdown and show the contextual inline notice instead.
+    const eloUnavailable = (day.currentElo == null || day.currentElo === 0) && matchCount === 0;
 
     return `
       <div class="result-card" data-net="${day.netChange}">
         ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried) : ''}
-        ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
-        <div class="breakdown">
+        ${eloUnavailable ? CardRenderer._buildEloUnavailableNotice() : CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
+        ${eloUnavailable ? '' : `<div class="breakdown">
           <div class="breakdown-label">
           ${day.entries.length} match records ${matchCount !== day.entries.length ? `(${matchCount} matches)` : ''}
           ${(matchCount !== day.entries.length) ? `
@@ -370,8 +389,7 @@ class CardRenderer {
           <div class="chips">
             ${chipsHtml || '<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>'}
           </div>
-        </div>
-        ${CardRenderer._buildSessionNotice(showName)}
+        </div>`}
       </div>`;
   }
 }
