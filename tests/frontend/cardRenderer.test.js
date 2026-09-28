@@ -239,6 +239,7 @@ describe('CardRenderer - Final UI Suite', () => {
 
       expect(html).toContain('ELO Tracking Unavailable');
       expect(html).toContain('alert--info');
+      expect(html).toContain('alert--card-inline');
       expect(html).not.toContain('elo-section');
       expect(html).not.toContain('breakdown');
     });
@@ -248,6 +249,7 @@ describe('CardRenderer - Final UI Suite', () => {
       const html = CardRenderer.buildDayCard(day, { username: 'P', url: 'http://x', showName: true });
 
       expect(html).toContain('ELO Tracking Unavailable');
+      expect(html).toContain('alert--card-inline');
       expect(html).not.toContain('elo-section');
     });
 

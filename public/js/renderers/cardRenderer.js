@@ -303,9 +303,9 @@ class CardRenderer {
    * @returns {string}
    */
   static _buildEloUnavailableNotice() {
-    return `<div class="alert alert--info" style="margin: 16px 20px 8px; text-align: left;">
+    return `<div class="alert alert--info alert--card-inline">
         <span class="alert-label">ELO Tracking Unavailable</span>
-        Oli Tracker only provides ELO data for players within ~top 1,000. It will appear here automatically once in range.
+        <span>Oli Tracker only provides ELO data for players within ~top 1,000. It will appear here automatically once in range.</span>
       </div>`;
   }
 

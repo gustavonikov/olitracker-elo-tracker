@@ -1292,6 +1292,10 @@
     }
     .alert--tip .alert-label { color: var(--gain); }
 
+    /* card-inline — Margin within .result-card context */
+    .alert--card-inline {
+      margin: 16px 20px 8px;
+    }
 
     /* ── Card Renderer: ELO Section ── */
     .elo-section {
