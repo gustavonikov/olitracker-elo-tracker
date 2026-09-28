@@ -26,7 +26,7 @@
 
 | Class | Usage | Margin |
 | :--- | :--- | :--- |
-| `.alert--card-inline` | Contextual notice inside `.result-card` | `16px 20px 8px` |
+| `.alert--card-inline` | Contextual notice inside `.result-card` (aligned with chips) | `8px 0 0` (`width: 100%`) |
 
 ## Structure (Mandatory)
 

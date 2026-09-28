@@ -1467,7 +1467,9 @@ function updateOverlay(data) {
   }
 
   const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari');
-  const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
+  // Suppress daily gain (+0 TODAY) when player has no tracked ELO (outside ~top 1000)
+  const effectiveGainHtml = (!snapshotElo || snapshotElo === 0) ? '' : gainHtml;
+  const simplifiedPayload = { ...payload, currentElo: snapshotElo, gainHtml: effectiveGainHtml, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
     // Systematic clean up of other layouts' timers/canvas
