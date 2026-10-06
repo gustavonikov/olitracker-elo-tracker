@@ -32,9 +32,8 @@ const SecurityService = {
     lastCheckTime = now;
 
     try {
-      // 3. Analyze recent errors from Telemetry
-      const stats = await statsService.getAllStats();
-      const recentErrors = stats.recentErrors || [];
+      // 3. Analyze the 3 newest blocked-request logs (single LRANGE, not the full dashboard payload)
+      const recentErrors = await statsService.getRecentErrors(3);
 
       if (recentErrors.length >= 3) {
         const newest = new Date(recentErrors[0].time).getTime();
