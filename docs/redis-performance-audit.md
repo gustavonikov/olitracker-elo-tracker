@@ -84,6 +84,14 @@ Triggered when the scraper successfully fetches data.
 3. **Persistence**: `saveStats(username, stats)`
     - `kv.set player:stats:username [JSON]`
 
+### 4.4. Telemetry Kill-Switch (`TELEMETRY_ENABLED`)
+
+Set `TELEMETRY_ENABLED=false` in the Vercel environment to skip the admin-only counters written by `recordDataFetch` (`HINCRBY` hourly/daily/playerScrapes, `SADD active`, `EXPIRE`). This saves ~5-6 commands per fetch. Default is enabled (any value other than `false`).
+
+- **Unaffected:** `recordError` (feeds the Lockdown), `recordOverlayActivity` (concurrency throttling), tracked players.
+- **Admin Dashboard impact:** hourly chart, 48h averages and the "active today" list stay empty while disabled.
+- **Lockdown:** `SecurityService` reads errors via `getRecentErrors()` (1 `LRANGE`) instead of `getAllStats()` (11 commands), regardless of the flag.
+
 ---
 
 ## 5. Critical Optimization Analysis (V4.1 Implementation Status)

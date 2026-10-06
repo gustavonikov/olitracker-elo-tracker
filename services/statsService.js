@@ -6,6 +6,7 @@
 
 const logger = require('../utils/logger');
 const kvStore = require('../utils/kvStore');
+const CONFIG = require('../config/config');
 
 // Local cache to avoid redundant calls in the same execution cycle
 const localExpCache = new Set();
@@ -31,6 +32,8 @@ const getTodayStr = () => {
  * @async
  */
 async function recordDataFetch(source = 'unknown', method = 'player', identifier = null, fetchMethod = null) {
+  // Admin-only counters: skipped when TELEMETRY_ENABLED=false to save Redis commands.
+  if (!CONFIG.TELEMETRY.ENABLED) return;
   if (!kvStore.isConfigured()) return;
 
   const today = getTodayStr();
@@ -364,6 +367,23 @@ async function recordError(source, method, code, message, identifier = null) {
   } catch { /* Silent fail */ }
 }
 
+/**
+ * Returns the most recent blocked-request logs (403/429) with a single LRANGE.
+ * Lightweight alternative to getAllStats() for the Lockdown circuit breaker.
+ *
+ * @param {number} [limit=3] - Number of newest entries to fetch.
+ * @returns {Promise<Array<Object>>} Parsed error entries, newest first.
+ * @throws {Error} If the Redis call fails.
+ * @async
+ */
+async function getRecentErrors(limit = 3) {
+  if (!kvStore.isConfigured()) return [];
+  const raw = await kvStore.run(['LRANGE', 'stats:v2:recent_errors', '0', String(limit - 1)]);
+  return (raw || []).map(e => {
+    try { return JSON.parse(e); } catch { return null; }
+  }).filter(Boolean);
+}
+
 // --- Tracking Management (Automated Sync) ---
 
 const TRACKED_PLAYERS_KEY = 'stats:v2:tracked_players';
@@ -415,6 +435,7 @@ module.exports = {
   recordDataFetch,
   recordOverlayActivity,
   recordError,
+  getRecentErrors,
   getAllStats,
   getActiveUniquePlayersCount,
   getActiveConcurrencyCount,

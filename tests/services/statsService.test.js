@@ -78,6 +78,32 @@ describe('statsService — Telemetry & Aggregation', () => {
       const firstCall = kvStore.pipeline.mock.calls[0][0];
       expect(firstCall.some(cmd => cmd[2]?.startsWith('M:'))).toBe(false);
     });
+
+    describe('TELEMETRY_ENABLED=false', () => {
+      beforeEach(() => {
+        process.env.TELEMETRY_ENABLED = 'false';
+        jest.resetModules();
+        kvStore = require('../../utils/kvStore');
+        kvStore.isConfigured.mockReturnValue(true);
+        kvStore.pipeline.mockResolvedValue([]);
+        statsService = require('../../services/statsService');
+      });
+
+      afterEach(() => {
+        delete process.env.TELEMETRY_ENABLED;
+      });
+
+      test('recordDataFetch should skip all Redis commands', async () => {
+        await statsService.recordDataFetch('overlay', 'player', 'RealNikov', 'api');
+        expect(kvStore.pipeline).not.toHaveBeenCalled();
+        expect(kvStore.run).not.toHaveBeenCalled();
+      });
+
+      test('recordError should still log blocked requests for the Lockdown', async () => {
+        await statsService.recordError('overlay', 'fetch', 429, 'Rate Limit');
+        expect(kvStore.pipeline).toHaveBeenCalled();
+      });
+    });
   });
 
   describe('recordOverlayActivity', () => {
@@ -220,6 +246,30 @@ describe('statsService — Telemetry & Aggregation', () => {
       const pipe = kvStore.pipeline.mock.calls[0][0];
       expect(pipe).toContainEqual(['LPUSH', 'stats:v2:recent_errors', expect.stringContaining('Rate Limit')]);
       expect(pipe).toContainEqual(['LTRIM', 'stats:v2:recent_errors', '0', '19']);
+    });
+  });
+
+  describe('getRecentErrors', () => {
+    test('should fetch only the newest N entries with a single LRANGE and parse them', async () => {
+      const e1 = { msg: 'a', time: new Date(now).toISOString() };
+      kvStore.run.mockResolvedValueOnce([JSON.stringify(e1), 'not-json']);
+
+      const errors = await statsService.getRecentErrors(3);
+
+      expect(kvStore.run).toHaveBeenCalledTimes(1);
+      expect(kvStore.run).toHaveBeenCalledWith(['LRANGE', 'stats:v2:recent_errors', '0', '2']);
+      expect(errors).toEqual([e1]);
+    });
+
+    test('should return an empty array when the list is empty', async () => {
+      kvStore.run.mockResolvedValueOnce(null);
+      expect(await statsService.getRecentErrors()).toEqual([]);
+    });
+
+    test('should skip Redis and return an empty array when KV is not configured', async () => {
+      kvStore.isConfigured.mockReturnValue(false);
+      expect(await statsService.getRecentErrors()).toEqual([]);
+      expect(kvStore.run).not.toHaveBeenCalled();
     });
   });
 

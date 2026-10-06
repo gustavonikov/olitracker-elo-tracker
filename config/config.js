@@ -77,6 +77,13 @@ const CONFIG = {
     LOCKDOWN_DURATION_MS: 30 * 60 * 1000  // 30 min — cooldown after circuit breaker trips
   },
 
+  // --- TELEMETRY (Admin-only counters) ---
+  // Set TELEMETRY_ENABLED=false (Vercel env) to skip admin dashboard counters in recordDataFetch
+  // and save ~5-6 Redis commands per fetch. Lockdown error logging (recordError) is NOT affected.
+  TELEMETRY: {
+    ENABLED: process.env.TELEMETRY_ENABLED !== 'false'
+  },
+
   // --- AUTHENTICATION & SESSIONS ---
   AUTH: {
     SESSION_BROWSER: 30 * 24 * 60 * 60 * 1000, // 30 days (cookie maxAge, in ms)
