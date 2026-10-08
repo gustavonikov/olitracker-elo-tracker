@@ -55,3 +55,11 @@ Cada item deve ser resolvido em sua própria branch ou agrupado com trabalho rel
 - **Impacto:** Baixo — operação admin-only, janela de inconsistência é pequena (~ms), e o dado ainda é funcional (novo nome mapeado corretamente). Não afeta a cadeia principal de busca por epicId.
 - **Resolução:** Implementar via Lua script (`EVAL`) para tornar as três operações atômicas no servidor Redis. Alternativa: aceitar a inconsistência e adicionar cleanup periódico de entradas órfãs (SCAN + validação contra ZSET).
 - **Descoberto em:** branch `fix/epicid-map-sync` — 2026-06-07
+
+### [TEST] Inline comments in pre-existing test suites (overlay.test.js, scraperTransformer.test.js)
+
+- **Arquivo:** `tests/frontend/overlay.test.js` (14 comment lines), `tests/services/scraperTransformer.test.js` (49 comment lines)
+- **Descricao:** Inline comments existed before `feat/overlay-progression-fallback`. The tests added by this branch ship without comments (Boy Scout, Via 1). Removing the pre-existing ones requires renaming the affected test cases to be self-descriptive, which is outside the safe scope of this branch.
+- **Impacto:** Baixo - no behavior or coverage impact. Violates `automated-quality > TEST SELF-DOCUMENTATION`.
+- **Resolucao:** Remove inline comments and make test names self-descriptive as an autonomous cleanup or on the next refactor of each file.
+- **Descoberto em:** branch `feat/overlay-progression-fallback` - 2026-10-08

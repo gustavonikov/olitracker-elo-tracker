@@ -180,6 +180,15 @@ The displayed ELO value and rank position use **different data sources** dependi
 
 > **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for hibari must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
 
+### Promotion Progression Fallback (all layouts)
+
+Oli only computes ELO for roughly the top 1000. Outside it, `ranked_stats['ranked-br-combined'].elo` is `null`, so both `headerElo` and `days[0].currentElo` are `0`. In that case every layout shows the division promotion progress (`promotion_progression`, 0-100) in `.o-elo-main` as a compact `50%` instead of `0 ELO`.
+
+- **Pipeline:** `apiAdapter` (`promotion_progression` → `promotionProgression`, `null` when absent) → `scraperTransformer.transformPlayerData` (both return paths) → `playerService.processedData` → `overlay.js` (`simplifiedPayload.promotionProgression`).
+- **Display rule:** `formatEloMain(currentElo, promotionProgression)` in `overlay.js` — progression is shown only when the resolved ELO is falsy **and** `promotionProgression` is a finite number. Any real ELO (including the `localStorage` last-valid fallback and the leaderboard ELO fallback for simplified layouts) always wins. Without progression the legacy `N ELO` text is kept.
+- **Daily gain:** stays hidden while there is no ELO (existing `effectiveGainHtml` rule).
+- **Scraper path:** legacy, always sends `promotionProgression: null`.
+
 ### Match Detection Engine — Layout-Aware (V4.3)
 
 The server's match detection compares `previousElo` (sent by the client) against the **current ELO using the same source as the displayed value**. This is critical for consistency: detecting a change in a field the layout doesn't display would trigger a MATCH FINISH cooldown at the wrong time.
