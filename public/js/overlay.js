@@ -323,6 +323,22 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 const UI_CACHE_KEY = 'overlay_last_valid_state';
 
 /**
+ * Resolves the main ELO text. Players outside the tracked top (~1000) have no ELO
+ * (0 in headerElo and days[0].currentElo), so the division promotion progress is
+ * shown instead (compact, e.g. "50%"). Without both, keeps the legacy "N ELO" text.
+ *
+ * @param {number} currentElo - Resolved ELO snapshot (0 when untracked).
+ * @param {number|null} [promotionProgression] - ranked_stats.promotion_progression (0-100).
+ * @returns {string} Text for the `.o-elo-main` element.
+ */
+function formatEloMain(currentElo, promotionProgression) {
+  if (!currentElo && Number.isFinite(promotionProgression)) {
+    return `${promotionProgression}%`;
+  }
+  return `${currentElo} ELO`;
+}
+
+/**
  * Updates the physical DOM of the overlay with new player data.
  * Implements persistent fallback for ELO and rank.
  *
@@ -335,7 +351,7 @@ const UI_CACHE_KEY = 'overlay_last_valid_state';
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -343,7 +359,7 @@ function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, curren
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
   `;
@@ -360,7 +376,7 @@ function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, curren
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -368,7 +384,7 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
   `;
@@ -385,7 +401,7 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -393,7 +409,7 @@ function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="rain-canvas" aria-hidden="true"></canvas>
@@ -412,7 +428,7 @@ function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -420,7 +436,7 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="rain-canvas" aria-hidden="true"></canvas>
@@ -439,7 +455,7 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -447,7 +463,7 @@ function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="storm-canvas" aria-hidden="true"></canvas>
@@ -466,7 +482,7 @@ function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -474,7 +490,7 @@ function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="storm-canvas" aria-hidden="true"></canvas>
@@ -493,14 +509,14 @@ function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, currentElo: number, isNumberOne: boolean }} payload
  */
-function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNumberOne, isElite500 }) {
+function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, promotionProgression, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
     </div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
@@ -517,14 +533,14 @@ function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNu
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, currentElo: number, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, isNumberOne, isElite500 }) {
+function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, promotionProgression, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
     </div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
@@ -1469,7 +1485,7 @@ function updateOverlay(data) {
   const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari');
   // Suppress daily gain (+0 TODAY) when player has no tracked ELO (outside ~top 1000)
   const effectiveGainHtml = (!snapshotElo || snapshotElo === 0) ? '' : gainHtml;
-  const simplifiedPayload = { ...payload, currentElo: snapshotElo, gainHtml: effectiveGainHtml, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
+  const simplifiedPayload = { ...payload, currentElo: snapshotElo, promotionProgression: data.promotionProgression ?? null, gainHtml: effectiveGainHtml, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
     // Systematic clean up of other layouts' timers/canvas

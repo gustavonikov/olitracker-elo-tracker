@@ -251,7 +251,7 @@ function buildProgression(dayBuckets) {
  *   Injected by `playerService` for non-overlay requests. See docs/history-persistence-policy.md §6.
  * @returns {{ username: string, days: Object[], progression: Object[], url: string, message?: string }} Final API response object.
  */
-function transformPlayerData({ canonicalUsername, avatar = null, headerRank, headerElo, dayBuckets, url }, { bridgeElo } = {}) {
+function transformPlayerData({ canonicalUsername, avatar = null, headerRank, headerElo, promotionProgression = null, dayBuckets, url }, { bridgeElo } = {}) {
   const allMatches = dayBuckets.flatMap(b => b.entries);
   const hasBridge = bridgeElo != null;
 
@@ -274,6 +274,7 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
       username: canonicalUsername,
       avatar,
       headerElo: headerElo ?? null,
+      promotionProgression: promotionProgression ?? null,
       days: [fallbackDay],
       message: 'No recent matches found, but showing current status.',
       url
@@ -290,7 +291,7 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
   // headerElo = ranked_stats.elo (real-time snapshot from Oli API).
   // headerRank = ranked_stats.rank (real-time rank from Oli API).
   // Both propagated for simplified layout — normal layout uses days[0] for netChange consistency.
-  return { username: canonicalUsername, avatar, headerElo: headerElo ?? null, headerRank: headerRank ?? null, days, progression, url, rawBuckets };
+  return { username: canonicalUsername, avatar, headerElo: headerElo ?? null, headerRank: headerRank ?? null, promotionProgression: promotionProgression ?? null, days, progression, url, rawBuckets };
 }
 
 module.exports = {

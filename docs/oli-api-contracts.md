@@ -315,5 +315,6 @@ The Oli API appears to only persist `ranked_stats['ranked-br-combined'].elo` (an
 - `playerEloForEnrichment` chain (`lbPlayerElo || resolvedHeaderElo || lbEloFallback || currentElo`) collapses to `0` when the player is outside top 500 (not in LB cache) AND `headerElo = null`.
 - `getNextRankInfo`/`getLeadRankInfo` guard `playerElo > 0` blocks computation → Next/Threat chips are not rendered. This is correct behavior — showing a chip with ELO = 0 would produce a corrupt diff.
 - **Resolution after first Oli visit:** Once a user's profile is visited on Oli Tracker, the API indexes the snapshot and subsequent requests return the correct ELO. The chip appears on the next tracker fetch.
+- **Overlay display fallback:** `ranked_stats['ranked-br-combined'].promotion_progression` (0-100) is still populated when `elo` is `null`. `apiAdapter` exposes it as `promotionProgression` and the overlay renders it as `50%` in place of `0 ELO` when no ELO exists anywhere. See [Overlay](features/overlay.md#promotion-progression-fallback-all-layouts).
 
-**Mitigation (accepted — no fix possible):** This is a server-side constraint of the Oli API. No client-side workaround exists without access to the player's actual ELO from an external source.
+**Mitigation (accepted — no fix possible for the ELO value itself):** This is a server-side constraint of the Oli API. The real ELO cannot be recovered client-side; the overlay only substitutes the display value with the promotion progression.

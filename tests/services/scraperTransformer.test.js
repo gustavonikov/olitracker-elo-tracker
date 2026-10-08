@@ -115,6 +115,32 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(res.message).toContain('No recent matches');
   });
 
+  test('forwards promotionProgression on the zero-matches fallback path', () => {
+    const res = transformPlayerData({
+      canonicalUsername: 'Empty',
+      dayBuckets: [],
+      headerRank: '#4597 Unreal',
+      headerElo: 0,
+      promotionProgression: 50,
+      url: 'url'
+    });
+
+    expect(res.promotionProgression).toBe(50);
+  });
+
+  test('forwards promotionProgression on the main path and defaults to null (scraper)', () => {
+    const buckets = [{
+      label: 'Today', rank: 'Elite', winRate: '0%', wins: 0,
+      entries: [{ elo: 1200, kills: 1, outlived: 10, type: 'Solo', hasManualDelta: false }]
+    }];
+
+    const withValue = transformPlayerData({ canonicalUsername: 'P', dayBuckets: buckets, headerRank: 'Elite', headerElo: 0, promotionProgression: 50, url: 'url' });
+    const scraperLike = transformPlayerData({ canonicalUsername: 'P', dayBuckets: buckets, headerRank: 'Elite', headerElo: 1200, url: 'url' });
+
+    expect(withValue.promotionProgression).toBe(50);
+    expect(scraperLike.promotionProgression).toBeNull();
+  });
+
   describe('empty-bucket days — player did not play', () => {
     // A bucket with entries: [] represents a day the API returned but the player had no ranked matches.
     const bucketWithNoPlay = [

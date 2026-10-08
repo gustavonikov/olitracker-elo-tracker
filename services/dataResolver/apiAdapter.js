@@ -136,6 +136,9 @@ function adaptToDayBuckets(payload, url = '') {
   // Current rank and ELO from the top-level snapshot (most recent state)
   const rankedBrSnapshot = ranked_stats?.['ranked-br-combined'];
   const headerElo = rankedBrSnapshot?.elo ?? 0;
+  // Oli only computes ELO for ~top 1000. Outside it, elo is null and the overlay
+  // falls back to the division promotion progress (0-100) as the display value.
+  const promotionProgression = rankedBrSnapshot?.promotion_progression ?? null;
   const headerRank = rankedBrSnapshot
     ? getRankString(rankedBrSnapshot)
     : null;
@@ -200,6 +203,7 @@ function adaptToDayBuckets(payload, url = '') {
     avatar: cached_avatar ?? null,
     headerRank,
     headerElo,
+    promotionProgression,
     dayBuckets,
     url
   };

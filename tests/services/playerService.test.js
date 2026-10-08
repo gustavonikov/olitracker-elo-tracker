@@ -465,6 +465,27 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(result.headerRank).toBe('#234 Unreal');
     });
 
+    test('passes promotionProgression through to the processed payload (null when absent)', async () => {
+      lb.getRankByName.mockResolvedValue(null);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'deepunreal',
+        days: [{ currentElo: 0, rank: '#4597 Unreal' }],
+        headerElo: 0,
+        headerRank: '#4597 Unreal',
+        promotionProgression: 50
+      });
+      const withProgression = await ps.getPlayerData('deepunreal', 'web');
+      expect(withProgression.promotionProgression).toBe(50);
+
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'scraperuser',
+        days: [{ currentElo: 5000, rank: '#234 Unreal' }],
+        headerRank: '#234 Unreal'
+      });
+      const withoutProgression = await ps.getPlayerData('scraperuser', 'web');
+      expect(withoutProgression.promotionProgression).toBeNull();
+    });
+
     test('uses LB ELO for chip enrichment — prevents eloNeeded < 0 when API ELO is fresher than LB cache', async () => {
       lb.getRankByName.mockResolvedValue('#8 Unreal');
       lb.getEloByRank.mockResolvedValue(30652);

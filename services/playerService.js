@@ -245,6 +245,7 @@ const PlayerService = {
       avatar: result.avatar ?? null,
       headerElo: resolvedHeaderElo ?? null,
       headerRank: result.headerRank ?? null,
+      promotionProgression: result.promotionProgression ?? null,
       days: result.days,
       progression: result.progression,
       url: result.url,
