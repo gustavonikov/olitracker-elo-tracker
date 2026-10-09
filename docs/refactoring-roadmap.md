@@ -62,11 +62,9 @@ Cada item documenta a violação identificada, o padrão esperado e o plano de r
 
 ---
 
-### `services/dataResolver/scraperParser.js` — **Baixo**
+### `services/dataResolver/scraperParser.js` — **Removido**
 
-- **Tamanho:** ~11.9KB — parser pode ser legitimamente grande dependendo da complexidade do HTML
-- **Suspeita:** Parsing + transformação + fallback logic misturados
-- **Plano:** Verificar se já há separação com `scraperTransformer.js`. Se parsing e transformação estão no mesmo arquivo, extrair.
+- **Status:** Removido junto com o fallback de HTML scraping (`scraperFetcher.js` e `scraperParser.js`), já que 100% das requisições eram bloqueadas pelo Cloudflare. Todo o fluxo agora consome diretamente a API JSON do Oli Tracker.
 
 ---
 

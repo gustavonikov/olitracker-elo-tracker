@@ -19,7 +19,6 @@ describe('statsService — Telemetry & Aggregation', () => {
     }));
     jest.mock('../../utils/kvStore');
     jest.mock('../../utils/utils');
-    jest.mock('../../services/dataResolver/scraperFetcher');
     kvStore = require('../../utils/kvStore');
   });
 
@@ -27,7 +26,6 @@ describe('statsService — Telemetry & Aggregation', () => {
     jest.unmock('../../utils/logger');
     jest.unmock('../../utils/kvStore');
     jest.unmock('../../utils/utils');
-    jest.unmock('../../services/dataResolver/scraperFetcher');
   });
   beforeEach(() => {
     jest.resetModules();

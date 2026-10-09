@@ -152,16 +152,14 @@ class PlayerController {
         });
       }
 
-      // 3. Fetch player data (Strategy: API primary → Scraper fallback)
+      // 3. Fetch player data (Oli API)
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
       const isSimplified = req.query.simplified === '1';
       const sessionStartElo = req.query.sessionStartElo ? parseInt(req.query.sessionStartElo, 10) : null;
-      // Pass the JWT's playerName as fallbackUsername to allow zero-Redis-tax fallback to the scraper
-      const result = await playerService.getPlayerData(username, 'overlay', previousElo, req.user?.playerName, isSimplified, sessionStartElo);
+      const result = await playerService.getPlayerData(username, 'overlay', previousElo, isSimplified, sessionStartElo);
 
-      // 4. TWO-VALVE SELECTION: choose intervals based on which data path was used.
-      //    API path → faster valve (api). Scraper fallback → slower valve (scraper).
-      const valveConfig = result._usedFallback ? overlayConfig.scraper : overlayConfig.api;
+      // 4. Valve selection: API valve controls the polling interval.
+      const valveConfig = overlayConfig.api;
 
       // Enrich displayLabel with result.username (cached_username from Oli API) —
       // this is the authoritative Fortnite name, available even if playerName is absent from JWT.
@@ -276,8 +274,13 @@ class PlayerController {
       });
     }
 
+    // Raw Oli API failure details (status, step, body) — exposed for debugging.
+    const upstream = err.upstreamStatus !== undefined
+      ? { status: err.upstreamStatus, step: err.upstreamStep, body: this._parseUpstreamBody(err.upstreamBody) }
+      : undefined;
+
     if (err.status === 404 || err.response?.status === 404) {
-      return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.` });
+      return res.status(404).json({ error: `Hmm, we couldn't find "${username}". Make sure the name is correct.`, upstream });
     }
 
     if (err.status === 403) {
@@ -285,15 +288,32 @@ class PlayerController {
         success: false,
         status: 'blocked',
         error: 'Connection limited by Oli Tracker.',
-        message: 'The source website (Oli Tracker) is currently restricting automated access. Please try again after a short wait.'
+        message: 'The source website (Oli Tracker) is currently restricting automated access. Please try again after a short wait.',
+        upstream
       });
     }
 
     const status = err.status || 500;
     const message = (status === 500) ? 'Internal server error or Oli Tracker unavailable.' : err.message;
 
-    logger.error(`[API] Fetch failed for ${username}: ${err.message}`);
-    return res.status(status).json({ error: message });
+    logger.error(`[API] Fetch failed for ${username}: ${err.message}${upstream ? ` | upstream: ${JSON.stringify(upstream)}` : ''}`);
+    return res.status(status).json({ error: message, upstream });
+  }
+
+  /**
+   * Parses a raw upstream response body into JSON when possible.
+   *
+   * @param {string|null|undefined} body - Raw body text captured from the Oli API.
+   * @returns {Object|string|null} Parsed JSON, the raw string, or null when absent.
+   * @private
+   */
+  _parseUpstreamBody(body) {
+    if (!body) return null;
+    try {
+      return JSON.parse(body);
+    } catch {
+      return body;
+    }
   }
 
   /**
@@ -323,7 +343,7 @@ class PlayerController {
    *
    * @param {string} username - Player username.
    * @param {string} platform - Platform (e.g., TWITCH, YOUTUBE).
-   * @param {Object} result - Player data with _usedFallback flag.
+   * @param {Object} result - Player data.
    * @param {{ min: number, max: number, step: number }} valveConfig - Selected valve.
    * @param {string[]} reqLogs - Array to collect technical logs before final flush.
    * @returns {Promise<Object>} Updated valve configuration with forceNextPoll set.

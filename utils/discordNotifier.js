@@ -1,9 +1,9 @@
 /**
  * discordNotifier.js — Discord Webhook Alert Utility
  *
- * Fire-and-forget notifier for Cloudflare block events.
- * Sends a formatted alert to a Discord channel via Webhook.
- * Fails silently to never interrupt the scraper's execution flow.
+ * Fire-and-forget notifier for critical outages and API failures.
+ * Sends formatted alerts to a Discord channel via Webhook.
+ * Fails silently to never interrupt request execution flow.
  *
  * Configuration: DISCORD_ALERT_WEBHOOK_URL in environment variables.
  */
@@ -11,32 +11,22 @@
 const logger = require('./logger');
 
 const OWNER_MENTION = '<@338942517917515780>';
+const ALERT_COOLDOWN_MS = 60000; // 60s throttle per key to prevent spam bursts
+const alertCooldowns = new Map();
 
 /**
- * Sends a Cloudflare block alert to the configured Discord Webhook.
- * This function is fire-and-forget: it never throws, never awaits by the caller.
+ * Sends a POST to the Discord webhook.
  *
- * @param {Object} context - Alert context.
- * @param {string} context.username - The player username that triggered the block.
- * @param {string} context.reason - The detection reason (e.g. 'redirect', 'title', 'body').
- * @param {string} [context.detail] - Optional extra detail (e.g. page title or status code).
+ * @param {string} content - Markdown content for the Discord message.
  * @returns {Promise<void>}
+ * @private
  */
-async function notifyCloudflareBlock({ username, reason, detail = '' }) {
+async function _sendWebhook(content) {
   const webhookUrl = process.env.DISCORD_ALERT_WEBHOOK_URL;
-
   if (!webhookUrl) {
     logger.warn('[DiscordNotifier] DISCORD_ALERT_WEBHOOK_URL not set. Skipping alert.');
     return;
   }
-
-  const detailLine = detail ? `\n> **Detail:** ${detail}` : '';
-  const content = [
-    `${OWNER_MENTION} 🚨 **Cloudflare Block Detected**`,
-    `> **Player:** \`${username}\``,
-    `> **Reason:** \`${reason}\`${detailLine}`,
-    `> **Time:** <t:${Math.floor(Date.now() / 1000)}:T>`
-  ].join('\n');
 
   try {
     await fetch(webhookUrl, {
@@ -45,8 +35,44 @@ async function notifyCloudflareBlock({ username, reason, detail = '' }) {
       body: JSON.stringify({ content })
     });
   } catch (err) {
-    logger.error('[DiscordNotifier] Failed to send alert.', err.message);
+    logger.error(`[DiscordNotifier] Failed to send alert: ${err.message}`);
   }
 }
 
-module.exports = { notifyCloudflareBlock };
+/**
+ * Sends an alert when the Oli Tracker API encounters a critical error (5xx, 429, 403, timeout).
+ * Fire-and-forget: never throws, throttled by identifier+status+step.
+ *
+ * @param {Object} params - Failure context.
+ * @param {string} params.identifier - Username or Epic ID.
+ * @param {number|string} params.status - Upstream HTTP status code.
+ * @param {string} params.step - Execution step ('stats', 'search').
+ * @param {string} [params.detail] - Error message or response body excerpt.
+ * @returns {Promise<void>}
+ */
+async function notifyApiFailure({ identifier, status, step, detail = '' }) {
+  const throttleKey = `${step}:${status}:${identifier}`;
+  const now = Date.now();
+  const lastSent = alertCooldowns.get(throttleKey) || 0;
+
+  if (now - lastSent < ALERT_COOLDOWN_MS) {
+    logger.debug(`[DiscordNotifier] Throttled alert for key ${throttleKey}`);
+    return;
+  }
+  alertCooldowns.set(throttleKey, now);
+
+  const detailLine = detail ? `\n> **Detail:** \`${detail.slice(0, 300)}\`` : '';
+  const content = [
+    `${OWNER_MENTION} 🚨 **Oli Tracker API Error**`,
+    `> **Target:** \`${identifier}\``,
+    `> **Step:** \`${step}\``,
+    `> **Status:** \`${status || 'Network/Timeout'}\`${detailLine}`,
+    `> **Time:** <t:${Math.floor(now / 1000)}:T>`
+  ].join('\n');
+
+  return _sendWebhook(content);
+}
+
+module.exports = {
+  notifyApiFailure
+};

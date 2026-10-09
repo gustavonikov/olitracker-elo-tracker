@@ -11,9 +11,8 @@ const searchCache = new Map();
 
 // Map to track ongoing scrapes to avoid redundant concurrent requests for the same player
 const activeScrapePromises = new Map();
-// Two-source rate limiting: API (aggressive) and Scraper (conservative anti-bot)
+// Rate limiting for the Oli API path
 let lastApiCallTimestamp = 0;
-let lastScraperCallTimestamp = 0;
 
 /**
  * Service to handle specific player data operations.
@@ -26,16 +25,15 @@ const PlayerService = {
    * @param {string} username - Player username.
    * @param {string} [source='web'] - Request origin (e.g., 'overlay', 'admin', 'lookup').
    * @param {number|null} [previousEloOverride=null] - Last known ELO to detect changes.
-   * @param {string|null} [fallbackUsername=null] - JWT playerName for scraper fallback.
    * @param {boolean} [isSimplified=false] - True when request comes from a simplified layout.
    * @param {number|null} [sessionStartElo=null] - ELO captured by the overlay client before the first
    *   match of the day (from localStorage). Used as bridgeElo for overlay requests when no yesterday
    *   bucket with matches exists — zero Redis cost. More accurate than Redis bridge for fresh sessions.
    * @returns {Promise<Object>} The processed player data object.
-   * @throws {AppError} If username is missing or server is in lockdown.
+   * @throws {AppError} If username is missing or the Oli API fails (carries upstreamStatus/upstreamBody).
    * @async
    */
-  async getPlayerData(username, source = 'web', previousEloOverride = null, fallbackUsername = null, isSimplified = false, sessionStartElo = null) {
+  async getPlayerData(username, source = 'web', previousEloOverride = null, isSimplified = false, sessionStartElo = null) {
     if (!username) throw new AppError(400, 'Username required');
     const cacheKey = username.toLowerCase();
     const now = Date.now();
@@ -96,29 +94,20 @@ const PlayerService = {
 
     const scrapePromise = (async () => {
       try {
-        // Dual rate-limit gate: respect independent gaps for API vs Scraper paths.
+        // Rate-limit gate: respect the minimum gap between Oli API calls.
         // See docs/features/overlay.md
         if (isOverlay) {
           const now = Date.now();
           const apiGapMs = (CONFIG.SCRAPER.API_MIN_GAP || 10) * 1000;
-          const scraperGapMs = (CONFIG.SCRAPER.SCRAPER_MIN_GAP || 25) * 1000;
-          const apiWait = Math.max(0, apiGapMs - (now - lastApiCallTimestamp));
-          const scraperWait = Math.max(0, scraperGapMs - (now - lastScraperCallTimestamp));
-          const waitTime = Math.max(apiWait, scraperWait);
+          const waitTime = Math.max(0, apiGapMs - (now - lastApiCallTimestamp));
           if (waitTime > 0) {
             logger.debug(`[PlayerService] 🛡️ Rate Gate: Waiting ${Math.ceil(waitTime / 1000)}s before fetch for ${username}...`);
             await new Promise(r => setTimeout(r, waitTime));
           }
         }
 
-        const data = await scraper.fetchPlayerData(username, source, { bridgeElo, fallbackUsername });
-
-        // Update the appropriate timestamp based on which strategy path was used
-        if (data._usedFallback) {
-          lastScraperCallTimestamp = Date.now();
-        } else {
-          lastApiCallTimestamp = Date.now();
-        }
+        const data = await scraper.fetchPlayerData(username, source, { bridgeElo });
+        lastApiCallTimestamp = Date.now();
 
         return data;
       } finally {
@@ -133,7 +122,7 @@ const PlayerService = {
       result = await scrapePromise;
     } catch (err) {
       if (!err.isLockdown) {
-        lastScraperCallTimestamp = Date.now();
+        lastApiCallTimestamp = Date.now();
         statsService.recordError(source, 'player', err.status || 500, err.message, username).catch(() => { });
       }
       throw err;
@@ -249,7 +238,6 @@ const PlayerService = {
       days: result.days,
       progression: result.progression,
       url: result.url,
-      _usedFallback: !!result._usedFallback,
       _epicId: result._epicId || null,
       nextRank,
       leadRank,
