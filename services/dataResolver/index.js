@@ -185,7 +185,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
     } catch (apiErr) {
       const isRetriable = apiErr.status === 408 || apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
       if (isRetriable && fallbackUsername) {
-        logger.warn(`[api:stats] ⚠️ Fast-Path API failed for ${epicId}. Triggering Zero-Redis Fallback for '${fallbackUsername}'...`);
+        logger.warn(`[api:stats] ⚠️ Fast-Path API failed for ${epicId} (status: ${apiErr.status ?? 'n/a'}, reason: ${apiErr.message}). Triggering Zero-Redis Fallback for '${fallbackUsername}'...`);
         try {
           const data = await _useScraper(fallbackUsername, source, bridgeElo);
           data._usedFallback = true;
@@ -196,7 +196,11 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
           // Normalize 403 (Cloudflare anti-bot challenge) to 503 — it is a transient external block,
           // not an authorization error. Propagating 403 raw would permanently kill the overlay loop.
           const normalizedStatus = scraperErr.status === 403 ? 503 : (scraperErr.status || 503);
-          throw new AppError(normalizedStatus, `Both API and scraper failed for fallback '${fallbackUsername}'.`);
+          throw new AppError(
+            normalizedStatus,
+            `Both API and scraper failed for fallback '${fallbackUsername}'. [api: ${apiErr.status ?? 'n/a'} ${apiErr.message}] [scraper: ${scraperErr.status ?? 'n/a'} ${scraperErr.message}]`,
+            { apiStatus: apiErr.status, scraperStatus: scraperErr.status }
+          );
         }
       } else if (isRetriable) {
         // Can't scrape without a username — just rethrow for UUID path
@@ -250,7 +254,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
     const isRetriable = apiErr.status === 408 || apiErr.status === 429 || (apiErr.status >= 500 && apiErr.status < 600);
 
     if (isRetriable) {
-      logger.warn(`[Strategy] API failed (${apiErr.status}) for '${username}', falling back to scraper.`);
+      logger.warn(`[Strategy] API failed (${apiErr.status}: ${apiErr.message}) for '${username}', falling back to scraper.`);
       try {
         const data = await _useScraper(username, source, bridgeElo);
         data._usedFallback = true;
@@ -259,7 +263,11 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
         if (scraperErr.isLockdown) throw scraperErr;
         // Normalize 403 (Cloudflare anti-bot challenge) to 503 — transient external block.
         const normalizedStatus = scraperErr.status === 403 ? 503 : (scraperErr.status || 503);
-        throw new AppError(normalizedStatus, `Both API and scraper failed for '${username}'.`);
+        throw new AppError(
+          normalizedStatus,
+          `Both API and scraper failed for '${username}'. [api: ${apiErr.status ?? 'n/a'} ${apiErr.message}] [scraper: ${scraperErr.status ?? 'n/a'} ${scraperErr.message}]`,
+          { apiStatus: apiErr.status, scraperStatus: scraperErr.status }
+        );
       }
     }
 
