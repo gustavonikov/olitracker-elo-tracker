@@ -1,19 +1,18 @@
 /**
- * index.test.js - Orchestrator Validation Suite
+ * index.test.js - Data Resolver Orchestrator Suite
  */
 
 const { fetchPlayerData, scrapeTopPlayers } = require('../../../services/dataResolver/index');
 
-// Mocking the entire ecosystem
-jest.mock('../../../services/dataResolver/scraperFetcher');
-jest.mock('../../../services/dataResolver/scraperParser');
 jest.mock('../../../services/dataResolver/scraperTransformer');
 jest.mock('../../../services/dataResolver/apiResolver');
 jest.mock('../../../services/dataResolver/apiClient');
 jest.mock('../../../services/dataResolver/apiAdapter');
 jest.mock('../../../services/statsService');
 jest.mock('../../../services/userService');
-jest.mock('../../../services/securityService');
+jest.mock('../../../utils/discordNotifier', () => ({
+  notifyApiFailure: jest.fn().mockResolvedValue(undefined)
+}));
 jest.mock('../../../utils/logger', () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -21,14 +20,12 @@ jest.mock('../../../utils/logger', () => ({
   debug: jest.fn()
 }));
 
-const fetcher = require('../../../services/dataResolver/scraperFetcher');
-const parser = require('../../../services/dataResolver/scraperParser');
 const transformer = require('../../../services/dataResolver/scraperTransformer');
 const apiResolver = require('../../../services/dataResolver/apiResolver');
 const apiClient = require('../../../services/dataResolver/apiClient');
 const apiAdapter = require('../../../services/dataResolver/apiAdapter');
 const userService = require('../../../services/userService');
-const securityService = require('../../../services/securityService');
+const discordNotifier = require('../../../utils/discordNotifier');
 
 describe('Data Resolver Orchestrator (index.js)', () => {
   const EPIC_ID = 'e2922e0775964875bcf75f12fa2e3bea';
@@ -36,8 +33,6 @@ describe('Data Resolver Orchestrator (index.js)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     transformer.transformPlayerData.mockImplementation(data => ({ ...data, _mocked: true }));
-    securityService.isLockdownActive.mockResolvedValue(false);
-    securityService.getLockdownRemaining.mockReturnValue(0);
   });
 
   describe('scrapeTopPlayers()', () => {
@@ -96,6 +91,19 @@ describe('Data Resolver Orchestrator (index.js)', () => {
       expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
+    test('[resilience] preserves page 1 results if subsequent page throws network error', async () => {
+      const page1 = [{ user_id: 'a', username: 'P1', rank: 1, division: 21, elo: 5000 }];
+      global.fetch = jest.fn()
+        .mockResolvedValueOnce({ ok: true, json: jest.fn().mockResolvedValue(page1) })
+        .mockRejectedValueOnce(new Error('Network error on page 2'));
+
+      const res = await scrapeTopPlayers('cron');
+
+      expect(res).toHaveLength(1);
+      expect(res[0]).toEqual({ rank: 1, name: 'P1', elo: 5000 });
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
     test('[error] rethrows when fetch itself fails on page 1 (network error)', async () => {
       global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
 
@@ -128,50 +136,37 @@ describe('Data Resolver Orchestrator (index.js)', () => {
 
         const res = await fetchPlayerData(EPIC_ID);
 
-        expect(res._usedFallback).toBe(false);
         expect(res._epicId).toBe(EPIC_ID);
         expect(apiResolver.fetchEpicId).not.toHaveBeenCalled();
         expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID, 'web');
       });
 
-      test('throws non-retriable error even in fast-path', async () => {
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 404, message: 'Not found' });
-        await expect(fetchPlayerData(EPIC_ID)).rejects.toMatchObject({ status: 404 });
+      test('throws non-retriable error preserving upstream details', async () => {
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 404, message: 'Not found', body: '{"error":"Not Found"}' });
+        const err = await fetchPlayerData(EPIC_ID).catch(e => e);
+        expect(err.status).toBe(404);
+        expect(err.upstreamStatus).toBe(404);
+        expect(err.upstreamBody).toBe('{"error":"Not Found"}');
+        expect(err.upstreamStep).toBe('stats');
       });
 
-      test('throws 503 for retriable error in fast-path', async () => {
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 429 });
-        await expect(fetchPlayerData(EPIC_ID)).rejects.toMatchObject({ status: 503 });
-      });
-
-      test('falls back to scraper in fast-path if retriable error and fallbackUsername is provided', async () => {
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
-        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
-        parser.parsePlayerPage.mockReturnValue({});
-
-        const res = await fetchPlayerData(EPIC_ID, 'web', { fallbackUsername: 'FallbackUser' });
-
-        expect(res._usedFallback).toBe(true);
-        expect(res._epicId).toBe(EPIC_ID);
-        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('FallbackUser');
-      });
-
-      test('throws unified error in fast-path if both API and fallback scraper fail', async () => {
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
-        fetcher.fetchPlayerPage.mockRejectedValue({ status: 500, message: 'Scraper broken' });
-
-        await expect(fetchPlayerData(EPIC_ID, 'web', { fallbackUsername: 'FallbackUser' }))
-          .rejects.toThrow(/Both API and scraper failed/);
-      });
-
-      test('[anti-bot] fast-path: scraper 403 (Cloudflare challenge) is normalized to 503 — must not kill overlay loop', async () => {
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
-        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Anti-bot challenge detected.' });
-
-        const err = await fetchPlayerData(EPIC_ID, 'web', { fallbackUsername: 'FadingLyfe' })
-          .catch(e => e);
+      test('retries on 429/5xx and throws 503 if retry also fails', async () => {
+        apiClient.fetchPlayerStats.mockRejectedValue({ status: 429, message: 'Too many requests' });
+        const err = await fetchPlayerData(EPIC_ID).catch(e => e);
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledTimes(2);
         expect(err.status).toBe(503);
-        expect(err.status).not.toBe(403);
+        expect(err.upstreamStatus).toBe(429);
+      });
+
+      test('retries on 500 and succeeds if retry works', async () => {
+        apiClient.fetchPlayerStats
+          .mockRejectedValueOnce({ status: 500, message: 'Internal error' })
+          .mockResolvedValueOnce({ cached_username: 'Recovered' });
+        apiAdapter.adaptToDayBuckets.mockReturnValue({ dayBuckets: [] });
+
+        const res = await fetchPlayerData(EPIC_ID);
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledTimes(2);
+        expect(res._epicId).toBe(EPIC_ID);
       });
     });
 
@@ -183,7 +178,7 @@ describe('Data Resolver Orchestrator (index.js)', () => {
 
         const res = await fetchPlayerData('RegisteredPlayer');
 
-        expect(res._usedFallback).toBe(false);
+        expect(res._epicId).toBe(EPIC_ID);
         expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID, 'web');
       });
 
@@ -193,135 +188,48 @@ describe('Data Resolver Orchestrator (index.js)', () => {
         apiClient.fetchPlayerStats.mockResolvedValue({});
         apiAdapter.adaptToDayBuckets.mockReturnValue({});
 
-        const _res = await fetchPlayerData('AnonPlayer');
+        await fetchPlayerData('AnonPlayer');
 
         expect(apiResolver.fetchEpicId).toHaveBeenCalledWith('AnonPlayer');
         expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID, 'web');
       });
     });
 
-    describe('Failover Logic', () => {
-      test('falls back to scraper if search resolution fails (retriable)', async () => {
+    describe('Error Handling', () => {
+      test('throws with upstreamStep=search when search resolution fails and skips discord on 404', async () => {
         userService.getEpicIdByPlayerName.mockResolvedValue(null);
-        apiResolver.fetchEpicId.mockRejectedValue({ status: 500 }); // Retriable search error
-        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
-        parser.parsePlayerPage.mockReturnValue({ dayBuckets: [] });
+        apiResolver.fetchEpicId.mockRejectedValue({ status: 404, message: 'Player not found', body: '{"error":"Player not found"}' });
 
-        const res = await fetchPlayerData('BrokenPlayer');
+        const err = await fetchPlayerData('BrokenPlayer').catch(e => e);
 
-        expect(res._usedFallback).toBe(true);
-        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('BrokenPlayer');
+        expect(err.status).toBe(404);
+        expect(err.upstreamStatus).toBe(404);
+        expect(err.upstreamStep).toBe('search');
+        expect(err.upstreamBody).toBe('{"error":"Player not found"}');
+        expect(discordNotifier.notifyApiFailure).not.toHaveBeenCalled();
       });
 
-      test('logs warning when search fails', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(null);
-        apiResolver.fetchEpicId.mockRejectedValue({ status: 404 });
-        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
-        parser.parsePlayerPage.mockReturnValue({ dayBuckets: [] });
-
-        await fetchPlayerData('WarnPlayer');
-        const logger = require('../../../utils/logger');
-        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Search failed for \'WarnPlayer\''));
-      });
-
-      test('falls back to scraper if stats API returns 429 (Rate Limit)', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 429 });
-        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
-        parser.parsePlayerPage.mockReturnValue({});
-
-        const res = await fetchPlayerData('LimitedPlayer');
-
-        expect(res._usedFallback).toBe(true);
-        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('LimitedPlayer');
-      });
-
-      test('falls back to scraper if stats API times out (408)', async () => {
+      test('normalizes 408 timeout to 503 with upstream details and dispatches Discord alert', async () => {
         userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
         apiClient.fetchPlayerStats.mockRejectedValue({ status: 408, message: 'Request timed out after 8000ms' });
-        fetcher.fetchPlayerPage.mockResolvedValue({ html: '<html></html>' });
-        parser.parsePlayerPage.mockReturnValue({});
 
-        const res = await fetchPlayerData('SlowApiPlayer');
+        const err = await fetchPlayerData('SlowApiPlayer').catch(e => e);
 
-        expect(res._usedFallback).toBe(true);
-        expect(fetcher.fetchPlayerPage).toHaveBeenCalledWith('SlowApiPlayer');
-      });
-
-      test('throws unified error if both API and Scraper fail', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
-        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Scraper Block' });
-
-        await expect(fetchPlayerData('UnluckyPlayer'))
-          .rejects.toThrow(/Both API and scraper failed/);
-      });
-
-      test('[anti-bot] api+scraper path: scraper 403 (Cloudflare challenge) is normalized to 503 — must not kill overlay loop', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 503 });
-        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Anti-bot challenge detected.' });
-
-        const err = await fetchPlayerData('FadingLyfe').catch(e => e);
+        expect(apiClient.fetchPlayerStats).toHaveBeenCalledTimes(1);
         expect(err.status).toBe(503);
-        expect(err.status).not.toBe(403);
-      });
-
-      test('throws unified error if search fails AND scraper fails (line 163)', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(null);
-        apiResolver.fetchEpicId.mockRejectedValue({ status: 500, message: 'Search Down' });
-        fetcher.fetchPlayerPage.mockRejectedValue({ status: 503, message: 'Scraper Down' });
-
-        await expect(fetchPlayerData('TotalFailure'))
-          .rejects.toThrow(/Scraper Down/);
-      });
-
-      test('[anti-bot] search-fail path: scraper 403 (Cloudflare challenge) is normalized to 503 — must not kill overlay loop', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(null);
-        apiResolver.fetchEpicId.mockRejectedValue({ status: 500, message: 'Search Down' });
-        fetcher.fetchPlayerPage.mockRejectedValue({ status: 403, message: 'Anti-bot challenge detected.' });
-
-        const err = await fetchPlayerData('FadingLyfe').catch(e => e);
-        expect(err.status).toBe(503);
-        expect(err.status).not.toBe(403);
-      });
-
-      test('does not fallback and rethrows for 404 (Not Found) non-retriable', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 404, message: 'DNE' });
-
-        await expect(fetchPlayerData('MissingPlayer')).rejects.toMatchObject({ status: 404 });
-        expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
-      });
-    });
-
-    describe('Lockdown Guard in _useScraper', () => {
-      test('lockdown error propagates with isLockdown flag intact through catch chain (API 429 → scraper blocked)', async () => {
-        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
-        apiClient.fetchPlayerStats.mockRejectedValue({ status: 429 });
-        securityService.isLockdownActive.mockResolvedValue(true);
-        securityService.getLockdownRemaining.mockReturnValue(1200000);
-
-        await expect(fetchPlayerData('LockedPlayer')).rejects.toMatchObject({ status: 503, isLockdown: true });
-        expect(fetcher.fetchPlayerPage).not.toHaveBeenCalled();
+        expect(err.upstreamStatus).toBe(408);
+        expect(err.upstreamStep).toBe('stats');
+        expect(discordNotifier.notifyApiFailure).toHaveBeenCalledWith(expect.objectContaining({
+          status: 408,
+          step: 'stats'
+        }));
       });
     });
   });
 
-  describe('__injectMockInstance()', () => {
-    test('forwards mock instance to fetcher (line 38)', () => {
-      const mock = jest.fn();
-      const { __injectMockInstance: inject } = require('../../../services/dataResolver/index');
-      inject(mock);
-      expect(fetcher.__injectMockInstance).toHaveBeenCalledWith(mock);
-    });
-  });
-
-  describe('Internal Helper: _getPersistedEpicId (line 80)', () => {
+  describe('Internal Helper: _getPersistedEpicId', () => {
     test('returns null if UserService throws', async () => {
       userService.getEpicIdByPlayerName.mockRejectedValue(new Error('DB Down'));
-      // Using fetchPlayerData to trigger _getPersistedEpicId
-      // and mocking subsequent path to avoid extra errors
       apiResolver.fetchEpicId.mockResolvedValue('some-id');
       apiClient.fetchPlayerStats.mockResolvedValue({});
       apiAdapter.adaptToDayBuckets.mockReturnValue({});

@@ -4,7 +4,7 @@
  */
 
 describe('discordNotifier — Discord Alert Utility', () => {
-  let notifyCloudflareBlock;
+  let notifyApiFailure;
   let mockFetch;
   let originalFetch;
   let originalEnv;
@@ -19,10 +19,11 @@ describe('discordNotifier — Discord Alert Utility', () => {
 
     jest.mock('../../utils/logger', () => ({
       warn: jest.fn(),
-      error: jest.fn()
+      error: jest.fn(),
+      debug: jest.fn()
     }));
 
-    ({ notifyCloudflareBlock } = require('../../utils/discordNotifier'));
+    ({ notifyApiFailure } = require('../../utils/discordNotifier'));
   });
 
   afterEach(() => {
@@ -30,51 +31,66 @@ describe('discordNotifier — Discord Alert Utility', () => {
     global.fetch = originalFetch;
   });
 
-  test('sends a POST to the webhook URL with mention and player context', async () => {
-    process.env.DISCORD_ALERT_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/token';
+  describe('notifyApiFailure', () => {
+    test('sends an alert on API failure with status, step, and target', async () => {
+      process.env.DISCORD_ALERT_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/token';
 
-    await notifyCloudflareBlock({
-      username: 'RealNikov',
-      reason: 'challenge-title',
-      detail: 'Just a moment...'
+      await notifyApiFailure({
+        identifier: 'RealNikov',
+        status: 500,
+        step: 'stats',
+        detail: 'Internal Server Error'
+      });
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      const [, calledOptions] = mockFetch.mock.calls[0];
+      const body = JSON.parse(calledOptions.body);
+      expect(body.content).toContain('Oli Tracker API Error');
+      expect(body.content).toContain('RealNikov');
+      expect(body.content).toContain('stats');
+      expect(body.content).toContain('500');
+      expect(body.content).toContain('Internal Server Error');
     });
 
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    test('throttles duplicate alerts within the cooldown window', async () => {
+      process.env.DISCORD_ALERT_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/token';
 
-    const [calledUrl, calledOptions] = mockFetch.mock.calls[0];
-    expect(calledUrl).toBe('https://discord.com/api/webhooks/test/token');
-    expect(calledOptions.method).toBe('POST');
+      await notifyApiFailure({
+        identifier: 'ThrottledPlayer',
+        status: 503,
+        step: 'stats',
+        detail: 'Service Unavailable'
+      });
 
-    const body = JSON.parse(calledOptions.body);
-    expect(body.content).toContain('<@338942517917515780>');
-    expect(body.content).toContain('RealNikov');
-    expect(body.content).toContain('challenge-title');
-    expect(body.content).toContain('Just a moment...');
-  });
+      await notifyApiFailure({
+        identifier: 'ThrottledPlayer',
+        status: 503,
+        step: 'stats',
+        detail: 'Service Unavailable'
+      });
 
-  test('skips silently when DISCORD_ALERT_WEBHOOK_URL is not set', async () => {
-    delete process.env.DISCORD_ALERT_WEBHOOK_URL;
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
 
-    await notifyCloudflareBlock({ username: 'RealNikov', reason: 'redirect' });
+    test('skips silently when webhook URL is missing', async () => {
+      delete process.env.DISCORD_ALERT_WEBHOOK_URL;
 
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
+      await notifyApiFailure({
+        identifier: 'Player',
+        status: 500,
+        step: 'stats'
+      });
 
-  test('fails silently when fetch throws (never re-throws)', async () => {
-    process.env.DISCORD_ALERT_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/token';
-    mockFetch.mockRejectedValueOnce(new Error('Network failure'));
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
 
-    await expect(
-      notifyCloudflareBlock({ username: 'RealNikov', reason: 'access-denied' })
-    ).resolves.toBeUndefined();
-  });
+    test('fails silently when fetch throws (never re-throws)', async () => {
+      process.env.DISCORD_ALERT_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/token';
+      mockFetch.mockRejectedValueOnce(new Error('Network failure'));
 
-  test('omits detail line when detail is not provided', async () => {
-    process.env.DISCORD_ALERT_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/token';
-
-    await notifyCloudflareBlock({ username: 'RealNikov', reason: 'redirect' });
-
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-    expect(body.content).not.toContain('**Detail:**');
+      await expect(
+        notifyApiFailure({ identifier: 'Player', status: 500, step: 'stats' })
+      ).resolves.toBeUndefined();
+    });
   });
 });

@@ -199,6 +199,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const sessionEloParam = sessionStartElo ? `&sessionStartElo=${sessionStartElo}` : '';
     const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}${simplifiedParam}${sessionEloParam}`;
     const response = await fetch(fetchUrl);
+    if (!response) return null;
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {

@@ -14,6 +14,7 @@ module.exports = [
         console: 'readonly',
         __filename: 'readonly',
         AbortController: 'readonly',
+        AbortSignal: 'readonly',
         Headers: 'readonly',
         // Browser globals
         window: 'readonly',
