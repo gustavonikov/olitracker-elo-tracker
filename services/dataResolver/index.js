@@ -111,7 +111,7 @@ async function _getPersistedEpicId(username) {
  * @returns {AppError} Normalized error with upstreamStatus, upstreamBody and upstreamStep.
  * @private
  */
-function _toUpstreamError(err, context, identifier = 'unknown') {
+async function _toUpstreamError(err, context, identifier = 'unknown') {
   const upstreamStatus = err.status ?? null;
   const isTransient = upstreamStatus === 408 || upstreamStatus === 429 || (upstreamStatus >= 500 && upstreamStatus < 600);
   const status = isTransient ? 503 : (upstreamStatus || 500);
@@ -124,7 +124,7 @@ function _toUpstreamError(err, context, identifier = 'unknown') {
   // Alert Discord on outages: 5xx, 429, 403 or network failure (skip 404 user not found)
   const isCritical = upstreamStatus !== 404 && (isTransient || upstreamStatus === 403 || !upstreamStatus);
   if (isCritical) {
-    discordNotifier.notifyApiFailure({
+    await discordNotifier.notifyApiFailure({
       identifier,
       status: upstreamStatus,
       step: context,
@@ -196,7 +196,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
       try {
         epicId = await apiResolver.fetchEpicId(username);
       } catch (searchErr) {
-        throw _toUpstreamError(searchErr, 'search', username);
+        throw await _toUpstreamError(searchErr, 'search', username);
       }
     }
   }
@@ -206,7 +206,7 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
   try {
     payload = await _fetchStatsWithRetry(epicId, source);
   } catch (apiErr) {
-    throw _toUpstreamError(apiErr, 'stats', username);
+    throw await _toUpstreamError(apiErr, 'stats', username);
   }
 
   const displayName = isFastPath ? (payload.cached_username || epicId) : username;

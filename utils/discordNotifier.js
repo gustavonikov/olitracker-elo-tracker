@@ -28,14 +28,17 @@ async function _sendWebhook(content) {
     return;
   }
 
+  const url = webhookUrl.trim();
   try {
-    await fetch(webhookUrl, {
+    await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content })
+      body: JSON.stringify({ content }),
+      signal: AbortSignal.timeout(3000)
     });
   } catch (err) {
-    logger.error(`[DiscordNotifier] Failed to send alert: ${err.message}`);
+    const cause = err.cause ? ` (${err.cause.message || err.cause.code || err.cause})` : '';
+    logger.error(`[DiscordNotifier] Failed to send alert: ${err.message}${cause}`);
   }
 }
 
