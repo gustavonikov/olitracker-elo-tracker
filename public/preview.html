@@ -1,282 +1,600 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Aurora Wave Param Tuner</title>
+  <title>Aurora Tuner v3 - Cortinas Realistas Tsuna</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    body {
-      background: #111;
-      color: #eee;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 20px;
+    :root {
+      --bg: #080503;
+      --panel: #130d09;
+      --panel-2: #1b130e;
+      --line: #2e1f14;
+      --text: #f5e8dc;
+      --muted: #9e8571;
+      --amber: #ff9d1a;
+      --amber-soft: rgba(255, 157, 26, 0.15);
     }
-    .container {
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: radial-gradient(circle at 50% -10%, #241106 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    h1 span { color: var(--amber); }
+    .sub { color: var(--muted); font-size: 0.85rem; margin: 0 0 20px; }
+    
+    .stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 30px;
+      background: #020101;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 16px;
+      min-height: 280px;
+    }
+
+    .preview {
+      position: relative;
+      background: linear-gradient(to bottom, #0c0400 0%, #220b00 65%, #0c0400 100%);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 157, 26, 0.18);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+    }
+    .preview canvas { position: absolute; inset: 0; display: block; z-index: 0; pointer-events: none; }
+
+    /* Overlay Content Layer (Dados Reais) */
+    .overlay-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      pointer-events: none;
+      font-family: 'Outfit', sans-serif;
+      transition: opacity 0.2s ease;
+    }
+    .overlay-content.hidden-data { opacity: 0; }
+
+    /* Horizontal layout classes */
+    .preview.layout-h .overlay-content {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+    .preview.layout-h .overlay-section.left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      min-width: 130px;
+    }
+    .preview.layout-h .overlay-section.right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      min-width: 130px;
+    }
+    .preview.layout-h .o-divider {
+      width: 1px;
+      height: 44px;
+      background: linear-gradient(to bottom, transparent, rgba(255, 157, 26, 0.5), transparent);
+      margin: auto 8px;
+    }
+
+    /* Vertical layout classes */
+    .preview.layout-v .overlay-content {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    .preview.layout-v .overlay-section {
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      text-align: center;
     }
-    .preview-box {
-      position: relative;
-      border: 2px solid #444;
-      background: #000;
+    .preview.layout-v .o-divider-h {
+      width: 80%;
+      height: 1px;
+      background: linear-gradient(to right, transparent, rgba(255, 157, 26, 0.5), transparent);
+      margin: 6px 0;
     }
-    .preview-box img {
-      display: block;
-      opacity: 0.85;
+
+    /* Typography fidelity */
+    .o-rank-badge {
+      font-weight: 900;
+      font-size: 21px;
+      text-transform: uppercase;
+      line-height: 1;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #ff9500 0%, #ff5500 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 10px rgba(255, 120, 0, 0.5));
+      margin-bottom: 4px;
     }
-    .preview-box canvas {
-      position: absolute;
-      top: 0;
-      left: 0;
-      pointer-events: none;
+    .o-rank-target {
+      font-weight: 700;
+      font-size: 11px;
+      color: #fff;
+      opacity: 0.9;
+      letter-spacing: 0.4px;
     }
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
-      width: 100%;
-      max-width: 900px;
-      background: #222;
-      padding: 20px;
-      border-radius: 8px;
+    .o-rank-target span { color: #ff9d1a; font-weight: 800; }
+    
+    .o-elo-main {
+      font-weight: 900;
+      font-size: 21px;
+      color: #fff;
+      line-height: 1;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 12px rgba(0, 0, 0, 0.8), 0 2px 4px rgba(0, 0, 0, 0.9);
+      margin-bottom: 4px;
     }
-    .control-group {
-      background: #333;
-      padding: 15px;
-      border-radius: 6px;
+    .o-elo-gain {
+      font-weight: 800;
+      font-size: 11px;
+      color: #ff9d1a;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 8px rgba(255, 157, 26, 0.4);
     }
-    h3 {
-      margin-top: 0;
-      border-bottom: 1px solid #555;
-      padding-bottom: 5px;
-      color: #ff9800;
-    }
-    .slider-row {
+
+    .toolbar {
       display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 16px;
     }
-    .slider-row label {
-      flex: 1;
-      font-size: 0.9rem;
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: 600 0.8rem 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .slider-row input[type="range"] {
-      flex: 2;
-      margin: 0 10px;
+    .btn:hover { border-color: var(--amber); background: var(--amber-soft); }
+    .btn:active { transform: scale(0.97); }
+    .btn.active { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+    .toolbar label { font-size: 0.8rem; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
     }
-    .slider-row span {
-      width: 60px;
-      text-align: right;
-      font-family: monospace;
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
     }
+    .card h2 {
+      font-size: 0.95rem;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .section-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin: 14px 0 6px;
+      font-weight: 700;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 160px 1fr 56px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+    .row label { color: var(--muted); }
+    .row input[type="range"] { width: 100%; accent-color: var(--amber); }
+    .row output { font-family: 'JetBrains Mono', monospace; text-align: right; font-size: 0.75rem; }
     pre {
-      background: #000;
-      padding: 15px;
-      border-radius: 6px;
-      width: 100%;
-      max-width: 900px;
-      box-sizing: border-box;
+      background: #020101;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+      font: 0.75rem/1.5 'JetBrains Mono', monospace;
       overflow-x: auto;
-      border: 1px solid #444;
-      font-size: 0.85rem;
+      margin: 0;
     }
+    .code-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .code-head h2 { font-size: 0.9rem; margin: 0; }
   </style>
 </head>
 <body>
+  <h1>Aurora Tuner <span>v3</span> - Tsuna Theme</h1>
+  <p class="sub">Visualização ao vivo com os dados reais do overlay por cima para calibração de contraste e legibilidade.</p>
 
-<div class="container">
-  <h2>Tuner de Silhueta da Aurora (Tsuna Horizontal)</h2>
-  <p>Ajuste os parâmetros abaixo para alinhar perfeitamente com a linha amarela desenhada.</p>
-
-  <div class="preview-box" id="previewBox">
-    <!-- Usaremos a imagem com o desenho amarelo como background -->
-    <img id="bgImg" src="/media__1782289517663.png" alt="Background com desenho" width="660" height="140">
-    <canvas id="tunerCanvas" width="660" height="140"></canvas>
-  </div>
-
-  <div class="controls">
-    <!-- WAVE 1 (Superior) -->
-    <div class="control-group">
-      <h3>Linha Superior (Wave 1)</h3>
-      <div class="slider-row">
-        <label>Centro Y:</label>
-        <input type="range" id="w1_y" min="0" max="1" step="0.005" value="0.40">
-        <span id="w1_y_val">0.40</span>
-      </div>
-      <div class="slider-row">
-        <label>Amplitude Y:</label>
-        <input type="range" id="w1_amp" min="0" max="0.5" step="0.005" value="0.12">
-        <span id="w1_amp_val">0.12</span>
-      </div>
-      <div class="slider-row">
-        <label>Frequência K1:</label>
-        <input type="range" id="w1_k1" min="1" max="30" step="0.05" value="15.7">
-        <span id="w1_k1_val">15.7</span>
-      </div>
-      <div class="slider-row">
-        <label>Fase 1:</label>
-        <input type="range" id="w1_phase1" min="-6.28" max="6.28" step="0.01" value="-2.83">
-        <span id="w1_phase1_val">-2.83</span>
-      </div>
-      <div class="slider-row">
-        <label>Início (uStart):</label>
-        <input type="range" id="w1_start" min="0" max="1" step="0.01" value="0.00">
-        <span id="w1_start_val">0.00</span>
-      </div>
-      <div class="slider-row">
-        <label>Fim (uEnd):</label>
-        <input type="range" id="w1_end" min="0" max="1" step="0.01" value="0.88">
-        <span id="w1_end_val">0.88</span>
-      </div>
-    </div>
-
-    <!-- WAVE 2 (Inferior) -->
-    <div class="control-group">
-      <h3>Linha Inferior (Wave 2)</h3>
-      <div class="slider-row">
-        <label>Centro Y:</label>
-        <input type="range" id="w2_y" min="0" max="1" step="0.005" value="0.71">
-        <span id="w2_y_val">0.71</span>
-      </div>
-      <div class="slider-row">
-        <label>Amplitude Y:</label>
-        <input type="range" id="w2_amp" min="0" max="0.5" step="0.005" value="0.09">
-        <span id="w2_amp_val">0.09</span>
-      </div>
-      <div class="slider-row">
-        <label>Frequência K2:</label>
-        <input type="range" id="w2_k2" min="1" max="30" step="0.05" value="15.4">
-        <span id="w2_k2_val">15.4</span>
-      </div>
-      <div class="slider-row">
-        <label>Fase 2:</label>
-        <input type="range" id="w2_phase2" min="-6.28" max="6.28" step="0.01" value="-6.73">
-        <span id="w2_phase2_val">-6.73</span>
-      </div>
-      <div class="slider-row">
-        <label>Início (uStart):</label>
-        <input type="range" id="w2_start" min="0" max="1" step="0.01" value="0.41">
-        <span id="w2_start_val">0.41</span>
-      </div>
-      <div class="slider-row">
-        <label>Fim (uEnd):</label>
-        <input type="range" id="w2_end" min="0" max="1" step="0.01" value="1.00">
-        <span id="w2_end_val">1.00</span>
+  <div class="stage">
+    <div class="preview layout-h" id="preview">
+      <canvas id="canvas"></canvas>
+      <div class="overlay-content" id="overlayData">
+        <div class="overlay-section left">
+          <div class="o-rank-badge">#15 UNREAL</div>
+          <div class="o-rank-target">221 ELO TO <span>#14</span></div>
+        </div>
+        <div class="o-divider" id="dividerEl"></div>
+        <div class="overlay-section right">
+          <div class="o-elo-main">18433 ELO</div>
+          <div class="o-elo-gain">+79 TODAY</div>
+        </div>
       </div>
     </div>
   </div>
 
-  <h3>Código Gerado para overlay.js</h3>
-  <pre id="outputCode"></pre>
-</div>
+  <div class="toolbar">
+    <button class="btn active" id="btnH" type="button">Horizontal (330x70)</button>
+    <button class="btn" id="btnV" type="button">Vertical (164x100)</button>
+    <button class="btn" id="btnPause" type="button">Pausar</button>
+    <button class="btn" id="btnReset" type="button">Restaurar Seu Ajuste</button>
+    <label><input type="checkbox" id="showData" checked> <strong>Mostrar Dados na Frente</strong></label>
+    <label>Zoom <input type="range" id="zoom" min="1" max="4" step="0.5" value="3"></label>
+    <label>Velocidade global <input type="range" id="globalSpeed" min="0" max="4" step="0.1" value="1"></label>
+    <label><input type="checkbox" id="showGuides"> Linha de Base</label>
+  </div>
+
+  <div class="grid" id="waveCards"></div>
+
+  <div class="card">
+    <div class="code-head">
+      <h2>Código gerado para overlay.js</h2>
+      <button class="btn" id="btnCopy" type="button">Copiar Código</button>
+    </div>
+    <pre id="output"></pre>
+  </div>
 
 <script>
-  const canvas = document.getElementById('tunerCanvas');
+  // ---------------------------------------------------------------------------
+  // Organic wave calculation (layers + freqVar + domain warp + folds)
+  // ---------------------------------------------------------------------------
+  const RATIOS = [1.0, 1.618, 0.543, 2.37];
+  const WEIGHTS = [1.0, 0.45, 0.6, 0.3];
+  const SEEDS = [0, 1.8, 3.9, 2.7];
+
+  function getCurtainBase(cfg, u, t, H) {
+    const ws = t * cfg.warpSpeed;
+    const uw = u + cfg.warp * Math.sin(u * 5.8 + ws + cfg.seed);
+
+    let sum = 0, wsum = 0;
+    for (let i = 0; i < cfg.layers; i++) {
+      const fm = 1 + cfg.freqVar * Math.sin(t * cfg.speed * (0.35 + i * 0.2) + SEEDS[i] + cfg.seed);
+      const k = cfg.k * RATIOS[i] * fm;
+      const phase = i === 0 ? cfg.phase : SEEDS[i] * 2.1 + cfg.seed;
+      const drift = t * cfg.speed * (i % 2 ? -0.5 : 0.4) * (1 + i * 0.25);
+      sum += WEIGHTS[i] * Math.sin(k * (uw - 0.5) + phase + drift);
+      wsum += WEIGHTS[i];
+    }
+    const waveNorm = sum / wsum;
+    const am = 1 - cfg.ampVar * 0.5 * (1 + Math.sin(u * 4.2 + t * cfg.speed * 0.3 + cfg.seed));
+    
+    const yNorm = cfg.center + cfg.amp * am * waveNorm;
+    const clampedY = Math.min(0.95, Math.max(0.15, yNorm));
+    return clampedY * H;
+  }
+
+  const PARAM_DEFS = [
+    { section: 'Posição & Silhueta' },
+    { key: 'center', label: 'Centro Vertical (Base)', min: 0.1, max: 0.95, step: 0.01 },
+    { key: 'amp', label: 'Ondulação da Base', min: 0, max: 0.35, step: 0.01 },
+    { key: 'k', label: 'Frequência da Onda', min: 2, max: 25, step: 0.1 },
+    { key: 'phase', label: 'Fase', min: -7, max: 7, step: 0.01 },
+    { key: 'start', label: 'Início Horizontal', min: 0, max: 1, step: 0.01 },
+    { key: 'end', label: 'Fim Horizontal', min: 0, max: 1, step: 0.01 },
+    
+    { section: 'Cortina & Filamentos (Visual Aurora)' },
+    { key: 'rayHeight', label: 'Altura dos Raios', min: 10, max: 75, step: 1 },
+    { key: 'raySpread', label: 'Variação de Altura', min: 0, max: 40, step: 1 },
+    { key: 'filamentDensity', label: 'Densidade dos Fios', min: 10, max: 90, step: 1 },
+    { key: 'brightness', label: 'Brilho Geral', min: 0.2, max: 3.5, step: 0.05 },
+    { key: 'baseGlow', label: 'Intensidade da Base', min: 0, max: 1, step: 0.02 },
+
+    { section: 'Orgânico & Movimento' },
+    { key: 'layers', label: 'Camadas de Onda', min: 1, max: 4, step: 1 },
+    { key: 'freqVar', label: 'Respiração da Onda', min: 0, max: 0.6, step: 0.01 },
+    { key: 'warp', label: 'Distorção Orgânica', min: 0, max: 0.06, step: 0.002 },
+    { key: 'ampVar', label: 'Variação de Amplitude', min: 0, max: 0.9, step: 0.01 },
+    { key: 'speed', label: 'Velocidade', min: 0, max: 1.5, step: 0.02 },
+    { key: 'warpSpeed', label: 'Velocidade da Distorção', min: 0, max: 1.5, step: 0.02 },
+    { key: 'seed', label: 'Semente', min: 0, max: 10, step: 0.1 }
+  ];
+
+  // SEUS PARÂMETROS TUNADOS SALVOS COMO PADRÃO
+  const USER_CALIBRATED_H = [
+    {
+      center: 0.44, amp: 0.21, k: 11.1, phase: -1.2, start: 0, end: 1,
+      rayHeight: 36, raySpread: 27, filamentDensity: 80, brightness: 2.05, baseGlow: 0.14,
+      layers: 3, freqVar: 0.18, warp: 0.025, ampVar: 0.35, speed: 0.24, warpSpeed: 0.22, seed: 1.2
+    },
+    {
+      center: 0.88, amp: 0.1, k: 19.6, phase: -4.5, start: 0, end: 1,
+      rayHeight: 31, raySpread: 19, filamentDensity: 53, brightness: 2.05, baseGlow: 0.16,
+      layers: 3, freqVar: 0.43, warp: 0.008, ampVar: 0.8, speed: 0.26, warpSpeed: 0.18, seed: 4.1
+    }
+  ];
+
+  const USER_CALIBRATED_V = [
+    {
+      center: 0.46, amp: 0.15, k: 9.5, phase: -1.0, start: 0, end: 1,
+      rayHeight: 45, raySpread: 25, filamentDensity: 65, brightness: 1.95, baseGlow: 0.15,
+      layers: 3, freqVar: 0.20, warp: 0.025, ampVar: 0.35, speed: 0.24, warpSpeed: 0.22, seed: 1.5
+    },
+    {
+      center: 0.85, amp: 0.1, k: 14.0, phase: -3.8, start: 0, end: 1,
+      rayHeight: 35, raySpread: 18, filamentDensity: 50, brightness: 1.90, baseGlow: 0.16,
+      layers: 3, freqVar: 0.35, warp: 0.010, ampVar: 0.6, speed: 0.25, warpSpeed: 0.18, seed: 4.5
+    }
+  ];
+
+  const clone = o => JSON.parse(JSON.stringify(o));
+  let waves = clone(USER_CALIBRATED_H);
+
+  const WAVE_META = [
+    { title: 'Faixa 1 (Superior / Principal)', color: '#ffb347' },
+    { title: 'Faixa 2 (Inferior / Secundária)', color: '#f07020' }
+  ];
+
+  const cardsEl = document.getElementById('waveCards');
+  function buildCards() {
+    cardsEl.innerHTML = '';
+    waves.forEach((cfg, wi) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2><span class="swatch" style="background:${WAVE_META[wi].color}"></span>${WAVE_META[wi].title}</h2>`;
+      
+      PARAM_DEFS.forEach(def => {
+        if (def.section) {
+          const s = document.createElement('div');
+          s.className = 'section-label';
+          s.textContent = def.section;
+          card.appendChild(s);
+          return;
+        }
+        const row = document.createElement('div');
+        row.className = 'row';
+        const id = `w${wi}_${def.key}`;
+        row.innerHTML = `<label for="${id}">${def.label}</label>
+          <input type="range" id="${id}" min="${def.min}" max="${def.max}" step="${def.step}" value="${cfg[def.key]}">
+          <output id="${id}_out">${cfg[def.key]}</output>`;
+        card.appendChild(row);
+
+        const input = row.querySelector('input');
+        const out = row.querySelector('output');
+        input.addEventListener('input', () => {
+          cfg[def.key] = parseFloat(input.value);
+          out.textContent = input.value;
+          renderCode();
+        });
+      });
+      cardsEl.appendChild(card);
+    });
+  }
+
+  const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
-  const bgImg = document.getElementById('bgImg');
+  const preview = document.getElementById('preview');
+  let isVertical = false;
+  let paused = false;
+  let simTime = 0;
+  let lastNow = performance.now();
+  let W = 330, H = 70;
 
-  bgImg.onerror = () => {
-    // Tenta a outra imagem caso a primeira falhe ou não tenha o desenho amarelo
-    if (bgImg.src.includes('media__1782289517663.png')) {
-      bgImg.src = '/media__1782289513791.png';
+  const stars = Array.from({ length: 45 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    size: 0.3 + Math.random() * 0.7,
+    baseAlpha: 0.10 + Math.random() * 0.35,
+    twinkleOff: Math.random() * Math.PI * 2,
+    twinkleFreq: 0.0006 + Math.random() * 0.0012
+  }));
+
+  function resize() {
+    const zoom = parseFloat(document.getElementById('zoom').value);
+    W = isVertical ? 164 : 330;
+    H = isVertical ? 100 : 70;
+    const dpr = window.devicePixelRatio || 1;
+    preview.style.width = `${W * zoom}px`;
+    preview.style.height = `${H * zoom}px`;
+    canvas.style.width = `${W * zoom}px`;
+    canvas.style.height = `${H * zoom}px`;
+    canvas.width = Math.round(W * zoom * dpr);
+    canvas.height = Math.round(H * zoom * dpr);
+    ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, 0, 0);
+
+    // Update overlay structure classes
+    preview.classList.toggle('layout-h', !isVertical);
+    preview.classList.toggle('layout-v', isVertical);
+    const divEl = document.getElementById('dividerEl');
+    divEl.className = isVertical ? 'o-divider-h' : 'o-divider';
+  }
+
+  function drawRealAuroraCurtain(cfg, t) {
+    const { start: uStart, end: uEnd, brightness, rayHeight, raySpread, filamentDensity, baseGlow } = cfg;
+    if (uEnd <= uStart) return;
+
+    const spanPx = (uEnd - uStart) * W;
+    const stepPx = Math.max(1.2, W / 240);
+    const totalSteps = Math.floor(spanPx / stepPx);
+
+    for (let i = 0; i <= totalSteps; i++) {
+      const px = uStart * W + i * stepPx;
+      const u = px / W;
+      const baseY = getCurtainBase(cfg, u, t, H);
+
+      const edgeFade = Math.min((u - uStart) / 0.08, 1.0) * Math.min((uEnd - u) / 0.08, 1.0);
+      if (edgeFade <= 0.001) continue;
+
+      const foldNoise = Math.sin(u * filamentDensity + t * cfg.speed * 1.5) * 
+                        Math.cos(u * (filamentDensity * 0.43) - t * cfg.speed * 0.8);
+      const intensity = Math.pow(Math.max(0, 0.45 + 0.55 * foldNoise), 1.8);
+
+      const hLocal = Math.max(12, rayHeight + Math.sin(u * 16.0 + t * 0.6 + cfg.seed) * raySpread * (0.6 + 0.4 * intensity));
+      const pyTop = baseY - hLocal;
+
+      const alphaBase = Math.min(0.65, 0.16 * brightness * edgeFade * (0.5 + 0.9 * intensity));
+
+      const grad = ctx.createLinearGradient(px, baseY, px, pyTop);
+      grad.addColorStop(0.00, `rgba(255, 195, 60, ${alphaBase.toFixed(3)})`);
+      grad.addColorStop(0.18, `rgba(255, 145, 15, ${(alphaBase * 0.85).toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(220, 80, 0, ${(alphaBase * 0.35).toFixed(3)})`);
+      grad.addColorStop(0.85, `rgba(160, 40, 0, ${(alphaBase * 0.10).toFixed(3)})`);
+      grad.addColorStop(1.00, 'rgba(120, 30, 0, 0)');
+
+      ctx.beginPath();
+      ctx.moveTo(px, baseY);
+      ctx.lineTo(px, pyTop);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
     }
-  };
 
-  const sliders = {
-    w1_y: document.getElementById('w1_y'),
-    w1_amp: document.getElementById('w1_amp'),
-    w1_k1: document.getElementById('w1_k1'),
-    w1_phase1: document.getElementById('w1_phase1'),
-    w1_start: document.getElementById('w1_start'),
-    w1_end: document.getElementById('w1_end'),
+    if (baseGlow > 0.01) {
+      const glowPasses = [
+        { width: 18, alpha: 0.08 * brightness * baseGlow, color: '255, 130, 20' },
+        { width: 7,  alpha: 0.18 * brightness * baseGlow, color: '255, 185, 50' },
+        { width: 2.2, alpha: 0.40 * brightness * baseGlow, color: '255, 235, 140' }
+      ];
 
-    w2_y: document.getElementById('w2_y'),
-    w2_amp: document.getElementById('w2_amp'),
-    w2_k2: document.getElementById('w2_k2'),
-    w2_phase2: document.getElementById('w2_phase2'),
-    w2_start: document.getElementById('w2_start'),
-    w2_end: document.getElementById('w2_end'),
-  };
-
-  function update() {
-    for (const key in sliders) {
-      document.getElementById(key + '_val').textContent = sliders[key].value;
+      glowPasses.forEach(gp => {
+        ctx.beginPath();
+        let first = true;
+        for (let u = uStart; u <= uEnd; u += 0.008) {
+          const px = u * W;
+          const py = getCurtainBase(cfg, u, t, H);
+          if (first) { ctx.moveTo(px, py); first = false; }
+          else { ctx.lineTo(px, py); }
+        }
+        ctx.strokeStyle = `rgba(${gp.color}, ${gp.alpha.toFixed(3)})`;
+        ctx.lineWidth = gp.width;
+        ctx.stroke();
+      });
     }
+  }
 
-    const w1_y = parseFloat(sliders.w1_y.value);
-    const w1_amp = parseFloat(sliders.w1_amp.value);
-    const w1_k1 = parseFloat(sliders.w1_k1.value);
-    const w1_phase1 = parseFloat(sliders.w1_phase1.value);
-    const w1_start = parseFloat(sliders.w1_start.value);
-    const w1_end = parseFloat(sliders.w1_end.value);
+  function drawGuides(t) {
+    waves.forEach((cfg, wi) => {
+      ctx.beginPath();
+      let first = true;
+      for (let u = cfg.start; u <= cfg.end; u += 0.005) {
+        const px = u * W;
+        const py = getCurtainBase(cfg, u, t, H);
+        if (first) { ctx.moveTo(px, py); first = false; } else { ctx.lineTo(px, py); }
+      }
+      ctx.strokeStyle = wi === 0 ? '#00e5ff' : '#ff3df2';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+  }
 
-    const w2_y = parseFloat(sliders.w2_y.value);
-    const w2_amp = parseFloat(sliders.w2_amp.value);
-    const w2_k2 = parseFloat(sliders.w2_k2.value);
-    const w2_phase2 = parseFloat(sliders.w2_phase2.value);
-    const w2_start = parseFloat(sliders.w2_start.value);
-    const w2_end = parseFloat(sliders.w2_end.value);
-
-    const W = canvas.width;
-    const H = canvas.height;
+  function frame(now) {
+    const dtSec = Math.min(0.1, (now - lastNow) / 1000);
+    lastNow = now;
+    if (!paused) simTime += dtSec * parseFloat(document.getElementById('globalSpeed').value);
 
     ctx.clearRect(0, 0, W, H);
 
-    // Draw Wave 1 (cyan/blue to contrast)
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#00ffff';
-    ctx.beginPath();
-    let first = true;
-    for (let u = w1_start; u <= w1_end; u += 0.005) {
-      const x = W * u;
-      const y = H * (w1_y + w1_amp * Math.sin(u * w1_k1 + w1_phase1));
-      if (first) { ctx.moveTo(x, y); first = false; }
-      else ctx.lineTo(x, y);
+    stars.forEach(s => {
+      const twinkle = 0.65 + 0.35 * Math.sin(now * s.twinkleFreq + s.twinkleOff);
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 235, 200, ${(s.baseAlpha * twinkle).toFixed(3)})`;
+      ctx.fill();
+    });
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'butt';
+    waves.forEach(cfg => drawRealAuroraCurtain(cfg, simTime));
+    ctx.restore();
+
+    if (document.getElementById('showGuides').checked) {
+      drawGuides(simTime);
     }
-    ctx.stroke();
 
-    // Draw Wave 2 (magenta to contrast)
-    ctx.strokeStyle = '#ff00ff';
-    ctx.beginPath();
-    first = true;
-    for (let u = w2_start; u <= w2_end; u += 0.005) {
-      const x = W * u;
-      const y = H * (w2_y + w2_amp * Math.sin(u * w2_k2 + w2_phase2));
-      if (first) { ctx.moveTo(x, y); first = false; }
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    // Update Output code
-    const code = `// Wave baseline generators
-const getWave1 = (u, time, W, H) => ({
-  x: W * u,
-  y: H * (${w1_y.toFixed(3)} + ${w1_amp.toFixed(3)} * Math.sin(u * ${w1_k1.toFixed(3)} + (${w1_phase1.toFixed(3)}) + Math.sin(time * 1.2) * 0.06))
-});
-
-const getWave2 = (u, time, W, H) => ({
-  x: W * u,
-  y: H * (${w2_y.toFixed(3)} + ${w2_amp.toFixed(3)} * Math.sin(u * ${w2_k2.toFixed(3)} + (${w2_phase2.toFixed(3)}) + Math.sin(time * 0.9) * 0.06))
-});
-
-// drawBand calls:
-drawBand(u => getWave1(u, time, W, H), 1.00, false, ${w1_start.toFixed(2)}, ${w1_end.toFixed(2)});
-drawBand(u => getWave2(u, time, W, H), 0.65, false, ${w2_start.toFixed(2)}, ${w2_end.toFixed(2)});`;
-
-    document.getElementById('outputCode').textContent = code;
+    requestAnimationFrame(frame);
   }
 
-  for (const key in sliders) {
-    sliders[key].addEventListener('input', update);
+  function renderCode() {
+    const [w1, w2] = waves;
+    document.getElementById('output').textContent =
+`// Configuração da Aurora Realista (Tsuna ${isVertical ? 'Vertical' : 'Horizontal'})
+const TSUNA_AURORA_CONFIG = {
+  band1: ${JSON.stringify(w1, null, 2)},
+  band2: ${JSON.stringify(w2, null, 2)}
+};`;
   }
 
-  bgImg.onload = () => {
-    canvas.width = bgImg.naturalWidth;
-    canvas.height = bgImg.naturalHeight;
-    update();
-  };
+  document.getElementById('btnH').addEventListener('click', e => {
+    isVertical = false;
+    e.target.classList.add('active');
+    document.getElementById('btnV').classList.remove('active');
+    waves = clone(USER_CALIBRATED_H);
+    buildCards();
+    renderCode();
+    resize();
+  });
+
+  document.getElementById('btnV').addEventListener('click', e => {
+    isVertical = true;
+    e.target.classList.add('active');
+    document.getElementById('btnH').classList.remove('active');
+    waves = clone(USER_CALIBRATED_V);
+    buildCards();
+    renderCode();
+    resize();
+  });
+
+  document.getElementById('btnPause').addEventListener('click', e => {
+    paused = !paused;
+    e.target.textContent = paused ? 'Continuar' : 'Pausar';
+    e.target.classList.toggle('active', paused);
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    waves = clone(isVertical ? USER_CALIBRATED_V : USER_CALIBRATED_H);
+    buildCards();
+    renderCode();
+  });
+
+  document.getElementById('showData').addEventListener('change', e => {
+    document.getElementById('overlayData').classList.toggle('hidden-data', !e.target.checked);
+  });
+
+  document.getElementById('zoom').addEventListener('input', resize);
+  document.getElementById('btnCopy').addEventListener('click', e => {
+    navigator.clipboard.writeText(document.getElementById('output').textContent);
+    e.target.textContent = 'Copiado!';
+    setTimeout(() => { e.target.textContent = 'Copiar Código'; }, 1200);
+  });
+
+  buildCards();
+  renderCode();
+  resize();
+  requestAnimationFrame(frame);
 </script>
 </body>
 </html>

@@ -8,7 +8,7 @@ The Overlay is a high-fidelity, real-time ELO HUD designed for broadcasters (OBS
 
 The overlay UI is optically balanced for clarity at any scale:
 
-* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Hibari/Simplified, Storm Red (`#ff3355`) for Gokudera, and Rain Cyan (`#00f0ff`) for Yamamoto.
+* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Hibari/Simplified, Storm Red (`#ff3355`) for Gokudera, Rain Cyan (`#00f0ff`) for Yamamoto, and Sky Orange/Gold (`#ff9500`) for Tsuna.
 * **ELO Precision:** Shows true current standing. For the #1 player, dynamically shows the **ELO Lead** over the runner-up.
 * **Progress Bar:**
   * **Standard:** Shows "ELO Needed to [Next Rank]".
@@ -142,6 +142,8 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 | `yamamoto-v` | Yamamoto 🌧️ (Rain) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 | `gokudera-h` | Gokudera 🌪️ (Storm) | Horizontal (rank left / ELO right) | ✅ Implemented |
 | `gokudera-v` | Gokudera 🌪️ (Storm) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `tsuna-h` | Tsuna 🌌 (Sky / Aurora) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `tsuna-v` | Tsuna 🌌 (Sky / Aurora) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 
 > **Fallback:** If `?layout=` is absent or invalid, the system defaults to `hibari-h` with zero console error.
 
@@ -154,8 +156,7 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 ### Dashboard Integration
 
 * The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
-* The preview iframe updates in real time when the layout changes.
-* OBS recommended dimensions are dynamically updated per layout: `hibari-h` → `236×64px`, `hibari-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`, `gokudera-h` → `330×70px`, `gokudera-v` → `164×100px`.
+* **OBS recommended dimensions** are dynamically updated per layout: `hibari-h` → `236×64px`, `hibari-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`, `gokudera-h` → `330×70px`, `gokudera-v` → `164×100px`, `tsuna-h` → `330×70px`, `tsuna-v` → `164×100px`.
 
 ### FOIT Prevention (Flash of Incorrect Style)
 
