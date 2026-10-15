@@ -186,11 +186,11 @@ class UIController {
         username: data.username,
         url: data.url,
         showName: isFirst,
+        headerRank: data.headerRank,
         nextRankInfo: isFirst ? data.nextRank : null,
         leadRankInfo: isFirst ? data.leadRank : null,
         seasonal: isFirst ? data.seasonal : null,
         avatar: isFirst ? (data.avatar ?? null) : null,
-        usedFallback: data._usedFallback,
         isOwner: isFirst && isOwner,
         rankRetried: data._rankRetried || false
       });

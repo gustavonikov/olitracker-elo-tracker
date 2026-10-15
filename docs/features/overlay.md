@@ -29,26 +29,27 @@ The JWT is injected by the dashboard's `updateOverlayView()` from `SESSION_TOKEN
 
 ---
 
-## 3. Data Source Strategy (API-First with Scraper Fallback)
+## 3. Data Source Strategy (Oli API Direct)
 
-The overlay fetches data via `GET /api/overlay/:id`. The `:id` param **must be a 32-char Epic UUID** — display names are rejected with `400` to protect the Redis quota (Zero-Redis-Tax policy). The server applies the **Strategy Pattern**:
+The overlay fetches data via `GET /api/overlay/:id`. The `:id` param **must be a 32-char Epic UUID** — display names are rejected with `400` to protect the Redis quota (Zero-Redis-Tax policy).
 
-1. **Primary:** Oli Tracker JSON API (`/api/v1/stats/br/` via `epicId`) — fast, efficient, no scraping risk.
-2. **Fallback (Silent):** Legacy HTML scraper — activates automatically on `429` or `5xx` from the API.
-3. **`_usedFallback` flag:** Determines which valve (API or Scraper) controls the next polling interval.
+1. **Direct Fast-Path:** Oli Tracker JSON API (`/api/v1/stats/br/` via `epicId`) — fast, efficient, no HTML parsing.
+2. **Resilience & Retry:** Transient errors (429/5xx) execute 1 immediate retry. Timeouts (408) are normalized to 503 without retry.
+3. **Upstream Details:** Error responses preserve raw Oli API status and body under `upstream` for observability.
 
 ---
 
-## 4. Two-Valve Concurrency Control
+## 4. Concurrency Control & Rate Gate
 
-The overlay uses two independent refresh rate "valves" to balance freshness with server safety:
+The overlay uses the configured API refresh rate valve to balance data freshness with API rate limits:
 
 | Valve | Trigger | Purpose |
 | --- | --- | --- |
-| 🚀 API Valve | When Oli API responded | Fast, safe polling — API is free and reliable |
-| 🛡️ Scraper Valve | When fallback activated | Conservative — avoids Cloudflare detection |
+| 🚀 API Valve | All valid requests | Fast, stable polling adhering to `API_MIN_GAP` |
 
-Each valve has its own `min`, `max`, and `step` parameters, all configurable live from the Admin Dashboard without a server restart.
+Configurable live from the Admin Dashboard (`min`, `max`, and `step`) without a server restart.
+
+**Kill-Switch:** Setting API Min = `0` forces all overlays into maintenance hibernation (10-minute loop).
 
 **Kill-Switch:** Setting API Min = `0` forces all overlays into maintenance hibernation (10-minute loop).
 
@@ -180,6 +181,15 @@ The displayed ELO value and rank position use **different data sources** dependi
 **eloNeeded ("X ELO to #3") and display policy.** Simplified layouts (`simplified-h`, `simplified-v`) no longer display the rank chip — removed for information parity with `simplified-h`. For hibari layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering (stored in the `simplifiedLastRankHtml` variable, which — despite the name — exclusively feeds `lastRankHtml` for hibari-h and hibari-v via `simplifiedPayload`).
 
 > **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for hibari must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
+
+### Promotion Progression Fallback (all layouts)
+
+Oli only computes ELO for roughly the top 1000. Outside it, `ranked_stats['ranked-br-combined'].elo` is `null`, so both `headerElo` and `days[0].currentElo` are `0`. In that case every layout shows the division promotion progress (`promotion_progression`, 0-100) in `.o-elo-main` as a compact `50%` instead of `0 ELO`.
+
+- **Pipeline:** `apiAdapter` (`promotion_progression` → `promotionProgression`, `null` when absent) → `scraperTransformer.transformPlayerData` (both return paths) → `playerService.processedData` → `overlay.js` (`simplifiedPayload.promotionProgression`).
+- **Display rule:** `formatEloMain(currentElo, promotionProgression)` in `overlay.js` — progression is shown only when the resolved ELO is falsy **and** `promotionProgression` is a finite number. Any real ELO (including the `localStorage` last-valid fallback and the leaderboard ELO fallback for simplified layouts) always wins. Without progression the legacy `N ELO` text is kept.
+- **Daily gain:** stays hidden while there is no ELO (existing `effectiveGainHtml` rule).
+- **Scraper path:** legacy, always sends `promotionProgression: null`.
 
 ### Match Detection Engine — Layout-Aware (V4.3)
 

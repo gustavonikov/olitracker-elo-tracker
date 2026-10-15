@@ -115,6 +115,32 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
     expect(res.message).toContain('No recent matches');
   });
 
+  test('forwards promotionProgression on the zero-matches fallback path', () => {
+    const res = transformPlayerData({
+      canonicalUsername: 'Empty',
+      dayBuckets: [],
+      headerRank: '#4597 Unreal',
+      headerElo: 0,
+      promotionProgression: 50,
+      url: 'url'
+    });
+
+    expect(res.promotionProgression).toBe(50);
+  });
+
+  test('forwards promotionProgression on the main path and defaults to null (scraper)', () => {
+    const buckets = [{
+      label: 'Today', rank: 'Elite', winRate: '0%', wins: 0,
+      entries: [{ elo: 1200, kills: 1, outlived: 10, type: 'Solo', hasManualDelta: false }]
+    }];
+
+    const withValue = transformPlayerData({ canonicalUsername: 'P', dayBuckets: buckets, headerRank: 'Elite', headerElo: 0, promotionProgression: 50, url: 'url' });
+    const scraperLike = transformPlayerData({ canonicalUsername: 'P', dayBuckets: buckets, headerRank: 'Elite', headerElo: 1200, url: 'url' });
+
+    expect(withValue.promotionProgression).toBe(50);
+    expect(scraperLike.promotionProgression).toBeNull();
+  });
+
   describe('empty-bucket days — player did not play', () => {
     // A bucket with entries: [] represents a day the API returned but the player had no ranked matches.
     const bucketWithNoPlay = [
@@ -488,6 +514,59 @@ describe('ScraperTransformer — Math & Progression Engine', () => {
 
       // Divergence: without bridge → +1116; with bridge + hasManualDelta → +2500
       expect(res.days[1].netChange).toBe('+2500');
+    });
+  });
+
+  describe('Season Reset Guard (3000 ELO Threshold)', () => {
+    test('ignores cross-season bridge drop > 3000 ELO (e.g., 42287 → 2799)', () => {
+      const payload = [
+        {
+          label: 'Today',
+          rank: 'Unreal',
+          entries: [
+            { elo: 2799, kills: 10, outlived: 90, type: 'Solo', hasManualDelta: false },
+            { elo: 2735, kills: 5, outlived: 80, type: 'Solo', hasManualDelta: false }
+          ]
+        }
+      ];
+
+      // bridgeElo is 42287 (end of last season), oldest match ELO is 2735. Drop = 39552 > 3000.
+      const res = transformPlayerData(
+        { canonicalUsername: 'twitch emip', dayBuckets: payload, url: 'url' },
+        { bridgeElo: 42287 }
+      );
+
+      const today = res.days[0];
+      // Match 1: 2799 - 2735 = +64
+      // Match 2 (oldest): bridge drop ignored due to 3000 ELO threshold guard (delta 0)
+      // Net change must be +64 instead of -39488
+      expect(today.netChange).toBe('+64');
+      expect(today.entries[1]).toBe('+0|5|80|Solo');
+    });
+
+    test('ignores inter-match cross-season drop > 3000 ELO within match history', () => {
+      const payload = [
+        {
+          label: 'Today',
+          rank: 'Unreal',
+          entries: [
+            { elo: 2799, kills: 8, outlived: 90, type: 'Solo', hasManualDelta: false },
+            { elo: 2735, kills: 4, outlived: 85, type: 'Solo', hasManualDelta: false },
+            { elo: 42287, kills: 2, outlived: 50, type: 'Solo', hasManualDelta: false } // Previous season match
+          ]
+        }
+      ];
+
+      const res = transformPlayerData(
+        { canonicalUsername: 'twitch emip', dayBuckets: payload, url: 'url' }
+      );
+
+      const today = res.days[0];
+      // Match 1: 2799 - 2735 = +64
+      // Match 2: 2735 - 42287 = -39552 -> Trigger Season Reset Guard (delta 0)
+      // Match 3 (oldest, no bridge): delta 0
+      // Net change must be +64 instead of -39488
+      expect(today.netChange).toBe('+64');
     });
   });
 });

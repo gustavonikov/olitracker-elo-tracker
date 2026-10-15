@@ -1292,6 +1292,12 @@
     }
     .alert--tip .alert-label { color: var(--gain); }
 
+    /* card-inline — Full-width alignment within .result-card context */
+    .alert--card-inline {
+      width: 100%;
+      box-sizing: border-box;
+      margin: 8px 0 0;
+    }
 
     /* ── Card Renderer: ELO Section ── */
     .elo-section {

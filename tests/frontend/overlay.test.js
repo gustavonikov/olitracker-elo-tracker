@@ -470,6 +470,60 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-next-rank')).toBeNull();
     });
 
+    describe('Promotion progression fallback (no ELO outside the tracked top)', () => {
+      beforeEach(() => {
+        window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-v');
+        jest.resetModules();
+        require('../../public/js/utils');
+        require('../../public/js/overlay');
+      });
+
+      test('updateOverlay shows "50%" when headerElo and days[0].currentElo are both 0', () => {
+        window.updateOverlay({
+          username: 'DeepUnreal',
+          headerElo: 0,
+          promotionProgression: 50,
+          days: [{ currentElo: 0, rank: '#4597 Unreal', netChange: '+0', label: 'Today' }]
+        });
+
+        const container = document.getElementById('overlay-simplified-v');
+        expect(container.querySelector('.o-elo-main').textContent).toBe('50%');
+      });
+
+      test('keeps "N ELO" when an ELO exists, even if promotionProgression is present', () => {
+        window.updateOverlay({
+          username: 'Tracked',
+          headerElo: 0,
+          promotionProgression: 50,
+          days: [{ currentElo: 68776, rank: '#4 Unreal', netChange: '+161', label: 'Today' }]
+        });
+
+        const container = document.getElementById('overlay-simplified-v');
+        expect(container.querySelector('.o-elo-main').textContent).toBe('68776 ELO');
+      });
+
+      test('keeps legacy "0 ELO" when promotionProgression is absent', () => {
+        window.updateOverlay({
+          username: 'NoProgress',
+          headerElo: 0,
+          days: [{ currentElo: 0, rank: '#4597 Unreal', netChange: '+0', label: 'Today' }]
+        });
+
+        const container = document.getElementById('overlay-simplified-v');
+        expect(container.querySelector('.o-elo-main').textContent).toBe('0 ELO');
+      });
+
+      test('renderers accept promotionProgression directly (simplified-h and simplified-v)', () => {
+        const payload = { rankDisplay: '#4597 UNREAL', rankClass: 'rank-unreal', currentElo: 0, promotionProgression: 50, isNumberOne: false };
+
+        window.renderSimplifiedH(document.getElementById('overlay-simplified-h'), payload);
+        window.renderSimplifiedV(document.getElementById('overlay-simplified-v'), payload);
+
+        expect(document.getElementById('overlay-simplified-h').querySelector('.o-elo-main').textContent).toBe('50%');
+        expect(document.getElementById('overlay-simplified-v').querySelector('.o-elo-main').textContent).toBe('50%');
+      });
+    });
+
     test('updateOverlay: simplified-v uses headerRank for rank display when position changes (profile cold)', () => {
       window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-v');
       jest.resetModules();

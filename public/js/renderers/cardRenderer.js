@@ -190,13 +190,17 @@ class CardRenderer {
    * @param {string|null} avatar - URL from cached_avatar (API path only). Null on scraper fallback.
    * @returns {string}
    */
-  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried = false) {
+  static _buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried = false, headerRank = null) {
     const safeUser = escapeHtml(username);
-    const rankMatch = day.rank ? day.rank.match(/#(\d+)/) : null;
+    const activeRank = day.rank || headerRank;
+    const rankMatch = activeRank ? activeRank.match(/#(\d+)/) : null;
     const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
     const isEliteRank = rankNum !== null && rankNum <= 500;
+    const isVideoAvatar = avatar && /\.(mp4|webm)/i.test(avatar);
     const avatarHtml = avatar
-      ? `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`
+      ? (isVideoAvatar
+        ? `<video class="player-avatar" src="${escapeHtml(avatar)}" autoplay loop muted playsinline alt="${safeUser} avatar"></video>`
+        : `<img class="player-avatar" src="${escapeHtml(avatar)}" alt="${safeUser} avatar" loading="lazy">`)
       : '';
     const playerBadge = isOwner
       ? ''
@@ -207,14 +211,14 @@ class CardRenderer {
         <div class="result-player-header">
           <div class="result-player-header-left">${playerBadge}${avatarHtml}</div>
           <div class="result-player-name">${safeUser}</div>
-          <div class="result-player-header-right">${day.rank ? `<div class="result-rank${isEliteRank ? ' result-rank--elite' : ''}">${escapeHtml(day.rank)}</div>` : ''}</div>
+          <div class="result-player-header-right">${activeRank ? `<div class="result-rank${isEliteRank ? ' result-rank--elite' : ''}">${escapeHtml(activeRank)}</div>` : ''}</div>
         </div>
         <a class="source-link" style="margin-top: 4px; justify-content: center;" href="${escapeHtml(url)}" target="_blank" rel="noopener">
           🔗 View full stats on Oli Tracker
         </a>
         ${(() => {
-    const hasRankPosition = !!day.rank;
-    const rankMatch = day.rank ? day.rank.match(/#(\d+)/) : null;
+    const hasRankPosition = !!activeRank;
+    const rankMatch = activeRank ? activeRank.match(/#(\d+)/) : null;
     const rankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
 
     // Mirror backend logic: Next rank only exists if rank > 1. Threat only exists if rank < 500.
@@ -288,13 +292,22 @@ class CardRenderer {
   }
 
   /**
-   * Builds the session notice shown below older (non-current) day cards.
+   * @deprecated Session info is now merged into the UTC tooltip on the card label.
+   * Kept as a no-op to avoid breaking any external references.
    */
-  static _buildSessionNotice(showName) {
-    if (showName) return '';
-    return `<div class="session-notice">
-         <strong class="session-notice-label">Notice:</strong> Older session data is <strong>temporary</strong>. Access to these earlier matches depends on each profile's Oli Tracker history, which may not be available for all players or once today's match logs cycle out older records.
-       </div>`;
+  static _buildSessionNotice() { return ''; }
+
+  /**
+   * Builds the inline ELO unavailable notice.
+   * Shown in place of the elo-section when Oli does not return ELO data (~below top 1000).
+   *
+   * @returns {string}
+   */
+  static _buildEloUnavailableNotice() {
+    return `<div class="alert alert--info alert--card-inline">
+        <span class="alert-label">ELO Tracking Unavailable</span>
+        <span>Oli Tracker only provides ELO data for players within ~top 1,000. Match records and stats are tracked, but ELO numbers will appear automatically once in range.</span>
+      </div>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -310,6 +323,7 @@ class CardRenderer {
    * @param {string} context.username - Epic username.
    * @param {string} context.url - Profile URL to Oli Tracker.
    * @param {boolean} [context.showName=false] - Whether to render the player header section.
+   * @param {string|null} [context.headerRank=null] - Header rank fallback from top-level API snapshot.
    * @param {Object|null} [context.nextRankInfo=null] - Next rank promotion info (the rank above).
    * @param {Object|null} [context.leadRankInfo=null] - Threat info — the rank below chasing the player's position.
    * @param {Object|null} [context.seasonal=null] - Seasonal stats for the Automated Sync status.
@@ -320,6 +334,7 @@ class CardRenderer {
       username,
       url,
       showName = false,
+      headerRank = null,
       nextRankInfo = null,
       leadRankInfo = null,
       seasonal = null,
@@ -345,11 +360,20 @@ class CardRenderer {
     const resetDate = new Date();
     resetDate.setUTCHours(0, 0, 0, 0);
     const localResetTime = resetDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const utcNote = `Oli Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.`;
+    // Older card: merge session info into the UTC tooltip so it's accessible without
+    // taking up card space. Reflects that Oli now retains up to 6 days of history.
+    const sessionNote = !showName
+      ? ' Older session data depends on the player\'s Oli Tracker history — Oli retains up to 6 days.'
+      : '';
+    const utcNote = `Oli Tracker resets the tracking day at 00:00 UTC (approx. ${localResetTime} your time). This is why late-night matches may appear in a new block.${sessionNote}`;
+
+    // ELO unavailable: Oli API only returns ELO for ~top 1000 players.
+    // When currentElo is null/0, show contextual notice at the bottom of the card.
+    const eloUnavailable = (day.currentElo == null || day.currentElo === 0);
 
     return `
       <div class="result-card" data-net="${day.netChange}">
-        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried) : ''}
+        ${showName ? CardRenderer._buildPlayerHeader(day, username, url, isFav, nextRankInfo, leadRankInfo, isOwner, avatar, rankRetried, headerRank) : ''}
         ${CardRenderer._buildEloSection(day, matchCount, cls, displayNet, estimatedNote, utcNote, seasonal)}
         <div class="breakdown">
           <div class="breakdown-label">
@@ -368,7 +392,7 @@ class CardRenderer {
             ${chipsHtml || '<div style="grid-column: 1 / -1; text-align: center; padding: 10px; color: var(--muted); font-size: 0.8rem; font-style: italic; opacity: 0.6;">No matches recorded yet.</div>'}
           </div>
         </div>
-        ${CardRenderer._buildSessionNotice(showName)}
+        ${eloUnavailable ? CardRenderer._buildEloUnavailableNotice() : ''}
       </div>`;
   }
 }

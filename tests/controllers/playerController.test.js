@@ -43,7 +43,6 @@ const MOCK_OVERLAY_CONFIG = {
 const MOCK_PLAYER_DATA = {
   username: MOCK_USERNAME,
   days: [{ label: 'Today', netChange: '+80', entries: [], currentElo: 45000 }],
-  _usedFallback: false,
   eloChanged: false,
   idleTime: 0
 };
@@ -115,7 +114,7 @@ describe('PlayerController — getOverlayStats (UUID Guard)', () => {
     await playerController.getOverlayStats(req, res);
 
     expect(playerService.getPlayerData).toHaveBeenCalledWith(
-      MOCK_UUID, 'overlay', null, undefined, false, null
+      MOCK_UUID, 'overlay', null, false, null
     );
     expect(res.json).toHaveBeenCalled();
     expect(res.status).not.toHaveBeenCalled(); // 200 implicit
@@ -278,20 +277,6 @@ describe('PlayerController — getSearchStats (epicId propagation)', () => {
     const payload = res.json.mock.calls[0][0];
     expect(payload.epicId).toBe(MOCK_UUID);
     expect(payload._epicId).toBeUndefined();
-  });
-
-  test('sets epicId to null when scraper fallback path is used (no _epicId set)', async () => {
-    playerService.getPlayerData.mockResolvedValue({
-      ...MOCK_PLAYER_DATA,
-      _usedFallback: true
-    });
-    const req = makeSearchReq(MOCK_USERNAME);
-    const res = mockRes();
-
-    await playerController.getSearchStats(req, res);
-
-    const payload = res.json.mock.calls[0][0];
-    expect(payload.epicId).toBeNull();
   });
 
   test('sets isOwner=true when req.user.playerName matches searched username', async () => {

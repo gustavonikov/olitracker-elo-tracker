@@ -21,7 +21,7 @@ Generates the full HTML string for a single day result card displayed in the loo
 | `context.nextRankInfo` | `Object\|null` | ❌ (default: `null`) | Next promotion rank info (`{ targetRank, targetElo, eloNeeded }`). |
 | `context.leadRankInfo` | `Object\|null` | ❌ (default: `null`) | **Threat** chip: the player ranked just below who is chasing you (`{ targetRank, targetElo, leadElo }`). Label renders as "Threat" in the UI. |
 | `context.seasonal` | `Object\|null` | ❌ (default: `null`) | Seasonal stats for the Automated Sync status. |
-| `context.avatar` | `string\|null` | ❌ (default: `null`) | URL from `cached_avatar` (Oli Tracker API). Renders a circular `<img class="player-avatar">` in the left slot of the header grid, next to the player name. `null` on scraper-fallback path — header renders without image. Only passed for the first card (`showName: true`). |
+| `context.avatar` | `string\|null` | ❌ (default: `null`) | URL from `cached_avatar` (Oli Tracker API). Renders a circular `<img class="player-avatar">` (or `<video class="player-avatar" autoplay loop muted playsinline>` for `.mp4`/`.webm` videos) in the left slot of the header grid, next to the player name. `null` on scraper-fallback path — header renders without image. Only passed for the first card (`showName: true`). |
 
 ### Returns
 
@@ -38,6 +38,18 @@ The `info-icon` explaining match grouping differences renders whenever:
 **Rationale:** Both the scraper and the Oli Tracker API can return session groups (entries representing N individual matches). When the API returns a group with `m.matches > 1`, `apiAdapter` marks it with `isGrouped: true` and the transformer emits a `×N:+delta` chip — producing a `totalMatches` higher than `entries.length`. The tooltip is contextual: it only appears when it has something to explain.
 
 > Last updated: April 13, 2026 — `usedFallback` parameter removed; info icon now unconditionally driven by matchCount discrepancy, applicable to both API and scraper-sourced data.
+
+---
+
+## Conditional Rendering: ELO Tracking Unavailable
+
+Oli Tracker only exposes live ELO numbers via API for players ranked within ~top 1,000. For players outside this range:
+
+1. Guard condition: `day.currentElo == null || day.currentElo === 0`.
+2. Rendering behavior:
+   - Full card structure (`.elo-section` with win rate/kills/matches and `.breakdown` with individual match chips) is **preserved**.
+   - Renders `.alert.alert--info.alert--card-inline` contextual notice at the **bottom** of the card, explaining that while matches and stats are tracked, ELO deltas will only appear once in range.
+3. Header rank fallback: `_buildPlayerHeader` falls back to `context.headerRank` whenever `day.rank` is absent on a day bucket, ensuring rank badges (e.g. `#16093 Unreal`) always render.
 
 ---
 

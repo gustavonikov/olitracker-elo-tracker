@@ -199,6 +199,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const sessionEloParam = sessionStartElo ? `&sessionStartElo=${sessionStartElo}` : '';
     const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}${simplifiedParam}${sessionEloParam}`;
     const response = await fetch(fetchUrl);
+    if (!response) return null;
 
     // 🔥 Ghost Mode: Access Revoked (Remote Kill-Switch)
     if (response.status === 403) {
@@ -323,6 +324,22 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 const UI_CACHE_KEY = 'overlay_last_valid_state';
 
 /**
+ * Resolves the main ELO text. Players outside the tracked top (~1000) have no ELO
+ * (0 in headerElo and days[0].currentElo), so the division promotion progress is
+ * shown instead (compact, e.g. "50%"). Without both, keeps the legacy "N ELO" text.
+ *
+ * @param {number} currentElo - Resolved ELO snapshot (0 when untracked).
+ * @param {number|null} [promotionProgression] - ranked_stats.promotion_progression (0-100).
+ * @returns {string} Text for the `.o-elo-main` element.
+ */
+function formatEloMain(currentElo, promotionProgression) {
+  if (!currentElo && Number.isFinite(promotionProgression)) {
+    return `${promotionProgression}%`;
+  }
+  return `${currentElo} ELO`;
+}
+
+/**
  * Updates the physical DOM of the overlay with new player data.
  * Implements persistent fallback for ELO and rank.
  *
@@ -335,7 +352,7 @@ const UI_CACHE_KEY = 'overlay_last_valid_state';
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -343,7 +360,7 @@ function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, curren
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
   `;
@@ -360,7 +377,7 @@ function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, curren
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -368,7 +385,7 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
   `;
@@ -385,7 +402,7 @@ function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, curren
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -393,7 +410,7 @@ function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="rain-canvas" aria-hidden="true"></canvas>
@@ -412,7 +429,7 @@ function renderYamamotoH(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -420,7 +437,7 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="rain-canvas" aria-hidden="true"></canvas>
@@ -439,7 +456,7 @@ function renderYamamotoV(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -447,7 +464,7 @@ function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="storm-canvas" aria-hidden="true"></canvas>
@@ -466,7 +483,7 @@ function renderGokuderaH(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -474,7 +491,7 @@ function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, curr
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="storm-canvas" aria-hidden="true"></canvas>
@@ -559,14 +576,14 @@ function renderTsunaV(container, { rankDisplay, rankClass, lastRankHtml, current
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, currentElo: number, isNumberOne: boolean }} payload
  */
-function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNumberOne, isElite500 }) {
+function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, promotionProgression, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
     </div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
@@ -583,14 +600,14 @@ function renderSimplifiedH(container, { rankDisplay, rankClass, currentElo, isNu
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, currentElo: number, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, isNumberOne, isElite500 }) {
+function renderSimplifiedV(container, { rankDisplay, rankClass, currentElo, promotionProgression, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
     </div>
   `;
   if (isNumberOne) container.classList.add('is-number-one');
@@ -641,6 +658,10 @@ function startStormCanvas(container) {
 
   const stormId = Math.random().toString(36).substring(2);
   _activeStormId = stormId;
+
+  // Vertical layout has a taller canvas — boost riseSpeed so cadence feels equivalent to horizontal
+  const isVertical = container.classList.contains('gokudera-v');
+  const VERTICAL_SPEED_MULT = isVertical ? 1.25 : 1.0;
 
   const STORM_PARTICLE_COUNT = 160;
   const SOOT_COUNT = 30; // Separate ambient soot pool — never competes with tornado particles
@@ -923,7 +944,7 @@ function startStormCanvas(container) {
       const cx = canvas.width / 2 + Math.sin(now * 0.0002625) * 80;
 
       // Tornado vertical rise speed (slowed down slightly for smooth visible loops)
-      const riseSpeed = 0.273 + Math.random() * 0.168;
+      const riseSpeed = (0.273 + Math.random() * 0.168) * VERTICAL_SPEED_MULT;
       p.y -= riseSpeed * dt;
 
       // Funnel radius grows as the particle rises, styled as a wavy twisting cylinder
@@ -1223,6 +1244,8 @@ function startRainCanvas(container) {
   // Initialize rain drops: 64 drops for horizontal, ~39 for vertical
   const isVertical = container.classList.contains('yamamoto-v');
   const dropCount = isVertical ? 39 : 64;
+  // Vertical layout has a taller canvas — boost speed so cadence feels equivalent to horizontal
+  const VERTICAL_SPEED_MULT = isVertical ? 1.25 : 1.0;
   const drops = [];
 
   // Create a rain drop
@@ -1232,17 +1255,17 @@ function startRainCanvas(container) {
 
     switch (layer) {
       case 0: // background (distant, slow, thin)
-        vy = (0.3 + Math.random() * 0.15) * 5.36;
+        vy = (0.3 + Math.random() * 0.15) * 5.36 * VERTICAL_SPEED_MULT;
         length = 2.5 + Math.random() * 1.0;
         opacity = 0.12 + Math.random() * 0.08;
         break;
       case 1: // midground (medium)
-        vy = (0.55 + Math.random() * 0.2) * 5.36;
+        vy = (0.55 + Math.random() * 0.2) * 5.36 * VERTICAL_SPEED_MULT;
         length = 4.5 + Math.random() * 1.5;
         opacity = 0.24 + Math.random() * 0.08;
         break;
       case 2: // foreground (close, slower, thick)
-        vy = (0.85 + Math.random() * 0.3) * 5.36;
+        vy = (0.85 + Math.random() * 0.3) * 5.36 * VERTICAL_SPEED_MULT;
         length = 6.5 + Math.random() * 2.0;
         opacity = 0.35 + Math.random() * 0.10;
         break;
@@ -1290,6 +1313,13 @@ function startRainCanvas(container) {
     lastTime = now;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Clip all drawing to the canvas bounds so drops never visually overflow
+    // the container (yamamoto containers use overflow:visible for glow effects).
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, canvas.height);
+    ctx.clip();
 
     // Update and draw drops
     drops.forEach((d) => {
@@ -1340,6 +1370,7 @@ function startRainCanvas(container) {
       return true;
     });
 
+    ctx.restore(); // Release canvas clip
     _rainAnimId = window.requestAnimationFrame(frame);
   };
 
@@ -1858,7 +1889,9 @@ function updateOverlay(data) {
   }
 
   const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari');
-  const simplifiedPayload = { ...payload, currentElo: snapshotElo, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
+  // Suppress daily gain (+0 TODAY) when player has no tracked ELO (outside ~top 1000)
+  const effectiveGainHtml = (!snapshotElo || snapshotElo === 0) ? '' : gainHtml;
+  const simplifiedPayload = { ...payload, currentElo: snapshotElo, promotionProgression: data.promotionProgression ?? null, gainHtml: effectiveGainHtml, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
 
   if (container) {
     // Systematic clean up of other layouts' timers/canvas

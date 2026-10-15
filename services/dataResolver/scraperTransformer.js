@@ -1,9 +1,12 @@
+const logger = require('../../utils/logger');
+
 /**
- * ScraperTransformer
- * Pure business logic: receives raw parsed data and produces the final JSON
- * consumed by the API (days, chips, netChange, progression, etc.).
- * No I/O, no Cheerio, no HTTP — fully unit-testable.
+ * Threshold (in ELO points) to detect extreme ELO drop anomalies or Season Reset boundaries.
+ * If ELO drops by more than 3000 points between consecutive matches or across
+ * the ELO bridge, the change is recognized as a season reset or data anomaly rather than a real loss,
+ * preventing phantom negative NET ELO cards (e.g. -39488).
  */
+const ELO_ANOMALY_THRESHOLD_ELO = 3000;
 
 /**
  * Calculates the ELO change (delta) between consecutive matches.
@@ -31,7 +34,15 @@ function computeEloDeltas(allMatches, bridgeElo) {
     const current = allMatches[i];
     const previous = allMatches[i + 1];
 
-    const diff = current.elo - previous.elo;
+    const rawDiff = current.elo - previous.elo;
+    // Anomaly / Season Reset Guard: If ELO drops by > 3000 points between matches, ignore cross-season / anomalous drop.
+    const isAnomaly = (previous.elo - current.elo) > ELO_ANOMALY_THRESHOLD_ELO;
+    const diff = isAnomaly ? 0 : rawDiff;
+
+    if (isAnomaly) {
+      logger.info(`[ScraperTransformer] ELO Anomaly Guard triggered between matches (${previous.elo} → ${current.elo}). Anomalous drop ignored.`);
+    }
+
     if (current.hasManualDelta) {
       // Prefer pre-computed manualDelta (scraper path) but fall back
       // to the ELO diff when the adapter did not supply it (API path).
@@ -48,7 +59,16 @@ function computeEloDeltas(allMatches, bridgeElo) {
   // See docs/history-persistence-policy.md — ELO Day Bridge mechanism.
   if (bridgeElo != null && allMatches.length > 0) {
     const oldest = allMatches[allMatches.length - 1];
-    const diff = oldest.elo - bridgeElo;
+    const rawDiff = oldest.elo - bridgeElo;
+    // Anomaly / Season Reset Guard: If bridge ELO is > 3000 points higher than oldest match ELO,
+    // the bridge belongs to a previous season or is anomalous. Nullify the drop.
+    const isAnomaly = (bridgeElo - oldest.elo) > ELO_ANOMALY_THRESHOLD_ELO;
+    const diff = isAnomaly ? 0 : rawDiff;
+
+    if (isAnomaly) {
+      logger.info(`[ScraperTransformer] ELO Anomaly Guard triggered on bridge ELO (${bridgeElo} → ${oldest.elo}). Anomalous bridge drop ignored.`);
+    }
+
     if (oldest.hasManualDelta) {
       oldest.change = oldest.manualDelta ?? diff;
     } else {
@@ -231,7 +251,7 @@ function buildProgression(dayBuckets) {
  *   Injected by `playerService` for non-overlay requests. See docs/history-persistence-policy.md §6.
  * @returns {{ username: string, days: Object[], progression: Object[], url: string, message?: string }} Final API response object.
  */
-function transformPlayerData({ canonicalUsername, avatar = null, headerRank, headerElo, dayBuckets, url }, { bridgeElo } = {}) {
+function transformPlayerData({ canonicalUsername, avatar = null, headerRank, headerElo, promotionProgression = null, dayBuckets, url }, { bridgeElo } = {}) {
   const allMatches = dayBuckets.flatMap(b => b.entries);
   const hasBridge = bridgeElo != null;
 
@@ -254,6 +274,7 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
       username: canonicalUsername,
       avatar,
       headerElo: headerElo ?? null,
+      promotionProgression: promotionProgression ?? null,
       days: [fallbackDay],
       message: 'No recent matches found, but showing current status.',
       url
@@ -270,7 +291,7 @@ function transformPlayerData({ canonicalUsername, avatar = null, headerRank, hea
   // headerElo = ranked_stats.elo (real-time snapshot from Oli API).
   // headerRank = ranked_stats.rank (real-time rank from Oli API).
   // Both propagated for simplified layout — normal layout uses days[0] for netChange consistency.
-  return { username: canonicalUsername, avatar, headerElo: headerElo ?? null, headerRank: headerRank ?? null, days, progression, url, rawBuckets };
+  return { username: canonicalUsername, avatar, headerElo: headerElo ?? null, headerRank: headerRank ?? null, promotionProgression: promotionProgression ?? null, days, progression, url, rawBuckets };
 }
 
 module.exports = {

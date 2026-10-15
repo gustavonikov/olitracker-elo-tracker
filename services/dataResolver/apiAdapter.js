@@ -65,9 +65,10 @@ function getLabel(dateStr) {
  */
 function getRankString(rankedData) {
   if (!rankedData) return null;
-  const { division, unreal_placement } = rankedData;
-  if ((division === 21 || division === 17) && unreal_placement != null) {
-    return `#${unreal_placement} Unreal`;
+  const { division, unreal_placement, current_unreal_placement } = rankedData;
+  const placement = unreal_placement ?? current_unreal_placement;
+  if ((division === 21 || division === 17) && placement != null) {
+    return `#${placement} Unreal`;
   }
   return DIVISION_MAP[division] ?? 'Unknown';
 }
@@ -135,8 +136,11 @@ function adaptToDayBuckets(payload, url = '') {
   // Current rank and ELO from the top-level snapshot (most recent state)
   const rankedBrSnapshot = ranked_stats?.['ranked-br-combined'];
   const headerElo = rankedBrSnapshot?.elo ?? 0;
+  // Oli only computes ELO for ~top 1000. Outside it, elo is null and the overlay
+  // falls back to the division promotion progress (0-100) as the display value.
+  const promotionProgression = rankedBrSnapshot?.promotion_progression ?? null;
   const headerRank = rankedBrSnapshot
-    ? getRankString({ division: rankedBrSnapshot.division, unreal_placement: rankedBrSnapshot.unreal_placement })
+    ? getRankString(rankedBrSnapshot)
     : null;
 
   const dayBuckets = (match_history || []).map(bucket => {
@@ -199,6 +203,7 @@ function adaptToDayBuckets(payload, url = '') {
     avatar: cached_avatar ?? null,
     headerRank,
     headerElo,
+    promotionProgression,
     dayBuckets,
     url
   };

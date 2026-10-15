@@ -37,6 +37,12 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       };
       const resultNew = adaptToDayBuckets(payloadNew);
       expect(resultNew.headerRank).toBe('#84 Unreal');
+
+      const payloadCurrentPlacement = {
+        ranked_stats: { 'ranked-br-combined': { division: 21, current_unreal_placement: 1, elo: 120000 } }
+      };
+      const resultCurrentPlacement = adaptToDayBuckets(payloadCurrentPlacement);
+      expect(resultCurrentPlacement.headerRank).toBe('#1 Unreal');
     });
 
     test('fallbacks to Unknown for invalid division', () => {
@@ -45,6 +51,25 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       };
       const result = adaptToDayBuckets(payload);
       expect(result.headerRank).toBe('Unknown');
+    });
+  });
+
+  describe('Promotion Progression (ELO fallback for players outside the tracked top)', () => {
+    test('exposes promotion_progression as promotionProgression when elo is null', () => {
+      const payload = {
+        ranked_stats: { 'ranked-br-combined': { division: 21, current_unreal_placement: 4597, promotion_progression: 50, elo: null } }
+      };
+      const result = adaptToDayBuckets(payload);
+      expect(result.headerElo).toBe(0);
+      expect(result.promotionProgression).toBe(50);
+    });
+
+    test('defaults promotionProgression to null when the field is absent', () => {
+      const payload = {
+        ranked_stats: { 'ranked-br-combined': { division: 15, elo: 1000 } }
+      };
+      expect(adaptToDayBuckets(payload).promotionProgression).toBeNull();
+      expect(adaptToDayBuckets({}).promotionProgression).toBeNull();
     });
   });
 

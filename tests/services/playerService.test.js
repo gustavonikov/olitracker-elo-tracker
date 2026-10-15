@@ -231,7 +231,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Niko', 'web');
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 71384, fallbackUsername: null });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 71384 });
     });
 
     test('bridge: fetchPlayerData receives bridgeElo=null when no matching history entry', async () => {
@@ -240,30 +240,30 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Niko', 'web');
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null, fallbackUsername: null });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null });
     });
 
     test('overlay+sessionStartElo: injected as bridgeElo, getPlayerStats not called', async () => {
       sc.fetchPlayerData.mockResolvedValue({ username: 'Nikov', days: [{ currentElo: 75258 }] });
 
-      await ps.getPlayerData('Nikov', 'overlay', 75100, null, false, 75000);
+      await ps.getPlayerData('Nikov', 'overlay', 75100, false, 75000);
 
       expect(pss.getPlayerStats).not.toHaveBeenCalled();
       expect(sc.fetchPlayerData).toHaveBeenCalledWith(
         'Nikov', 'overlay',
-        { bridgeElo: 75000, fallbackUsername: null }
+        { bridgeElo: 75000 }
       );
     });
 
     test('overlay cold-start (no sessionStartElo): bridgeElo=null, getPlayerStats not called', async () => {
       sc.fetchPlayerData.mockResolvedValue({ username: 'Nikov', days: [] });
 
-      await ps.getPlayerData('Nikov', 'overlay', null, null, false, null);
+      await ps.getPlayerData('Nikov', 'overlay', null, false, null);
 
       expect(pss.getPlayerStats).not.toHaveBeenCalled();
       expect(sc.fetchPlayerData).toHaveBeenCalledWith(
         'Nikov', 'overlay',
-        { bridgeElo: null, fallbackUsername: null }
+        { bridgeElo: null }
       );
     });
 
@@ -275,9 +275,9 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       });
       sc.fetchPlayerData.mockResolvedValue({ username: 'Niko', days: [] });
 
-      await ps.getPlayerData('Niko', 'web', null, null, false, 99999);
+      await ps.getPlayerData('Niko', 'web', null, false, 99999);
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 74000, fallbackUsername: null });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 74000 });
     });
 
     test('cron: preloadedStats reused for sync (getPlayerStats called exactly once)', async () => {
@@ -311,7 +311,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       sc.fetchPlayerData.mockResolvedValue({
         username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5100
       });
-      const result = await ps.getPlayerData('Nikov', 'overlay', 5000, null, true);
+      const result = await ps.getPlayerData('Nikov', 'overlay', 5000, true);
       expect(result.eloChanged).toBe(true);
     });
 
@@ -319,7 +319,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       sc.fetchPlayerData.mockResolvedValue({
         username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5100
       });
-      const result = await ps.getPlayerData('Nikov', 'overlay', 5000, null, false);
+      const result = await ps.getPlayerData('Nikov', 'overlay', 5000, false);
       expect(result.eloChanged).toBe(false);
     });
 
@@ -328,14 +328,14 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       sc.fetchPlayerData.mockResolvedValueOnce({
         username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5000
       });
-      await ps.getPlayerData('Nikov', 'overlay', null, null, true);
+      await ps.getPlayerData('Nikov', 'overlay', null, true);
 
       jest.advanceTimersByTime(35000);
 
       sc.fetchPlayerData.mockResolvedValueOnce({
         username: 'Nikov', days: [{ currentElo: 5000 }], headerElo: 5100
       });
-      const result = await ps.getPlayerData('Nikov', 'overlay', null, null, true);
+      const result = await ps.getPlayerData('Nikov', 'overlay', null, true);
       expect(result.eloChanged).toBe(true);
     });
 
@@ -345,7 +345,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
         username: 'Nikov', days: [{ currentElo: 0 }], headerElo: 0, headerRank: '#4 Unreal'
       });
 
-      const result = await ps.getPlayerData('Nikov', 'overlay', 73000, null, true);
+      const result = await ps.getPlayerData('Nikov', 'overlay', 73000, true);
 
       expect(lb.getEloByRank).toHaveBeenCalledWith('#4 Unreal');
       expect(result.headerElo).toBe(74500);
@@ -361,7 +361,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
         headerRank: null
       });
 
-      const result = await ps.getPlayerData('Nikov', 'overlay', 73000, null, true);
+      const result = await ps.getPlayerData('Nikov', 'overlay', 73000, true);
 
       expect(lb.getEloByRank).toHaveBeenCalledWith('#4 Unreal');
       expect(result.headerElo).toBe(74956);
@@ -373,7 +373,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
         username: 'Nikov', days: [{ currentElo: 0, rank: '#4 Unreal' }], headerElo: 0, headerRank: '#4 Unreal'
       });
 
-      const result = await ps.getPlayerData('Nikov', 'overlay', null, null, false);
+      const result = await ps.getPlayerData('Nikov', 'overlay', null, false);
 
       expect(lb.getEloByRank).toHaveBeenCalledWith('#4 Unreal');
       expect(result.headerElo).toBeNull();
@@ -388,7 +388,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
         username: 'Nikov', days: [{ currentElo: 75026, rank: '#4 Unreal' }], headerElo: 75026, headerRank: '#4 Unreal'
       });
 
-      const result = await ps.getPlayerData('Nikov', 'overlay', null, null, false);
+      const result = await ps.getPlayerData('Nikov', 'overlay', null, false);
 
       expect(result.days[0].currentElo).toBe(75026);
     });
@@ -399,7 +399,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
         username: 'Nikov', days: [{ currentElo: 72711 }], headerElo: 0, headerRank: '#4 Unreal'
       });
 
-      const result = await ps.getPlayerData('Nikov', 'overlay', 74031, null, true);
+      const result = await ps.getPlayerData('Nikov', 'overlay', 74031, true);
 
       expect(result.eloChanged).toBe(false);
     });
@@ -410,7 +410,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
         username: 'Nikov', days: [{ currentElo: 72000, rank: '#4 Unreal' }], headerElo: 0, headerRank: '#4 Unreal'
       });
 
-      await ps.getPlayerData('Nikov', 'overlay', null, null, true);
+      await ps.getPlayerData('Nikov', 'overlay', null, true);
 
       expect(lb.getNextRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
       expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#4 Unreal', 74500, 'overlay');
@@ -463,6 +463,27 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       expect(result.days[0].rank).toBe('#234 Unreal');
       expect(result.headerRank).toBe('#234 Unreal');
+    });
+
+    test('passes promotionProgression through to the processed payload (null when absent)', async () => {
+      lb.getRankByName.mockResolvedValue(null);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'deepunreal',
+        days: [{ currentElo: 0, rank: '#4597 Unreal' }],
+        headerElo: 0,
+        headerRank: '#4597 Unreal',
+        promotionProgression: 50
+      });
+      const withProgression = await ps.getPlayerData('deepunreal', 'web');
+      expect(withProgression.promotionProgression).toBe(50);
+
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'scraperuser',
+        days: [{ currentElo: 5000, rank: '#234 Unreal' }],
+        headerRank: '#234 Unreal'
+      });
+      const withoutProgression = await ps.getPlayerData('scraperuser', 'web');
+      expect(withoutProgression.promotionProgression).toBeNull();
     });
 
     test('uses LB ELO for chip enrichment — prevents eloNeeded < 0 when API ELO is fresher than LB cache', async () => {

@@ -37,10 +37,10 @@ class SearchComponent {
       return { html: '' };
     };
 
-    const favs = getFavorites().filter(f => f.toLowerCase().includes(val) && !window.StorageService.isOwner(f));
-    const history = getHistory().filter(h => h.toLowerCase().includes(val) && !favs.includes(h) && !window.StorageService.isOwner(h));
+    const favs = getFavorites().filter(f => f && f.toLowerCase().includes(val) && !window.StorageService.isOwner(f));
+    const history = getHistory().filter(h => h && h.toLowerCase().includes(val) && !favs.includes(h) && !window.StorageService.isOwner(h));
     const top100 = topUnrealPlayers.filter(p =>
-      p.name.toLowerCase().includes(val) && !favs.includes(p.name) && !history.includes(p.name) && !window.StorageService.isOwner(p.name)
+      p.name && p.name.toLowerCase().includes(val) && !favs.includes(p.name) && !history.includes(p.name) && !window.StorageService.isOwner(p.name)
     ).slice(0, 10).map(p => p.name);
 
     if (!meMatch && favs.length === 0 && history.length === 0 && top100.length === 0) {

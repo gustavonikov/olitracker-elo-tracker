@@ -100,18 +100,19 @@ Fetches **live ranked stats** for a player using their Epic Games UUID.
 **Response shape — full confirmed payload (April 2026):**
 
 > [!NOTE]
-> `match_history` returns at most **2 day buckets** (today + yesterday UTC). This is a confirmed API constraint and the root cause of the **ELO Day Bridge** mechanism (see `docs/history-persistence-policy.md §6`).
+> `match_history` returns at most **6 day buckets** (today + up to 5 previous days, UTC). This was confirmed after a Oli Tracker update in late 2026 — previously limited to 2 days. The **ELO Day Bridge** mechanism (see `docs/history-persistence-policy.md §6`) remains active for the oldest bucket whose prior state is still unknown.
 
 ```json
 {
   "user_id": "b897818f564847dfa3af3a2d07a123ca",
   "cached_username": "nazctrl",
-  "cached_avatar": "https://olitracker.com/cdn/...",
+  "cached_avatar": "https://olitracker.com/cdn/avatars/b897818f564847dfa3af3a2d07a123ca-https___i.imgur.com_example.mp4",
   "ranked_stats": {
     "ranked-br-combined": {
       "division": 21,
       "promotion_progression": 100,
-      "unreal_placement": 9,
+      "current_unreal_placement": 9,
+      "peak_unreal_placement": 9,
       "elo": 34049
     }
   },
@@ -298,11 +299,11 @@ GET /stats/<epicId>
 
 **Confirmed:** 2026-06-10
 
-The Oli API appears to only persist `ranked_stats['ranked-br-combined'].elo` (and its derived `ranked_stats.unreal_placement`) for players within approximately the top 1000. Players ranked lower receive `elo: null` (and sometimes `unreal_placement: null`) even when their match history is valid.
+The Oli API appears to only persist `ranked_stats['ranked-br-combined'].elo` (and its derived `ranked_stats.current_unreal_placement` / `unreal_placement`) for players within approximately the top 1000. Players ranked lower receive `elo: null` (and sometimes `current_unreal_placement: null`) even when their match history is valid.
 
 **Behavior observed:**
 
-| Player rank | `ranked_stats.elo` | `ranked_stats.unreal_placement` |
+| Player rank | `ranked_stats.elo` | `ranked_stats.current_unreal_placement` |
 | --- | --- | --- |
 | ≤ ~1000 | Populated after first Oli profile visit | Populated |
 | > ~1000 | `null` | Present (rank still returned) |
@@ -314,5 +315,6 @@ The Oli API appears to only persist `ranked_stats['ranked-br-combined'].elo` (an
 - `playerEloForEnrichment` chain (`lbPlayerElo || resolvedHeaderElo || lbEloFallback || currentElo`) collapses to `0` when the player is outside top 500 (not in LB cache) AND `headerElo = null`.
 - `getNextRankInfo`/`getLeadRankInfo` guard `playerElo > 0` blocks computation → Next/Threat chips are not rendered. This is correct behavior — showing a chip with ELO = 0 would produce a corrupt diff.
 - **Resolution after first Oli visit:** Once a user's profile is visited on Oli Tracker, the API indexes the snapshot and subsequent requests return the correct ELO. The chip appears on the next tracker fetch.
+- **Overlay display fallback:** `ranked_stats['ranked-br-combined'].promotion_progression` (0-100) is still populated when `elo` is `null`. `apiAdapter` exposes it as `promotionProgression` and the overlay renders it as `50%` in place of `0 ELO` when no ELO exists anywhere. See [Overlay](features/overlay.md#promotion-progression-fallback-all-layouts).
 
-**Mitigation (accepted — no fix possible):** This is a server-side constraint of the Oli API. No client-side workaround exists without access to the player's actual ELO from an external source.
+**Mitigation (accepted — no fix possible for the ELO value itself):** This is a server-side constraint of the Oli API. The real ELO cannot be recovered client-side; the overlay only substitutes the display value with the promotion progression.
