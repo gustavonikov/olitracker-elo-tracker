@@ -53,7 +53,32 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       <div id="wrapper-gokudera-v" class="overlay-version-wrapper">
         <div id="overlay-gokudera-v" class="overlay-container gokudera-v hidden"></div>
       </div>
+      <div id="wrapper-tsuna-h" class="overlay-version-wrapper">
+        <div id="overlay-tsuna-h" class="overlay-container tsuna-h hidden"></div>
+      </div>
+      <div id="wrapper-tsuna-v" class="overlay-version-wrapper">
+        <div id="overlay-tsuna-v" class="overlay-container tsuna-v hidden"></div>
+      </div>
     `;
+
+    HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
+      clearRect: jest.fn(),
+      beginPath: jest.fn(),
+      moveTo: jest.fn(),
+      lineTo: jest.fn(),
+      stroke: jest.fn(),
+      fill: jest.fn(),
+      arc: jest.fn(),
+      rect: jest.fn(),
+      clip: jest.fn(),
+      save: jest.fn(),
+      restore: jest.fn(),
+      createLinearGradient: jest.fn(() => ({ addColorStop: jest.fn() })),
+      setTransform: jest.fn()
+    }));
+    window.requestAnimationFrame = jest.fn((cb) => setTimeout(() => cb(Date.now()), 16));
+    window.cancelAnimationFrame = jest.fn((id) => clearTimeout(id));
+    localStorage.clear();
 
     jest.useFakeTimers();
 
@@ -63,6 +88,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
+    delete HTMLCanvasElement.prototype.getContext;
     jest.useRealTimers();
     jest.clearAllMocks();
   });
@@ -678,6 +704,192 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
       expect(container.querySelector('.storm-canvas')).not.toBeNull();
+    });
+  });
+
+  describe('Tsuna Layouts', () => {
+    test('tsuna-h renders structure with aurora canvas, flame badge, and daily gain', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=tsuna-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Tsuna',
+        headerElo: 1350,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 1300, rank: '#15 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-tsuna-h');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#10 Unreal');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('1350 ELO');
+      expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
+      expect(container.querySelector('.aurora-canvas')).not.toBeNull();
+      expect(container.querySelector('.o-rank-flame-canvas')).not.toBeNull();
+
+      // Exercise canvas frame callbacks and resize handler
+      jest.advanceTimersByTime(100);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    test('tsuna-h handles Unreal rank #1 with crown icon', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=tsuna-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Tsuna',
+        headerElo: 5000,
+        headerRank: '#1 Unreal',
+        days: [{ currentElo: 5000, rank: '#1 Unreal', netChange: '+100', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-tsuna-h');
+      expect(container.classList.contains('is-number-one')).toBe(true);
+      expect(container.querySelector('.o-rank-icon')).not.toBeNull();
+    });
+
+    test('tsuna-h handles non-Unreal rank without flame canvas', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=tsuna-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Tsuna',
+        headerElo: 850,
+        headerRank: 'Diamond #20',
+        days: [{ currentElo: 850, rank: 'Diamond #20', netChange: '+10', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-tsuna-h');
+      expect(container.querySelector('.o-rank-flame-canvas')).toBeNull();
+    });
+
+    test('tsuna-h suppresses daily gain when player has no tracked ELO (0 ELO)', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=tsuna-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Tsuna',
+        headerElo: 0,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 0, rank: '#10 Unreal', netChange: '0', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-tsuna-h');
+      expect(container.querySelector('.o-elo-daily')).toBeNull();
+    });
+
+    test('tsuna-v renders structure vertically with aurora canvas and flame badge', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=tsuna-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Tsuna',
+        headerElo: 2400,
+        headerRank: '#5 Unreal',
+        days: [{ currentElo: 2350, rank: '#8 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-tsuna-v');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-divider-h')).not.toBeNull();
+      expect(container.querySelector('.aurora-canvas')).not.toBeNull();
+      expect(container.querySelector('.o-rank-flame-canvas')).not.toBeNull();
+
+      // Exercise frame execution and resize in vertical mode
+      jest.advanceTimersByTime(100);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    test('tsuna-v handles Unreal rank #1 vertically with crown icon', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=tsuna-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Tsuna',
+        headerElo: 5000,
+        headerRank: '#1 Unreal',
+        days: [{ currentElo: 5000, rank: '#1 Unreal', netChange: '+100', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-tsuna-v');
+      expect(container.classList.contains('is-number-one')).toBe(true);
+      expect(container.querySelector('.o-rank-icon')).not.toBeNull();
+    });
+
+    test('cleans up aurora and rank flame loops on layout change or stop', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=tsuna-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Tsuna',
+        headerElo: 1350,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 1300, rank: '#15 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      // Explicitly call stop methods
+      window.stopAuroraCanvas();
+      window.stopRankFlameCanvas();
+
+      // Calling again should be a clean no-op
+      window.stopAuroraCanvas();
+      window.stopRankFlameCanvas();
+    });
+
+    test('direct renderTsunaH and renderTsunaV calls work with various flags', () => {
+      const containerH = document.createElement('div');
+      containerH.className = 'tsuna-h';
+      window.renderTsunaH(containerH, {
+        rankDisplay: '#1 Unreal',
+        rankClass: 'rank-unreal',
+        lastRankHtml: '',
+        currentElo: 3000,
+        gainHtml: '<span>+50</span>',
+        isNumberOne: true,
+        isElite500: false
+      });
+      expect(containerH.classList.contains('is-number-one')).toBe(true);
+
+      const containerV = document.createElement('div');
+      containerV.className = 'tsuna-v';
+      window.renderTsunaV(containerV, {
+        rankDisplay: 'Diamond #10',
+        rankClass: 'rank-diamond',
+        lastRankHtml: '',
+        currentElo: 1500,
+        gainHtml: '<span>+10</span>',
+        isNumberOne: false,
+        isElite500: false
+      });
+      expect(containerV.classList.contains('is-number-one')).toBe(false);
     });
   });
 

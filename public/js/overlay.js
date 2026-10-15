@@ -510,7 +510,7 @@ function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, curr
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderTsunaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderTsunaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   const isUnreal = rankClass.includes('rank-unreal');
   const badgeContent = isUnreal
     ? `<canvas class="o-rank-flame-canvas" style="position: absolute; left: -10px; top: -35px; width: calc(100% + 20px); height: calc(100% + 45px); pointer-events: none; z-index: 0; overflow: visible;"></canvas><span class="o-rank-text">${rankDisplay}</span>`
@@ -523,7 +523,7 @@ function renderTsunaH(container, { rankDisplay, rankClass, lastRankHtml, current
     </div>
     <div class="o-divider"></div>
     <div class="overlay-section right">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="aurora-canvas" aria-hidden="true"></canvas>
@@ -541,9 +541,9 @@ function renderTsunaH(container, { rankDisplay, rankClass, lastRankHtml, current
  * Renders the tsuna-v (vertical) layout into the given container.
  *
  * @param {HTMLElement} container
- * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, promotionProgression?: number|null, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
  */
-function renderTsunaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 }) {
+function renderTsunaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   const isUnreal = rankClass.includes('rank-unreal');
   const badgeContent = isUnreal
     ? `<canvas class="o-rank-flame-canvas" style="position: absolute; left: -10px; top: -35px; width: calc(100% + 20px); height: calc(100% + 45px); pointer-events: none; z-index: 0; overflow: visible;"></canvas><span class="o-rank-text">${rankDisplay}</span>`
@@ -556,7 +556,7 @@ function renderTsunaV(container, { rankDisplay, rankClass, lastRankHtml, current
     </div>
     <div class="o-divider-h"></div>
     <div class="overlay-section bottom">
-      <div class="o-elo-main">${currentElo} ELO</div>
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
       ${gainHtml}
     </div>
     <canvas class="aurora-canvas" aria-hidden="true"></canvas>
@@ -2164,6 +2164,10 @@ window.renderYamamotoH = renderYamamotoH;
 window.renderYamamotoV = renderYamamotoV;
 window.renderTsunaH = renderTsunaH;
 window.renderTsunaV = renderTsunaV;
+window.startAuroraCanvas = startAuroraCanvas;
+window.stopAuroraCanvas = stopAuroraCanvas;
+window.startRankFlameCanvas = startRankFlameCanvas;
+window.stopRankFlameCanvas = stopRankFlameCanvas;
 window.getRandomInterval = getRandomInterval;
 window.restoreLastValidState = restoreLastValidState;
 window.isStreamingActive = isStreamingActive;
