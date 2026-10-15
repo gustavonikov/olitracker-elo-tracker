@@ -31,7 +31,7 @@ const ACTIVE_LAYOUT = (() => {
     ? window.NavigationService.getSearch()
     : window.location.search;
   const t = new URLSearchParams(search).get('layout') || 'hibari-h';
-  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v'];
+  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v', 'tsuna-h', 'tsuna-v'];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
 })();
 
@@ -502,6 +502,72 @@ function renderGokuderaV(container, { rankDisplay, rankClass, lastRankHtml, curr
   else container.classList.remove('is-elite-500');
   container.classList.remove('hidden');
   startStormCanvas(container);
+}
+
+/**
+ * Renders the tsuna-h (horizontal) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderTsunaH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+  const isUnreal = rankClass.includes('rank-unreal');
+  const badgeContent = isUnreal
+    ? `<canvas class="o-rank-flame-canvas" style="position: absolute; left: -10px; top: -35px; width: calc(100% + 20px); height: calc(100% + 45px); pointer-events: none; z-index: 0; overflow: visible;"></canvas><span class="o-rank-text">${rankDisplay}</span>`
+    : rankDisplay;
+
+  container.innerHTML = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${badgeContent}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider"></div>
+    <div class="overlay-section right">
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
+      ${gainHtml}
+    </div>
+    <canvas class="aurora-canvas" aria-hidden="true"></canvas>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+  startAuroraCanvas(container);
+  if (isUnreal) startRankFlameCanvas(container);
+}
+
+/**
+ * Renders the tsuna-v (vertical) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, promotionProgression?: number|null, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderTsunaV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+  const isUnreal = rankClass.includes('rank-unreal');
+  const badgeContent = isUnreal
+    ? `<canvas class="o-rank-flame-canvas" style="position: absolute; left: -10px; top: -35px; width: calc(100% + 20px); height: calc(100% + 45px); pointer-events: none; z-index: 0; overflow: visible;"></canvas><span class="o-rank-text">${rankDisplay}</span>`
+    : rankDisplay;
+
+  container.innerHTML = `
+    <div class="overlay-section top">
+      <div class="o-rank-badge ${rankClass}">${badgeContent}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider-h"></div>
+    <div class="overlay-section bottom">
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
+      ${gainHtml}
+    </div>
+    <canvas class="aurora-canvas" aria-hidden="true"></canvas>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+  startAuroraCanvas(container);
+  if (isUnreal) startRankFlameCanvas(container);
 }
 
 /**
@@ -1312,6 +1378,341 @@ function startRainCanvas(container) {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Tsuna Rank Flame Canvas ─────────────────────────────────────────────────
+/** @type {number|null} */
+let _rankFlameAnimId = null;
+/** @type {Function|null} */
+let _rankFlameResizeHandler = null;
+/** @type {string|null} */
+let _activeRankFlameId = null;
+
+/**
+ * Stops the rank flame animation loop and cleans up.
+ */
+function stopRankFlameCanvas() {
+  _activeRankFlameId = null;
+  if (_rankFlameAnimId !== null) {
+    window.cancelAnimationFrame(_rankFlameAnimId);
+    _rankFlameAnimId = null;
+  }
+  if (_rankFlameResizeHandler !== null) {
+    window.removeEventListener('resize', _rankFlameResizeHandler);
+    _rankFlameResizeHandler = null;
+  }
+}
+
+/**
+ * Starts the rank flame canvas animation for Unreal badge on Tsuna theme.
+ *
+ * @param {HTMLElement} container
+ */
+function startRankFlameCanvas(container) {
+  stopRankFlameCanvas();
+  if (document.hidden) return;
+
+  const canvas = container.querySelector('.o-rank-flame-canvas');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const flameId = Math.random().toString(36).substring(2);
+  _activeRankFlameId = flameId;
+
+  const badge = canvas.parentElement;
+
+  const updateSize = () => {
+    const badgeW = badge.offsetWidth || badge.clientWidth || 80;
+    const badgeH = badge.offsetHeight || badge.clientHeight || 20;
+    canvas.width = badgeW + 20;
+    canvas.height = badgeH + 45;
+  };
+  updateSize();
+  _rankFlameResizeHandler = updateSize;
+  window.addEventListener('resize', _rankFlameResizeHandler);
+
+  const sparks = [];
+  const MAX_SPARKS = 25;
+  let lastTime = window.performance.now();
+
+  const frame = (now) => {
+    if (!canvas.isConnected || _activeRankFlameId !== flameId) return;
+
+    let dt = (now - lastTime) / 16.666;
+    if (dt < 0) dt = 0;
+    if (dt > 3.0) dt = 1.0;
+    lastTime = now;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const letterTopY = 35;
+    const activeTextW = W - 30;
+    const startTextX = 15;
+
+    ctx.clearRect(0, 0, W, H);
+
+    if (Math.random() < 0.25 * dt && sparks.length < MAX_SPARKS) {
+      sparks.push({
+        x: startTextX + Math.random() * activeTextW,
+        y: letterTopY + Math.random() * (H - 45),
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -0.32 - Math.random() * 0.55,
+        size: 0.7 + Math.random() * 1.1,
+        alpha: 1.0,
+        decay: 0.012 + Math.random() * 0.012,
+        seed: Math.random() * 100,
+        speed: 0.018 + Math.random() * 0.012,
+        colorType: Math.random()
+      });
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx * dt + Math.sin(now * s.speed + s.seed) * 0.15 * dt;
+      s.y += s.vy * dt;
+      s.alpha -= s.decay * dt;
+
+      if (s.alpha <= 0 || s.y < 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+
+      let fillStyle = `rgba(255, 190, 50, ${s.alpha.toFixed(2)})`;
+      if (s.colorType < 0.2) {
+        fillStyle = `rgba(255, 245, 210, ${s.alpha.toFixed(2)})`;
+      } else if (s.colorType > 0.85) {
+        fillStyle = `rgba(255, 110, 0, ${s.alpha.toFixed(2)})`;
+      }
+
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+    }
+
+    _rankFlameAnimId = window.requestAnimationFrame(frame);
+  };
+
+  _rankFlameAnimId = window.requestAnimationFrame(frame);
+}
+
+// ─── Tsuna Real Curtain Aurora Canvas ────────────────────────────────────────
+/** @type {number|null} Animation frame ID for the active aurora loop */
+let _auroraAnimId = null;
+/** @type {Function|null} Resize handler to clean up */
+let _auroraResizeHandler = null;
+/** @type {string|null} Unique ID of the active aurora loop */
+let _activeAuroraId = null;
+
+/**
+ * Stops the aurora canvas animation loop and cleans up.
+ */
+function stopAuroraCanvas() {
+  _activeAuroraId = null;
+  if (_auroraAnimId !== null) {
+    window.cancelAnimationFrame(_auroraAnimId);
+    _auroraAnimId = null;
+  }
+  if (_auroraResizeHandler !== null) {
+    window.removeEventListener('resize', _auroraResizeHandler);
+    _auroraResizeHandler = null;
+  }
+}
+
+// Calibrated realistic curtain parameters for Tsuna theme
+const TSUNA_AURORA_H = [
+  {
+    center: 0.33, amp: 0.12, k: 11.1, phase: -1.2, start: 0, end: 1,
+    rayHeight: 36, raySpread: 27, filamentDensity: 90, brightness: 1.4, baseGlow: 0.14,
+    layers: 1, freqVar: 0.05, warp: 0.04, ampVar: 0.1, speed: 0.24, warpSpeed: 0.22, seed: 8.3
+  },
+  {
+    center: 0.84, amp: 0.1, k: 16.4, phase: 2.32, start: 0.02, end: 1,
+    rayHeight: 31, raySpread: 19, filamentDensity: 55, brightness: 1.8, baseGlow: 0.16,
+    layers: 2, freqVar: 0.2, warp: 0.026, ampVar: 0.04, speed: 0.16, warpSpeed: 0.14, seed: 9
+  }
+];
+
+const TSUNA_AURORA_V = [
+  {
+    center: 0.4, amp: 0.2, k: 8.6, phase: -1, start: 0, end: 1,
+    rayHeight: 45, raySpread: 25, filamentDensity: 65, brightness: 1.8, baseGlow: 0.15,
+    layers: 3, freqVar: 0.2, warp: 0.025, ampVar: 0.35, speed: 0.14, warpSpeed: 0.22, seed: 1.5
+  },
+  {
+    center: 0.81, amp: 0.21, k: 8.6, phase: 1.22, start: 0, end: 1,
+    rayHeight: 35, raySpread: 29, filamentDensity: 71, brightness: 1.9, baseGlow: 0.16,
+    layers: 3, freqVar: 0.2, warp: 0.016, ampVar: 0.16, speed: 0.14, warpSpeed: 0.24, seed: 8.3
+  }
+];
+
+const AURORA_RATIOS = [1.0, 1.618, 0.543, 2.37];
+const AURORA_WEIGHTS = [1.0, 0.45, 0.6, 0.3];
+const AURORA_SEEDS = [0, 1.8, 3.9, 2.7];
+
+function getCurtainBase(cfg, u, t, H) {
+  const ws = t * cfg.warpSpeed;
+  const uw = u + cfg.warp * Math.sin(u * 5.8 + ws + cfg.seed);
+
+  let sum = 0, wsum = 0;
+  for (let i = 0; i < cfg.layers; i++) {
+    const fm = 1 + cfg.freqVar * Math.sin(t * cfg.speed * (0.35 + i * 0.2) + AURORA_SEEDS[i] + cfg.seed);
+    const k = cfg.k * AURORA_RATIOS[i] * fm;
+    const phase = i === 0 ? cfg.phase : AURORA_SEEDS[i] * 2.1 + cfg.seed;
+    const drift = t * cfg.speed * (i % 2 ? -0.5 : 0.4) * (1 + i * 0.25);
+    sum += AURORA_WEIGHTS[i] * Math.sin(k * (uw - 0.5) + phase + drift);
+    wsum += AURORA_WEIGHTS[i];
+  }
+  const waveNorm = sum / wsum;
+  const am = 1 - cfg.ampVar * 0.5 * (1 + Math.sin(u * 4.2 + t * cfg.speed * 0.3 + cfg.seed));
+  const yNorm = cfg.center + cfg.amp * am * waveNorm;
+  return Math.min(0.95, Math.max(0.15, yNorm)) * H;
+}
+
+/**
+ * Starts the aurora canvas animation inside the container.
+ * Renders: ethereal vertical light curtain filaments, smooth base ribbon and warm twinkling stars.
+ *
+ * @param {HTMLElement} container - The active overlay container
+ */
+function startAuroraCanvas(container) {
+  stopAuroraCanvas();
+  if (document.hidden) return;
+
+  const canvas = container.querySelector('.aurora-canvas');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const auroraId = Math.random().toString(36).substring(2);
+  _activeAuroraId = auroraId;
+
+  const updateSize = () => {
+    canvas.width  = container.clientWidth;
+    canvas.height = container.clientHeight;
+  };
+  updateSize();
+  _auroraResizeHandler = updateSize;
+  window.addEventListener('resize', _auroraResizeHandler);
+
+  const isVertical = container.classList.contains('tsuna-v');
+  const waveConfigs = isVertical ? TSUNA_AURORA_V : TSUNA_AURORA_H;
+
+  const STAR_COUNT = isVertical ? 35 : 50;
+  const stars = Array.from({ length: STAR_COUNT }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    size: 0.3 + Math.random() * 0.7,
+    baseAlpha: 0.10 + Math.random() * 0.35,
+    twinkleOff: Math.random() * Math.PI * 2,
+    twinkleFreq: 0.0006 + Math.random() * 0.0012
+  }));
+
+  let lastTime = window.performance.now();
+  let simTime = 0;
+
+  const drawCurtainBand = (cfg, t, W, H) => {
+    const { start: uStart, end: uEnd, brightness, rayHeight, raySpread, filamentDensity, baseGlow } = cfg;
+    if (uEnd <= uStart) return;
+
+    const spanPx = (uEnd - uStart) * W;
+    const stepPx = Math.max(1.2, W / 240);
+    const totalSteps = Math.floor(spanPx / stepPx);
+
+    for (let i = 0; i <= totalSteps; i++) {
+      const px = uStart * W + i * stepPx;
+      const u = px / W;
+      const baseY = getCurtainBase(cfg, u, t, H);
+
+      const edgeFade = Math.min((u - uStart) / 0.08, 1.0) * Math.min((uEnd - u) / 0.08, 1.0);
+      if (edgeFade <= 0.001) continue;
+
+      const foldNoise = Math.sin(u * filamentDensity + t * cfg.speed * 1.5)
+                        * Math.cos(u * (filamentDensity * 0.43) - t * cfg.speed * 0.8);
+      const intensity = Math.pow(Math.max(0, 0.45 + 0.55 * foldNoise), 1.8);
+
+      const hLocal = Math.max(12, rayHeight + Math.sin(u * 16.0 + t * 0.6 + cfg.seed) * raySpread * (0.6 + 0.4 * intensity));
+      const pyTop = baseY - hLocal;
+
+      const alphaBase = Math.min(0.65, 0.16 * brightness * edgeFade * (0.5 + 0.9 * intensity));
+
+      const grad = ctx.createLinearGradient(px, baseY, px, pyTop);
+      grad.addColorStop(0.00, `rgba(255, 195, 60, ${alphaBase.toFixed(3)})`);
+      grad.addColorStop(0.18, `rgba(255, 145, 15, ${(alphaBase * 0.85).toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(220, 80, 0, ${(alphaBase * 0.35).toFixed(3)})`);
+      grad.addColorStop(0.85, `rgba(160, 40, 0, ${(alphaBase * 0.10).toFixed(3)})`);
+      grad.addColorStop(1.00, 'rgba(120, 30, 0, 0)');
+
+      ctx.beginPath();
+      ctx.moveTo(px, baseY);
+      ctx.lineTo(px, pyTop);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+
+    if (baseGlow > 0.01) {
+      const glowPasses = [
+        { width: 18, alpha: 0.08 * brightness * baseGlow, color: '255, 130, 20' },
+        { width: 7,  alpha: 0.18 * brightness * baseGlow, color: '255, 185, 50' },
+        { width: 2.2, alpha: 0.40 * brightness * baseGlow, color: '255, 235, 140' }
+      ];
+
+      glowPasses.forEach(gp => {
+        ctx.beginPath();
+        let first = true;
+        for (let u = uStart; u <= uEnd; u += 0.008) {
+          const px = u * W;
+          const py = getCurtainBase(cfg, u, t, H);
+          if (first) { ctx.moveTo(px, py); first = false; }
+          else { ctx.lineTo(px, py); }
+        }
+        ctx.strokeStyle = `rgba(${gp.color}, ${gp.alpha.toFixed(3)})`;
+        ctx.lineWidth = gp.width;
+        ctx.stroke();
+      });
+    }
+  };
+
+  const frame = (now) => {
+    if (!canvas.isConnected || _activeAuroraId !== auroraId) return;
+
+    let dt = (now - lastTime) / 1000;
+    if (dt < 0)   dt = 0;
+    if (dt > 0.1) dt = 0.016;
+    lastTime = now;
+    simTime += dt;
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Stars background
+    stars.forEach(s => {
+      const twinkle = 0.65 + 0.35 * Math.sin(now * s.twinkleFreq + s.twinkleOff);
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 235, 200, ${(s.baseAlpha * twinkle).toFixed(3)})`;
+      ctx.fill();
+    });
+
+    // 2. Realistic Aurora Light Curtain (Additive glow)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'butt';
+    waveConfigs.forEach(cfg => drawCurtainBand(cfg, simTime, W, H));
+    ctx.restore();
+
+    _auroraAnimId = window.requestAnimationFrame(frame);
+  };
+
+  _auroraAnimId = window.requestAnimationFrame(frame);
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 function updateOverlay(data) {
   const container = getActiveLayoutContainer();
 
@@ -1376,6 +1777,10 @@ function updateOverlay(data) {
     crownStroke = '#00f0ff'; // Rain neon cyan
     crownFill = 'rgba(0, 240, 255, 0.15)';
     crownGlow = 'rgba(0, 240, 255, 0.5)';
+  } else if (ACTIVE_LAYOUT.startsWith('tsuna')) {
+    crownStroke = '#ff9500'; // Sky flame orange/gold
+    crownFill = 'rgba(255, 149, 0, 0.15)';
+    crownGlow = 'rgba(255, 149, 0, 0.5)';
   }
 
   // Special styling for Number 1
@@ -1496,6 +1901,10 @@ function updateOverlay(data) {
     if (!ACTIVE_LAYOUT.startsWith('yamamoto')) {
       stopRainCanvas();
     }
+    if (!ACTIVE_LAYOUT.startsWith('tsuna')) {
+      stopAuroraCanvas();
+      stopRankFlameCanvas();
+    }
 
     if (ACTIVE_LAYOUT === 'hibari-v') {
       renderHibariV(container, simplifiedPayload);
@@ -1511,6 +1920,10 @@ function updateOverlay(data) {
       renderGokuderaV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'gokudera-h') {
       renderGokuderaH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'tsuna-v') {
+      renderTsunaV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'tsuna-h') {
+      renderTsunaH(container, simplifiedPayload);
     } else {
       renderHibariH(container, simplifiedPayload);
     }
@@ -1749,6 +2162,12 @@ window.renderSimplifiedH = renderSimplifiedH;
 window.renderSimplifiedV = renderSimplifiedV;
 window.renderYamamotoH = renderYamamotoH;
 window.renderYamamotoV = renderYamamotoV;
+window.renderTsunaH = renderTsunaH;
+window.renderTsunaV = renderTsunaV;
+window.startAuroraCanvas = startAuroraCanvas;
+window.stopAuroraCanvas = stopAuroraCanvas;
+window.startRankFlameCanvas = startRankFlameCanvas;
+window.stopRankFlameCanvas = stopRankFlameCanvas;
 window.getRandomInterval = getRandomInterval;
 window.restoreLastValidState = restoreLastValidState;
 window.isStreamingActive = isStreamingActive;

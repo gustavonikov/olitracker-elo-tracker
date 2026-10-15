@@ -1007,3 +1007,197 @@ color: #fb5369;
   color: var(--red-400);
   text-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
 }
+
+/* =======================================================
+   Theme: Tsuna - Sky Flame (Ceu / Harmonia)
+   Paleta: base #f07020 - glow #ffb347 - peak #ffe0a0
+   Vibe: harmonia absoluta, equilibrio, o ceu que tudo envolve
+   Ritmo: 5s glow (harmonioso) - 4s scan (suave) - aurora 0.00025 rad/ms
+   ======================================================= */
+
+/* -- tsuna-h: Horizontal Layout -- */
+.overlay-container.tsuna-h {
+  background: linear-gradient(to bottom, #0c0400 0%, #220b00 65%, #0c0400 100%);
+  border: none;
+  overflow: visible;
+  box-shadow: none;
+  animation: glow-pulse-aurora-h 5s infinite ease-in-out;
+}
+
+/* -- tsuna-v: Vertical Layout -- */
+.overlay-container.tsuna-v {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 210px;
+  min-height: fit-content;
+  padding: 0;
+  background: linear-gradient(to bottom, #0c0400 0%, #220b00 65%, #0c0400 100%);
+  border: none;
+  overflow: visible;
+  box-shadow: none;
+  animation: glow-pulse-aurora-v 5s infinite ease-in-out;
+}
+
+/* Override global is-web: drop shadow only, no glow border */
+body#overlay-body.is-web .overlay-container.tsuna-h,
+body#overlay-body.is-web .overlay-container.tsuna-v {
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.90);
+  animation: none;
+}
+
+.tsuna-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+
+/* Sections and dividers above the aurora canvas */
+.tsuna-h .overlay-section,
+.tsuna-v .overlay-section,
+.tsuna-h .o-divider,
+.tsuna-v .o-divider-h {
+  position: relative;
+  z-index: 1;
+}
+
+/* Aurora canvas layer */
+.tsuna-h .aurora-canvas,
+.tsuna-v .aurora-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Suppress noise texture and pseudo-element artifacts */
+.overlay-container.tsuna-h::before,
+.overlay-container.tsuna-v::before,
+.overlay-container.tsuna-h::after,
+.overlay-container.tsuna-v::after {
+  display: none;
+}
+
+/* Glow pulse — horizontal: inset amber glow on left/right edges */
+@keyframes glow-pulse-aurora-h {
+  0%, 100% {
+    box-shadow:
+      inset 3px 0 10px rgba(240, 112, 32, 0.05),
+      inset -3px 0 10px rgba(240, 112, 32, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 3px 0 18px rgba(240, 112, 32, 0.11),
+      inset -3px 0 18px rgba(240, 112, 32, 0.11);
+  }
+}
+
+/* Glow pulse — vertical: inset amber glow on top/bottom edges */
+@keyframes glow-pulse-aurora-v {
+  0%, 100% {
+    box-shadow:
+      inset 0 3px 10px rgba(240, 112, 32, 0.05),
+      inset 0 -3px 10px rgba(240, 112, 32, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 0 3px 18px rgba(240, 112, 32, 0.11),
+      inset 0 -3px 18px rgba(240, 112, 32, 0.11);
+  }
+}
+
+/* Divider vertical (tsuna-h) — amber scan, calm 4s */
+.tsuna-h .o-divider {
+  background: linear-gradient(to bottom, transparent, rgba(255, 179, 71, 0.55), transparent);
+}
+
+.tsuna-h .o-divider::after {
+  background: linear-gradient(to bottom, transparent, rgba(255, 179, 71, 0.85), transparent);
+  animation: divider-scan-aurora 4s infinite ease-in-out;
+}
+
+@keyframes divider-scan-aurora {
+  0%   { top: -40%; }
+  100% { top: 140%; }
+}
+
+/* Divider horizontal (tsuna-v) — amber scan */
+.tsuna-v .o-divider-h {
+  background: linear-gradient(to right, transparent, rgba(255, 179, 71, 0.45), transparent);
+}
+
+.tsuna-v .o-divider-h::after {
+  background: linear-gradient(to right, transparent, rgba(255, 179, 71, 0.85), transparent);
+  animation: divider-scan-aurora-h 4s infinite ease-in-out;
+}
+
+@keyframes divider-scan-aurora-h {
+  0%   { left: -40%; }
+  100% { left: 140%; }
+}
+
+/* ELO main — warm cream white (analogous to Yamamoto cyan-white) */
+.tsuna-h .o-elo-main,
+.tsuna-v .o-elo-main {
+  background: none;
+  -webkit-text-fill-color: initial;
+  color: rgba(255, 237, 200, 0.95);
+  animation: none;
+}
+
+/* Rank badge — amber drop-shadow glow, 5s harmonious pulse */
+.tsuna-h .o-rank-badge,
+.tsuna-v .o-rank-badge {
+  position: relative;
+  overflow: visible;
+  animation: rank-badge-glow-amber 5s ease-in-out infinite;
+}
+
+@keyframes rank-badge-glow-amber {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(240, 112, 32, 0.30)); }
+  50%       { filter: drop-shadow(0 0 14px rgba(255, 179, 71, 0.65)); }
+}
+
+/* UNREAL text — Sky Flame static gradient matching Tsuna forehead flame */
+.tsuna-h .rank-unreal,
+.tsuna-v .rank-unreal {
+  font-weight: 900;
+  text-shadow: none !important;
+}
+
+.tsuna-h .rank-unreal .o-rank-text,
+.tsuna-v .rank-unreal .o-rank-text {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    #cc2a00 0%,
+    #f06a00 40%,
+    #ffb834 75%,
+    #fff6d0 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+/* Next rank target — amber-400 */
+.tsuna-h .o-next-rank-target,
+.tsuna-v .o-next-rank-target {
+  color: #ea580c;
+}
+
+/* ELO daily gain — amber-300 (clearly positive, far from red) */
+.tsuna-h .o-elo-daily,
+.tsuna-v .o-elo-daily {
+  color: #fd8f2d;
+  text-shadow: 0 0 10px rgb(151 87 40 / 35%);
+}
+
+.tsuna-h .o-elo-daily.negative,
+.tsuna-v .o-elo-daily.negative {
+  color: var(--red-400);
+  text-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
+}

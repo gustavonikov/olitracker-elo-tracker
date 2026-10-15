@@ -4,7 +4,7 @@ Mapeamento canônico de personagens de **Katekyo Hitman Reborn** para temas de o
 Cada personagem define uma paleta de cores, personalidade visual e estilo de layout.
 
 > **Convenção de nomenclatura:** `<personagem>-h` (horizontal) / `<personagem>-v` (vertical)
-> **Implementado:** hibari-h ✅ | hibari-v ✅ | yamamoto-h ✅ | yamamoto-v ✅ | gokudera-h ✅ | gokudera-v ✅
+> **Implementado:** hibari-h ✅ | hibari-v ✅ | yamamoto-h ✅ | yamamoto-v ✅ | gokudera-h ✅ | gokudera-v ✅ | tsuna-h ✅ | tsuna-v ✅
 
 ---
 
@@ -80,9 +80,9 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | **Personalidade** | Hesitante que cresce em herói. Protege a todos. Emocional, determinado, magnético. |
 | **Vibe do overlay** | Quente, heroico, glow central irradiante. Sentimento de "modo ativado". |
 | **CSS core** | `background: rgba(12,8,2,0.96)` · bordas laranja · glow radial central · shine-sweep laranja/dourado |
-| **Diferencial** | O mais "épico" emocionalmente. Para streamers que gostam de presença. |
-| **Layouts** | tsuna-h · tsuna-v |
-| **Status** | 🎯 Futuro |
+| **Diferencial** | O mais "épico" emocionalmente. Para streamers que gostam de presença. Cortina de luz aurora boreal viva e chama de rank Unreal. |
+| **Layouts** | tsuna-h ✅ · tsuna-v ✅ |
+| **Status** | ✅ Implementado |
 
 ---
 
@@ -239,7 +239,7 @@ Mapeamento indica se valem um tema próprio ou se são redundantes.
 | `hibari` | Hibari Kyoya | Guardião (Cloud) | P0 | ✅ Fase 1 |
 | `yamamoto` | Takeshi Yamamoto | Guardião (Rain) | P1 | ✅ Implementado |
 | `gokudera` | Hayato Gokudera | Guardião (Storm) | P1 | ✅ Implementado |
-| `tsuna` | Tsunayoshi Sawada | Guardião (Sky) | P1 | 🎯 Futuro |
+| `tsuna` | Tsunayoshi Sawada | Guardião (Sky) | P1 | ✅ Implementado |
 | `ryohei` | Ryohei Sasagawa | Guardião (Sun) | P2 | 🎯 Futuro |
 | `mukuro` | Mukuro Rokudo | Guardião (Mist) | P1 | 🎯 Futuro |
 | `lambo` | Lambo | Guardião (Lightning) | P2 | 🎯 Futuro |
