@@ -1201,3 +1201,238 @@ body#overlay-body.is-web .overlay-container.tsuna-v {
   color: var(--red-400);
   text-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Theme: Lambo — Lightning Flame (Trovao / Solidificacao)
+   Canonical palette:
+   - Base dark: rgba(2, 12, 5, 0.96) / #020c05
+   - Electric Green base: #16a34a
+   - Electric Green glow: #4ade80
+   - Lightning Core bright: #86efac
+   - Lime accent: #d9f99d
+───────────────────────────────────────────────────────────────────────────── */
+
+/* -- lambo-h: Horizontal Layout -- */
+.overlay-container.lambo-h {
+  flex-direction: row;
+  min-width: 300px;
+  max-width: 360px;
+  height: 70px;
+  padding: 0 10px;
+  background: linear-gradient(to right, rgba(2, 12, 5, 0.97) 0%, rgba(4, 24, 10, 0.95) 50%, rgba(2, 12, 5, 0.97) 100%);
+  border: none;
+  overflow: visible;
+  box-shadow: none;
+  animation: glow-pulse-lightning-h 3.5s infinite ease-in-out;
+}
+
+/* -- lambo-v: Vertical Layout -- */
+.overlay-container.lambo-v {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 210px;
+  min-height: fit-content;
+  padding: 0;
+  background: linear-gradient(to bottom, rgba(2, 12, 5, 0.97) 0%, rgba(4, 24, 10, 0.95) 50%, rgba(2, 12, 5, 0.97) 100%);
+  border: none;
+  overflow: visible;
+  box-shadow: none;
+  animation: glow-pulse-lightning-v 3.5s infinite ease-in-out;
+}
+
+/* Override global is-web: drop shadow only, no glow border */
+body#overlay-body.is-web .overlay-container.lambo-h,
+body#overlay-body.is-web .overlay-container.lambo-v {
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.90);
+  animation: none;
+}
+
+.lambo-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+
+/* Sections and dividers above the lightning canvas */
+.lambo-h .overlay-section,
+.lambo-v .overlay-section,
+.lambo-h .o-divider,
+.lambo-v .o-divider-h {
+  position: relative;
+  z-index: 1;
+}
+
+/* Lightning canvas layer */
+.lambo-h .lightning-canvas,
+.lambo-v .lightning-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Suppress noise texture and pseudo-element artifacts */
+.overlay-container.lambo-h::before,
+.overlay-container.lambo-v::before,
+.overlay-container.lambo-h::after,
+.overlay-container.lambo-v::after {
+  display: none;
+}
+
+/* Glow pulse — horizontal: inset green glow on left/right edges */
+@keyframes glow-pulse-lightning-h {
+  0%, 100% {
+    box-shadow:
+      inset 3px 0 10px rgba(74, 222, 128, 0.05),
+      inset -3px 0 10px rgba(74, 222, 128, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 3px 0 18px rgba(74, 222, 128, 0.12),
+      inset -3px 0 18px rgba(74, 222, 128, 0.12);
+  }
+}
+
+/* Glow pulse — vertical: inset green glow on top/bottom edges */
+@keyframes glow-pulse-lightning-v {
+  0%, 100% {
+    box-shadow:
+      inset 0 3px 10px rgba(74, 222, 128, 0.05),
+      inset 0 -3px 10px rgba(74, 222, 128, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 0 3px 18px rgba(74, 222, 128, 0.12),
+      inset 0 -3px 18px rgba(74, 222, 128, 0.12);
+  }
+}
+
+/* Container micro-vibration on main bolt strike */
+@keyframes lightning-container-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-1px, 1px); }
+  40% { transform: translate(1px, -1px); }
+  60% { transform: translate(-1px, 0); }
+  80% { transform: translate(1px, 1px); }
+}
+
+.overlay-container.lambo-h.lightning-impact,
+.overlay-container.lambo-v.lightning-impact {
+  animation: lightning-container-shake 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Divider vertical (lambo-h) — faint base line; the lightning arc is drawn on the canvas */
+.lambo-h .o-divider {
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, rgba(74, 222, 128, 0.25), transparent);
+}
+
+.lambo-h .o-divider::after,
+.lambo-v .o-divider-h::after {
+  display: none;
+}
+
+/* Divider horizontal (lambo-v) — faint base line; the lightning arc is drawn on the canvas */
+.lambo-v .o-divider-h {
+  width: 80%;
+  height: 1px;
+  margin: 0 auto;
+  background: linear-gradient(to right, transparent, rgba(74, 222, 128, 0.25), transparent);
+  position: relative;
+}
+
+/* Rank Badge — electric glow */
+.lambo-h .o-rank-badge,
+.lambo-v .o-rank-badge {
+  position: relative;
+  overflow: visible;
+  animation: rank-badge-glow-lightning 3.5s ease-in-out infinite;
+}
+
+@keyframes rank-badge-glow-lightning {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(74, 222, 128, 0.35)); }
+  50%       { filter: drop-shadow(0 0 12px rgba(134, 239, 172, 0.70)); }
+}
+
+/* UNREAL text — electrified neon gradient with CRT jitter */
+.lambo-h .rank-unreal,
+.lambo-v .rank-unreal {
+  font-weight: 900;
+  text-shadow: none !important;
+}
+
+.lambo-h .rank-unreal .o-rank-text,
+.lambo-v .rank-unreal .o-rank-text {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    #15803d 0%,
+    #22c55e 35%,
+    #4ade80 70%,
+    #d9f99d 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+  animation: rank-electric-jitter 2s steps(2, start) infinite;
+}
+
+@keyframes rank-electric-jitter {
+  0%, 70%, 100% { transform: translate(0, 0); }
+  74% { transform: translate(-0.3px, 0.5px); }
+  80% { transform: translate(0.3px, -0.6px); }
+  86% { transform: translate(-0.2px, -0.4px); }
+  92% { transform: translate(0.2px, 0.4px); }
+}
+
+/* ELO Main Text — clean green-tinted white, no metallic shimmer (as in other Vongola themes) */
+.lambo-h .o-elo-main,
+.lambo-v .o-elo-main {
+  background: none;
+  -webkit-text-fill-color: initial;
+  color: rgba(220, 252, 231, 0.95);
+  animation: none;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.30);
+}
+
+/* Next rank target — green-600 (darker than UNREAL and daily gain) */
+.lambo-h .o-next-rank-target,
+.lambo-v .o-next-rank-target {
+  color: #16a34a;
+}
+
+/* ELO daily gain — green-300 (lighter, clearly positive) */
+.lambo-h .o-elo-daily,
+.lambo-v .o-elo-daily {
+  color: #86efac;
+  text-shadow: 0 0 10px rgba(134, 239, 172, 0.40);
+}
+
+.lambo-h .o-elo-daily.negative,
+.lambo-v .o-elo-daily.negative {
+  color: var(--red-400);
+  text-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .overlay-container.lambo-h,
+  .overlay-container.lambo-v,
+  .overlay-container.lambo-h.lightning-impact,
+  .overlay-container.lambo-v.lightning-impact,
+  .lambo-h .rank-unreal .o-rank-text,
+  .lambo-v .rank-unreal .o-rank-text,
+  .lambo-h .o-rank-badge,
+  .lambo-v .o-rank-badge,
+  .lambo-h .o-divider::after,
+  .lambo-v .o-divider-h::after {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
