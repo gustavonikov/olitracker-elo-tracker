@@ -4,7 +4,7 @@ Mapeamento canônico de personagens de **Katekyo Hitman Reborn** para temas de o
 Cada personagem define uma paleta de cores, personalidade visual e estilo de layout.
 
 > **Convenção de nomenclatura:** `<personagem>-h` (horizontal) / `<personagem>-v` (vertical)
-> **Implementado:** hibari-h ✅ | hibari-v ✅ | yamamoto-h ✅ | yamamoto-v ✅ | gokudera-h ✅ | gokudera-v ✅ | tsuna-h ✅ | tsuna-v ✅
+> **Implementado:** hibari-h ✅ | hibari-v ✅ | yamamoto-h ✅ | yamamoto-v ✅ | gokudera-h ✅ | gokudera-v ✅ | tsuna-h ✅ | tsuna-v ✅ | lambo-h ✅ | lambo-v ✅
 
 ---
 
@@ -132,8 +132,8 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | **Vibe do overlay** | Elétrico, neon, dinâmico. Parece que vai picar. |
 | **CSS core** | `background: rgba(2,12,5,0.96)` · bordas verde-neon · glow-pulse com pulsação mais rápida (3s) · scan mais ágil |
 | **Diferencial** | O mais "arcade/neon" da família. Para streamers com energia caótica. |
-| **Layouts** | lambo-h · lambo-v |
-| **Status** | 🎯 Futuro |
+| **Layouts** | lambo-h ✅ · lambo-v ✅ |
+| **Status** | ✅ Implementado (detalhes no canvas doc: [lambo-canvas-lightning.md](lambo-canvas-lightning.md)) |
 
 ---
 
@@ -242,7 +242,7 @@ Mapeamento indica se valem um tema próprio ou se são redundantes.
 | `tsuna` | Tsunayoshi Sawada | Guardião (Sky) | P1 | ✅ Implementado |
 | `ryohei` | Ryohei Sasagawa | Guardião (Sun) | P2 | 🎯 Futuro |
 | `mukuro` | Mukuro Rokudo | Guardião (Mist) | P1 | 🎯 Futuro |
-| `lambo` | Lambo | Guardião (Lightning) | P2 | 🎯 Futuro |
+| `lambo` | Lambo | Guardião (Lightning) | P2 | ✅ Implementado |
 | `reborn` | Reborn | Arcobaleno (Sun/Gold) | P1 | 🎯 Futuro |
 | `giotto` | Vongola Primo | Boss (Sky/Prestige) | P2 | 🎯 Futuro |
 | `colonnello` | Colonnello | Arcobaleno (Rain) | P3 | ⚠️ Variante |

@@ -8,7 +8,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
   beforeEach(() => {
     jest.resetModules();
 
-    // Mock EnvironmentService and StorageService BEFORE requiring overlay.js
     window.EnvironmentService = {
       isStreamingEnv: jest.fn(() => true),
       isBot: jest.fn(() => false),
@@ -24,7 +23,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       redirectToLogin: jest.fn()
     };
 
-    // Mock fetch
     originalFetch = global.fetch;
     global.fetch = jest.fn();
 
@@ -59,6 +57,12 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       <div id="wrapper-tsuna-v" class="overlay-version-wrapper">
         <div id="overlay-tsuna-v" class="overlay-container tsuna-v hidden"></div>
       </div>
+      <div id="wrapper-lambo-h" class="overlay-version-wrapper">
+        <div id="overlay-lambo-h" class="overlay-container lambo-h hidden"></div>
+      </div>
+      <div id="wrapper-lambo-v" class="overlay-version-wrapper">
+        <div id="overlay-lambo-v" class="overlay-container lambo-v hidden"></div>
+      </div>
     `;
 
     HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
@@ -68,6 +72,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       lineTo: jest.fn(),
       stroke: jest.fn(),
       fill: jest.fn(),
+      fillRect: jest.fn(),
       arc: jest.fn(),
       rect: jest.fn(),
       clip: jest.fn(),
@@ -131,8 +136,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
         ok: false,
         json: async () => ({ error: 'Service Unavailable', hibernation: false })
       });
-
-      // It should catch the error and return undefined (not returning cooldown, so loop continues normally)
       const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       const result = await window.fetchOverlayData();
 
@@ -417,7 +420,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     test('simplified-h renders rank and ELO but NO daily gain', () => {
       window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-h');
       jest.resetModules();
-      // Re-require with the new layout param
       require('../../public/js/utils');
       require('../../public/js/overlay');
 
@@ -731,7 +733,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.aurora-canvas')).not.toBeNull();
       expect(container.querySelector('.o-rank-flame-canvas')).not.toBeNull();
 
-      // Exercise canvas frame callbacks and resize handler
       jest.advanceTimersByTime(100);
       window.dispatchEvent(new Event('resize'));
     });
@@ -815,7 +816,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.aurora-canvas')).not.toBeNull();
       expect(container.querySelector('.o-rank-flame-canvas')).not.toBeNull();
 
-      // Exercise frame execution and resize in vertical mode
       jest.advanceTimersByTime(100);
       window.dispatchEvent(new Event('resize'));
     });
@@ -855,11 +855,9 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       window.updateOverlay(mockData);
 
-      // Explicitly call stop methods
       window.stopAuroraCanvas();
       window.stopRankFlameCanvas();
 
-      // Calling again should be a clean no-op
       window.stopAuroraCanvas();
       window.stopRankFlameCanvas();
     });
@@ -893,6 +891,192 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     });
   });
 
+  describe('Lambo Layouts', () => {
+    test('lambo-h renders structure with lightning canvas, electric badge, and daily gain', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=lambo-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Lambo',
+        headerElo: 1400,
+        headerRank: '#12 Unreal',
+        days: [{ currentElo: 1350, rank: '#15 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-lambo-h');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#12 Unreal');
+      expect(container.querySelector('.o-elo-main').textContent).toContain('1400 ELO');
+      expect(container.querySelector('.o-elo-daily').textContent).toContain('+50');
+      expect(container.querySelector('.lightning-canvas')).not.toBeNull();
+      expect(container.querySelector('.o-rank-electric-canvas')).not.toBeNull();
+
+      jest.advanceTimersByTime(200);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    test('lambo-h handles Unreal rank #1 with green crown icon', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=lambo-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Lambo',
+        headerElo: 5000,
+        headerRank: '#1 Unreal',
+        days: [{ currentElo: 5000, rank: '#1 Unreal', netChange: '+100', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-lambo-h');
+      expect(container.classList.contains('is-number-one')).toBe(true);
+      const crown = container.querySelector('.o-crown-svg');
+      expect(crown).not.toBeNull();
+      expect(crown.getAttribute('stroke')).toBe('#4ade80');
+    });
+
+    test('lambo-h handles non-Unreal rank without electric canvas', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=lambo-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Lambo',
+        headerElo: 850,
+        headerRank: 'Diamond #20',
+        days: [{ currentElo: 850, rank: 'Diamond #20', netChange: '+10', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-lambo-h');
+      expect(container.querySelector('.o-rank-electric-canvas')).toBeNull();
+    });
+
+    test('lambo-h suppresses daily gain when player has no tracked ELO (0 ELO)', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=lambo-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Lambo',
+        headerElo: 0,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 0, rank: '#10 Unreal', netChange: '0', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-lambo-h');
+      expect(container.querySelector('.o-elo-daily')).toBeNull();
+    });
+
+    test('lambo-v renders structure vertically with lightning canvas and electric badge', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=lambo-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Lambo',
+        headerElo: 2400,
+        headerRank: '#5 Unreal',
+        days: [{ currentElo: 2350, rank: '#8 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      const container = document.getElementById('overlay-lambo-v');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-divider-h')).not.toBeNull();
+      expect(container.querySelector('.lightning-canvas')).not.toBeNull();
+      expect(container.querySelector('.o-rank-electric-canvas')).not.toBeNull();
+
+      jest.advanceTimersByTime(200);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    test('cleans up lightning and electric canvas loops on layout change or stop', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=lambo-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Lambo',
+        headerElo: 1400,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 1350, rank: '#15 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      window.stopLightningCanvas();
+      window.stopRankElectricCanvas();
+
+      window.stopLightningCanvas();
+      window.stopRankElectricCanvas();
+    });
+
+    test('direct renderLamboH and renderLamboV calls work with various flags', () => {
+      const containerH = document.createElement('div');
+      containerH.className = 'lambo-h';
+      window.renderLamboH(containerH, {
+        rankDisplay: '#1 Unreal',
+        rankClass: 'rank-unreal',
+        lastRankHtml: '',
+        currentElo: 3000,
+        gainHtml: '<span>+50</span>',
+        isNumberOne: true,
+        isElite500: false
+      });
+      expect(containerH.classList.contains('is-number-one')).toBe(true);
+
+      const containerV = document.createElement('div');
+      containerV.className = 'lambo-v';
+      window.renderLamboV(containerV, {
+        rankDisplay: 'Diamond #10',
+        rankClass: 'rank-diamond',
+        lastRankHtml: '',
+        currentElo: 1500,
+        gainHtml: '<span>+10</span>',
+        isNumberOne: false,
+        isElite500: false
+      });
+      expect(containerV.classList.contains('is-number-one')).toBe(false);
+    });
+
+    test('visibilitychange pauses and resumes lambo canvas', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=lambo-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'Lambo',
+        headerElo: 1400,
+        headerRank: '#10 Unreal',
+        days: [{ currentElo: 1350, rank: '#15 Unreal', netChange: '+50', label: 'Today' }]
+      };
+
+      window.updateOverlay(mockData);
+
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  });
+
   describe('Polling Loop Orchestrator', () => {
     test('runRefreshLoop schedules next poll after a successful fetch', async () => {
 
@@ -906,12 +1090,9 @@ describe('OBS Overlay Logic (overlay.js)', () => {
         })
       });
 
-      jest.clearAllTimers(); // clear the initial jitter timer from DOMContentLoaded
+      jest.clearAllTimers();
       await window.runRefreshLoop('initial_overlay_load');
 
-      // If any unhandled error occurs inside runRefreshLoop (e.g., undeclared variable),
-      // the finally block resets isRefreshing but no timer is scheduled.
-      // getTimerCount() > 0 confirms the full cycle completed and the next poll was scheduled.
       expect(jest.getTimerCount()).toBeGreaterThan(0);
     });
 
@@ -972,8 +1153,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
   describe('Smart Visibility Guard (visibilitychange)', () => {
     beforeEach(() => {
-      // jsdom always has visibilityState = 'visible', so dispatching the event
-      // immediately triggers the 'visible' branch of the listener.
       Object.defineProperty(document, 'visibilityState', {
         value: 'visible',
         configurable: true
@@ -988,7 +1167,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       document.dispatchEvent(new Event('visibilitychange'));
 
-      // The !isStreamingEnv guard must short-circuit before fetch is ever called.
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 
@@ -1000,7 +1178,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       document.dispatchEvent(new Event('visibilitychange'));
 
-      // The isPreview guard must short-circuit before fetch is ever called.
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 
@@ -1010,9 +1187,6 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       document.dispatchEvent(new Event('visibilitychange'));
 
-      // 'Resuming' log fires inside the listener right before runRefreshLoop is called.
-      // This confirms: guard passed (streaming env, not preview, CURRENT_MIN_POLL ≠ 0)
-      // AND staleness check passed (timeSinceLast > INTERNAL_SAFETY_FALLBACK).
       expect(consoleSpy).toHaveBeenCalledWith(
         '[OBS Overlay] Resuming: refreshing missed sync...'
       );

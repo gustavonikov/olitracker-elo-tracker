@@ -31,7 +31,7 @@ const ACTIVE_LAYOUT = (() => {
     ? window.NavigationService.getSearch()
     : window.location.search;
   const t = new URLSearchParams(search).get('layout') || 'hibari-h';
-  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v', 'tsuna-h', 'tsuna-v'];
+  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v', 'tsuna-h', 'tsuna-v', 'lambo-h', 'lambo-v'];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
 })();
 
@@ -568,6 +568,72 @@ function renderTsunaV(container, { rankDisplay, rankClass, lastRankHtml, current
   container.classList.remove('hidden');
   startAuroraCanvas(container);
   if (isUnreal) startRankFlameCanvas(container);
+}
+
+/**
+ * Renders the lambo-h (horizontal) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, promotionProgression?: number|null, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderLamboH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+  const isUnreal = rankClass.includes('rank-unreal');
+  const badgeContent = isUnreal
+    ? `<canvas class="o-rank-electric-canvas" style="position: absolute; inset: -10px; width: calc(100% + 20px); height: calc(100% + 20px); pointer-events: none; z-index: 0; overflow: visible;"></canvas><span class="o-rank-text">${rankDisplay}</span>`
+    : rankDisplay;
+
+  container.innerHTML = `
+    <div class="overlay-section left">
+      <div class="o-rank-badge ${rankClass}">${badgeContent}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider"></div>
+    <div class="overlay-section right">
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
+      ${gainHtml}
+    </div>
+    <canvas class="lightning-canvas" aria-hidden="true"></canvas>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+  startLightningCanvas(container);
+  if (isUnreal) startRankElectricCanvas(container);
+}
+
+/**
+ * Renders the lambo-v (vertical) layout into the given container.
+ *
+ * @param {HTMLElement} container
+ * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, promotionProgression?: number|null, gainHtml: string, isNumberOne: boolean, isElite500: boolean }} payload
+ */
+function renderLamboV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+  const isUnreal = rankClass.includes('rank-unreal');
+  const badgeContent = isUnreal
+    ? `<canvas class="o-rank-electric-canvas" style="position: absolute; inset: -10px; width: calc(100% + 20px); height: calc(100% + 20px); pointer-events: none; z-index: 0; overflow: visible;"></canvas><span class="o-rank-text">${rankDisplay}</span>`
+    : rankDisplay;
+
+  container.innerHTML = `
+    <div class="overlay-section top">
+      <div class="o-rank-badge ${rankClass}">${badgeContent}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="o-divider-h"></div>
+    <div class="overlay-section bottom">
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
+      ${gainHtml}
+    </div>
+    <canvas class="lightning-canvas" aria-hidden="true"></canvas>
+  `;
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+  startLightningCanvas(container);
+  if (isUnreal) startRankElectricCanvas(container);
 }
 
 /**
@@ -1713,6 +1779,496 @@ function startAuroraCanvas(container) {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Lambo Rank Electric Canvas ───────────────────────────────────────────────
+/** @type {number|null} */
+let _rankElectricAnimId = null;
+/** @type {Function|null} */
+let _rankElectricResizeHandler = null;
+/** @type {string|null} */
+let _activeRankElectricId = null;
+
+/**
+ * Stops the rank electric animation loop and cleans up.
+ */
+function stopRankElectricCanvas() {
+  _activeRankElectricId = null;
+  if (_rankElectricAnimId !== null) {
+    window.cancelAnimationFrame(_rankElectricAnimId);
+    _rankElectricAnimId = null;
+  }
+  if (_rankElectricResizeHandler !== null) {
+    window.removeEventListener('resize', _rankElectricResizeHandler);
+    _rankElectricResizeHandler = null;
+  }
+}
+
+/**
+ * Starts the rank electric canvas animation for Unreal badge on Lambo theme.
+ *
+ * @param {HTMLElement} container
+ */
+function startRankElectricCanvas(container) {
+  stopRankElectricCanvas();
+  if (document.hidden) return;
+
+  const canvas = container.querySelector('.o-rank-electric-canvas');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const electricId = Math.random().toString(36).substring(2);
+  _activeRankElectricId = electricId;
+
+  const badge = canvas.parentElement;
+
+  const updateSize = () => {
+    const badgeW = badge.offsetWidth || badge.clientWidth || 80;
+    const badgeH = badge.offsetHeight || badge.clientHeight || 20;
+    canvas.width = badgeW + 20;
+    canvas.height = badgeH + 20;
+  };
+  updateSize();
+  _rankElectricResizeHandler = updateSize;
+  window.addEventListener('resize', _rankElectricResizeHandler);
+
+  let arcs = [];
+  let nextArcTime = window.performance.now() + 200;
+
+  const frame = (now) => {
+    if (!canvas.isConnected || _activeRankElectricId !== electricId) return;
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+    if (now >= nextArcTime) {
+      nextArcTime = now + 400 + Math.random() * 500;
+      if (arcs.length < 2) {
+        const x1 = 10 + Math.random() * (W - 20);
+        const y1 = 10 + Math.random() * (H - 20);
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 12 + Math.random() * 18;
+        const x2 = Math.max(5, Math.min(W - 5, x1 + Math.cos(angle) * dist));
+        const y2 = Math.max(5, Math.min(H - 5, y1 + Math.sin(angle) * dist));
+        arcs.push({
+          points: generateLightningPoints(x1, y1, x2, y2, 6, 3),
+          life: 14,
+          maxLife: 14
+        });
+      }
+    }
+
+    arcs = arcs.filter(arc => {
+      if (arc.life <= 0) return false;
+      const alpha = (arc.life / arc.maxLife) * (0.6 + Math.random() * 0.4);
+
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(74, 222, 128, ${alpha * 0.4})`;
+      ctx.lineWidth = 2.0;
+      drawPoints(ctx, arc.points);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(217, 249, 157, ${alpha})`;
+      ctx.lineWidth = 0.9;
+      drawPoints(ctx, arc.points);
+      ctx.stroke();
+
+      arc.life--;
+      return true;
+    });
+
+    _rankElectricAnimId = window.requestAnimationFrame(frame);
+  };
+
+  _rankElectricAnimId = window.requestAnimationFrame(frame);
+}
+
+// ─── Lambo Lightning Canvas (Thunder Surge Engine) ───────────────────────────
+/** @type {number|null} */
+let _lightningAnimId = null;
+/** @type {Function|null} */
+let _lightningResizeHandler = null;
+/** @type {string|null} */
+let _activeLightningId = null;
+/** @type {number|null} */
+let _lastMainBoltBorder = null;
+/** @type {number|null} */
+let _impactShakeTimeout = null;
+
+/**
+ * Helper to render an array of points {x, y} to a canvas context path.
+ *
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Array<{ x: number, y: number }>} points
+ */
+function drawPoints(ctx, points) {
+  if (!points || points.length === 0) return;
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) {
+    ctx.lineTo(points[i].x, points[i].y);
+  }
+}
+
+/**
+ * Procedural recursive midpoint displacement for lightning paths.
+ *
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ * @param {number} roughness
+ * @param {number} depth
+ * @returns {Array<{ x: number, y: number }>}
+ */
+function generateLightningPoints(x1, y1, x2, y2, roughness, depth) {
+  let points = [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+  let r = roughness;
+  for (let i = 0; i < depth; i++) {
+    const newPoints = [points[0]];
+    for (let j = 0; j < points.length - 1; j++) {
+      const p1 = points[j];
+      const p2 = points[j + 1];
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy);
+      if (len > 0.001) {
+        const nx = -dy / len;
+        const ny = dx / len;
+        const disp = (Math.random() - 0.5) * 2 * r;
+        newPoints.push({ x: mx + nx * disp, y: my + ny * disp });
+      }
+      newPoints.push(p2);
+    }
+    points = newPoints;
+    r *= 0.55;
+  }
+  return points;
+}
+
+/**
+ * Stops the lightning animation loop and cleans up.
+ */
+function stopLightningCanvas() {
+  _activeLightningId = null;
+  if (_lightningAnimId !== null) {
+    window.cancelAnimationFrame(_lightningAnimId);
+    _lightningAnimId = null;
+  }
+  if (_lightningResizeHandler !== null) {
+    window.removeEventListener('resize', _lightningResizeHandler);
+    _lightningResizeHandler = null;
+  }
+  if (_impactShakeTimeout !== null) {
+    clearTimeout(_impactShakeTimeout);
+    _impactShakeTimeout = null;
+  }
+}
+
+/**
+ * Starts the lightning canvas animation loop inside the container.
+ * Renders ambient multi-directional lightning bolts, periodic main bolts converging to rank,
+ * impact sparks and background discharge flashes.
+ *
+ * @param {HTMLElement} container - The active overlay container
+ */
+function startLightningCanvas(container) {
+  stopLightningCanvas();
+  if (document.hidden) return;
+
+  const canvas = container.querySelector('.lightning-canvas');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const lightningId = Math.random().toString(36).substring(2);
+  _activeLightningId = lightningId;
+
+  const updateSize = () => {
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+  };
+  updateSize();
+  _lightningResizeHandler = updateSize;
+  window.addEventListener('resize', _lightningResizeHandler);
+
+  let bolts = [];
+  let sparks = [];
+  let flashAlpha = 0;
+  let nextAmbientTime = window.performance.now() + 500;
+  let nextMainBoltTime = window.performance.now() + 6000 + Math.random() * 4000;
+  let dividerPoints = null;
+  let nextDividerTime = 0;
+
+  const frame = (now) => {
+    if (!canvas.isConnected || _activeLightningId !== lightningId) return;
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Background Discharge Flash
+    if (flashAlpha > 0.002) {
+      ctx.fillStyle = `rgba(134, 239, 172, ${flashAlpha})`;
+      if (typeof ctx.fillRect === 'function') {
+        ctx.fillRect(0, 0, W, H);
+      }
+      flashAlpha -= 0.025;
+    }
+
+    // 1b. Divider lightning arc (contained strictly within the divider bounds, re-forms every ~200ms)
+    if (now >= nextDividerTime) {
+      nextDividerTime = now + 180 + Math.random() * 120;
+      dividerPoints = null;
+      const divider = container.querySelector('.o-divider, .o-divider-h');
+      if (divider) {
+        const dRect = divider.getBoundingClientRect();
+        const cRect = canvas.getBoundingClientRect();
+        if (dRect.width > 0 || dRect.height > 0) {
+          const left = dRect.left - cRect.left;
+          const top = dRect.top - cRect.top;
+          const isVerticalDivider = dRect.height > dRect.width;
+          dividerPoints = isVerticalDivider
+            ? generateLightningPoints(left + dRect.width / 2, top, left + dRect.width / 2, top + dRect.height, 1.6, 3)
+            : generateLightningPoints(left, top + dRect.height / 2, left + dRect.width, top + dRect.height / 2, 1.6, 3);
+        }
+      }
+    }
+    if (dividerPoints) {
+      const dFlicker = 0.55 + Math.random() * 0.45;
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(74, 222, 128, ${dFlicker * 0.35})`;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      drawPoints(ctx, dividerPoints);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(217, 249, 157, ${dFlicker})`;
+      ctx.lineWidth = 0.7;
+      drawPoints(ctx, dividerPoints);
+      ctx.stroke();
+    }
+
+    // 2. Ambient Lightning Bolts (Streaking inwards from 4 borders)
+    if (now >= nextAmbientTime) {
+      nextAmbientTime = now + 350 + Math.random() * 450;
+      const spawnCount = Math.random() < 0.3 ? 2 : 1;
+      for (let s = 0; s < spawnCount; s++) {
+        if (bolts.filter(b => !b.isMain).length >= 6) break;
+
+        const border = Math.floor(Math.random() * 4); // 0=top, 1=right, 2=bottom, 3=left
+        let sx = 0;
+        let sy = 0;
+        let tx = 0;
+        let ty = 0;
+
+        if (border === 0) {
+          // From top border downwards across the container
+          sx = Math.random() * W;
+          sy = 0;
+          tx = Math.max(5, Math.min(W - 5, sx + (Math.random() - 0.5) * 200));
+          ty = H * 0.55 + Math.random() * (H * 0.45);
+        } else if (border === 1) {
+          // From right border streaking inwards across
+          sx = W;
+          sy = Math.random() * H;
+          tx = Math.max(10, W - (60 + Math.random() * (W * 0.70)));
+          ty = Math.max(5, Math.min(H - 5, sy + (Math.random() - 0.5) * 80));
+        } else if (border === 2) {
+          // From bottom border upwards across
+          sx = Math.random() * W;
+          sy = H;
+          tx = Math.max(5, Math.min(W - 5, sx + (Math.random() - 0.5) * 200));
+          ty = Math.random() * (H * 0.45);
+        } else {
+          // From left border streaking inwards across
+          sx = 0;
+          sy = Math.random() * H;
+          tx = Math.min(W - 10, 60 + Math.random() * (W * 0.70));
+          ty = Math.max(5, Math.min(H - 5, sy + (Math.random() - 0.5) * 80));
+        }
+
+        const boltPoints = generateLightningPoints(sx, sy, tx, ty, 20, 4);
+        const branches = [];
+
+        // Add 1-2 forks on ambient bolts for realistic storm lightning
+        if (boltPoints.length > 6 && Math.random() < 0.65) {
+          const splitIdx = Math.floor(boltPoints.length * (0.35 + Math.random() * 0.35));
+          const sp = boltPoints[splitIdx];
+          const bAngle = Math.atan2(ty - sy, tx - sx) + (Math.random() > 0.5 ? 0.6 : -0.6);
+          const bDist = 22 + Math.random() * 38;
+          const bx = Math.max(5, Math.min(W - 5, sp.x + Math.cos(bAngle) * bDist));
+          const by = Math.max(5, Math.min(H - 5, sp.y + Math.sin(bAngle) * bDist));
+          branches.push(generateLightningPoints(sp.x, sp.y, bx, by, 12, 3));
+        }
+
+        bolts.push({
+          points: boltPoints,
+          branches: branches.length > 0 ? branches : null,
+          width: 1.3,
+          life: 55 + Math.floor(Math.random() * 25),
+          maxLife: 80,
+          isMain: false
+        });
+      }
+    }
+
+    // 3. Main Bolt (Converges into .o-rank-badge as the lightning rod)
+    if (now >= nextMainBoltTime) {
+      nextMainBoltTime = now + 4500 + Math.random() * 4000;
+
+      // Pick a border different from the last main bolt
+      let border = Math.floor(Math.random() * 4);
+      if (border === _lastMainBoltBorder) {
+        border = (border + 1 + Math.floor(Math.random() * 3)) % 4;
+      }
+      _lastMainBoltBorder = border;
+
+      let sx = 0;
+      let sy = 0;
+      if (border === 0) { sx = Math.random() * W; sy = 0; }
+      else if (border === 1) { sx = W; sy = Math.random() * H; }
+      else if (border === 2) { sx = Math.random() * W; sy = H; }
+      else { sx = 0; sy = Math.random() * H; }
+
+      // Target rank badge center
+      const badge = container.querySelector('.o-rank-badge');
+      let tx = W * 0.25;
+      let ty = H * 0.5;
+      if (badge) {
+        const bRect = badge.getBoundingClientRect();
+        const cRect = canvas.getBoundingClientRect();
+        if (bRect.width > 0 && bRect.height > 0) {
+          tx = (bRect.left - cRect.left) + bRect.width / 2;
+          ty = (bRect.top - cRect.top) + bRect.height / 2;
+        }
+      }
+
+      const mainPoints = generateLightningPoints(sx, sy, tx, ty, 28, 5);
+      const branches = [];
+
+      // Generate 2-3 branch splits
+      if (mainPoints.length > 8) {
+        const splitIdx1 = Math.floor(mainPoints.length * 0.35);
+        const p1 = mainPoints[splitIdx1];
+        const b1End = {
+          x: Math.max(5, Math.min(W - 5, p1.x + (Math.random() - 0.5) * 75)),
+          y: Math.max(5, Math.min(H - 5, p1.y + (Math.random() - 0.5) * 60))
+        };
+        branches.push(generateLightningPoints(p1.x, p1.y, b1End.x, b1End.y, 14, 3));
+
+        const splitIdx2 = Math.floor(mainPoints.length * 0.65);
+        const p2 = mainPoints[splitIdx2];
+        const b2End = {
+          x: Math.max(5, Math.min(W - 5, p2.x + (Math.random() - 0.5) * 70)),
+          y: Math.max(5, Math.min(H - 5, p2.y + (Math.random() - 0.5) * 55))
+        };
+        branches.push(generateLightningPoints(p2.x, p2.y, b2End.x, b2End.y, 14, 3));
+      }
+
+      bolts.push({
+        points: mainPoints,
+        branches,
+        width: 2.4,
+        life: 16,
+        maxLife: 16,
+        isMain: true
+      });
+
+      // Impact effects
+      flashAlpha = 0.12;
+      container.classList.add('lightning-impact');
+      if (_impactShakeTimeout !== null) clearTimeout(_impactShakeTimeout);
+      _impactShakeTimeout = setTimeout(() => {
+        container.classList.remove('lightning-impact');
+        _impactShakeTimeout = null;
+      }, 200);
+
+      // Impact sparks
+      const sparkCount = 18 + Math.floor(Math.random() * 10);
+      for (let s = 0; s < sparkCount; s++) {
+        const speed = 2.0 + Math.random() * 4.0;
+        const sAngle = Math.random() * Math.PI * 2;
+        sparks.push({
+          x: tx,
+          y: ty,
+          vx: Math.cos(sAngle) * speed,
+          vy: Math.sin(sAngle) * speed,
+          life: 9 + Math.floor(Math.random() * 7),
+          maxLife: 16,
+          size: 1.0 + Math.random() * 1.4
+        });
+      }
+    }
+
+    // 4. Draw & update bolts
+    bolts = bolts.filter(bolt => {
+      if (bolt.life <= 0) return false;
+      const progress = bolt.life / bolt.maxLife;
+      const flicker = 0.85 + Math.sin(bolt.life * 0.3) * 0.15;
+      const alpha = progress * flicker;
+
+      // Glow stroke
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(74, 222, 128, ${alpha * 0.60})`;
+      ctx.lineWidth = bolt.width * 2.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      drawPoints(ctx, bolt.points);
+      if (bolt.branches) {
+        bolt.branches.forEach(b => drawPoints(ctx, b));
+      }
+      ctx.stroke();
+
+      // Core bright stroke
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(217, 249, 157, ${alpha})`;
+      ctx.lineWidth = bolt.width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      drawPoints(ctx, bolt.points);
+      if (bolt.branches) {
+        bolt.branches.forEach(b => drawPoints(ctx, b));
+      }
+      ctx.stroke();
+
+      bolt.life--;
+      return true;
+    });
+
+    // 5. Draw & update sparks
+    sparks = sparks.filter(spark => {
+      if (spark.life <= 0) return false;
+      spark.x += spark.vx;
+      spark.y += spark.vy;
+      spark.vy += 0.12;
+      spark.vx *= 0.94;
+
+      const sparkAlpha = spark.life / spark.maxLife;
+      ctx.fillStyle = `rgba(134, 239, 172, ${sparkAlpha})`;
+      ctx.beginPath();
+      ctx.arc(spark.x, spark.y, spark.size, 0, Math.PI * 2);
+      ctx.fill();
+
+      spark.life--;
+      return true;
+    });
+
+    _lightningAnimId = window.requestAnimationFrame(frame);
+  };
+
+  _lightningAnimId = window.requestAnimationFrame(frame);
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 function updateOverlay(data) {
   const container = getActiveLayoutContainer();
 
@@ -1781,6 +2337,10 @@ function updateOverlay(data) {
     crownStroke = '#ff9500'; // Sky flame orange/gold
     crownFill = 'rgba(255, 149, 0, 0.15)';
     crownGlow = 'rgba(255, 149, 0, 0.5)';
+  } else if (ACTIVE_LAYOUT.startsWith('lambo')) {
+    crownStroke = '#4ade80'; // Lightning neon green
+    crownFill = 'rgba(74, 222, 128, 0.15)';
+    crownGlow = 'rgba(74, 222, 128, 0.5)';
   }
 
   // Special styling for Number 1
@@ -1905,6 +2465,10 @@ function updateOverlay(data) {
       stopAuroraCanvas();
       stopRankFlameCanvas();
     }
+    if (!ACTIVE_LAYOUT.startsWith('lambo')) {
+      stopLightningCanvas();
+      stopRankElectricCanvas();
+    }
 
     if (ACTIVE_LAYOUT === 'hibari-v') {
       renderHibariV(container, simplifiedPayload);
@@ -1924,6 +2488,10 @@ function updateOverlay(data) {
       renderTsunaV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'tsuna-h') {
       renderTsunaH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'lambo-v') {
+      renderLamboV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'lambo-h') {
+      renderLamboH(container, simplifiedPayload);
     } else {
       renderHibariH(container, simplifiedPayload);
     }
@@ -2068,13 +2636,23 @@ document.addEventListener('visibilitychange', () => {
     // Pause canvas loops immediately when tab is inactive to save CPU/GPU and prevent queue build-up
     stopStormCanvas();
     stopRainCanvas();
+    stopAuroraCanvas();
+    stopRankFlameCanvas();
+    stopLightningCanvas();
+    stopRankElectricCanvas();
   } else {
-    // Resume canvas loops immediately if active layout is Gokudera/Yamamoto
+    // Resume canvas loops immediately if active layout is Gokudera/Yamamoto/Tsuna/Lambo
     if (container) {
       if (ACTIVE_LAYOUT.startsWith('gokudera')) {
         startStormCanvas(container);
       } else if (ACTIVE_LAYOUT.startsWith('yamamoto')) {
         startRainCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('tsuna')) {
+        startAuroraCanvas(container);
+        if (container.querySelector('.o-rank-flame-canvas')) startRankFlameCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('lambo')) {
+        startLightningCanvas(container);
+        if (container.querySelector('.o-rank-electric-canvas')) startRankElectricCanvas(container);
       }
     }
 
@@ -2164,10 +2742,16 @@ window.renderYamamotoH = renderYamamotoH;
 window.renderYamamotoV = renderYamamotoV;
 window.renderTsunaH = renderTsunaH;
 window.renderTsunaV = renderTsunaV;
+window.renderLamboH = renderLamboH;
+window.renderLamboV = renderLamboV;
 window.startAuroraCanvas = startAuroraCanvas;
 window.stopAuroraCanvas = stopAuroraCanvas;
 window.startRankFlameCanvas = startRankFlameCanvas;
 window.stopRankFlameCanvas = stopRankFlameCanvas;
+window.startLightningCanvas = startLightningCanvas;
+window.stopLightningCanvas = stopLightningCanvas;
+window.startRankElectricCanvas = startRankElectricCanvas;
+window.stopRankElectricCanvas = stopRankElectricCanvas;
 window.getRandomInterval = getRandomInterval;
 window.restoreLastValidState = restoreLastValidState;
 window.isStreamingActive = isStreamingActive;
