@@ -1589,13 +1589,13 @@ function stopAuroraCanvas() {
 // Calibrated realistic curtain parameters for Tsuna theme
 const TSUNA_AURORA_H = [
   {
-    center: 0.52, amp: 0.2, k: 21.1, phase: -5.06, start: 0.01, end: 0.96,
-    rayHeight: 35, raySpread: 10, filamentDensity: 65, brightness: 2.35, baseGlow: 0.06,
-    layers: 4, freqVar: 0.35, warp: 0.04, ampVar: 0.2, speed: 0.26, warpSpeed: 0.14, seed: 10
+    center: 0.52, amp: 0.2, k: 12.5, phase: -5.06, start: 0.01, end: 0.96,
+    rayHeight: 35, raySpread: 2, filamentDensity: 65, brightness: 2.25, baseGlow: 0.06,
+    layers: 4, freqVar: 0.35, warp: 0.04, ampVar: 0.2, speed: 0.26, warpSpeed: 0.18, seed: 10
   },
   {
-    center: 0.9, amp: 0.07, k: 25, phase: 2.65, start: 0.04, end: 1,
-    rayHeight: 32, raySpread: 12, filamentDensity: 54, brightness: 3.25, baseGlow: 0.06,
+    center: 0.89, amp: 0.06, k: 25, phase: 3.03, start: 0.04, end: 1,
+    rayHeight: 32, raySpread: 2, filamentDensity: 54, brightness: 3.25, baseGlow: 0.06,
     layers: 2, freqVar: 0.44, warp: 0.026, ampVar: 0.1, speed: 0.28, warpSpeed: 0.16, seed: 9
   }
 ];
