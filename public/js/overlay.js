@@ -1589,27 +1589,27 @@ function stopAuroraCanvas() {
 // Calibrated realistic curtain parameters for Tsuna theme
 const TSUNA_AURORA_H = [
   {
-    center: 0.52, amp: 0.1, k: 20, phase: 2, start: 0, end: 1,
-    rayHeight: 35, raySpread: 27, filamentDensity: 90, brightness: 1.4, baseGlow: 0.12,
-    layers: 2, freqVar: 0.07, warp: 0.004, ampVar: 0.11, speed: 0.2, warpSpeed: 0.2, seed: 8.3
+    center: 0.52, amp: 0.2, k: 21.1, phase: -5.06, start: 0.01, end: 0.96,
+    rayHeight: 35, raySpread: 10, filamentDensity: 65, brightness: 2.35, baseGlow: 0.06,
+    layers: 4, freqVar: 0.35, warp: 0.04, ampVar: 0.2, speed: 0.26, warpSpeed: 0.14, seed: 10
   },
   {
-    center: 0.91, amp: 0.05, k: 21.4, phase: 2.65, start: 0.02, end: 1,
-    rayHeight: 32, raySpread: 20, filamentDensity: 50, brightness: 2.4, baseGlow: 0.1,
-    layers: 2, freqVar: 0.45, warp: 0.026, ampVar: 0.1, speed: 0.22, warpSpeed: 0.14, seed: 9
+    center: 0.9, amp: 0.07, k: 25, phase: 2.65, start: 0.04, end: 1,
+    rayHeight: 32, raySpread: 12, filamentDensity: 54, brightness: 3.25, baseGlow: 0.06,
+    layers: 2, freqVar: 0.44, warp: 0.026, ampVar: 0.1, speed: 0.28, warpSpeed: 0.16, seed: 9
   }
 ];
 
 const TSUNA_AURORA_V = [
   {
-    center: 0.4, amp: 0.2, k: 8.6, phase: -1, start: 0, end: 1,
-    rayHeight: 45, raySpread: 25, filamentDensity: 65, brightness: 1.8, baseGlow: 0.15,
-    layers: 3, freqVar: 0.2, warp: 0.025, ampVar: 0.35, speed: 0.14, warpSpeed: 0.22, seed: 1.5
+    center: 0.4, amp: 0.07, k: 21.7, phase: -1, start: 0, end: 1,
+    rayHeight: 45, raySpread: 25, filamentDensity: 65, brightness: 2.2, baseGlow: 0.1,
+    layers: 3, freqVar: 0.2, warp: 0.025, ampVar: 0.35, speed: 0.2, warpSpeed: 0.22, seed: 1.5
   },
   {
-    center: 0.81, amp: 0.21, k: 8.6, phase: 1.22, start: 0, end: 1,
-    rayHeight: 35, raySpread: 29, filamentDensity: 71, brightness: 1.9, baseGlow: 0.16,
-    layers: 3, freqVar: 0.2, warp: 0.016, ampVar: 0.16, speed: 0.14, warpSpeed: 0.24, seed: 8.3
+    center: 0.74, amp: 0.08, k: 25, phase: 1.22, start: 0, end: 1,
+    rayHeight: 35, raySpread: 29, filamentDensity: 71, brightness: 2.95, baseGlow: 0.04,
+    layers: 3, freqVar: 0.2, warp: 0.016, ampVar: 0.16, speed: 0.2, warpSpeed: 0.24, seed: 8.3
   }
 ];
 

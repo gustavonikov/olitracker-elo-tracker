@@ -1189,11 +1189,11 @@ body#overlay-body.is-web .overlay-container.tsuna-v {
   color: #ea580c;
 }
 
-/* ELO daily gain — amber-300 (clearly positive, far from red) */
+/* ELO daily gain — flame orange with contrast shadow against bright aurora */
 .tsuna-h .o-elo-daily,
 .tsuna-v .o-elo-daily {
-  color: #fd8f2d;
-  text-shadow: 0 0 10px rgb(151 87 40 / 35%);
+  color: #ff5500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.75);
 }
 
 .tsuna-h .o-elo-daily.negative,
