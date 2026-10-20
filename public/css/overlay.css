@@ -1344,17 +1344,13 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   position: relative;
 }
 
-/* Rank Badge — electric glow */
+/* Rank Badge — electric glow (static neon, no pulse) */
 .lambo-h .o-rank-badge,
 .lambo-v .o-rank-badge {
   position: relative;
   overflow: visible;
-  animation: rank-badge-glow-lightning 3.5s ease-in-out infinite;
-}
-
-@keyframes rank-badge-glow-lightning {
-  0%, 100% { filter: drop-shadow(0 0 4px rgba(74, 222, 128, 0.35)); }
-  50%       { filter: drop-shadow(0 0 12px rgba(134, 239, 172, 0.70)); }
+  filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.45));
+  animation: none;
 }
 
 /* UNREAL text — electrified neon gradient with CRT jitter */
