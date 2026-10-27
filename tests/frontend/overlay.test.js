@@ -416,6 +416,98 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     });
   });
 
+  describe('Ranked Reload Mode Support', () => {
+    test('fetchOverlayData forwards &mode=reload when mode=reload is in URL', async () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&mode=reload');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'reloadplayer',
+          mode: 'reload',
+          days: [{ currentElo: 40000, rank: '#1 Unreal', netChange: '+50', label: 'Today', entries: [] }],
+          overlayConfig: { forceNextPoll: 30000 }
+        })
+      });
+
+      await window.fetchOverlayData();
+
+      const calledUrl = global.fetch.mock.calls[0][0];
+      expect(calledUrl).toContain('&mode=reload');
+    });
+
+    test('fetchOverlayData omits &mode= when mode is absent (defaults to BR)', async () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      global.fetch.mockResolvedValue({
+        status: 200,
+        ok: true,
+        json: async () => ({
+          username: 'brplayer',
+          mode: 'br',
+          days: [{ currentElo: 75000, rank: '#4 Unreal', netChange: '+50', label: 'Today', entries: [] }],
+          overlayConfig: { forceNextPoll: 30000 }
+        })
+      });
+
+      await window.fetchOverlayData();
+
+      const calledUrl = global.fetch.mock.calls[0][0];
+      expect(calledUrl).not.toContain('&mode=');
+    });
+
+    test('Reload mode isolates sessionStartElo into overlay_session_start_elo_reload', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&mode=reload');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'ReloadPro',
+        mode: 'reload',
+        headerElo: 42000,
+        days: [
+          { currentElo: 42000, rank: '#5 Unreal', netChange: '+0', label: 'Today', entries: [] }
+        ]
+      };
+
+      window.updateOverlay(mockData);
+
+      const reloadSession = JSON.parse(localStorage.getItem('overlay_session_start_elo_reload'));
+      expect(reloadSession).not.toBeNull();
+      expect(reloadSession.elo).toBe(42000);
+      expect(localStorage.getItem('overlay_session_start_elo')).toBeNull();
+    });
+
+    test('Reload mode namespaces client-side cache and UI persistence cache', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&mode=reload');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      const mockData = {
+        username: 'ReloadPro',
+        mode: 'reload',
+        headerElo: 42000,
+        days: [
+          { currentElo: 42000, rank: '#5 Unreal', netChange: '+150', label: 'Today', entries: ['+150|5|35|Victory'] }
+        ]
+      };
+
+      window.updateOverlay(mockData);
+
+      expect(localStorage.getItem('overlay_last_valid_state_reload_reloadpro')).not.toBeNull();
+      expect(localStorage.getItem('overlay_last_valid_state_reloadpro')).toBeNull();
+    });
+  });
+
   describe('Simplified Layouts', () => {
     test('simplified-h renders rank and ELO but NO daily gain', () => {
       window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=simplified-h');

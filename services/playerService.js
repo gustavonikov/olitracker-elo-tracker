@@ -277,6 +277,7 @@ const PlayerService = {
       _epicId: result._epicId || null,
       nextRank,
       leadRank,
+      mode,
       _lastSync: now,
       seasonal: isOverlay ? null : _buildSeasonalDTO(isTracked, persistentStats)
     };

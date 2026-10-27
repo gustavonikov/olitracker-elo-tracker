@@ -1,6 +1,6 @@
 # Feature: Ranked Reload Mode
 
-Status: **In Progress — Backend Delivered** (2026-10-27). Unblocked by discovery of `/api/ranked/reload`.
+Status: **Delivered (Backend + Overlay Frontend)** (2026-10-27). Unblocked by discovery of `/api/ranked/reload`.
 
 Let users switch between **Ranked Battle Royale** (default) and **Ranked Reload** while reusing the same pipeline and UI. No duplicated code.
 
@@ -22,6 +22,7 @@ Let users switch between **Ranked Battle Royale** (default) and **Ranked Reload*
 ## 2. Implementation State
 
 ### 2.1 Backend (Delivered)
+
 - Mode registry in `config/rankedModes.js` (`br`, `reload`).
 - `dataResolver.scrapeTopPlayers(source, mode)` fetches from `https://olitracker.com/api/ranked/reload?page=N`.
 - `leaderboardService.forMode(mode)` factory manages isolated cache, KV persistence (`leaderboard:reload`), and cold-start guards.
@@ -30,7 +31,16 @@ Let users switch between **Ranked Battle Royale** (default) and **Ranked Reload*
 - `playerService.getPlayerData(..., mode)` features isolated cache (`${user}:reload`), overlay-only guard, and Reload LB ELO fallback/enrichment.
 - `controllers/playerController.js` normalizes `?mode=` in `getOverlayStats` (degrades unknown values to `br`).
 
-### 2.4 Persistence (only for full-site scope)
+### 2.2 Frontend Overlay (Delivered)
+
+- `public/js/overlay.js`: reads `&mode=` from URL and forwards to `/api/overlay/:id?mode=reload`.
+- Namespaced `SESSION_ELO_KEY`: `overlay_session_start_elo_reload` for Reload; legacy `overlay_session_start_elo` for BR.
+- Namespaced client cache: `StorageService.getCache(`${epicId}:reload`)` prevents cross-mode collision.
+- Namespaced UI cache: `overlay_last_valid_state_reload_${username}` prevents cross-mode UI freezes.
+- Dashboard Link Generator (`public/index.html` + `public/css/components.css`): segmented toggle (`Ranked BR` / `Ranked Reload`) in overlay preview header with real-time preview updating and parameter injection into Browser Source URLs.
+- Test Coverage (`tests/frontend/overlay.test.js`): 4 dedicated test cases for URL forwarding, mode isolation, and cache namespacing (all 62 tests passing).
+
+### 2.3 Persistence (only for full-site scope)
 
 - Key collision: `player:stats:reload:{user}` matches the archived-season pattern `player:stats:{suffix}:{user}` → would be treated as a season by `archiveSeason`, `migratePlayerData`, `deletePlayerData`.
 - Upstash 500k commands/month: cron writes would roughly double for players active in both modes.

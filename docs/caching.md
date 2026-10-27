@@ -7,14 +7,15 @@ The Nikov Tracker uses a **Triple-Throttled Architecture** to ensure ultra-fast 
 ## 💾 The Caching Matrix
 
 | Layer | Location | TTL | Key | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| **L1: Browser** | `localStorage` | **30s** | `cache_{user}` | Instant UI state for tab switching. |
-| **L2: RAM** | Server Node Memory | **7s - 30s** | `{user}` | High-concurrency protection within a single worker. |
+| --- | --- | --- | --- | --- |
+| **L1: Browser** | `localStorage` | **30s** | `cache_{user}` (or `cache_{user}:reload`) | Instant UI state for tab switching. |
+| **L2: RAM** | Server Node Memory | **7s - 30s** | `{user}` (or `{user}:reload`) | High-concurrency protection within a single worker. |
 
 ### 🛠️ Invalidation Rules
 
 - **Admin Bypass**: Admin requests always use `TTL=0`, forcing a fresh scrape.
 - **Overlay Mode**: Overlay requests use a strict **30s L2 TTL** to enforce stealth gaps and protect server reputation.
+- **Ranked Modes**: Non-BR modes (e.g. `reload`) namespace L1 and L2 keys (`{user}:reload`) to isolate memory and prevent cache collisions between game modes.
 - **Account-Linked History Sync**: To minimize Redis costs ("Zero-Redis Tax"), match history **writes** are strictly restricted to the background `cron` process. Tracking is automatically enabled for all registered accounts.
 
 ---

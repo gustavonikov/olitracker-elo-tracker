@@ -661,6 +661,67 @@
       border-radius: 16px 16px 0 0;
     }
 
+    /* Ranked Mode Segmented Switcher (Top-Level) */
+    .overlay-mode-selector-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    .overlay-mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(139, 92, 246, 0.25);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .mode-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      text-transform: none;
+      letter-spacing: normal;
+    }
+
+    .mode-toggle-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .mode-toggle-btn.active {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.4), rgba(99, 102, 241, 0.35));
+      color: #ffffff;
+      border: 1px solid rgba(167, 139, 250, 0.5);
+      box-shadow: 0 2px 10px rgba(124, 58, 237, 0.3);
+    }
+
+    .mode-toggle-btn .mode-icon {
+      width: 14px;
+      height: 14px;
+      opacity: 0.8;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .mode-toggle-btn.active .mode-icon {
+      opacity: 1;
+      stroke: #c4b5fd;
+    }
+
     /* Layout selector row inside preview header */
     .overlay-layout-row {
       display: flex;
@@ -883,6 +944,59 @@
       height: 180px;
       border-radius: 0 0 16px 16px;
       overflow: hidden;
+      position: relative;
+    }
+
+    /* Overlay Preview Live Loader */
+    .overlay-preview-loader {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 8, 18, 0.75);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 20;
+    }
+
+    .overlay-preview-loader.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .preview-spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(139, 92, 246, 0.2);
+      border-top-color: var(--accent);
+      border-right-color: var(--accent2);
+      border-radius: 50%;
+      animation: spinPreview 0.8s linear infinite;
+    }
+
+    @keyframes spinPreview {
+      to { transform: rotate(360deg); }
+    }
+
+    .preview-loader-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #c4b5fd;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      animation: pulsePreviewText 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulsePreviewText {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
     }
 
     #overlay-preview-iframe {

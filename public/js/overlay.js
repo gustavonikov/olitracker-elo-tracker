@@ -16,6 +16,17 @@ const eloMemory = {}; // 🧠 Stateless memory keyed by username: { 'player1': 1
 // Used as bridgeElo on the server to compute the first match's delta without Redis.
 const SESSION_ELO_KEY = 'overlay_session_start_elo'; // { date: 'YYYY-MM-DD', elo: number }
 
+/**
+ * Returns the mode-isolated localStorage key for session start ELO.
+ * Default BR preserves legacy key 'overlay_session_start_elo'.
+ *
+ * @param {string} [mode='br'] - Ranked mode ('br' | 'reload').
+ * @returns {string} Key name for localStorage.
+ */
+function getSessionEloKey(mode = 'br') {
+  return mode === 'reload' ? 'overlay_session_start_elo_reload' : SESSION_ELO_KEY;
+}
+
 // --- SAFETY FAILSAFE (Used only if server never responds or fails) ---
 const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 
@@ -33,6 +44,15 @@ const ACTIVE_LAYOUT = (() => {
   const t = new URLSearchParams(search).get('layout') || 'hibari-h';
   const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v', 'tsuna-h', 'tsuna-v', 'lambo-h', 'lambo-v'];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
+})();
+
+// --- MODE RESOLUTION ---
+// Reads ?mode= from the URL once at parse time. Falls back to br.
+const ACTIVE_MODE = (() => {
+  const search = window.NavigationService
+    ? window.NavigationService.getSearch()
+    : window.location.search;
+  return new URLSearchParams(search).get('mode') === 'reload' ? 'reload' : 'br';
 })();
 
 /**
@@ -85,6 +105,14 @@ function renderErrorState({ title, message, hint, color }) {
   `;
   document.body.style.display = 'block';
   document.body.style.background = 'rgba(0,0,0,0.8)';
+
+  if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+    try {
+      window.parent.postMessage({ type: 'NIKOV_OVERLAY_LOADED' }, '*');
+    } catch {
+      // Cross-origin fallback
+    }
+  }
 }
 
 /**
@@ -151,6 +179,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
   const urlParams = new URLSearchParams(search);
   const epicId = urlParams.get('id');
   const token = urlParams.get('token'); // JWT token for authenticated overlay sessions
+  const mode = urlParams.get('mode') === 'reload' ? 'reload' : 'br';
 
   if (!epicId) {
     console.error('[OBS Overlay] ERROR: No Epic ID provided in URL. Use ?id=<epicId> (32-char UUID from your Dashboard)');
@@ -165,9 +194,10 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
 
   // --- CLIENT-SIDE CACHE LAYER ---
   // If we have a fresh copy (< 30s) from this tab or the dashboard, use it!
-  const cachedData = StorageService.getCache(epicId);
+  const cacheKey = mode === 'reload' ? `${epicId}:reload` : epicId;
+  const cachedData = StorageService.getCache(cacheKey);
   if (cachedData) {
-    console.log(`[OBS Overlay] ⚡ Cache Hit: Using local copy for [${epicId}]`);
+    console.log(`[OBS Overlay] ⚡ Cache Hit: Using local copy for [${epicId}] (${mode})`);
     updateOverlay(cachedData);
     return cachedData.overlayConfig ? cachedData.overlayConfig.forceNextPoll : null;
   }
@@ -179,15 +209,16 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     // Session Start ELO: read from localStorage (same UTC day only).
     // Sent to server as bridgeElo for first-match delta calculation.
     const todayUtc = new Date().toISOString().split('T')[0];
+    const sessionKey = getSessionEloKey(mode);
     let sessionStartElo = null;
     try {
-      const rawSession = localStorage.getItem(SESSION_ELO_KEY);
+      const rawSession = localStorage.getItem(sessionKey);
       const sessionData = rawSession ? JSON.parse(rawSession) : null;
       if (sessionData?.date === todayUtc) {
         sessionStartElo = sessionData.elo;
       } else if (rawSession) {
         // Stale entry from a previous day — clean up proactively.
-        localStorage.removeItem(SESSION_ELO_KEY);
+        localStorage.removeItem(sessionKey);
       }
     } catch {
       // localStorage unavailable (e.g. private mode edge case) — fail silently.
@@ -197,7 +228,8 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
     const simplifiedParam = ACTIVE_LAYOUT.startsWith('simplified') ? '&simplified=1' : '';
     const sessionEloParam = sessionStartElo ? `&sessionStartElo=${sessionStartElo}` : '';
-    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}${simplifiedParam}${sessionEloParam}`;
+    const modeParam = mode === 'reload' ? '&mode=reload' : '';
+    const fetchUrl = `/api/overlay/${encodeURIComponent(epicId)}?trigger=${trigger}${tokenParam}${previousElo ? `&previousElo=${previousElo}` : ''}${platformParam ? `&platform=${platformParam}` : ''}${simplifiedParam}${sessionEloParam}${modeParam}`;
     const response = await fetch(fetchUrl);
     if (!response) return null;
 
@@ -287,7 +319,7 @@ async function fetchOverlayData(trigger = 'scheduled_refresh') {
     const data = await response.json();
 
     // Cache locally for 30s to help other sessions/tabs (Redis Saving)
-    StorageService.saveCache(epicId, data);
+    StorageService.saveCache(cacheKey, data);
 
     if (data.overlayConfig) {
       const { min, max } = data.overlayConfig;
@@ -2276,10 +2308,12 @@ function updateOverlay(data) {
 
   const today = data.days[0];
   const username = data.username || 'unknown';
+  const effectiveMode = data.mode || ACTIVE_MODE;
+  const modeKey = effectiveMode === 'reload' ? '_reload' : '';
 
   // --- PERSISTENCE FAIL-SAFE (V4.3) ---
   // If the server returns 0 ELO or missing rank, but we have a valid history, we FREEZE the UI.
-  const savedState = localStorage.getItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`);
+  const savedState = localStorage.getItem(`${UI_CACHE_KEY}${modeKey}_${username.toLowerCase()}`);
   const prevData = JSON.parse(savedState || '{}');
 
   const currentElo = (today.currentElo > 0) ? today.currentElo : (prevData.elo || 0);
@@ -2374,7 +2408,7 @@ function updateOverlay(data) {
   // [V5.6] PERSISTENCE FAIL-SAFE: ONLY for real streaming environments (OBS/Streamlabs/TikTok)
   // This prevents 'localStorage pollution' when viewing overlays in a regular web browser.
   if (currentElo > 0 && EnvironmentService.isStreamingEnv()) {
-    localStorage.setItem(`${UI_CACHE_KEY}_${username.toLowerCase()}`, JSON.stringify({
+    localStorage.setItem(`${UI_CACHE_KEY}${modeKey}_${username.toLowerCase()}`, JSON.stringify({
       elo: currentElo,
       rank: rank,
       rankHtml: lastRankHtml,
@@ -2396,13 +2430,14 @@ function updateOverlay(data) {
       const noYesterdayWithMatches = !(data.days[1]?.entries?.length > 0);
       const eloToSave = data.headerElo;
       const sessionTodayUtc = new Date().toISOString().split('T')[0];
-      const existingSession = localStorage.getItem(SESSION_ELO_KEY);
+      const sessionKey = getSessionEloKey(effectiveMode);
+      const existingSession = localStorage.getItem(sessionKey);
       const alreadySavedToday = existingSession
         ? JSON.parse(existingSession)?.date === sessionTodayUtc
         : false;
 
       if (noMatchesToday && noYesterdayWithMatches && !alreadySavedToday && eloToSave) {
-        localStorage.setItem(SESSION_ELO_KEY, JSON.stringify({ date: sessionTodayUtc, elo: eloToSave }));
+        localStorage.setItem(sessionKey, JSON.stringify({ date: sessionTodayUtc, elo: eloToSave }));
         console.log(`[OBS Overlay] 📌 Session Start ELO saved: ${eloToSave} (${sessionTodayUtc})`);
       }
     } catch {
@@ -2496,6 +2531,15 @@ function updateOverlay(data) {
       renderHibariH(container, simplifiedPayload);
     }
   }
+
+  // Notify parent window (e.g. Dashboard live preview) that render completed
+  if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+    try {
+      window.parent.postMessage({ type: 'NIKOV_OVERLAY_LOADED' }, '*');
+    } catch {
+      // Cross-origin or restricted context fallback
+    }
+  }
 }
 
 /**
@@ -2512,7 +2556,8 @@ function restoreLastValidState() {
   const epicId = urlParams.get('id');
   if (!epicId) return;
 
-  const saved = localStorage.getItem(`${UI_CACHE_KEY}_${epicId.toLowerCase()}`);
+  const modeKey = ACTIVE_MODE === 'reload' ? '_reload' : '';
+  const saved = localStorage.getItem(`${UI_CACHE_KEY}${modeKey}_${epicId.toLowerCase()}`);
   if (saved) {
     try {
       const data = JSON.parse(saved);
@@ -2526,6 +2571,7 @@ function restoreLastValidState() {
       // Create a mock day object compatible with updateOverlay
       const mockData = {
         username: epicId,
+        mode: ACTIVE_MODE,
         days: [{
           currentElo: data.elo,
           rank: data.rank,
