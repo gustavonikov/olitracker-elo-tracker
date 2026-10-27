@@ -2,6 +2,7 @@ const playerService = require('../services/playerService');
 const adminService = require('../services/adminService');
 const leaderboardService = require('../services/leaderboardService');
 const CONFIG = require('../config/config');
+const { normalizeMode } = require('../config/rankedModes');
 const Utils = require('../utils/utils');
 const { isOwner: checkIsOwner } = require('../utils/authUtils');
 const statsService = require('../services/statsService');
@@ -156,7 +157,9 @@ class PlayerController {
       const previousElo = req.query.previousElo ? parseInt(req.query.previousElo, 10) : null;
       const isSimplified = req.query.simplified === '1';
       const sessionStartElo = req.query.sessionStartElo ? parseInt(req.query.sessionStartElo, 10) : null;
-      const result = await playerService.getPlayerData(username, 'overlay', previousElo, isSimplified, sessionStartElo);
+      // Ranked mode ('br' | 'reload'). Unknown/absent values degrade silently to 'br' so legacy OBS URLs keep working.
+      const mode = normalizeMode(req.query.mode);
+      const result = await playerService.getPlayerData(username, 'overlay', previousElo, isSimplified, sessionStartElo, mode);
 
       // 4. Valve selection: API valve controls the polling interval.
       const valveConfig = overlayConfig.api;

@@ -7,7 +7,7 @@
  *
  * Exposes:
  *   - fetchPlayerData(username, source, options) — player stats DTO
- *   - scrapeTopPlayers(source)                   — leaderboard via Oli REST API (/ranked/battle-royale)
+ *   - scrapeTopPlayers(source, mode)             — leaderboard via Oli REST API (/ranked/battle-royale or /ranked/reload)
  */
 
 const transformer = require('./scraperTransformer');
@@ -21,30 +21,32 @@ const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const Utils = require('../../utils/utils');
 const CONFIG = require('../../config/config');
+const { getModeConfig } = require('../../config/rankedModes');
 
 const RETRY_DELAY_MS = 400;
 const UPSTREAM_BODY_MAX_CHARS = 500;
 
-const LEADERBOARD_API_URL = 'https://olitracker.com/api/ranked/battle-royale';
 const LEADERBOARD_TIMEOUT_MS = 8000;
-const LEADERBOARD_PAGES = 5; // 100 players per page → top 500
 
 /**
- * Fetches the top-500 leaderboard from the Oli Tracker REST API.
- * Paginates sequentially across 5 pages (100 players each) using the ?page= param.
+ * Fetches the ranked leaderboard (top 500 by default) from the Oli Tracker REST API.
+ * Paginates sequentially across the mode's pages (100 players each) using the ?page= param.
  * Sequential (not parallel) to avoid burst patterns that could trigger anti-bot measures.
  * Returns the same shape as the previous scraper: { rank, name, elo }[].
+ * URL and page count come from the ranked modes registry (config/rankedModes.js).
  *
  * @param {string} [source='cron'] - The origin of the request (e.g., 'cron', 'boot', 'manual').
+ * @param {string} [mode='br'] - Ranked mode key ('br' | 'reload'). Unknown values fall back to 'br'.
  * @returns {Promise<Array<{ rank: number, name: string, elo: number }>>} Array of top players.
  * @async
  */
-async function scrapeTopPlayers(source = 'cron') {
+async function scrapeTopPlayers(source = 'cron', mode = 'br') {
   const allPlayers = [];
+  const { lbApiUrl, lbPages } = getModeConfig(mode);
 
-  for (let page = 1; page <= LEADERBOARD_PAGES; page++) {
+  for (let page = 1; page <= lbPages; page++) {
     try {
-      const url = `${LEADERBOARD_API_URL}?page=${page}`;
+      const url = `${lbApiUrl}?page=${page}`;
       const response = await fetch(url, { signal: AbortSignal.timeout(LEADERBOARD_TIMEOUT_MS) });
 
       if (!response.ok) {
@@ -66,7 +68,7 @@ async function scrapeTopPlayers(source = 'cron') {
         allPlayers.push({ rank: item.rank, name: item.username, elo: item.elo });
       }
 
-      logger.debug(`[LeaderboardService] Page ${page}/${LEADERBOARD_PAGES} fetched (${data.length} players).`);
+      logger.debug(`[LeaderboardService] Page ${page}/${lbPages} fetched (${data.length} players) [mode: ${mode}].`);
     } catch (err) {
       logger.error(`[LeaderboardService] API fetch failed on page ${page}: ${err.message}`);
       if (allPlayers.length > 0) {
@@ -173,13 +175,13 @@ async function _fetchStatsWithRetry(epicId, source) {
  *
  * @param {string} username - The Epic Games username OR a 32-char epicId UUID.
  * @param {string} [source='web'] - The request origin ('overlay', 'web', 'cron', etc.).
- * @param {{ bridgeElo?: number|null }} [options={}] - Optional ELO bridge.
+ * @param {{ bridgeElo?: number|null, mode?: string }} [options={}] - Optional ELO bridge and ranked mode ('br' | 'reload').
  * @returns {Promise<Object>} Transformed player DTO.
  * @throws {AppError} With upstream error details when the Oli API fails.
  * @async
  */
 async function fetchPlayerData(username, source = 'web', options = {}) {
-  const { bridgeElo } = options;
+  const { bridgeElo, mode = 'br' } = options;
   const isFastPath = Utils.isEpicId(username);
   let epicId;
 
@@ -215,7 +217,8 @@ async function fetchPlayerData(username, source = 'web', options = {}) {
 
   const adapted = apiAdapter.adaptToDayBuckets(
     payload,
-    `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || displayName)}?timestamp=seasonal&group=ranked`
+    `${CONFIG.URLS.PLAYER_STATS}${encodeURIComponent(payload.cached_username || displayName)}?timestamp=seasonal&group=ranked`,
+    mode
   );
   const result = transformer.transformPlayerData(adapted, { bridgeElo });
   result._epicId = epicId; // Propagated for overlay link generation (frontend uses LAST_PLAYER_DATA.epicId)

@@ -10,13 +10,16 @@ const playerStatsService = require('../services/playerStatsService');
 const { fetchAndPersistEpicId } = require('../services/dataResolver/apiResolver');
 const { recordTrackedPlayer, getTrackedPlayersList } = require('../services/statsService');
 const { requireAdminKey } = require('../middlewares/auth');
+const { DEFAULT_MODE, RANKED_MODES, isValidMode } = require('../config/rankedModes');
 const logger = require('../utils/logger');
 
 const MASTER_KEY = process.env.ADMIN_SECRET;
 
 /**
- * CRON ENDPOINT: Triggered by Vercel Cron
- * Updates the global top 100 leaderboard cache in Vercel KV.
+ * CRON ENDPOINT: Triggered by Vercel Cron / cron-org
+ * Updates the global leaderboard cache in Vercel KV for a ranked mode.
+ * Query: ?mode=br|reload (default br — keeps the existing BR cron untouched).
+ * Unknown mode → 400 (fail loud: a misconfigured cron must not silently refresh the wrong board).
  * Has its own auth logic because it uses Bearer token from cron (not standard admin key).
  */
 router.get('/refresh-leaderboard', async (req, res) => {
@@ -24,17 +27,24 @@ router.get('/refresh-leaderboard', async (req, res) => {
   // that only MASTER_KEY, INTERNAL_KEY or a Admin JWT can reach this point.
 
   const source = req.query.source || 'cron';
+  const rawMode = req.query.mode;
+  const mode = rawMode === undefined ? DEFAULT_MODE : String(rawMode).toLowerCase();
+
+  if (!isValidMode(mode)) {
+    return res.status(400).json({ status: 'Refresh failed', error: `Invalid mode '${rawMode}'. Allowed: ${Object.keys(RANKED_MODES).join(', ')}` });
+  }
+
   try {
-    logger.info(`[Leaderboard] Sync triggered via ${source.toUpperCase()}...`);
-    await leaderboardService.refreshCache(source);
+    logger.info(`[Leaderboard] Sync triggered via ${source.toUpperCase()} (mode: ${mode})...`);
+    await leaderboardService.forMode(mode).refreshCache(source);
 
     if (source === 'admin') {
       const key = req.query.key;
       return res.redirect(`/admin?key=${encodeURIComponent(key)}&refreshed=1`);
     }
-    res.json({ status: 'Refresh success', timestamp: Date.now() });
+    res.json({ status: 'Refresh success', mode, timestamp: Date.now() });
   } catch (err) {
-    logger.error(`[Cron] Refresh failed (${source}): ${err.message}`);
+    logger.error(`[Cron] Refresh failed (${source}, mode: ${mode}): ${err.message}`);
     // If it's a manual admin refresh, we redirect back with an error param
     if (source === 'admin') {
       const key = req.query.key;

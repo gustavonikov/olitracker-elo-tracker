@@ -446,4 +446,85 @@ describe('LeaderboardService - Full Suite', () => {
       expect(rank).toBe('#8 Unreal');
     });
   });
+
+  describe('forMode() — per-mode isolation (Reload)', () => {
+    test('BR legacy exports use the default "leaderboard" KV key and scrape with mode "br"', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, name: 'P1', elo: 5000 }]);
+
+      await leaderboardService.refreshCache('cron');
+
+      expect(scraper.scrapeTopPlayers).toHaveBeenCalledWith('cron', 'br');
+      expect(kvStore.set).toHaveBeenCalledWith('leaderboard', expect.objectContaining({ data: expect.any(Array) }));
+    });
+
+    test('forMode("reload") scrapes with mode "reload" and persists to "leaderboard:reload"', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, name: 'Jxm 7', elo: 68979 }]);
+
+      await leaderboardService.forMode('reload').refreshCache('cron');
+
+      expect(scraper.scrapeTopPlayers).toHaveBeenCalledWith('cron', 'reload');
+      expect(kvStore.set).toHaveBeenCalledWith('leaderboard:reload', expect.objectContaining({ data: [{ rank: 1, name: 'Jxm 7', elo: 68979 }] }));
+      expect(kvStore.set).not.toHaveBeenCalledWith('leaderboard', expect.anything());
+    });
+
+    test('forMode("reload") lazy-loads from its own KV key', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValue({ data: [{ rank: 3, name: 'jake 0505', elo: 64747 }], timestamp: now });
+
+      const rank = await leaderboardService.forMode('reload').getRankByName('JAKE 0505');
+
+      expect(kvStore.get).toHaveBeenCalledWith('leaderboard:reload', 1);
+      expect(rank).toBe('#3 Unreal');
+    });
+
+    test('BR and Reload caches do not cross-contaminate', async () => {
+      scraper.scrapeTopPlayers.mockImplementation(async (_source, mode) => (
+        mode === 'reload'
+          ? [{ rank: 3, name: 'ReloadGuy', elo: 64747 }]
+          : [{ rank: 3, name: 'BrGuy', elo: 74948 }]
+      ));
+
+      await leaderboardService.refreshCache('cron');
+      await leaderboardService.forMode('reload').refreshCache('cron');
+
+      expect(await leaderboardService.getEloByRank('#3 Unreal')).toBe(74948);
+      expect(await leaderboardService.forMode('reload').getEloByRank('#3 Unreal')).toBe(64747);
+      expect(await leaderboardService.getRankByName('ReloadGuy')).toBeNull();
+      expect(await leaderboardService.forMode('reload').getRankByName('BrGuy')).toBeNull();
+    });
+
+    test('each mode has its own refresh lock (BR refresh does not block Reload refresh)', async () => {
+      let resolveBr;
+      scraper.scrapeTopPlayers.mockImplementation((_source, mode) => (
+        mode === 'br'
+          ? new Promise(resolve => { resolveBr = resolve; })
+          : Promise.resolve([{ rank: 1, name: 'R', elo: 1 }])
+      ));
+
+      const brRefresh = leaderboardService.refreshCache('cron');
+      await leaderboardService.forMode('reload').refreshCache('cron');
+
+      expect(scraper.scrapeTopPlayers).toHaveBeenCalledTimes(2);
+      resolveBr([{ rank: 1, name: 'B', elo: 1 }]);
+      await brRefresh;
+    });
+
+    test('forMode returns the same instance per mode and falls back to br for unknown modes', () => {
+      expect(leaderboardService.forMode('reload')).toBe(leaderboardService.forMode('reload'));
+      expect(leaderboardService.forMode('reload')).not.toBe(leaderboardService.forMode('br'));
+      expect(leaderboardService.forMode('nope')).toBe(leaderboardService.forMode('br'));
+      expect(leaderboardService.forMode()).toBe(leaderboardService.forMode('br'));
+    });
+
+    test('Reload instance persists to its own local file when KV is not configured', async () => {
+      kvStore.isConfigured.mockReturnValue(false);
+      scraper.scrapeTopPlayers.mockResolvedValue([{ rank: 1, name: 'R', elo: 1 }]);
+
+      await leaderboardService.forMode('reload').refreshCache('cron');
+
+      expect(fs.writeFileSync).toHaveBeenCalledWith(expect.stringContaining('leaderboard_reload_cache.json'), expect.any(String));
+    });
+  });
 });

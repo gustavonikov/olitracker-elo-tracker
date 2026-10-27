@@ -1,10 +1,38 @@
 const scraper = require('./dataResolver');
 const leaderboardService = require('./leaderboardService');
 const CONFIG = require('../config/config');
+const { DEFAULT_MODE, RANKED_MODES, isValidMode } = require('../config/rankedModes');
 const statsService = require('./statsService');
 const playerStatsService = require('./playerStatsService');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
+
+/**
+ * Builds the in-memory cache / concurrency-lock key for a player in a ranked mode.
+ * The default (BR) key stays the bare username so existing behavior and clearPlayerCache are unchanged;
+ * other modes are suffixed so BR and Reload requests of the same player never cross-contaminate.
+ *
+ * @param {string} username - Player username (any casing).
+ * @param {string} mode - Registered ranked mode key.
+ * @returns {string} Cache key.
+ * @private
+ */
+function _buildCacheKey(username, mode) {
+  const base = username.toLowerCase();
+  return mode === DEFAULT_MODE ? base : `${base}:${mode}`;
+}
+
+/**
+ * Resolves the leaderboard service bound to a ranked mode.
+ * The default mode uses the legacy named exports (identical to forMode('br')).
+ *
+ * @param {string} mode - Registered ranked mode key.
+ * @returns {Object} Leaderboard service for the mode.
+ * @private
+ */
+function _leaderboardFor(mode) {
+  return mode === DEFAULT_MODE ? leaderboardService : leaderboardService.forMode(mode);
+}
 
 // In-memory cache for player search results
 const searchCache = new Map();
@@ -29,13 +57,21 @@ const PlayerService = {
    * @param {number|null} [sessionStartElo=null] - ELO captured by the overlay client before the first
    *   match of the day (from localStorage). Used as bridgeElo for overlay requests when no yesterday
    *   bucket with matches exists — zero Redis cost. More accurate than Redis bridge for fresh sessions.
+   * @param {string} [mode='br'] - Ranked mode ('br' | 'reload'). Non-BR modes are overlay-only (no persistence).
    * @returns {Promise<Object>} The processed player data object.
-   * @throws {AppError} If username is missing or the Oli API fails (carries upstreamStatus/upstreamBody).
+   * @throws {AppError} If username is missing, the mode is invalid / not overlay-only, or the Oli API fails (carries upstreamStatus/upstreamBody).
    * @async
    */
-  async getPlayerData(username, source = 'web', previousEloOverride = null, isSimplified = false, sessionStartElo = null) {
+  async getPlayerData(username, source = 'web', previousEloOverride = null, isSimplified = false, sessionStartElo = null, mode = DEFAULT_MODE) {
     if (!username) throw new AppError(400, 'Username required');
-    const cacheKey = username.toLowerCase();
+    if (!isValidMode(mode)) throw new AppError(400, `Invalid ranked mode '${mode}'`);
+    // Scope guard: non-BR modes have no persistence layer yet (history/seasonal keys are BR-only).
+    // Allowing them outside the overlay would write Reload days into BR Redis history.
+    if (mode !== DEFAULT_MODE && source !== 'overlay') {
+      throw new AppError(400, `Ranked mode '${mode}' is only available for the overlay`);
+    }
+    const cacheKey = _buildCacheKey(username, mode);
+    const lb = _leaderboardFor(mode);
     const now = Date.now();
     const isOverlay = source === 'overlay';
 
@@ -106,7 +142,7 @@ const PlayerService = {
           }
         }
 
-        const data = await scraper.fetchPlayerData(username, source, { bridgeElo });
+        const data = await scraper.fetchPlayerData(username, source, { bridgeElo, mode });
         lastApiCallTimestamp = Date.now();
 
         return data;
@@ -138,10 +174,10 @@ const PlayerService = {
     // days[0].rank and headerRank are intentionally NOT overridden: headerRank (ranked_stats) is the
     // most real-time rank source and is used for both badge display and enrichment rank targeting.
     // Graceful: if cache is cold or player is not in top-100, lbPlayerElo stays null.
-    const lbRank = await leaderboardService.getRankByName(result.username);
+    const lbRank = await lb.getRankByName(result.username);
     let lbPlayerElo = null;
     if (lbRank) {
-      lbPlayerElo = await leaderboardService.getEloByRank(lbRank);
+      lbPlayerElo = await lb.getEloByRank(lbRank);
       logger.debug(`[PlayerService] 📊 LB ELO resolved for enrichment: ${result.username} at ${lbRank} → ${lbPlayerElo} ELO`);
     }
 
@@ -157,7 +193,7 @@ const PlayerService = {
     const rankForLbFallback = result.headerRank || result.days?.[0]?.rank;
     let lbEloFallback = null;
     if (!resolvedHeaderElo && rankForLbFallback) {
-      lbEloFallback = await leaderboardService.getEloByRank(rankForLbFallback);
+      lbEloFallback = await lb.getEloByRank(rankForLbFallback);
       if (lbEloFallback && isSimplified) {
         resolvedHeaderElo = lbEloFallback;
         logger.debug(`[PlayerService] 📊 LB ELO fallback (simplified): ${username} → ${resolvedHeaderElo} (${rankForLbFallback})`);
@@ -226,8 +262,8 @@ const PlayerService = {
         result.headerRank = lbRank;
       }
     }
-    const nextRank = await leaderboardService.getNextRankInfo(rankForEnrichment, playerEloForEnrichment, source);
-    const leadRank = await leaderboardService.getLeadRankInfo(rankForEnrichment, playerEloForEnrichment, source);
+    const nextRank = await lb.getNextRankInfo(rankForEnrichment, playerEloForEnrichment, source);
+    const leadRank = await lb.getLeadRankInfo(rankForEnrichment, playerEloForEnrichment, source);
 
     const processedData = {
       username: result.username,
@@ -241,6 +277,7 @@ const PlayerService = {
       _epicId: result._epicId || null,
       nextRank,
       leadRank,
+      mode,
       _lastSync: now,
       seasonal: isOverlay ? null : _buildSeasonalDTO(isTracked, persistentStats)
     };
@@ -296,8 +333,9 @@ const PlayerService = {
    */
   async clearPlayerCache(username) {
     if (!username) return;
-    const cacheKey = username.toLowerCase();
-    searchCache.delete(cacheKey);
+    for (const mode of Object.keys(RANKED_MODES)) {
+      searchCache.delete(_buildCacheKey(username, mode));
+    }
   }
 };
 

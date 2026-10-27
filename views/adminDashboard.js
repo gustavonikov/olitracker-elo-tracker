@@ -514,9 +514,16 @@ function renderSectionAdminOperations(_config, _secret) {
                   <div class="admin-ops-row">
                     <div>
                       <div style="font-weight:700; font-size:1rem; color:var(--text);">Global Synchronization</div>
-                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually trigger a full rank refresh for the Top 100 leaderboard.</div>
+                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually trigger a full rank refresh for the Battle Royale leaderboard.</div>
                     </div>
-                    <button onclick="pushLeaderboardRefresh()" class="btn btn-primary btn-md btn-list">Push Master Refresh</button>
+                    <button onclick="pushLeaderboardRefresh('br')" class="btn btn-primary btn-md btn-list">Push Master Refresh</button>
+                  </div>
+                  <div class="admin-ops-row" style="margin-top: 14px;">
+                    <div>
+                      <div style="font-weight:700; font-size:1rem; color:var(--text);">Reload Synchronization</div>
+                      <div style="color:var(--sub); font-size:0.8rem; margin-top:2px;">Manually trigger a full rank refresh for the Ranked Reload leaderboard.</div>
+                    </div>
+                    <button onclick="pushLeaderboardRefresh('reload')" class="btn btn-primary btn-md btn-list">Push Reload Refresh</button>
                   </div>
                 </div>
 
@@ -934,13 +941,15 @@ function renderDashboard(stats, secret, currentUser, currentConfig, lockdownRema
               }
             }
 
-            async function pushLeaderboardRefresh() {
-              if (window.Toast) Toast.success('Triggering leaderboard refresh\u2026', 2000);
+            async function pushLeaderboardRefresh(mode) {
+              const lbMode = mode === 'reload' ? 'reload' : 'br';
+              const lbLabel = lbMode === 'reload' ? 'Reload leaderboard' : 'Leaderboard';
+              if (window.Toast) Toast.success('Triggering ' + lbLabel.toLowerCase() + ' refresh\u2026', 2000);
               try {
-                const res = await fetch(window.location.origin + '/api/admin/refresh-leaderboard?key=' + adminKey + '&source=admin');
+                const res = await fetch(window.location.origin + '/api/admin/refresh-leaderboard?key=' + adminKey + '&source=admin&mode=' + lbMode);
                 const finalUrl = new URL(res.url);
                 if (finalUrl.searchParams.has('refreshed')) {
-                  if (window.Toast) Toast.success('Leaderboard updated! Total: 100 players.', 5000);
+                  if (window.Toast) Toast.success(lbLabel + ' updated!', 5000);
                 } else {
                   const error = finalUrl.searchParams.get('error') || 'Unknown error';
                   if (window.Toast) Toast.error('Refresh failed: ' + error);

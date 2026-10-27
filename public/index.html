@@ -266,6 +266,29 @@
 
         <div class="overlay-gen-container">
 
+          <!-- Mode Selector (Top-Level) -->
+          <div class="overlay-mode-selector-wrapper">
+            <div class="overlay-mode-toggle" id="overlay-mode-toggle" role="group" aria-label="Game Mode">
+              <button type="button" class="mode-toggle-btn active" data-mode="br" id="mode-btn-br" onclick="setOverlayMode('br')">
+                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                  <path d="M4 22h16"/>
+                  <path d="M10 14.66V17c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-2.34"/>
+                  <path d="M18 14.66V17c0 .55-.45 1-1 1h-2c-.55 0-1-.45-1-1v-2.34"/>
+                  <path d="M6 4h12v7a6 6 0 0 1-12 0V4Z"/>
+                </svg>
+                Ranked BR
+              </button>
+              <button type="button" class="mode-toggle-btn" data-mode="reload" id="mode-btn-reload" onclick="setOverlayMode('reload')">
+                <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+                Ranked Reload
+              </button>
+            </div>
+          </div>
+
           <!-- Preview is first: user sees what they get before copying the URL -->
           <div class="overlay-preview-wrapper">
             <div class="preview-header">
@@ -334,7 +357,11 @@
                 </div>
               </div>
             </div>
-            <div class="preview-frame-container">
+            <div class="preview-frame-container" id="preview-frame-container">
+              <div id="overlay-preview-loader" class="overlay-preview-loader">
+                <div class="preview-spinner"></div>
+                <span class="preview-loader-text">Loading Overlay...</span>
+              </div>
               <iframe id="overlay-preview-iframe" src="about:blank"></iframe>
             </div>
           </div>
@@ -1094,6 +1121,17 @@
       if (typeof handleAutoRefresh === 'function') handleAutoRefresh(`tab_switch_to_${tabId}`);
     }
 
+    let selectedOverlayMode = 'br';
+
+    function setOverlayMode(mode) {
+      selectedOverlayMode = mode === 'reload' ? 'reload' : 'br';
+      const btns = document.querySelectorAll('.mode-toggle-btn');
+      btns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === selectedOverlayMode);
+      });
+      updateOverlayView();
+    }
+
     function updateOverlayView() {
       // Priorities: 1. URL Parameter | 2. Last Sync Data | 3. Input Field (Brittle fallback)
       const urlParams = new URL(window.location).searchParams;
@@ -1113,6 +1151,8 @@
         if (displayTwitch) displayTwitch.value = 'Track a player first...';
         if (displayTiktok) displayTiktok.value = 'Track a player first...';
         if (displayYoutube) displayYoutube.value = 'Track a player first...';
+        const loader = document.getElementById('overlay-preview-loader');
+        if (loader) loader.classList.remove('active');
         iframe.src = 'about:blank';
         return;
       }
@@ -1125,7 +1165,8 @@
       const overlayIdentifier = window.LAST_PLAYER_DATA?.epicId || SESSION_EPIC_ID || username;
 
       const selectedLayout = document.getElementById('layout-select')?.value || 'hibari-h';
-      const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}&layout=${selectedLayout}`;
+      const modeParam = selectedOverlayMode === 'reload' ? '&mode=reload' : '';
+      const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}&layout=${selectedLayout}${modeParam}`;
 
       // 🛡️ Authentication Injection: Use the Session JWT Token (valid for 365 days)
       const authParams = SESSION_TOKEN ? `&token=${encodeURIComponent(SESSION_TOKEN)}` : '';
@@ -1135,6 +1176,15 @@
       if (displayTwitch) displayTwitch.value = `${obsLink}&platform=twitch`;
       if (displayTiktok) displayTiktok.value = `${obsLink}&platform=tiktok`;
       if (displayYoutube) displayYoutube.value = `${obsLink}&platform=youtube`;
+
+      const loader = document.getElementById('overlay-preview-loader');
+      if (loader) {
+        loader.classList.add('active');
+        clearTimeout(window._previewLoaderTimeout);
+        window._previewLoaderTimeout = setTimeout(() => {
+          loader.classList.remove('active');
+        }, 10000);
+      }
 
       iframe.src = `${obsLink}&platform=twitch&preview=true`;
 
@@ -1348,12 +1398,24 @@
     window.clearCompareInput = clearCompareInput;
     window.copyOverlayUrl = copyOverlayUrl;
     window.updateOverlayView = updateOverlayView;
+    window.setOverlayMode = setOverlayMode;
     window.toggleFavorite = toggleFavorite;
     window.applySuggestion = applySuggestion;
     window.removeFromFavorites = removeFromFavorites;
     window.deleteFromHistory = deleteFromHistory;
     window.clearAllHistory = clearAllHistory;
     window.updateDropdown = (inp) => renderSearchDropdown(inp, topUnrealPlayers);
+
+    // Listen for overlay preview load completion to dismiss loader
+    window.addEventListener('message', e => {
+      if (e.data && (e.data.type === 'NIKOV_OVERLAY_LOADED' || e.data.type === 'NIKOV_OVERLAY_ERROR')) {
+        const loader = document.getElementById('overlay-preview-loader');
+        if (loader) {
+          clearTimeout(window._previewLoaderTimeout);
+          loader.classList.remove('active');
+        }
+      }
+    });
   </script>
 
   <script type="module">

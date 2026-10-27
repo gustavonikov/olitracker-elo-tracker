@@ -55,6 +55,18 @@ Returns the top-100 Unreal/ranked leaderboard as a JSON array. No authentication
 
 ---
 
+### `GET /ranked/reload`
+
+Returns the Ranked Reload Unreal/ranked leaderboard as a JSON array. Identical response shape to `/ranked/battle-royale`. No authentication required.
+
+**Parameters:**
+
+| Param | Status | Notes |
+| --- | --- | --- |
+| `page` | ✅ Whitelisted | 1-indexed. Returns 100 players per page. Fetched sequentially across pages 1–5 (top 500). |
+
+---
+
 ### `GET /search?name=<username>`
 
 Fetchs the epicId of the searched username.

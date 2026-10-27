@@ -7,11 +7,11 @@
  *
  * Key responsibilities:
  *   - Sort matches NEWEST FIRST (API returns OLDEST FIRST within each bucket)
- *   - Filter only 'ranked-br-combined' matches per bucket
+ *   - Filter only the mode's ranking_id matches per bucket ('ranked-br-combined' | 'ranked-blastberry-combined')
  *   - Map division numbers to rank strings (with Unreal placement support)
  *   - Extract playlist type (solo/duo/squad/trio) from playlist_id
  *   - Generate UTC-aware day labels (Today / Yesterday / Apr 10)
- *   - Compute winRate from ranked-only matches (ranked-br-combined)
+ *   - Compute winRate from ranked-only matches (filtered by the mode's ranking_id)
  *
  * OUTPUT CONTRACT (consumed by scraperTransformer.transformPlayerData):
  *   { canonicalUsername, headerRank, headerElo, dayBuckets, url }
@@ -19,6 +19,8 @@
  * DayBucket shape:
  *   { label, rank, winRate, wins, entries: [{ elo, kills, outlived, type, hasManualDelta, isGrouped }] }
  */
+
+const { getModeConfig } = require('../../config/rankedModes');
 
 /** @private */
 const DIVISION_MAP = {
@@ -128,13 +130,15 @@ function resolveMatchType(wins, top310, top625, matchCount, playlistId) {
  *
  * @param {Object} payload - Raw API response from /api/stats/{epicId}.
  * @param {string} [url=''] - Source URL (passed through for provenance logging).
+ * @param {string} [mode='br'] - Ranked mode key ('br' | 'reload'). Resolves ranking_id and snapshot key via config/rankedModes.js.
  * @returns {{ canonicalUsername: string, headerRank: string|null, headerElo: number, dayBuckets: Object[], url: string }}
  */
-function adaptToDayBuckets(payload, url = '') {
+function adaptToDayBuckets(payload, url = '', mode = 'br') {
   const { cached_username, cached_avatar, ranked_stats, match_history } = payload;
+  const { rankingId, snapshotKey } = getModeConfig(mode);
 
   // Current rank and ELO from the top-level snapshot (most recent state)
-  const rankedBrSnapshot = ranked_stats?.['ranked-br-combined'];
+  const rankedBrSnapshot = ranked_stats?.[snapshotKey];
   const headerElo = rankedBrSnapshot?.elo ?? 0;
   // Oli only computes ELO for ~top 1000. Outside it, elo is null and the overlay
   // falls back to the division promotion progress (0-100) as the display value.
@@ -146,10 +150,10 @@ function adaptToDayBuckets(payload, url = '') {
   const dayBuckets = (match_history || []).map(bucket => {
     const label = getLabel(bucket.date);
 
-    // Filter to ranked-br-combined only, then sort NEWEST FIRST
+    // Filter to the mode's ranking_id only, then sort NEWEST FIRST
     // (API returns matches OLDEST FIRST within each bucket by last_modified)
     const rankedMatches = (bucket.matches || [])
-      .filter(match => match.ranked_data?.ranking_id === 'ranked-br-combined')
+      .filter(match => match.ranked_data?.ranking_id === rankingId)
       .sort((a, b) => b.last_modified - a.last_modified);
 
     if (rankedMatches.length === 0) {
@@ -162,7 +166,7 @@ function adaptToDayBuckets(payload, url = '') {
     // Rank snapshot from the newest match in this bucket (post-sort index 0)
     const rank = getRankString(rankedMatches[0].ranked_data);
 
-    // Win rate derived from ranked-only matches (ranked-br-combined filter already applied).
+    // Win rate derived from ranked-only matches (mode ranking_id filter already applied).
     // bucket.overall aggregates ALL modes (casual + ranked + unranked) and must NOT be used here.
     const wins = rankedMatches.reduce((sum, match) => sum + (match.wins ?? 0), 0);
     const totalMatches = rankedMatches.reduce((sum, match) => sum + (match.matches ?? 1), 0);
@@ -188,7 +192,7 @@ function adaptToDayBuckets(payload, url = '') {
       };
     });
 
-    const rankedBrElo = bucket.elo?.['ranked-br-combined'];
+    const rankedBrElo = bucket.elo?.[rankingId];
 
     return {
       label, rank, winRate, wins, entries,

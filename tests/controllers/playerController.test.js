@@ -106,7 +106,7 @@ describe('PlayerController — getOverlayStats (UUID Guard)', () => {
 
   // ─── UUID Fast-Path: accepts valid epicIds ───────────────────────────────
 
-  test('accepts a valid 32-char epicId and calls playerService', async () => {
+  test('accepts a valid 32-char epicId and calls playerService (defaults to br)', async () => {
     playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
     const req = makeReq(MOCK_UUID);
     const res = mockRes();
@@ -114,10 +114,34 @@ describe('PlayerController — getOverlayStats (UUID Guard)', () => {
     await playerController.getOverlayStats(req, res);
 
     expect(playerService.getPlayerData).toHaveBeenCalledWith(
-      MOCK_UUID, 'overlay', null, false, null
+      MOCK_UUID, 'overlay', null, false, null, 'br'
     );
     expect(res.json).toHaveBeenCalled();
     expect(res.status).not.toHaveBeenCalled(); // 200 implicit
+  });
+
+  test('forwards mode=reload to playerService', async () => {
+    playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
+    const req = makeReq(MOCK_UUID, { mode: 'reload' });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(playerService.getPlayerData).toHaveBeenCalledWith(
+      MOCK_UUID, 'overlay', null, false, null, 'reload'
+    );
+  });
+
+  test('degrades unknown mode to "br" silently for overlay resilience', async () => {
+    playerService.getPlayerData.mockResolvedValue(MOCK_PLAYER_DATA);
+    const req = makeReq(MOCK_UUID, { mode: 'invalid_mode' });
+    const res = mockRes();
+
+    await playerController.getOverlayStats(req, res);
+
+    expect(playerService.getPlayerData).toHaveBeenCalledWith(
+      MOCK_UUID, 'overlay', null, false, null, 'br'
+    );
   });
 
   test('returns 503 with hibernation flag when api.min is 0', async () => {
