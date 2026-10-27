@@ -58,7 +58,8 @@ Centralized maintenance and stealth protocols.
 
 | Trigger | Description |
 | :--- | :--- |
-| `cron_leaderboard_refresh` | Daily sync of the global top 100 cache from the Oli Tracker leaderboard. |
+| `cron_leaderboard_refresh` | Daily sync of the global top 500 cache from the Oli Tracker Battle Royale leaderboard (`GET /api/admin/refresh-leaderboard`). |
+| `cron_reload_leaderboard_refresh` | Sync of the top 500 cache from the Oli Tracker Ranked Reload leaderboard (`GET /api/admin/refresh-leaderboard?mode=reload`). |
 
 ---
 

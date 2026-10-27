@@ -160,7 +160,11 @@ One-shot, idempotent epicId seeder. Resolves and persists Oli Tracker `epicId` f
 
 ### `GET /api/admin/refresh-leaderboard`
 
-Triggered by Vercel Cron to sync the Redis leaderboard cache.
+Triggered by Vercel Cron or cron-org to sync the Redis leaderboard cache.
+Query parameters:
+- `mode` (optional): `br` (default) or `reload`. Unknown values return HTTP 400.
+- `source` (optional): `cron` (default) or `admin`.
+- `key` (required if not using Bearer): Admin master key.
 
 ### `GET /api/admin/tracked-players`
 

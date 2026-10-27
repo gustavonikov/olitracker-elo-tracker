@@ -1,8 +1,8 @@
-# Feature (Planned): Ranked Reload Mode
+# Feature: Ranked Reload Mode
 
-Status: **Planned — Parked** (2026-10-15). Blocked by the lack of a Reload leaderboard endpoint on Oli Tracker.
+Status: **In Progress — Backend Delivered** (2026-10-27). Unblocked by discovery of `/api/ranked/reload`.
 
-Let users switch between **Ranked Battle Royale** (current) and **Ranked Reload** while reusing the same pipeline and UI. No duplicated code.
+Let users switch between **Ranked Battle Royale** (default) and **Ranked Reload** while reusing the same pipeline and UI. No duplicated code.
 
 ---
 
@@ -10,39 +10,25 @@ Let users switch between **Ranked Battle Royale** (current) and **Ranked Reload*
 
 | Finding | Impact |
 | --- | --- |
-| The `/api/stats/{epicId}` payload already contains Reload data (`ranked_stats`, `bucket.elo`, `match.ranked_data`) | Zero extra API calls, zero extra scrape risk |
-| `'ranked-br-combined'` is hardcoded **only** in `services/dataResolver/apiAdapter.js` (`adaptToDayBuckets`: snapshot, match filter, `bucket.elo`) | Mode is a single adapter parameter; downstream is mode-agnostic |
+| The `/api/stats/{epicId}` payload contains Reload data (`ranked_stats`, `bucket.elo`, `match.ranked_data`) | Zero extra API calls, zero extra scrape risk |
+| Mode registry (`config/rankedModes.js`) centralizes `rankingId`, `snapshotKey`, `lbApiUrl`, `lbKvKey` | Mode is a single parameter across adapter and services |
 | Reload `playlist_id` changes (`playlist_habanero_*`) but `ranking_id` is stable (`ranked-blastberry-combined`) | Filter by `ranking_id`, never by `playlist_id` |
-| Overlay skips `player:stats` reads/writes (`isOverlay` guards in `services/playerService.js` → `getPlayerData`) | Overlay-only scope needs no new Redis persistence |
-| Oli exposes only `/api/ranked/battle-royale` — **no Reload leaderboard** | **Blocker** for LB-dependent features (see §2.1) |
+| Overlay skips `player:stats` reads/writes (`isOverlay` guards in `services/playerService.js` → `getPlayerData`) | Overlay-only scope needs no new Redis player history persistence |
+| Oli exposes `/api/ranked/reload` (supports `?page=` up to 500+) | Leaderboard available; parity with BR leaderboard |
+| `ranked_stats` snapshot key is `ranked_blastberry_build` | Verified on live payloads (2026-10-27). No `nobuild` snapshot exists |
 
 ---
 
-## 2. Current Limitations
+## 2. Implementation State
 
-### 2.1 No Reload leaderboard (blocker)
-
-`leaderboardService` (BR-only cache) feeds:
-
-- `getRankByName` / `getEloByRank` → **Next Rank / Threat chips** (`playerService.getPlayerData`, LB ELO Enrichment block).
-- **LB ELO fallback** when `ranked_stats.elo` is null/0 (known Oli behavior, May 2026).
-- **Global Rankings** page.
-
-In Reload mode these would return **wrong BR data** — must be bypassed, not reused.
-
-### 2.2 Snapshot key inconsistency (unverified)
-
-| Location | Key observed |
-| --- | --- |
-| `ranked_stats` | `ranked_blastberry_build` (underscores, `build`) |
-| `bucket.elo` | `ranked-blastberry-combined` |
-| `match.ranked_data.ranking_id` | `ranked-blastberry-combined` |
-
-Open questions: is there a separate `ranked_blastberry_nobuild` snapshot? Which one maps to the `combined` ranking? Confirm with a real payload and document in [oli-api-contracts.md](../oli-api-contracts.md).
-
-### 2.3 ELO outside top ~1000
-
-Oli only computes ELO for ~top 1000. Without the LB fallback, Reload players outside that range rely solely on `promotion_progression` (already supported by the overlay).
+### 2.1 Backend (Delivered)
+- Mode registry in `config/rankedModes.js` (`br`, `reload`).
+- `dataResolver.scrapeTopPlayers(source, mode)` fetches from `https://olitracker.com/api/ranked/reload?page=N`.
+- `leaderboardService.forMode(mode)` factory manages isolated cache, KV persistence (`leaderboard:reload`), and cold-start guards.
+- Cron endpoint: `GET /api/admin/refresh-leaderboard?mode=reload&source=cron&key=...`.
+- `apiAdapter.adaptToDayBuckets(payload, url, mode)` filters by `rankingId` and reads `snapshotKey`.
+- `playerService.getPlayerData(..., mode)` features isolated cache (`${user}:reload`), overlay-only guard, and Reload LB ELO fallback/enrichment.
+- `controllers/playerController.js` normalizes `?mode=` in `getOverlayStats` (degrades unknown values to `br`).
 
 ### 2.4 Persistence (only for full-site scope)
 

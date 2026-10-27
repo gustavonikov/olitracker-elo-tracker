@@ -54,7 +54,8 @@ Based on telemetry analysis, the following commands are the most used:
 
 ### 3.3. Application State & Config
 
-- **`leaderboard`** (String/JSON): Cache of the official Top 100 players.
+- **`leaderboard`** (String/JSON): Cache of the official Battle Royale Top 500 players.
+- **`leaderboard:reload`** (String/JSON): Cache of the official Ranked Reload Top 500 players.
 - **`config:overlay`** (Hash): Dynamic runtime settings (Refresh rates, Allowlist).
 
 ## 4. Interaction Flows

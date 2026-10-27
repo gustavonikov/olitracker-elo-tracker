@@ -125,6 +125,47 @@ describe('Data Resolver Orchestrator (index.js)', () => {
       expect(res).toHaveLength(1);
       expect(res[0]).toEqual({ rank: 2, name: 'ValidPlayer', elo: 110505 });
     });
+
+    test('[mode: reload] fetches the Reload endpoint and maps to { rank, name, elo }[]', async () => {
+      const payload = [
+        { user_id: 'abc', username: 'Jxm 7', rank: 1, division: 21, elo: 68979 }
+      ];
+      global.fetch = jest.fn()
+        .mockResolvedValueOnce({ ok: true, json: jest.fn().mockResolvedValue(payload) })
+        .mockResolvedValue({ ok: true, json: jest.fn().mockResolvedValue([]) });
+
+      const res = await scrapeTopPlayers('cron', 'reload');
+
+      expect(res).toEqual([{ rank: 1, name: 'Jxm 7', elo: 68979 }]);
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://olitracker.com/api/ranked/reload?page=1',
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      );
+    });
+
+    test('[mode: reload] paginates up to the registry page count (5 pages)', async () => {
+      const page = [{ user_id: 'a', username: 'P', rank: 1, division: 21, elo: 1000 }];
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: jest.fn().mockResolvedValue(page) });
+
+      await scrapeTopPlayers('cron', 'reload');
+
+      expect(global.fetch).toHaveBeenCalledTimes(5);
+      expect(global.fetch).toHaveBeenLastCalledWith(
+        'https://olitracker.com/api/ranked/reload?page=5',
+        expect.any(Object)
+      );
+    });
+
+    test('[mode: unknown] falls back to the BR endpoint', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: jest.fn().mockResolvedValue([]) });
+
+      await scrapeTopPlayers('cron', 'does-not-exist');
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://olitracker.com/api/ranked/battle-royale?page=1',
+        expect.any(Object)
+      );
+    });
   });
 
   describe('fetchPlayerData() — Logic Paths', () => {
@@ -192,6 +233,18 @@ describe('Data Resolver Orchestrator (index.js)', () => {
 
         expect(apiResolver.fetchEpicId).toHaveBeenCalledWith('AnonPlayer');
         expect(apiClient.fetchPlayerStats).toHaveBeenCalledWith(EPIC_ID, 'web');
+      });
+
+      test('forwards mode to adaptToDayBuckets (default br)', async () => {
+        userService.getEpicIdByPlayerName.mockResolvedValue(EPIC_ID);
+        apiClient.fetchPlayerStats.mockResolvedValue({ cached_username: 'Registered' });
+        apiAdapter.adaptToDayBuckets.mockReturnValue({});
+
+        await fetchPlayerData('RegisteredPlayer');
+        expect(apiAdapter.adaptToDayBuckets).toHaveBeenLastCalledWith(expect.any(Object), expect.any(String), 'br');
+
+        await fetchPlayerData('RegisteredPlayer', 'overlay', { mode: 'reload' });
+        expect(apiAdapter.adaptToDayBuckets).toHaveBeenLastCalledWith(expect.any(Object), expect.any(String), 'reload');
       });
     });
 

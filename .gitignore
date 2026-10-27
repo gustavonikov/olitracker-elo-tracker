@@ -3,3 +3,4 @@ node_modules/
 leaderboard_cache.json
 coverage/
 .vscode/
+leaderboard_reload_cache.json

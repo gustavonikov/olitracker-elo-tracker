@@ -303,4 +303,73 @@ describe('ApiAdapter — Data Normalization Suite', () => {
       expect(result.dayBuckets[0].apiNetEnd).toBeNull();
     });
   });
+
+  describe('Reload mode (mode = "reload")', () => {
+    // Shape captured from a live Oli payload (jake 0505) — see docs/features/reload-mode.md §2.2.
+    const reloadPayload = {
+      cached_username: 'jake 0505',
+      ranked_stats: {
+        'ranked-br-combined': { division: 21, promotion_progression: 50, current_unreal_placement: 5422, elo: 3650 },
+        ranked_blastberry_build: { division: 21, promotion_progression: 67, current_unreal_placement: 3, peak_unreal_placement: 3, elo: 64747 }
+      },
+      match_history: [{
+        date: '2026-04-12T00:00:00Z',
+        elo: {
+          'ranked-blastberry-combined': { start: 63758, end: 64747, change: 989 },
+          'ranked-br-combined': { start: 3000, end: 3650, change: 650 }
+        },
+        matches: [
+          {
+            playlist_id: 'playlist_habanero_nobuild_blendheaded_duos', wins: 1, matches: 1, top_3_5_10: 1, top_6_12_25: 1,
+            kills: 4, outlived: 28, last_modified: 2000,
+            ranked_data: { ranking_id: 'ranked-blastberry-combined', division: 21, unreal_placement: 4, elo: 64747 }
+          },
+          {
+            playlist_id: 'playlist_nobuildbr_habanero_duo', wins: 0, matches: 1, top_3_5_10: 0, top_6_12_25: 0,
+            kills: 1, outlived: 10, last_modified: 3000,
+            ranked_data: { ranking_id: 'ranked-br-combined', division: 21, unreal_placement: 5422, elo: 3650 }
+          }
+        ]
+      }]
+    };
+
+    test('reads header rank/ELO from the ranked_blastberry_build snapshot', () => {
+      const result = adaptToDayBuckets(reloadPayload, '', 'reload');
+      expect(result.headerElo).toBe(64747);
+      expect(result.headerRank).toBe('#3 Unreal');
+      expect(result.promotionProgression).toBe(67);
+    });
+
+    test('keeps only ranked-blastberry-combined matches (BR matches in the same bucket are excluded)', () => {
+      const result = adaptToDayBuckets(reloadPayload, '', 'reload');
+      const bucket = result.dayBuckets[0];
+      expect(bucket.entries).toHaveLength(1);
+      expect(bucket.entries[0].elo).toBe(64747);
+      expect(bucket.entries[0].type).toBe('Victory (Duos)');
+      expect(bucket.rank).toBe('#4 Unreal');
+      expect(bucket.winRate).toBe('100.0%');
+    });
+
+    test('extracts apiNet* from bucket.elo["ranked-blastberry-combined"]', () => {
+      const bucket = adaptToDayBuckets(reloadPayload, '', 'reload').dayBuckets[0];
+      expect(bucket.apiNetChange).toBe(989);
+      expect(bucket.apiNetStart).toBe(63758);
+      expect(bucket.apiNetEnd).toBe(64747);
+    });
+
+    test('cold profile (ranked_stats = {}) yields headerElo 0 and null rank without throwing', () => {
+      const result = adaptToDayBuckets({ cached_username: 'cold', ranked_stats: {}, match_history: [] }, '', 'reload');
+      expect(result.headerElo).toBe(0);
+      expect(result.headerRank).toBeNull();
+      expect(result.dayBuckets).toEqual([]);
+    });
+
+    test('regression: default mode (br) ignores Reload data and reads the BR snapshot/ranking', () => {
+      const result = adaptToDayBuckets(reloadPayload);
+      expect(result.headerElo).toBe(3650);
+      expect(result.dayBuckets[0].entries).toHaveLength(1);
+      expect(result.dayBuckets[0].entries[0].elo).toBe(3650);
+      expect(result.dayBuckets[0].apiNetChange).toBe(650);
+    });
+  });
 });

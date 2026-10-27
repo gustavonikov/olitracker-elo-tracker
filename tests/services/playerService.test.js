@@ -231,7 +231,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Niko', 'web');
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 71384 });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 71384, mode: 'br' });
     });
 
     test('bridge: fetchPlayerData receives bridgeElo=null when no matching history entry', async () => {
@@ -240,7 +240,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Niko', 'web');
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: null, mode: 'br' });
     });
 
     test('overlay+sessionStartElo: injected as bridgeElo, getPlayerStats not called', async () => {
@@ -251,7 +251,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(pss.getPlayerStats).not.toHaveBeenCalled();
       expect(sc.fetchPlayerData).toHaveBeenCalledWith(
         'Nikov', 'overlay',
-        { bridgeElo: 75000 }
+        { bridgeElo: 75000, mode: 'br' }
       );
     });
 
@@ -263,7 +263,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
       expect(pss.getPlayerStats).not.toHaveBeenCalled();
       expect(sc.fetchPlayerData).toHaveBeenCalledWith(
         'Nikov', 'overlay',
-        { bridgeElo: null }
+        { bridgeElo: null, mode: 'br' }
       );
     });
 
@@ -277,7 +277,7 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       await ps.getPlayerData('Niko', 'web', null, false, 99999);
 
-      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 74000 });
+      expect(sc.fetchPlayerData).toHaveBeenCalledWith('Niko', 'web', { bridgeElo: 74000, mode: 'br' });
     });
 
     test('cron: preloadedStats reused for sync (getPlayerStats called exactly once)', async () => {
@@ -531,6 +531,145 @@ describe('PlayerService - Full Lifecycle Suite', () => {
 
       expect(lb.getNextRankInfo).toHaveBeenCalledWith('#10 Unreal', 30000, 'web');
       expect(lb.getLeadRankInfo).toHaveBeenCalledWith('#10 Unreal', 30000, 'web');
+    });
+  });
+
+  describe('Ranked Mode (Reload)', () => {
+    let ps, sc, ss, lb, pss, lbReload;
+    beforeEach(() => {
+      jest.resetModules();
+      ps = require('../../services/playerService');
+      sc = require('../../services/dataResolver');
+      ss = require('../../services/statsService');
+      lb = require('../../services/leaderboardService');
+      pss = require('../../services/playerStatsService');
+      // Overlay Rate Gate: shrink the min gap so consecutive overlay fetches do not wait ~10s (real timers).
+      require('../../config/config').SCRAPER.API_MIN_GAP = 0.001;
+      ss.isPlayerTracked.mockResolvedValue(false);
+      ss.recordError.mockReturnValue(Promise.resolve({}));
+      pss.getPlayerStats.mockResolvedValue({ totalGain: 0, activeDays: 0, history: [], peak: { value: 0, date: null } });
+      pss.applyDayUpdate.mockReturnValue(false);
+      lb.getNextRankInfo.mockResolvedValue({ from: 'br' });
+      lb.getLeadRankInfo.mockResolvedValue({ from: 'br' });
+      lb.getEloByRank.mockResolvedValue(null);
+      lb.getRankByName.mockResolvedValue(null);
+      lbReload = {
+        getNextRankInfo: jest.fn().mockResolvedValue({ from: 'reload' }),
+        getLeadRankInfo: jest.fn().mockResolvedValue({ from: 'reload' }),
+        getEloByRank: jest.fn().mockResolvedValue(null),
+        getRankByName: jest.fn().mockResolvedValue(null)
+      };
+      lb.forMode.mockImplementation((m) => (m === 'reload' ? lbReload : lb));
+    });
+
+    test('forwards mode to the resolver (default br)', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'p', days: [] });
+
+      await ps.getPlayerData('p', 'overlay');
+      expect(sc.fetchPlayerData).toHaveBeenLastCalledWith('p', 'overlay', expect.objectContaining({ mode: 'br' }));
+
+      await ps.getPlayerData('p', 'overlay', null, false, null, 'reload');
+      expect(sc.fetchPlayerData).toHaveBeenLastCalledWith('p', 'overlay', expect.objectContaining({ mode: 'reload' }));
+    });
+
+    test('cache isolation: BR and Reload overlays of the same player do not cross-contaminate', async () => {
+      sc.fetchPlayerData
+        .mockResolvedValueOnce({ username: 'p', days: [{ currentElo: 1111, rank: 'BR' }] })
+        .mockResolvedValueOnce({ username: 'p', days: [{ currentElo: 2222, rank: 'RELOAD' }] });
+
+      const br = await ps.getPlayerData('p', 'overlay');
+      const reload = await ps.getPlayerData('p', 'overlay', null, false, null, 'reload');
+      const brAgain = await ps.getPlayerData('p', 'overlay');
+      const reloadAgain = await ps.getPlayerData('p', 'overlay', null, false, null, 'reload');
+
+      expect(br.days[0].currentElo).toBe(1111);
+      expect(reload.days[0].currentElo).toBe(2222);
+      expect(brAgain.days[0].currentElo).toBe(1111);
+      expect(reloadAgain.days[0].currentElo).toBe(2222);
+      expect(brAgain._cached).toBe(true);
+      expect(reloadAgain._cached).toBe(true);
+      expect(sc.fetchPlayerData).toHaveBeenCalledTimes(2);
+    });
+
+    test('concurrency lock is per mode: parallel BR + Reload fetches both reach the resolver', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'p', days: [] });
+
+      await Promise.all([
+        ps.getPlayerData('p', 'overlay'),
+        ps.getPlayerData('p', 'overlay', null, false, null, 'reload')
+      ]);
+
+      expect(sc.fetchPlayerData).toHaveBeenCalledTimes(2);
+    });
+
+    test('Reload uses the Reload leaderboard for chips and never the BR one', async () => {
+      lbReload.getRankByName.mockResolvedValue('#3 Unreal');
+      lbReload.getEloByRank.mockResolvedValue(64747);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'jake 0505',
+        days: [{ currentElo: 64747, rank: '#3 Unreal' }],
+        headerElo: 64747,
+        headerRank: '#3 Unreal'
+      });
+
+      const result = await ps.getPlayerData('jake 0505', 'overlay', null, false, null, 'reload');
+
+      expect(lbReload.getNextRankInfo).toHaveBeenCalledWith('#3 Unreal', 64747, 'overlay');
+      expect(lbReload.getLeadRankInfo).toHaveBeenCalledWith('#3 Unreal', 64747, 'overlay');
+      expect(result.nextRank).toEqual({ from: 'reload' });
+      expect(lb.getNextRankInfo).not.toHaveBeenCalled();
+      expect(lb.getRankByName).not.toHaveBeenCalled();
+    });
+
+    test('cold Reload profile (no header ELO/rank) falls back to the Reload LB rank and ELO', async () => {
+      lbReload.getRankByName.mockResolvedValue('#7 Unreal');
+      lbReload.getEloByRank.mockResolvedValue(35158);
+      sc.fetchPlayerData.mockResolvedValue({
+        username: 'candyman',
+        days: [{ currentElo: 0, rank: null }],
+        headerElo: 0,
+        headerRank: null
+      });
+
+      const result = await ps.getPlayerData('candyman', 'overlay', null, true, null, 'reload');
+
+      expect(result.headerRank).toBe('#7 Unreal');
+      expect(lbReload.getNextRankInfo).toHaveBeenCalledWith('#7 Unreal', 35158, 'overlay');
+      expect(lb.getEloByRank).not.toHaveBeenCalled();
+    });
+
+    test('BR keeps using the legacy leaderboard exports (regression)', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'p', days: [{ currentElo: 100, rank: '#9 Unreal' }], headerRank: '#9 Unreal' });
+
+      await ps.getPlayerData('p', 'overlay');
+
+      expect(lb.getNextRankInfo).toHaveBeenCalledWith('#9 Unreal', 100, 'overlay');
+      expect(lb.forMode).not.toHaveBeenCalled();
+    });
+
+    test('rejects non-BR modes outside the overlay (no BR history pollution)', async () => {
+      await expect(ps.getPlayerData('p', 'cron', null, false, null, 'reload')).rejects.toMatchObject({ status: 400 });
+      await expect(ps.getPlayerData('p', 'web', null, false, null, 'reload')).rejects.toMatchObject({ status: 400 });
+      expect(sc.fetchPlayerData).not.toHaveBeenCalled();
+      expect(pss.getPlayerStats).not.toHaveBeenCalled();
+      expect(pss.applyDayUpdate).not.toHaveBeenCalled();
+    });
+
+    test('rejects an unknown mode with 400', async () => {
+      await expect(ps.getPlayerData('p', 'overlay', null, false, null, 'zero-build')).rejects.toMatchObject({ status: 400 });
+      expect(sc.fetchPlayerData).not.toHaveBeenCalled();
+    });
+
+    test('clearPlayerCache drops the entries of every mode for the user', async () => {
+      sc.fetchPlayerData.mockResolvedValue({ username: 'p', days: [] });
+      await ps.getPlayerData('p', 'overlay');
+      await ps.getPlayerData('p', 'overlay', null, false, null, 'reload');
+
+      await ps.clearPlayerCache('P');
+
+      await ps.getPlayerData('p', 'overlay');
+      await ps.getPlayerData('p', 'overlay', null, false, null, 'reload');
+      expect(sc.fetchPlayerData).toHaveBeenCalledTimes(4);
     });
   });
 });
