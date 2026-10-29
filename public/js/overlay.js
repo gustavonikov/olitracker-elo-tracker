@@ -2091,7 +2091,7 @@ function startLightningCanvas(container) {
 
     // 2. Ambient Lightning Bolts (Streaking inwards from 4 borders)
     if (now >= nextAmbientTime) {
-      nextAmbientTime = now + 350 + Math.random() * 450;
+      nextAmbientTime = now + 550 + Math.random() * 600;
       const spawnCount = Math.random() < 0.3 ? 2 : 1;
       for (let s = 0; s < spawnCount; s++) {
         if (bolts.filter(b => !b.isMain).length >= 6) break;
@@ -2145,7 +2145,7 @@ function startLightningCanvas(container) {
         bolts.push({
           points: boltPoints,
           branches: branches.length > 0 ? branches : null,
-          width: 1.3,
+          width: 0.9,
           life: 55 + Math.floor(Math.random() * 25),
           maxLife: 80,
           isMain: false
@@ -2209,7 +2209,7 @@ function startLightningCanvas(container) {
       bolts.push({
         points: mainPoints,
         branches,
-        width: 2.4,
+        width: 1.7,
         life: 16,
         maxLife: 16,
         isMain: true
@@ -2251,7 +2251,7 @@ function startLightningCanvas(container) {
       // Glow stroke
       ctx.beginPath();
       ctx.strokeStyle = `rgba(74, 222, 128, ${alpha * 0.60})`;
-      ctx.lineWidth = bolt.width * 2.6;
+      ctx.lineWidth = bolt.width * 2.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       drawPoints(ctx, bolt.points);

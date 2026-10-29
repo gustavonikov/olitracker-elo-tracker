@@ -1219,7 +1219,7 @@ body#overlay-body.is-web .overlay-container.tsuna-v {
   max-width: 360px;
   height: 70px;
   padding: 0 10px;
-  background: linear-gradient(to right, rgba(2, 12, 5, 0.97) 0%, rgba(4, 24, 10, 0.95) 50%, rgba(2, 12, 5, 0.97) 100%);
+  background: linear-gradient(to right, rgb(2 12 5) 0%, rgb(4 24 10) 50%, rgb(2 12 5) 100%);
   border: none;
   overflow: visible;
   box-shadow: none;
@@ -1233,7 +1233,7 @@ body#overlay-body.is-web .overlay-container.tsuna-v {
   max-width: 210px;
   min-height: fit-content;
   padding: 0;
-  background: linear-gradient(to bottom, rgba(2, 12, 5, 0.97) 0%, rgba(4, 24, 10, 0.95) 50%, rgba(2, 12, 5, 0.97) 100%);
+  background: linear-gradient(to bottom, rgb(2 12 5) 0%, rgb(4 24 10) 50%, rgb(2 12 5) 100%);
   border: none;
   overflow: visible;
   box-shadow: none;
