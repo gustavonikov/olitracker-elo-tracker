@@ -19,14 +19,14 @@ Princípio: **os dados são o conteúdo principal.** Intensidade média — não
 | Glow (traço largo, translúcido) | `#4ade80` |
 | Núcleo (traço fino, brilhante) | `#86efac` |
 | Acento ocasional | `#d9f99d` |
-| Base do fundo | `rgba(2,12,5,0.96)` |
+| Base do fundo | `rgb(2 12 5)` (sólido, sem transparência) |
 
 ## Camadas de canvas
 
 | Camada | Efeito | Detalhe |
 | --- | --- | --- |
-| **Raios ambientais** | Zigue-zague com ramificações bifurcadas | Subdivisão de ponto médio + deslocamento perpendicular. Traço de 1.3px (glow 2.6x). 55–80 frames de vida (~1–1.3s), flicker suave por oscilação senoidal, spawn a cada 350–800ms. |
-| **Raio principal** | Descarga grande com ramificações | Intervalo 4,5–8,5s, duração 16 frames, espessura 3,2px. Converge para o rank (badge UNREAL). |
+| **Raios ambientais** | Zigue-zague com ramificações bifurcadas | Subdivisão de ponto médio + deslocamento perpendicular. Traço de 0.9px (glow 2.2x). 55–80 frames de vida (~1–1.3s), flicker suave por oscilação senoidal, spawn a cada 550–1150ms. |
+| **Raio principal** | Descarga grande com ramificações | Intervalo 4,5–8,5s, duração 16 frames, espessura 1.7px (glow 2.2x). Converge para o rank (badge UNREAL). |
 | **Faíscas** | Partículas no ponto de impacto | Física de partículas radiais, decaem em 9–16 frames. |
 | **Divider elétrico** | Arco elétrico procedural contínuo em canvas | Zigue-zague orgânico vertical/horizontal confinado à caixa delimitadora do divider (`roughness: 1.6`, glow 2px, núcleo 0.7px, regeneração a cada 180–300ms). |
 
