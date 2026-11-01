@@ -24,13 +24,14 @@ const { getModeConfig } = require('../../config/rankedModes');
 
 /** @private */
 const DIVISION_MAP = {
-  0: 'Bronze III', 1: 'Bronze II',  2: 'Bronze I',
-  3: 'Silver III', 4: 'Silver II',  5: 'Silver I',
-  6: 'Gold III',   7: 'Gold II',    8: 'Gold I',
-  9: 'Platinum III', 10: 'Platinum II', 11: 'Platinum I',
-  12: 'Diamond III', 13: 'Diamond II', 14: 'Diamond I',
-  15: 'Elite', 16: 'Champion', 17: 'Unreal',
-  21: 'Unreal' // Fortnite API changed Unreal from 17 to 21. Remove 17 once match_history is fully migrated.
+  0: 'Bronze I',     1: 'Bronze II',    2: 'Bronze III',
+  3: 'Silver I',     4: 'Silver II',    5: 'Silver III',
+  6: 'Gold I',       7: 'Gold II',      8: 'Gold III',
+  9: 'Platinum I',  10: 'Platinum II', 11: 'Platinum III',
+  12: 'Diamond I',  13: 'Diamond II',  14: 'Diamond III',
+  15: 'Elite I',    16: 'Elite II',    17: 'Elite III',
+  18: 'Champion I', 19: 'Champion II', 20: 'Champion III',
+  21: 'Unreal'
 };
 
 /**

@@ -1,8 +1,4 @@
-/**
- * apiAdapter.test.js - Multi-layered validation for data normalization.
- */
-
-const { adaptToDayBuckets, DIVISION_MAP: _DIVISION_MAP } = require('../../services/dataResolver/apiAdapter');
+const { adaptToDayBuckets, DIVISION_MAP } = require('../../services/dataResolver/apiAdapter');
 
 describe('ApiAdapter — Data Normalization Suite', () => {
   const now = new Date('2026-04-12T12:00:00Z');
@@ -17,12 +13,28 @@ describe('ApiAdapter — Data Normalization Suite', () => {
   });
 
   describe('Rank String Resolution', () => {
-    test('maps division ID to human rank', () => {
-      const payload = {
+    test('maps division IDs 0 through 21 to ascending Fortnite Roman numeral tiers', () => {
+      expect(DIVISION_MAP[0]).toBe('Bronze I');
+      expect(DIVISION_MAP[2]).toBe('Bronze III');
+      expect(DIVISION_MAP[12]).toBe('Diamond I');
+      expect(DIVISION_MAP[14]).toBe('Diamond III');
+      expect(DIVISION_MAP[15]).toBe('Elite I');
+      expect(DIVISION_MAP[16]).toBe('Elite II');
+      expect(DIVISION_MAP[17]).toBe('Elite III');
+      expect(DIVISION_MAP[18]).toBe('Champion I');
+      expect(DIVISION_MAP[19]).toBe('Champion II');
+      expect(DIVISION_MAP[20]).toBe('Champion III');
+      expect(DIVISION_MAP[21]).toBe('Unreal');
+
+      const elitePayload = {
         ranked_stats: { 'ranked-br-combined': { division: 15, elo: 1000 } }
       };
-      const result = adaptToDayBuckets(payload);
-      expect(result.headerRank).toBe('Elite');
+      expect(adaptToDayBuckets(elitePayload).headerRank).toBe('Elite I');
+
+      const championPayload = {
+        ranked_stats: { 'ranked-br-combined': { division: 20, promotion_progression: 54, current_unreal_placement: null, elo: 2434 } }
+      };
+      expect(adaptToDayBuckets(championPayload).headerRank).toBe('Champion III');
     });
 
     test('handles Unreal placement ranking (#Rank Unreal) for both legacy and new divisions', () => {
@@ -77,9 +89,9 @@ describe('ApiAdapter — Data Normalization Suite', () => {
     test('labels Today, Yesterday and formatted dates correctly', () => {
       const payload = {
         match_history: [
-          { date: '2026-04-12T00:00:00Z', matches: [] }, // Today
-          { date: '2026-04-11T00:00:00Z', matches: [] }, // Yesterday
-          { date: '2026-04-10T00:00:00Z', matches: [] }  // April 10
+          { date: '2026-04-12T00:00:00Z', matches: [] },
+          { date: '2026-04-11T00:00:00Z', matches: [] },
+          { date: '2026-04-10T00:00:00Z', matches: [] }
         ]
       };
       const result = adaptToDayBuckets(payload);
@@ -305,7 +317,6 @@ describe('ApiAdapter — Data Normalization Suite', () => {
   });
 
   describe('Reload mode (mode = "reload")', () => {
-    // Shape captured from a live Oli payload (jake 0505) — see docs/features/reload-mode.md §2.2.
     const reloadPayload = {
       cached_username: 'jake 0505',
       ranked_stats: {
