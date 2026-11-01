@@ -1,6 +1,6 @@
 # 🎯 Oli Tracker API — Contracts & Behavior (Confirmed)
 
-> Last updated: May 9, 2026
+> Last updated: November 1, 2026
 > Status: Production evidence + direct dev communication
 
 ---
@@ -46,7 +46,7 @@ Returns the top-100 Unreal/ranked leaderboard as a JSON array. No authentication
 | `user_id` | `string` | Epic Games UUID (32-char hex). Not consumed by our pipeline — leaderboard cache uses `username`/`rank`/`elo` only. |
 | `username` | `string` | Display name. Mapped to `name` in the internal `leaderboardCache` shape. |
 | `rank` | `number` | Leaderboard position (1-indexed). |
-| `division` | `number` | Rank division ID (`21` = Unreal as of May 2026). Not consumed. |
+| `division` | `number` | Rank division ID (`0`–`2` Bronze I–III, `3`–`5` Silver I–III, `6`–`8` Gold I–III, `9`–`11` Platinum I–III, `12`–`14` Diamond I–III, `15`–`17` Elite I–III, `18`–`20` Champion I–III, `21` Unreal). Not consumed on leaderboard endpoint. |
 | `elo` | `number` | Current ELO. |
 
 > [!NOTE]
@@ -270,7 +270,7 @@ The `_getPersistedEpicId()` function in `scraper/index.js` delegates to `UserSer
 | Oli returns fuzzy name match (different player) | Exact name comparison rejects result with 404 — no false epicId seeded | ✅ Hardened V6.1 |
 | Stale/wrong value in `tracker:epicid:map` | UUID format check discards it — forces fresh Oli API resolution | ✅ Hardened V6.1 |
 | Test/service account seeded with real epicId | `skipEpicId: true` flag blocks persistence at both seed and account creation | ✅ Hardened V6.1 |
-| `match_history` returns `division: 17` for Unreal after Fortnite update | `DIVISION_MAP` + `getRankString` accept both `17` (legacy) and `21` (current). Remove `17` once Oli fully migrates `match_history`. | ✅ Fallback active |
+| `match_history` returns `division: 17` for Unreal after Fortnite update | `DIVISION_MAP` maps `0`–`21` (`15`–`17` Elite I–III, `18`–`20` Champion I–III, `21` Unreal) while `getRankString` still accepts legacy `17` when `unreal_placement != null`. | ✅ Fallback active |
 | `elo.change` underestimates NET ELO by the first match delta | `start` is set to ELO *after* match 1, not before — first match delta is lost. Per-match sum is always used instead. Bug reported to Oli on 2026-04-19. | ✅ Mitigated (math fallback) |
 
 ---
