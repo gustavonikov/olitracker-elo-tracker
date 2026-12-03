@@ -87,6 +87,12 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       <div id="wrapper-xmas-night-v" class="overlay-version-wrapper">
         <div id="overlay-xmas-night-v" class="overlay-container xmas-night-v hidden"></div>
       </div>
+      <div id="wrapper-silent-night-h" class="overlay-version-wrapper">
+        <div id="overlay-silent-night-h" class="overlay-container silent-night-h hidden"></div>
+      </div>
+      <div id="wrapper-silent-night-v" class="overlay-version-wrapper">
+        <div id="overlay-silent-night-v" class="overlay-container silent-night-v hidden"></div>
+      </div>
     `;
 
     HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
@@ -1211,7 +1217,9 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       { layout: 'giftbox-h', canvasClass: '.o-giftbox-canvas', dividerClass: '.o-divider', minBulbs: 0, hasBow: true, bowGradId: 'satinGoldH' },
       { layout: 'giftbox-v', canvasClass: '.o-giftbox-canvas', dividerClass: '.o-divider-h', minBulbs: 0, hasBow: true, bowGradId: 'satinGoldV' },
       { layout: 'xmas-night-h', canvasClass: '.o-xmas-night-canvas', dividerClass: '.o-divider', minBulbs: 0, hasRankSnow: true },
-      { layout: 'xmas-night-v', canvasClass: '.o-xmas-night-canvas', dividerClass: '.o-divider-h', minBulbs: 0, hasRankSnow: true }
+      { layout: 'xmas-night-v', canvasClass: '.o-xmas-night-canvas', dividerClass: '.o-divider-h', minBulbs: 0, hasRankSnow: true },
+      { layout: 'silent-night-h', canvasClass: '.o-silent-night-canvas', dividerClass: '.o-divider', minBulbs: 0, hasRankSnow: true },
+      { layout: 'silent-night-v', canvasClass: '.o-silent-night-canvas', dividerClass: '.o-divider-h', minBulbs: 0, hasRankSnow: true }
     ];
 
     test.each(seasonalCases)(
@@ -1281,6 +1289,24 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-rank-snow-canvas')).toBeNull();
     });
 
+    test('silent-night-h omits rank snow canvas for non-Unreal ranks', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=silent-night-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.updateOverlay({
+        username: 'DesertShepherd',
+        headerElo: 950,
+        headerRank: 'Diamond #12',
+        days: [{ currentElo: 920, rank: 'Diamond #14', netChange: '+30', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-silent-night-h');
+      expect(container.querySelector('.o-silent-night-canvas')).not.toBeNull();
+      expect(container.querySelector('.o-rank-snow-canvas')).toBeNull();
+    });
+
     test('direct seasonal renderers and canvas start/stop bridges work cleanly', () => {
       const payload = {
         rankDisplay: '#15 Unreal',
@@ -1300,7 +1326,9 @@ describe('OBS Overlay Logic (overlay.js)', () => {
         ['giftbox-h', 'renderGiftboxH', 'startGiftboxCanvas', 'stopGiftboxCanvas'],
         ['giftbox-v', 'renderGiftboxV', 'startGiftboxCanvas', 'stopGiftboxCanvas'],
         ['xmas-night-h', 'renderXmasNightH', 'startXmasNightCanvas', 'stopXmasNightCanvas'],
-        ['xmas-night-v', 'renderXmasNightV', 'startXmasNightCanvas', 'stopXmasNightCanvas']
+        ['xmas-night-v', 'renderXmasNightV', 'startXmasNightCanvas', 'stopXmasNightCanvas'],
+        ['silent-night-h', 'renderSilentNightH', 'startSilentNightCanvas', 'stopSilentNightCanvas'],
+        ['silent-night-v', 'renderSilentNightV', 'startSilentNightCanvas', 'stopSilentNightCanvas']
       ];
 
       pairs.forEach(([cls, renderFn, startFn, stopFn]) => {
@@ -1319,9 +1347,16 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       window.startRankSnowCanvas(badgeEl);
       jest.advanceTimersByTime(40);
       window.stopRankSnowCanvas();
+
+      const silentBadgeEl = document.getElementById('overlay-silent-night-h');
+      silentBadgeEl.className = 'overlay-container silent-night-h';
+      window.renderSilentNightH(silentBadgeEl, payload);
+      window.startRankSnowCanvas(silentBadgeEl);
+      jest.advanceTimersByTime(40);
+      window.stopRankSnowCanvas();
     });
 
-    test.each(['winterfest-h', 'frostbite-h', 'giftbox-h', 'xmas-night-h'])(
+    test.each(['winterfest-h', 'frostbite-h', 'giftbox-h', 'xmas-night-h', 'silent-night-h'])(
       'visibilitychange pauses and resumes %s canvas loops',
       layout => {
         window.NavigationService.getSearch.mockReturnValue(`?id=test-epic-id&token=test-jwt&layout=${layout}`);

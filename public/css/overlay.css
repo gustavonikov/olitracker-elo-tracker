@@ -1422,7 +1422,8 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .overlay-container.winterfest-h,
 .overlay-container.frostbite-h,
 .overlay-container.giftbox-h,
-.overlay-container.xmas-night-h {
+.overlay-container.xmas-night-h,
+.overlay-container.silent-night-h {
   width: 330px;
   min-width: 330px;
   max-width: 330px;
@@ -1439,7 +1440,8 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .overlay-container.winterfest-v,
 .overlay-container.frostbite-v,
 .overlay-container.giftbox-v,
-.overlay-container.xmas-night-v {
+.overlay-container.xmas-night-v,
+.overlay-container.silent-night-v {
   width: 164px;
   min-width: 164px;
   max-width: 164px;
@@ -1460,7 +1462,9 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .overlay-container.frostbite-h,
 .overlay-container.frostbite-v,
 .overlay-container.xmas-night-h,
-.overlay-container.xmas-night-v {
+.overlay-container.xmas-night-v,
+.overlay-container.silent-night-h,
+.overlay-container.silent-night-v {
   overflow: hidden;
 }
 
@@ -1476,7 +1480,8 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .o-winterfest-canvas,
 .o-frostbite-canvas,
 .o-giftbox-canvas,
-.o-xmas-night-canvas {
+.o-xmas-night-canvas,
+.o-silent-night-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1498,7 +1503,11 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .xmas-night-h .overlay-section,
 .xmas-night-h .o-divider,
 .xmas-night-v .overlay-section,
-.xmas-night-v .o-divider-h {
+.xmas-night-v .o-divider-h,
+.silent-night-h .overlay-section,
+.silent-night-h .o-divider,
+.silent-night-v .overlay-section,
+.silent-night-v .o-divider-h {
   position: relative;
   z-index: 2;
 }
@@ -1506,7 +1515,8 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .winterfest-v .overlay-section,
 .frostbite-v .overlay-section,
 .giftbox-v .overlay-section,
-.xmas-night-v .overlay-section {
+.xmas-night-v .overlay-section,
+.silent-night-v .overlay-section {
   width: 100%;
   align-items: center;
   padding: 4px 6px;
@@ -1520,7 +1530,9 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .giftbox-h .o-rank-badge.rank-unreal,
 .giftbox-v .o-rank-badge.rank-unreal,
 .xmas-night-h .o-rank-badge.rank-unreal,
-.xmas-night-v .o-rank-badge.rank-unreal {
+.xmas-night-v .o-rank-badge.rank-unreal,
+.silent-night-h .o-rank-badge.rank-unreal,
+.silent-night-v .o-rank-badge.rank-unreal {
   text-shadow: none;
   animation: none;
 }
@@ -1532,7 +1544,9 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .giftbox-h .o-elo-main,
 .giftbox-v .o-elo-main,
 .xmas-night-h .o-elo-main,
-.xmas-night-v .o-elo-main {
+.xmas-night-v .o-elo-main,
+.silent-night-h .o-elo-main,
+.silent-night-v .o-elo-main {
   background: none;
   -webkit-text-fill-color: initial;
   animation: none;
@@ -1541,14 +1555,16 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .winterfest-v .o-rank-text,
 .frostbite-v .o-rank-text,
 .giftbox-v .o-rank-text,
-.xmas-night-v .o-rank-text {
+.xmas-night-v .o-rank-text,
+.silent-night-v .o-rank-text {
   font-size: 19px;
 }
 
 .winterfest-v .o-elo-main,
 .frostbite-v .o-elo-main,
 .giftbox-v .o-elo-main,
-.xmas-night-v .o-elo-main {
+.xmas-night-v .o-elo-main,
+.silent-night-v .o-elo-main {
   font-size: 18px;
 }
 
@@ -1559,7 +1575,9 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .giftbox-v .o-next-rank,
 .giftbox-v .o-elo-daily,
 .xmas-night-v .o-next-rank,
-.xmas-night-v .o-elo-daily {
+.xmas-night-v .o-elo-daily,
+.silent-night-v .o-next-rank,
+.silent-night-v .o-elo-daily {
   font-size: 10px;
 }
 
@@ -1975,6 +1993,100 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   100% { left: 145%; }
 }
 
+/* 5. Silent Night (Desert Horizon, Nativity, Magi & Singing Angels) */
+.overlay-container.silent-night-h,
+.overlay-container.silent-night-v {
+  background: linear-gradient(to bottom, #070b22 0%, #121436 50%, #2a1f33 80%, #3a2a1f 100%);
+  border: 1px solid rgba(252, 211, 77, 0.22);
+  box-shadow: none;
+}
+
+.silent-night-h .o-rank-badge,
+.silent-night-v .o-rank-badge {
+  position: relative;
+  display: inline-block;
+  filter: drop-shadow(0 0 8px rgba(252, 211, 77, 0.4));
+}
+
+.silent-night-h .o-rank-badge.rank-unreal .o-rank-text,
+.silent-night-v .o-rank-badge.rank-unreal .o-rank-text {
+  background: linear-gradient(to top, #c2840c 0%, #fcd34d 48%, #fef3c7 80%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.silent-night-h .o-next-rank-target,
+.silent-night-v .o-next-rank-target {
+  color: #fcd34d;
+}
+
+.silent-night-h .o-elo-main,
+.silent-night-v .o-elo-main {
+  color: #fffbeb;
+}
+
+.silent-night-h .o-elo-daily,
+.silent-night-v .o-elo-daily {
+  color: #86efac;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(134, 239, 172, 0.35);
+}
+
+.silent-night-h .o-elo-daily.negative,
+.silent-night-v .o-elo-daily.negative {
+  color: #fca5a5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+}
+
+.silent-night-h .o-divider {
+  width: 1px;
+  height: 44px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(to bottom, transparent, rgba(252, 211, 77, 0.6), transparent);
+}
+
+.silent-night-h .o-divider::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -45%;
+  width: 100%;
+  height: 40%;
+  background: linear-gradient(to bottom, transparent, rgba(255, 251, 235, 0.95), transparent);
+  animation: nativity-scan-v 4s infinite ease-in-out;
+}
+
+.silent-night-v .o-divider-h {
+  width: calc(100% - 28px);
+  height: 1px;
+  margin: 2px 14px;
+  overflow: hidden;
+  background: linear-gradient(to right, transparent, rgba(252, 211, 77, 0.6), transparent);
+}
+
+.silent-night-v .o-divider-h::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -45%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 251, 235, 0.95), transparent);
+  animation: nativity-scan-h 4s infinite ease-in-out;
+}
+
+@keyframes nativity-scan-v {
+  0% { top: -45%; }
+  100% { top: 145%; }
+}
+
+@keyframes nativity-scan-h {
+  0% { left: -45%; }
+  100% { left: 145%; }
+}
+
 /* Web Preview Elevation (kept out of transparent OBS Browser Source) */
 body#overlay-body.is-web .overlay-container.winterfest-h,
 body#overlay-body.is-web .overlay-container.winterfest-v,
@@ -1983,7 +2095,9 @@ body#overlay-body.is-web .overlay-container.frostbite-v,
 body#overlay-body.is-web .overlay-container.giftbox-h,
 body#overlay-body.is-web .overlay-container.giftbox-v,
 body#overlay-body.is-web .overlay-container.xmas-night-h,
-body#overlay-body.is-web .overlay-container.xmas-night-v {
+body#overlay-body.is-web .overlay-container.xmas-night-v,
+body#overlay-body.is-web .overlay-container.silent-night-h,
+body#overlay-body.is-web .overlay-container.silent-night-v {
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.90);
   animation: none;
 }
@@ -2004,7 +2118,9 @@ body#overlay-body.is-web .overlay-container.xmas-night-v {
   .frostbite-h .o-divider::after,
   .frostbite-v .o-divider-h::after,
   .xmas-night-h .o-divider::after,
-  .xmas-night-v .o-divider-h::after {
+  .xmas-night-v .o-divider-h::after,
+  .silent-night-h .o-divider::after,
+  .silent-night-v .o-divider-h::after {
     animation: none !important;
     transform: none !important;
   }

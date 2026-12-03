@@ -47,7 +47,8 @@ const ACTIVE_LAYOUT = (() => {
     'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v',
     'tsuna-h', 'tsuna-v', 'lambo-h', 'lambo-v',
     'winterfest-h', 'winterfest-v', 'frostbite-h', 'frostbite-v',
-    'giftbox-h', 'giftbox-v', 'xmas-night-h', 'xmas-night-v'
+    'giftbox-h', 'giftbox-v', 'xmas-night-h', 'xmas-night-v',
+    'silent-night-h', 'silent-night-v'
   ];
   return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
 })();
@@ -684,7 +685,8 @@ function isSeasonalTheme(layout) {
   return layout.startsWith('winterfest') ||
     layout.startsWith('frostbite') ||
     layout.startsWith('giftbox') ||
-    layout.startsWith('xmas-night');
+    layout.startsWith('xmas-night') ||
+    layout.startsWith('silent-night');
 }
 
 /**
@@ -884,6 +886,42 @@ function renderXmasNightV(container, payload) {
     rankSnow: true
   });
   startXmasNightCanvas(container);
+  if (payload.rankClass && payload.rankClass.includes('rank-unreal')) {
+    startRankSnowCanvas(container);
+  }
+}
+
+/**
+ * Renders the silent-night-h (horizontal) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderSilentNightH(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: false,
+    canvasClass: 'o-silent-night-canvas',
+    rankSnow: true
+  });
+  startSilentNightCanvas(container);
+  if (payload.rankClass && payload.rankClass.includes('rank-unreal')) {
+    startRankSnowCanvas(container);
+  }
+}
+
+/**
+ * Renders the silent-night-v (vertical) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderSilentNightV(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: true,
+    canvasClass: 'o-silent-night-canvas',
+    rankSnow: true
+  });
+  startSilentNightCanvas(container);
   if (payload.rankClass && payload.rankClass.includes('rank-unreal')) {
     startRankSnowCanvas(container);
   }
@@ -3441,6 +3479,445 @@ function stopXmasNightCanvas() {
   xmasNightLoop.stop();
 }
 
+function drawNativityAngel(ctx, x, y, sc, phase, simTime) {
+  const bob = Math.sin(simTime * 1.3 + phase) * 0.7;
+  const flap = Math.sin(simTime * 2.4 + phase) * 0.12;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = '#e0e7ff';
+  [-1, 1].forEach(side => {
+    ctx.save();
+    ctx.rotate(side * (0.35 + flap));
+    ctx.beginPath();
+    ctx.moveTo(0, -1);
+    ctx.quadraticCurveTo(side * 6, -6, side * 7.5, -1.5);
+    ctx.quadraticCurveTo(side * 5, -0.5, side * 1, 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.moveTo(-1.6, -1);
+  ctx.lineTo(1.6, -1);
+  ctx.lineTo(3.2, 6);
+  ctx.quadraticCurveTo(0, 7, -3.2, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#fde7c8';
+  ctx.beginPath();
+  ctx.arc(0, -3, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#fde68a';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.ellipse(0, -5.4, 1.9, 0.7, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fcd34d';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(1.2, -2.4);
+  ctx.lineTo(5.6, -4.6);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fcd34d';
+  ctx.beginPath();
+  ctx.moveTo(5.2, -5.4);
+  ctx.lineTo(6.8, -5.0);
+  ctx.lineTo(6.0, -3.8);
+  ctx.closePath();
+  ctx.fill();
+
+  const t = (simTime * 0.35 + phase) % 1;
+  const nx = 7 + t * 8;
+  const ny = -4 - t * 6;
+  const noteColor = `rgba(253, 230, 138, ${(0.95 * (1 - t)).toFixed(3)})`;
+  ctx.save();
+  ctx.globalAlpha = 0.78;
+  ctx.fillStyle = noteColor;
+  ctx.beginPath();
+  ctx.ellipse(nx, ny, 1.25, 0.95, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = noteColor;
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(nx + 1.1, ny);
+  ctx.lineTo(nx + 1.1, ny - 3.8);
+  ctx.lineTo(nx + 2.6, ny - 3.0);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawNativityMage(ctx, x, baseY, sc, robe, phase, simTime) {
+  const step = Math.sin(simTime * 3.2 + phase);
+  ctx.save();
+  ctx.translate(x, baseY - Math.abs(step) * 0.5);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = robe;
+  ctx.beginPath();
+  ctx.moveTo(-1.8, -11);
+  ctx.lineTo(1.6, -11);
+  ctx.lineTo(4.2, 0);
+  ctx.lineTo(-4.0, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#fde68a';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-4, 0);
+  ctx.lineTo(4.2, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = '#f1d3b0';
+  ctx.beginPath();
+  ctx.arc(0.3, -12.8, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fcd34d';
+  ctx.beginPath();
+  ctx.moveTo(-1.5, -14.2);
+  ctx.lineTo(-1.5, -16.4);
+  ctx.lineTo(-0.7, -15.2);
+  ctx.lineTo(0.3, -16.8);
+  ctx.lineTo(1.2, -15.2);
+  ctx.lineTo(2.0, -16.4);
+  ctx.lineTo(2.0, -14.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.fillRect(2.4, -8.4, 2.6, 2.2);
+
+  ctx.strokeStyle = '#a8a29e';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-3.2, 0.2);
+  ctx.lineTo(-2.4 + step * 0.4, -14.5);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawNativitySheep(ctx, x, baseY, sc) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(-2, -3.2, 2.0, 0, Math.PI * 2);
+  ctx.arc(0, -3.8, 2.2, 0, Math.PI * 2);
+  ctx.arc(2, -3.2, 2.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#57534e';
+  ctx.beginPath();
+  ctx.ellipse(4.0, -3.8, 1.3, 1.0, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#57534e';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(-1.6, -1.4);
+  ctx.lineTo(-1.6, 0);
+  ctx.moveTo(1.6, -1.4);
+  ctx.lineTo(1.6, 0);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawNativityStable(ctx, cx, baseY, sc, tw) {
+  ctx.save();
+  ctx.translate(cx, baseY);
+  ctx.scale(sc, sc);
+
+  ctx.strokeStyle = '#d6b98c';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-15, 0);
+  ctx.lineTo(-15, -17);
+  ctx.moveTo(15, 0);
+  ctx.lineTo(15, -17);
+  ctx.stroke();
+
+  const innerGlow = ctx.createRadialGradient(0, -6, 1, 0, -6, 16);
+  innerGlow.addColorStop(0, `rgba(253, 230, 138, ${(0.35 * tw).toFixed(3)})`);
+  innerGlow.addColorStop(1, 'rgba(253, 230, 138, 0)');
+  ctx.fillStyle = innerGlow;
+  ctx.fillRect(-15, -17, 30, 17);
+
+  ctx.fillStyle = '#c8a676';
+  ctx.beginPath();
+  ctx.moveTo(-19, -16);
+  ctx.lineTo(0, -24);
+  ctx.lineTo(19, -16);
+  ctx.lineTo(17, -14.5);
+  ctx.lineTo(0, -21.5);
+  ctx.lineTo(-17, -14.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#a8a29e';
+  ctx.beginPath();
+  ctx.ellipse(-13, -13.2, 2.2, 1.4, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-15, -12.4, 1.2, 1.0, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-12, -14.4);
+  ctx.lineTo(-11.6, -17);
+  ctx.lineTo(-11, -14.6);
+  ctx.closePath();
+  ctx.moveTo(-13, -14.5);
+  ctx.lineTo(-13.2, -17.1);
+  ctx.lineTo(-12.4, -14.6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#93c5fd';
+  ctx.beginPath();
+  ctx.moveTo(-11, 0);
+  ctx.quadraticCurveTo(-11.5, -6, -9, -9);
+  ctx.quadraticCurveTo(-7, -10.5, -6, -8);
+  ctx.lineTo(-5, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#f1d3b0';
+  ctx.beginPath();
+  ctx.arc(-8.2, -9.6, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#bfdbfe';
+  ctx.beginPath();
+  ctx.arc(-8.4, -9.9, 1.9, Math.PI * 0.9, Math.PI * 2.1);
+  ctx.fill();
+
+  ctx.fillStyle = '#a47a4a';
+  ctx.beginPath();
+  ctx.moveTo(-4, -1);
+  ctx.lineTo(4, -1);
+  ctx.lineTo(5.5, -4.2);
+  ctx.lineTo(-5.5, -4.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#a47a4a';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-3.5, -1);
+  ctx.lineTo(-4.5, 0);
+  ctx.moveTo(3.5, -1);
+  ctx.lineTo(4.5, 0);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fcd34d';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-4.8, -4.4);
+  ctx.lineTo(-2.2, -4.4);
+  ctx.moveTo(-1.2, -4.4);
+  ctx.lineTo(1.6, -4.4);
+  ctx.moveTo(2.4, -4.4);
+  ctx.lineTo(4.8, -4.4);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff7ed';
+  ctx.beginPath();
+  ctx.ellipse(0, -5.2, 3.0, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-2.4, -5.6, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  const babyGlow = ctx.createRadialGradient(-2.4, -5.8, 0.5, -2.4, -5.8, 4.5);
+  babyGlow.addColorStop(0, `rgba(254, 243, 199, ${(0.8 * tw).toFixed(3)})`);
+  babyGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+  ctx.fillStyle = babyGlow;
+  ctx.beginPath();
+  ctx.arc(-2.4, -5.8, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#d6b98c';
+  ctx.beginPath();
+  ctx.moveTo(7, -12);
+  ctx.lineTo(9.6, -12);
+  ctx.lineTo(11.8, 0);
+  ctx.lineTo(5.6, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#f1d3b0';
+  ctx.beginPath();
+  ctx.arc(8.4, -13.6, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#a8a29e';
+  ctx.beginPath();
+  ctx.arc(8.6, -12.6, 1.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#a47a4a';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(12.6, 0);
+  ctx.lineTo(12.2, -16.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(11.4, -16.5, 0.8, 0, Math.PI, true);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+const silentNightLoop = createSeasonalCanvasController({
+  canvasSelector: '.o-silent-night-canvas',
+  verticalClass: 'silent-night-v',
+  defaultDims: { hw: 330, hh: 70, vw: 164, vh: 106 },
+  createState: () => ({
+    stars: Array.from({ length: 22 }, () => ({
+      x: Math.random(),
+      y: 0.04 + Math.random() * 0.5,
+      r: 0.4 + Math.random() * 0.45,
+      baseAlpha: 0.22 + Math.random() * 0.4,
+      freq: 0.6 + Math.random() * 1.3,
+      phase: Math.random() * Math.PI * 2
+    }))
+  }),
+  drawFrame: ({ ctx, W, H, isVertical, simTime, state }) => {
+    const tw = 0.75 + 0.25 * Math.sin(simTime * 1.6);
+
+    state.stars.forEach(s => {
+      const twinkle = 0.55 + 0.45 * Math.sin(simTime * s.freq + s.phase);
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(254, 249, 231, ${(s.baseAlpha * twinkle).toFixed(3)})`;
+      ctx.fill();
+    });
+
+    const sx = isVertical ? W * 0.5 : W * 0.57;
+    const sy = isVertical ? 6 : 7;
+    const stableX = isVertical ? W - 26 : W - 26.5;
+    const fsc = isVertical ? 0.72 : 1;
+
+    const groundTop = H - (isVertical ? 9 : 7);
+    const duneY = x => groundTop + 1.4 * Math.sin(x * 0.035 + 0.6) + 0.7 * Math.sin(x * 0.11 + 1.9);
+
+    const roofY = duneY(stableX) - 23 * fsc;
+    const beamGrad = ctx.createLinearGradient(sx, sy, stableX, roofY);
+    beamGrad.addColorStop(0, 'rgba(253, 230, 138, 0.080)');
+    beamGrad.addColorStop(1, 'rgba(253, 230, 138, 0.02)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(stableX - 9 * fsc, roofY);
+    ctx.lineTo(stableX + 9 * fsc, roofY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 2) {
+      ctx.lineTo(x, duneY(x));
+    }
+    ctx.lineTo(W, duneY(W));
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    const duneGrad = ctx.createLinearGradient(0, groundTop - 2, 0, H);
+    duneGrad.addColorStop(0, 'rgba(120, 86, 52, 0.42)');
+    duneGrad.addColorStop(1, 'rgba(74, 52, 32, 0.55)');
+    ctx.fillStyle = duneGrad;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 2) {
+      if (x === 0) ctx.moveTo(x, duneY(x));
+      else ctx.lineTo(x, duneY(x));
+    }
+    ctx.lineTo(W, duneY(W));
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.22)';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (isVertical) {
+      drawNativityAngel(ctx, 10, 10, 0.58, 0, simTime);
+      drawNativityAngel(ctx, 24, 6.5, 0.55, 1.7, simTime);
+      drawNativityAngel(ctx, 39, 9.5, 0.52, 3.1, simTime);
+      drawNativityAngel(ctx, 53, 13.5, 0.48, 4.4, simTime);
+    } else {
+      drawNativityAngel(ctx, 10, 9, 0.75, 0, simTime);
+      drawNativityAngel(ctx, 27, 6, 0.7, 1.7, simTime);
+      drawNativityAngel(ctx, 45, 8, 0.68, 3.1, simTime);
+      drawNativityAngel(ctx, 62, 12, 0.62, 4.4, simTime);
+    }
+
+    const magiX = isVertical ? [W * 0.10, W * 0.195, W * 0.29] : [W * 0.44, W * 0.48, W * 0.52];
+    const magiSc = isVertical ? 0.72 : 0.95;
+    const magiRobes = ['#c4b5fd', '#fca5a5', '#93c5fd'];
+    const magiPhases = [0, 1.1, 2.2];
+    magiX.forEach((mx, i) => {
+      drawNativityMage(ctx, mx, duneY(mx) + 0.5, magiSc, magiRobes[i], magiPhases[i], simTime);
+    });
+
+    drawNativitySheep(ctx, stableX - 25 * fsc, duneY(stableX - 25 * fsc) + 0.3, 0.9 * fsc);
+    drawNativitySheep(ctx, stableX - 31 * fsc, duneY(stableX - 31 * fsc) + 0.3, 0.65 * fsc);
+
+    drawNativityStable(ctx, stableX, duneY(stableX) + 0.5, fsc, tw);
+    ctx.restore();
+
+    const starGlow = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, 10);
+    starGlow.addColorStop(0, `rgba(254, 243, 199, ${(0.55 * tw).toFixed(3)})`);
+    starGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    ctx.fillStyle = starGlow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(255, 251, 235, ${(0.9 * tw).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 4.5);
+    ctx.quadraticCurveTo(sx + 0.6, sy - 0.6, sx + 3.6, sy);
+    ctx.quadraticCurveTo(sx + 0.6, sy + 0.6, sx, sy + 7.5);
+    ctx.quadraticCurveTo(sx - 0.6, sy + 0.6, sx - 3.6, sy);
+    ctx.quadraticCurveTo(sx - 0.6, sy - 0.6, sx, sy - 4.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+});
+
+/**
+ * Starts the Silent Night nativity scene canvas loop.
+ *
+ * @param {HTMLElement} container
+ */
+function startSilentNightCanvas(container) {
+  silentNightLoop.start(container);
+}
+
+/**
+ * Stops the Silent Night canvas loop.
+ */
+function stopSilentNightCanvas() {
+  silentNightLoop.stop();
+}
+
 const rankSnowLoop = createSeasonalCanvasController({
   canvasSelector: '.o-rank-snow-canvas',
   verticalClass: 'xmas-night-v',
@@ -3456,19 +3933,35 @@ const rankSnowLoop = createSeasonalCanvasController({
       phase: Math.random() * Math.PI * 2
     }))
   }),
-  drawFrame: ({ ctx, W, H, dt, simTime, state }) => {
+  drawFrame: ({ ctx, W, H, dt, simTime, state, container }) => {
+    const isSilentNight = container.classList.contains('silent-night-h') || container.classList.contains('silent-night-v');
     state.flakes.forEach(flake => {
-      flake.y += (flake.vy * dt) / H;
-      if (flake.y > 1.08) {
-        flake.y = -0.08;
-        flake.x = Math.random();
+      if (isSilentNight) {
+        flake.y -= (flake.vy * 0.25 * dt) / H;
+        if (flake.y < -0.08) {
+          flake.y = 1.08;
+          flake.x = Math.random();
+        }
+        const px = flake.x * W + Math.sin(simTime * 1.8 + flake.phase) * 1.5;
+        const py = flake.y * H;
+        const alpha = Math.max(0, flake.alpha * (0.45 + 0.55 * Math.sin(simTime * 2.2 + flake.phase)));
+        ctx.beginPath();
+        ctx.arc(px, py, flake.r * 0.85, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(253, 230, 138, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      } else {
+        flake.y += (flake.vy * dt) / H;
+        if (flake.y > 1.08) {
+          flake.y = -0.08;
+          flake.x = Math.random();
+        }
+        const px = flake.x * W + Math.sin(simTime * 1.8 + flake.phase) * 1.5;
+        const py = flake.y * H;
+        ctx.beginPath();
+        ctx.arc(px, py, flake.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(flake.alpha * 0.8).toFixed(3)})`;
+        ctx.fill();
       }
-      const px = flake.x * W + Math.sin(simTime * 1.8 + flake.phase) * 1.5;
-      const py = flake.y * H;
-      ctx.beginPath();
-      ctx.arc(px, py, flake.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${(flake.alpha * 0.8).toFixed(3)})`;
-      ctx.fill();
     });
   }
 });
@@ -3713,6 +4206,11 @@ function updateOverlay(data) {
     }
     if (!ACTIVE_LAYOUT.startsWith('xmas-night')) {
       stopXmasNightCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('silent-night')) {
+      stopSilentNightCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('xmas-night') && !ACTIVE_LAYOUT.startsWith('silent-night')) {
       stopRankSnowCanvas();
     }
 
@@ -3754,6 +4252,10 @@ function updateOverlay(data) {
       renderXmasNightH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'xmas-night-v') {
       renderXmasNightV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'silent-night-h') {
+      renderSilentNightH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'silent-night-v') {
+      renderSilentNightV(container, simplifiedPayload);
     } else {
       renderHibariH(container, simplifiedPayload);
     }
@@ -3917,6 +4419,7 @@ document.addEventListener('visibilitychange', () => {
     stopFrostbiteCanvas();
     stopGiftboxCanvas();
     stopXmasNightCanvas();
+    stopSilentNightCanvas();
     stopRankSnowCanvas();
   } else {
     // Resume canvas loops immediately if active layout is Gokudera/Yamamoto/Tsuna/Lambo
@@ -3939,6 +4442,9 @@ document.addEventListener('visibilitychange', () => {
         startGiftboxCanvas(container);
       } else if (ACTIVE_LAYOUT.startsWith('xmas-night')) {
         startXmasNightCanvas(container);
+        if (container.querySelector('.o-rank-snow-canvas')) startRankSnowCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('silent-night')) {
+        startSilentNightCanvas(container);
         if (container.querySelector('.o-rank-snow-canvas')) startRankSnowCanvas(container);
       }
     }
@@ -4055,6 +4561,10 @@ window.startGiftboxCanvas = startGiftboxCanvas;
 window.stopGiftboxCanvas = stopGiftboxCanvas;
 window.startXmasNightCanvas = startXmasNightCanvas;
 window.stopXmasNightCanvas = stopXmasNightCanvas;
+window.renderSilentNightH = renderSilentNightH;
+window.renderSilentNightV = renderSilentNightV;
+window.startSilentNightCanvas = startSilentNightCanvas;
+window.stopSilentNightCanvas = stopSilentNightCanvas;
 window.startRankSnowCanvas = startRankSnowCanvas;
 window.stopRankSnowCanvas = stopRankSnowCanvas;
 window.getRandomInterval = getRandomInterval;
