@@ -801,7 +801,7 @@
       display: none;
       z-index: 200;
       animation: dropdownFade 0.15s ease;
-      max-height: 220px;
+      max-height: 300px;
       overflow-y: auto;
       scrollbar-width: thin;
       scrollbar-color: rgba(124, 58, 237, 0.4) transparent;
@@ -826,6 +826,92 @@
 
     .custom-select.open .custom-select-dropdown {
       display: block;
+    }
+
+    .custom-select-divider {
+      height: 1px;
+      margin: 4px 8px;
+      background: rgba(139, 92, 246, 0.16);
+    }
+
+    .custom-select-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .custom-select-group-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+      padding: 9px 12px;
+      background: transparent;
+      border: none;
+      border-left: 2px solid transparent;
+      border-radius: 6px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      text-transform: none;
+      letter-spacing: normal;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .custom-select-group-trigger:hover {
+      background: rgba(124, 58, 237, 0.1);
+    }
+
+    .custom-select-group.expanded > .custom-select-group-trigger,
+    .custom-select-group.has-selected > .custom-select-group-trigger {
+      background: rgba(124, 58, 237, 0.08);
+      color: var(--accent2);
+      border-left-color: rgba(139, 92, 246, 0.55);
+    }
+
+    .custom-select-group-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .custom-select-group-count {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(139, 92, 246, 0.14);
+      color: rgba(196, 181, 253, 0.85);
+    }
+
+    .custom-select-group-chevron {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      color: rgba(139, 92, 246, 0.85);
+      transition: transform 0.16s ease;
+    }
+
+    .custom-select-group.expanded .custom-select-group-chevron {
+      transform: rotate(90deg);
+    }
+
+    .custom-select-group-items {
+      display: none;
+      margin: 2px 0 4px 10px;
+      padding-left: 6px;
+      border-left: 1px solid rgba(139, 92, 246, 0.25);
+    }
+
+    .custom-select-group.expanded > .custom-select-group-items {
+      display: block;
+    }
+
+    .custom-select-group-items .custom-select-option {
+      padding: 7px 10px;
     }
 
     .custom-select-option {

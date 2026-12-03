@@ -27,11 +27,11 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     global.fetch = jest.fn();
 
     document.body.innerHTML = `
-      <div id="wrapper-hibari-h" class="overlay-version-wrapper">
-        <div id="overlay-hibari-h" class="overlay-container hibari-h hidden"></div>
+      <div id="wrapper-ncn-h" class="overlay-version-wrapper">
+        <div id="overlay-ncn-h" class="overlay-container ncn-h hidden"></div>
       </div>
-      <div id="wrapper-hibari-v" class="overlay-version-wrapper">
-        <div id="overlay-hibari-v" class="overlay-container hibari-v hidden"></div>
+      <div id="wrapper-ncn-v" class="overlay-version-wrapper">
+        <div id="overlay-ncn-v" class="overlay-container ncn-v hidden"></div>
       </div>
       <div id="wrapper-simplified-h" class="overlay-version-wrapper">
         <div id="overlay-simplified-h" class="overlay-container simplified-h hidden"></div>
@@ -252,7 +252,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-ncn-h');
       expect(container.classList.contains('is-number-one')).toBe(true);
       expect(container.querySelector('.o-rank-icon')).not.toBeNull();
     });
@@ -269,7 +269,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-ncn-h');
       expect(container.classList.contains('is-number-one')).toBe(false);
       expect(container.querySelector('.o-rank-icon')).toBeNull();
     });
@@ -281,7 +281,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-ncn-h');
       expect(container.classList.contains('is-elite-500')).toBe(true);
     });
 
@@ -292,7 +292,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-ncn-h');
       expect(container.classList.contains('is-elite-500')).toBe(false);
     });
 
@@ -303,11 +303,11 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-ncn-h');
       expect(container.classList.contains('is-elite-500')).toBe(false);
     });
 
-    test('updateOverlay: hibari-h uses headerRank and headerElo over stale match-history rank and ELO', () => {
+    test('updateOverlay: ncn-h uses headerRank and headerElo over stale match-history rank and ELO', () => {
       const mockData = {
         username: 'Nikov',
         headerRank: '#5 Unreal',
@@ -317,10 +317,46 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       window.updateOverlay(mockData);
 
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-ncn-h');
       expect(container.querySelector('.o-rank-badge').textContent).toContain('#5 Unreal');
       expect(container.querySelector('.o-elo-main').textContent).toContain('4738');
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+962');
+    });
+
+    test('legacy ?layout=hibari-h aliases silently to ncn-h', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=hibari-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.updateOverlay({
+        username: 'LegacyH',
+        headerRank: '#10 Unreal',
+        headerElo: 1500,
+        days: [{ currentElo: 1500, rank: '#10 Unreal', netChange: '+25', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-ncn-h');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.classList.contains('is-elite-500')).toBe(true);
+    });
+
+    test('legacy ?layout=hibari-v aliases silently to ncn-v', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=hibari-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.updateOverlay({
+        username: 'LegacyV',
+        headerRank: '#12 Unreal',
+        headerElo: 1600,
+        days: [{ currentElo: 1600, rank: '#12 Unreal', netChange: '+15', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-ncn-v');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-divider-h')).not.toBeNull();
     });
   });
 
