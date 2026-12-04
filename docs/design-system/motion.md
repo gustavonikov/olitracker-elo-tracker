@@ -57,7 +57,6 @@ Inventário completo de `@keyframes` e padrões de transição do projeto.
 | `fairy-pulse` | `2.6s infinite ease-in-out` | Opacity + subtle bulb scale | Winterfest divider fairy lights |
 | `icicle-scan-v` | `2.8s infinite ease-in-out` | Vertical crystalline light sweep | Frostbite horizontal divider glint |
 | `icicle-scan-h` | `2.8s infinite ease-in-out` | Horizontal crystalline light sweep | Frostbite vertical divider glint |
-| `noel-scan-v` | `3.4s infinite ease-in-out` | Vertical starlight shimmer sweep | Xmas Night horizontal divider glint |
 | `noel-scan-h` | `3.4s infinite ease-in-out` | Horizontal starlight shimmer sweep | Xmas Night vertical divider glint |
 | `nativity-scan-v` | `4s infinite ease-in-out` | Vertical warm starlight shimmer sweep | Silent Night horizontal divider glint |
 | `nativity-scan-h` | `4s infinite ease-in-out` | Horizontal warm starlight shimmer sweep | Silent Night vertical divider glint |
