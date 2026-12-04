@@ -128,7 +128,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 
 /* Elite Top 500 - gradient accent borders */
 /* Horizontal layouts: left + right via border-image (to bottom) */
-.overlay-container.hibari-h.is-elite-500 {
+.overlay-container.ncn-h.is-elite-500 {
   border-image: linear-gradient(to bottom, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) 1;
   border-left-width: 3px;
   border-right-width: 3px;
@@ -205,8 +205,8 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   100% { top: 140%; }
 }
 
-/* -- Layout: hibari-v (Vertical Layout) -- */
-.overlay-container.hibari-v {
+/* -- Layout: ncn-v (Vertical Layout) -- */
+.overlay-container.ncn-v {
   flex-direction: column;
   min-width: 160px;
   max-width: 210px;
@@ -219,7 +219,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   border-bottom: 3px solid rgba(139, 92, 246, 0.6);
 }
 
-.overlay-container.hibari-v.is-elite-500 {
+.overlay-container.ncn-v.is-elite-500 {
   border-image: linear-gradient(to right, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) 1;
   border-top-width: 3px;
   border-bottom-width: 3px;
@@ -227,14 +227,14 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   border-right-width: 0;
 }
 
-.hibari-v .overlay-section {
+.ncn-v .overlay-section {
   width: 100%;
   align-items: center;
   padding: 8px;
   text-align: center;
 }
 
-/* -- Layout: simplified-h (Horizontal alias - same as hibari-h, no daily gain) -- */
+/* -- Layout: simplified-h (Horizontal alias - same as ncn-h, no daily gain) -- */
 .overlay-container.simplified-h {
   flex-direction: row;
   min-width: 330px;
@@ -243,7 +243,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   padding: 12px 8px;
 }
 
-/* -- Layout: simplified-v (Vertical alias - same as hibari-v, no daily gain) -- */
+/* -- Layout: simplified-v (Vertical alias - same as ncn-v, no daily gain) -- */
 .overlay-container.simplified-v {
   flex-direction: column;
   min-width: 160px;
@@ -1415,6 +1415,680 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   text-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
 }
 
+/* =========================================================================
+   Seasonal Christmas Themes (Winterfest, Frostbite, Gift Box, Xmas Night)
+   ========================================================================= */
+
+.overlay-container.winterfest-h,
+.overlay-container.frostbite-h,
+.overlay-container.giftbox-h,
+.overlay-container.xmas-night-h,
+.overlay-container.silent-night-h {
+  width: 330px;
+  min-width: 330px;
+  max-width: 330px;
+  height: 70px;
+  padding: 8px 16px;
+  border-radius: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+
+.overlay-container.winterfest-v,
+.overlay-container.frostbite-v,
+.overlay-container.giftbox-v,
+.overlay-container.xmas-night-v,
+.overlay-container.silent-night-v {
+  width: 164px;
+  min-width: 164px;
+  max-width: 164px;
+  min-height: 106px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+}
+
+.overlay-container.winterfest-h,
+.overlay-container.winterfest-v,
+.overlay-container.frostbite-h,
+.overlay-container.frostbite-v,
+.overlay-container.xmas-night-h,
+.overlay-container.xmas-night-v,
+.overlay-container.silent-night-h,
+.overlay-container.silent-night-v {
+  overflow: hidden;
+}
+
+.overlay-container.giftbox-h {
+  padding: 10px 8px;
+  overflow: visible;
+}
+
+.overlay-container.giftbox-v {
+  overflow: visible;
+}
+
+.o-winterfest-canvas,
+.o-frostbite-canvas,
+.o-giftbox-canvas,
+.o-xmas-night-canvas,
+.o-silent-night-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.winterfest-h .overlay-section,
+.winterfest-h .o-divider,
+.winterfest-v .overlay-section,
+.winterfest-v .o-divider-h,
+.frostbite-h .overlay-section,
+.frostbite-h .o-divider,
+.frostbite-v .overlay-section,
+.frostbite-v .o-divider-h,
+.giftbox-h .overlay-section,
+.giftbox-v .overlay-section,
+.xmas-night-h .overlay-section,
+.xmas-night-h .o-divider,
+.xmas-night-v .overlay-section,
+.xmas-night-v .o-divider-h,
+.silent-night-h .overlay-section,
+.silent-night-h .o-divider,
+.silent-night-v .overlay-section,
+.silent-night-v .o-divider-h {
+  position: relative;
+  z-index: 2;
+}
+
+.winterfest-v .overlay-section,
+.frostbite-v .overlay-section,
+.giftbox-v .overlay-section,
+.xmas-night-v .overlay-section,
+.silent-night-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 4px 6px;
+  text-align: center;
+}
+
+.winterfest-h .o-rank-badge.rank-unreal,
+.winterfest-v .o-rank-badge.rank-unreal,
+.frostbite-h .o-rank-badge.rank-unreal,
+.frostbite-v .o-rank-badge.rank-unreal,
+.giftbox-h .o-rank-badge.rank-unreal,
+.giftbox-v .o-rank-badge.rank-unreal,
+.xmas-night-h .o-rank-badge.rank-unreal,
+.xmas-night-v .o-rank-badge.rank-unreal,
+.silent-night-h .o-rank-badge.rank-unreal,
+.silent-night-v .o-rank-badge.rank-unreal {
+  text-shadow: none;
+  animation: none;
+}
+
+.winterfest-h .o-elo-main,
+.winterfest-v .o-elo-main,
+.frostbite-h .o-elo-main,
+.frostbite-v .o-elo-main,
+.giftbox-h .o-elo-main,
+.giftbox-v .o-elo-main,
+.xmas-night-h .o-elo-main,
+.xmas-night-v .o-elo-main,
+.silent-night-h .o-elo-main,
+.silent-night-v .o-elo-main {
+  background: none;
+  -webkit-text-fill-color: initial;
+  animation: none;
+}
+
+.winterfest-v .o-rank-text,
+.frostbite-v .o-rank-text,
+.giftbox-v .o-rank-text,
+.xmas-night-v .o-rank-text,
+.silent-night-v .o-rank-text {
+  font-size: 19px;
+}
+
+.winterfest-v .o-elo-main,
+.frostbite-v .o-elo-main,
+.giftbox-v .o-elo-main,
+.xmas-night-v .o-elo-main,
+.silent-night-v .o-elo-main {
+  font-size: 18px;
+}
+
+.winterfest-v .o-next-rank,
+.winterfest-v .o-elo-daily,
+.frostbite-v .o-next-rank,
+.frostbite-v .o-elo-daily,
+.giftbox-v .o-next-rank,
+.giftbox-v .o-elo-daily,
+.xmas-night-v .o-next-rank,
+.xmas-night-v .o-elo-daily,
+.silent-night-v .o-next-rank,
+.silent-night-v .o-elo-daily {
+  font-size: 10px;
+}
+
+/* 1. Winterfest (Dark Pine & Traditional Ornaments) */
+.overlay-container.winterfest-h {
+  background: linear-gradient(to right, #03130a 0%, #0a2c17 50%, #03130a 100%);
+  border: none;
+  box-shadow: none;
+}
+
+.overlay-container.winterfest-v {
+  background: linear-gradient(to bottom, #03130a 0%, #0a2c17 50%, #03130a 100%);
+  border: none;
+  box-shadow: none;
+}
+
+.winterfest-h .o-rank-badge,
+.winterfest-v .o-rank-badge {
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.42));
+}
+
+.winterfest-h .o-rank-badge.rank-unreal .o-rank-text,
+.winterfest-v .o-rank-badge.rank-unreal .o-rank-text {
+  background: linear-gradient(to top, #b91c1c 0%, #ef4444 45%, #fecaca 82%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.winterfest-h .o-next-rank-target,
+.winterfest-v .o-next-rank-target {
+  color: #f5d08a;
+}
+
+.winterfest-h .o-elo-main,
+.winterfest-v .o-elo-main {
+  color: #f8fafc;
+}
+
+.winterfest-h .o-elo-daily,
+.winterfest-v .o-elo-daily {
+  color: #86efac;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(134, 239, 172, 0.35);
+}
+
+.winterfest-h .o-elo-daily.negative,
+.winterfest-v .o-elo-daily.negative {
+  color: #fca5a5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+}
+
+.winterfest-h .o-divider {
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, rgba(245, 208, 138, 0.78), transparent);
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.winterfest-v .o-divider-h {
+  width: calc(100% - 28px);
+  height: 1px;
+  margin: 2px 14px;
+  background: linear-gradient(to right, transparent, rgba(245, 208, 138, 0.78), transparent);
+  overflow: visible;
+}
+
+.o-fairy-bulb {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  animation: fairy-pulse 2.6s infinite ease-in-out;
+}
+
+.o-fairy-bulb.red {
+  background: #ff2a44;
+  box-shadow: 0 0 8px 2px rgba(255, 42, 68, 0.95);
+}
+
+.o-fairy-bulb.gold {
+  background: #ffe066;
+  box-shadow: 0 0 8px 2px rgba(255, 213, 79, 0.95);
+}
+
+.winterfest-h .o-fairy-bulb:nth-child(1) { left: -2px; top: 14%; animation-delay: 0s; }
+.winterfest-h .o-fairy-bulb:nth-child(2) { left: -2px; top: 38%; animation-delay: 0.65s; }
+.winterfest-h .o-fairy-bulb:nth-child(3) { left: -2px; top: 62%; animation-delay: 1.3s; }
+.winterfest-h .o-fairy-bulb:nth-child(4) { left: -2px; top: 86%; animation-delay: 1.95s; }
+
+.winterfest-v .o-fairy-bulb:nth-child(1) { top: -2px; left: 16%; animation-delay: 0s; }
+.winterfest-v .o-fairy-bulb:nth-child(2) { top: -2px; left: 39%; animation-delay: 0.65s; }
+.winterfest-v .o-fairy-bulb:nth-child(3) { top: -2px; left: 61%; animation-delay: 1.3s; }
+.winterfest-v .o-fairy-bulb:nth-child(4) { top: -2px; left: 84%; animation-delay: 1.95s; }
+
+@keyframes fairy-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+}
+
+/* 2. Frostbite (Gelo Cristal & Icicles) */
+.overlay-container.frostbite-h {
+  background: linear-gradient(to right, #030a16 0%, #081a2e 50%, #030a16 100%);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.08);
+}
+
+.overlay-container.frostbite-v {
+  background: linear-gradient(to bottom, #030a16 0%, #081a2e 50%, #030a16 100%);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.08);
+}
+
+.frostbite-h .o-rank-badge,
+.frostbite-v .o-rank-badge {
+  filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.5));
+}
+
+.frostbite-h .o-rank-badge.rank-unreal .o-rank-text,
+.frostbite-v .o-rank-badge.rank-unreal .o-rank-text {
+  background: linear-gradient(to top, #38bdf8 0%, #bae6fd 52%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.frostbite-h .o-next-rank-target,
+.frostbite-v .o-next-rank-target {
+  color: #7dd3fc;
+}
+
+.frostbite-h .o-elo-main,
+.frostbite-v .o-elo-main {
+  color: #e0f2fe;
+  text-shadow: 0 0 10px rgba(125, 211, 252, 0.35);
+}
+
+.frostbite-h .o-elo-daily,
+.frostbite-v .o-elo-daily {
+  color: #6ee7b7;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 10px rgba(16, 185, 129, 0.4);
+}
+
+.frostbite-h .o-elo-daily.negative,
+.frostbite-v .o-elo-daily.negative {
+  color: #fca5a5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(244, 63, 94, 0.5);
+}
+
+.frostbite-h .o-divider {
+  width: 6px;
+  height: 48px;
+  margin: auto 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(to bottom, rgba(186, 230, 253, 0.85), rgba(56, 189, 248, 0.65), rgba(224, 242, 254, 0.25));
+  clip-path: polygon(50% 0%, 88% 16%, 64% 38%, 92% 52%, 56% 78%, 50% 100%, 44% 78%, 8% 52%, 36% 38%, 12% 16%);
+  filter: drop-shadow(0 0 4px rgba(125, 211, 252, 0.65));
+}
+
+.frostbite-h .o-divider::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -45%;
+  width: 100%;
+  height: 40%;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.95), transparent);
+  animation: icicle-scan-v 2.8s infinite ease-in-out;
+}
+
+.frostbite-v .o-divider-h {
+  height: 6px;
+  width: calc(100% - 26px);
+  margin: 2px auto;
+  overflow: hidden;
+  background: linear-gradient(to right, rgba(224, 242, 254, 0.35), rgba(186, 230, 253, 0.9), rgba(224, 242, 254, 0.35));
+  clip-path: polygon(0% 50%, 16% 12%, 38% 38%, 50% 8%, 62% 38%, 84% 12%, 100% 50%, 84% 88%, 62% 62%, 50% 92%, 38% 62%, 16% 88%);
+  filter: drop-shadow(0 0 4px rgba(125, 211, 252, 0.65));
+}
+
+.frostbite-v .o-divider-h::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -45%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.95), transparent);
+  animation: icicle-scan-h 2.8s infinite ease-in-out;
+}
+
+@keyframes icicle-scan-v {
+  0% { top: -45%; }
+  100% { top: 145%; }
+}
+
+@keyframes icicle-scan-h {
+  0% { left: -45%; }
+  100% { left: 145%; }
+}
+
+/* 3. Gift Box (Obsidian-Burgundy & Metallic Gold Ribbon) */
+.overlay-container.giftbox-h {
+  background: linear-gradient(to right, #140407 0%, #24080e 50%, #140407 100%);
+  border: 1px solid rgba(212, 168, 83, 0.45);
+  box-shadow: inset 0 0 14px rgba(245, 208, 138, 0.08);
+}
+
+.overlay-container.giftbox-v {
+  background: linear-gradient(to bottom, #140407 0%, #24080e 50%, #140407 100%);
+  border: 1px solid rgba(212, 168, 83, 0.45);
+  box-shadow: inset 0 0 14px rgba(245, 208, 138, 0.08);
+}
+
+.giftbox-h .o-rank-badge,
+.giftbox-v .o-rank-badge {
+  filter: drop-shadow(0 0 8px rgba(245, 208, 138, 0.3));
+}
+
+.giftbox-h .o-rank-badge.rank-unreal .o-rank-text,
+.giftbox-v .o-rank-badge.rank-unreal .o-rank-text {
+  background: linear-gradient(to top, #b45309 0%, #f5d08a 58%, #fffbeb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.giftbox-h .o-next-rank-target,
+.giftbox-v .o-next-rank-target {
+  color: #f5d08a;
+}
+
+.giftbox-h .o-elo-main,
+.giftbox-v .o-elo-main {
+  color: #fdf8f0;
+}
+
+.giftbox-h .o-elo-daily,
+.giftbox-v .o-elo-daily {
+  color: #fde68a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(245, 208, 138, 0.35);
+}
+
+.giftbox-h .o-elo-daily.negative,
+.giftbox-v .o-elo-daily.negative {
+  color: #fca5a5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98);
+}
+
+.giftbox-h .o-divider {
+  width: 2px;
+  height: auto;
+  align-self: stretch;
+  margin: -10px 6px;
+  position: relative;
+  overflow: visible;
+  flex-shrink: 0;
+  z-index: 3;
+  background: linear-gradient(to right, #b45309, #f5d08a, #b45309);
+  box-shadow: 0 0 8px rgba(245, 208, 138, 0.4);
+}
+
+.giftbox-v .o-divider-h {
+  height: 2px;
+  width: calc(100% + 24px);
+  margin: 2px -12px;
+  position: relative;
+  overflow: visible;
+  z-index: 3;
+  background: linear-gradient(to bottom, #b45309, #f5d08a, #b45309);
+  box-shadow: 0 0 8px rgba(245, 208, 138, 0.4);
+}
+
+.giftbox-h .o-divider .gift-bow {
+  position: absolute;
+  width: 30px;
+  height: 33px;
+  left: 50%;
+  top: -22px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+.giftbox-v .o-divider-h .gift-bow {
+  position: absolute;
+  width: 30px;
+  height: 33px;
+  left: -10.5px;
+  top: -15.5px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+/* 4. Xmas Night (Midnight Sky, Sleigh, Cottage & Snowman) */
+.overlay-container.xmas-night-h {
+  background: linear-gradient(to right, #010308 0%, #050c1a 50%, #010308 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: none;
+}
+
+.overlay-container.xmas-night-v {
+  background: linear-gradient(to bottom, #010308 0%, #050c1a 50%, #010308 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: none;
+}
+
+.xmas-night-h .o-rank-badge,
+.xmas-night-v .o-rank-badge {
+  position: relative;
+  display: inline-block;
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.38));
+}
+
+.xmas-night-h .o-rank-badge.rank-unreal .o-rank-text,
+.xmas-night-v .o-rank-badge.rank-unreal .o-rank-text {
+  background: linear-gradient(to top, #b91c1c 0%, #ef4444 46%, #fecaca 82%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.o-rank-snow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.xmas-night-h .o-next-rank-target,
+.xmas-night-v .o-next-rank-target {
+  color: #fde68a;
+}
+
+.xmas-night-h .o-elo-main,
+.xmas-night-v .o-elo-main {
+  color: #f8fafc;
+}
+
+.xmas-night-h .o-elo-daily,
+.xmas-night-v .o-elo-daily {
+  color: #86efac;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(134, 239, 172, 0.35);
+}
+
+.xmas-night-h .o-elo-daily.negative,
+.xmas-night-v .o-elo-daily.negative {
+  color: #fca5a5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+}
+
+.xmas-night-h .o-divider {
+  width: 1px;
+  height: 44px;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.xmas-night-h .o-divider::after {
+  display: none;
+}
+
+.xmas-night-v .o-divider-h {
+  width: calc(100% - 28px);
+  height: 1px;
+  margin: 2px 14px;
+  overflow: hidden;
+  background: linear-gradient(to right, transparent, rgba(226, 232, 240, 0.55), transparent);
+}
+
+.xmas-night-v .o-divider-h::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -45%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(254, 240, 138, 0.9), transparent);
+  animation: noel-scan-h 3.4s infinite ease-in-out;
+}
+
+@keyframes noel-scan-h {
+  0% { left: -45%; }
+  100% { left: 145%; }
+}
+
+/* 5. Silent Night (Desert Horizon, Nativity, Magi & Singing Angels) */
+.overlay-container.silent-night-h,
+.overlay-container.silent-night-v {
+  background: linear-gradient(to bottom, #070b22 0%, #121436 50%, #2a1f33 80%, #3a2a1f 100%);
+  border: 1px solid rgba(252, 211, 77, 0.22);
+  box-shadow: none;
+}
+
+.silent-night-h .o-rank-badge,
+.silent-night-v .o-rank-badge {
+  position: relative;
+  display: inline-block;
+  filter: drop-shadow(0 0 8px rgba(252, 211, 77, 0.4));
+}
+
+.silent-night-h .o-rank-badge.rank-unreal .o-rank-text,
+.silent-night-v .o-rank-badge.rank-unreal .o-rank-text {
+  background: linear-gradient(to top, #c2840c 0%, #fcd34d 48%, #fef3c7 80%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.silent-night-h .o-next-rank-target,
+.silent-night-v .o-next-rank-target {
+  color: #fcd34d;
+}
+
+.silent-night-h .o-elo-main,
+.silent-night-v .o-elo-main {
+  color: #fffbeb;
+}
+
+.silent-night-h .o-elo-daily,
+.silent-night-v .o-elo-daily {
+  color: #86efac;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(134, 239, 172, 0.35);
+}
+
+.silent-night-h .o-elo-daily.negative,
+.silent-night-v .o-elo-daily.negative {
+  color: #fca5a5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+}
+
+.silent-night-h .o-divider {
+  width: 1px;
+  height: 44px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(to bottom, transparent, rgba(252, 211, 77, 0.6), transparent);
+}
+
+.silent-night-h .o-divider::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -45%;
+  width: 100%;
+  height: 40%;
+  background: linear-gradient(to bottom, transparent, rgba(255, 251, 235, 0.95), transparent);
+  animation: nativity-scan-v 4s infinite ease-in-out;
+}
+
+.silent-night-v .o-divider-h {
+  width: calc(100% - 28px);
+  height: 1px;
+  margin: 2px 14px;
+  overflow: hidden;
+  background: linear-gradient(to right, transparent, rgba(252, 211, 77, 0.6), transparent);
+}
+
+.silent-night-v .o-divider-h::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -45%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 251, 235, 0.95), transparent);
+  animation: nativity-scan-h 4s infinite ease-in-out;
+}
+
+@keyframes nativity-scan-v {
+  0% { top: -45%; }
+  100% { top: 145%; }
+}
+
+@keyframes nativity-scan-h {
+  0% { left: -45%; }
+  100% { left: 145%; }
+}
+
+/* Web Preview Elevation (kept out of transparent OBS Browser Source) */
+body#overlay-body.is-web .overlay-container.winterfest-h,
+body#overlay-body.is-web .overlay-container.winterfest-v,
+body#overlay-body.is-web .overlay-container.frostbite-h,
+body#overlay-body.is-web .overlay-container.frostbite-v,
+body#overlay-body.is-web .overlay-container.giftbox-h,
+body#overlay-body.is-web .overlay-container.giftbox-v,
+body#overlay-body.is-web .overlay-container.xmas-night-h,
+body#overlay-body.is-web .overlay-container.xmas-night-v,
+body#overlay-body.is-web .overlay-container.silent-night-h,
+body#overlay-body.is-web .overlay-container.silent-night-v {
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.90);
+  animation: none;
+}
+
 /* Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {
   .overlay-container.lambo-h,
@@ -1426,7 +2100,13 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   .lambo-h .o-rank-badge,
   .lambo-v .o-rank-badge,
   .lambo-h .o-divider::after,
-  .lambo-v .o-divider-h::after {
+  .lambo-v .o-divider-h::after,
+  .o-fairy-bulb,
+  .frostbite-h .o-divider::after,
+  .frostbite-v .o-divider-h::after,
+  .xmas-night-v .o-divider-h::after,
+  .silent-night-h .o-divider::after,
+  .silent-night-v .o-divider-h::after {
     animation: none !important;
     transform: none !important;
   }

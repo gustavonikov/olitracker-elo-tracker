@@ -35,15 +35,24 @@ const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 const LOCKDOWN_FALLBACK_DURATION_MS = 30 * 60 * 1000; // 30 minutes
 
 // --- LAYOUT RESOLUTION ---
-// Reads ?layout= from the URL once at parse time. Falls back to hibari-h.
+// Reads ?layout= from the URL once at parse time. Falls back to ncn-h.
 // Uses NavigationService if available (consistent with the rest of the codebase).
 const ACTIVE_LAYOUT = (() => {
   const search = window.NavigationService
     ? window.NavigationService.getSearch()
     : window.location.search;
-  const t = new URLSearchParams(search).get('layout') || 'hibari-h';
-  const VALID_LAYOUTS = ['hibari-h', 'hibari-v', 'simplified-h', 'simplified-v', 'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v', 'tsuna-h', 'tsuna-v', 'lambo-h', 'lambo-v'];
-  return VALID_LAYOUTS.includes(t) ? t : 'hibari-h';
+  const LEGACY_LAYOUT_ALIASES = { 'hibari-h': 'ncn-h', 'hibari-v': 'ncn-v' };
+  const raw = new URLSearchParams(search).get('layout') || 'ncn-h';
+  const t = LEGACY_LAYOUT_ALIASES[raw] || raw;
+  const VALID_LAYOUTS = [
+    'ncn-h', 'ncn-v', 'simplified-h', 'simplified-v',
+    'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v',
+    'tsuna-h', 'tsuna-v', 'lambo-h', 'lambo-v',
+    'winterfest-h', 'winterfest-v', 'frostbite-h', 'frostbite-v',
+    'giftbox-h', 'giftbox-v', 'xmas-night-h', 'xmas-night-v',
+    'silent-night-h', 'silent-night-v'
+  ];
+  return VALID_LAYOUTS.includes(t) ? t : 'ncn-h';
 })();
 
 // --- MODE RESOLUTION ---
@@ -379,12 +388,12 @@ function formatEloMain(currentElo, promotionProgression) {
  * @returns {void}
  */
 /**
- * Renders the hibari-h (horizontal) layout into the given container.
+ * Renders the ncn-h (horizontal) layout into the given container.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+function renderNcnH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -404,12 +413,12 @@ function renderHibariH(container, { rankDisplay, rankClass, lastRankHtml, curren
 }
 
 /**
- * Renders the hibari-v (vertical) layout into the given container.
+ * Renders the ncn-v (vertical) layout into the given container.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderHibariV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+function renderNcnV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -666,6 +675,258 @@ function renderLamboV(container, { rankDisplay, rankClass, lastRankHtml, current
   container.classList.remove('hidden');
   startLightningCanvas(container);
   if (isUnreal) startRankElectricCanvas(container);
+}
+
+/**
+ * Checks whether a layout slug belongs to the seasonal Christmas suite.
+ *
+ * @param {string} layout
+ * @returns {boolean}
+ */
+function isSeasonalTheme(layout) {
+  return layout.startsWith('winterfest') ||
+    layout.startsWith('frostbite') ||
+    layout.startsWith('giftbox') ||
+    layout.startsWith('xmas-night') ||
+    layout.startsWith('silent-night');
+}
+
+/**
+ * Builds the classic double-loop metallic gold SVG bow for Gift Box dividers.
+ * Uses a suffix so horizontal and vertical containers never collide on gradient IDs.
+ *
+ * @param {string} idSuffix
+ * @returns {string}
+ */
+function buildGiftBowSvg(idSuffix) {
+  const satinId = `satinGold${idSuffix}`;
+  const trimId = `goldTrimB${idSuffix}`;
+  return `<svg class="gift-bow" viewBox="0 0 100 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="${satinId}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff4c4"/>
+        <stop offset="48%" stop-color="#f5c758"/>
+        <stop offset="100%" stop-color="#a16207"/>
+      </linearGradient>
+      <linearGradient id="${trimId}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="100%" stop-color="#854d0e"/>
+      </linearGradient>
+    </defs>
+    <g stroke="url(#${trimId})" stroke-width="2.6" stroke-linejoin="round" fill="url(#${satinId})">
+      <path d="M47 44 L34 101 L40 96 L44 104 L54 46 Z"/>
+      <path d="M53 44 L66 101 L60 96 L56 104 L46 46 Z"/>
+      <path d="M50 42 C40 46 22 52 14 60 C20 64 36 58 50 44 Z"/>
+      <path d="M50 42 C60 46 78 52 86 60 C80 64 64 58 50 44 Z"/>
+      <path d="M50 40 C40 30 22 14 10 18 C4 20 6 32 12 38 C22 46 38 44 50 40 Z"/>
+      <path d="M50 40 C60 30 78 14 90 18 C96 20 94 32 88 38 C78 46 62 44 50 40 Z"/>
+    </g>
+    <g fill="none" stroke="#6b4a14" stroke-opacity="0.4" stroke-width="1.6" stroke-linecap="round">
+      <path d="M48 39 C38 32 24 23 14 25"/>
+      <path d="M52 39 C62 32 76 23 86 25"/>
+    </g>
+    <rect x="42.5" y="32" width="15" height="16" rx="4" fill="url(#${satinId})" stroke="url(#${trimId})" stroke-width="2.6"/>
+    <path d="M45 36 C48 38 52 38 55 36" fill="none" stroke="#6b4a14" stroke-opacity="0.4" stroke-width="1.2"/>
+  </svg>`;
+}
+
+/**
+ * Shared DOM renderer for seasonal horizontal and vertical overlay themes.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ * @param {object} opts
+ */
+function renderSeasonalLayout(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }, opts) {
+  const isUnreal = rankClass.includes('rank-unreal');
+  const rankSnowHtml = (opts.rankSnow && isUnreal)
+    ? '<canvas class="o-rank-snow-canvas" aria-hidden="true"></canvas>'
+    : '';
+  const badgeContent = `<span class="o-rank-text">${rankDisplay}</span>${rankSnowHtml}`;
+  const dividerClass = opts.isVertical ? 'o-divider-h' : 'o-divider';
+  const primarySection = opts.isVertical ? 'top' : 'left';
+  const secondarySection = opts.isVertical ? 'bottom' : 'right';
+
+  container.innerHTML = `
+    <canvas class="${opts.canvasClass}" aria-hidden="true"></canvas>
+    <div class="overlay-section ${primarySection}">
+      <div class="o-rank-badge ${rankClass}">${badgeContent}</div>
+      ${lastRankHtml || ''}
+    </div>
+    <div class="${dividerClass}">${opts.dividerInnerHtml || ''}</div>
+    <div class="overlay-section ${secondarySection}">
+      <div class="o-elo-main">${formatEloMain(currentElo, promotionProgression)}</div>
+      ${gainHtml}
+    </div>
+  `;
+
+  if (isNumberOne) container.classList.add('is-number-one');
+  else container.classList.remove('is-number-one');
+  if (isElite500) container.classList.add('is-elite-500');
+  else container.classList.remove('is-elite-500');
+  container.classList.remove('hidden');
+}
+
+const FAIRY_BULBS_HTML = '<span class="o-fairy-bulb red"></span><span class="o-fairy-bulb gold"></span><span class="o-fairy-bulb red"></span><span class="o-fairy-bulb gold"></span>';
+
+/**
+ * Renders the winterfest-h (horizontal) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderWinterfestH(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: false,
+    canvasClass: 'o-winterfest-canvas',
+    dividerInnerHtml: FAIRY_BULBS_HTML
+  });
+  startWinterfestCanvas(container);
+}
+
+/**
+ * Renders the winterfest-v (vertical) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderWinterfestV(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: true,
+    canvasClass: 'o-winterfest-canvas',
+    dividerInnerHtml: FAIRY_BULBS_HTML
+  });
+  startWinterfestCanvas(container);
+}
+
+/**
+ * Renders the frostbite-h (horizontal) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderFrostbiteH(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: false,
+    canvasClass: 'o-frostbite-canvas'
+  });
+  startFrostbiteCanvas(container);
+}
+
+/**
+ * Renders the frostbite-v (vertical) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderFrostbiteV(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: true,
+    canvasClass: 'o-frostbite-canvas'
+  });
+  startFrostbiteCanvas(container);
+}
+
+/**
+ * Renders the giftbox-h (horizontal) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderGiftboxH(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: false,
+    canvasClass: 'o-giftbox-canvas',
+    dividerInnerHtml: buildGiftBowSvg('H')
+  });
+  startGiftboxCanvas(container);
+}
+
+/**
+ * Renders the giftbox-v (vertical) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderGiftboxV(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: true,
+    canvasClass: 'o-giftbox-canvas',
+    dividerInnerHtml: buildGiftBowSvg('V')
+  });
+  startGiftboxCanvas(container);
+}
+
+/**
+ * Renders the xmas-night-h (horizontal) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderXmasNightH(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: false,
+    canvasClass: 'o-xmas-night-canvas',
+    rankSnow: true
+  });
+  startXmasNightCanvas(container);
+  if (payload.rankClass && payload.rankClass.includes('rank-unreal')) {
+    startRankSnowCanvas(container);
+  }
+}
+
+/**
+ * Renders the xmas-night-v (vertical) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderXmasNightV(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: true,
+    canvasClass: 'o-xmas-night-canvas',
+    rankSnow: true
+  });
+  startXmasNightCanvas(container);
+  if (payload.rankClass && payload.rankClass.includes('rank-unreal')) {
+    startRankSnowCanvas(container);
+  }
+}
+
+/**
+ * Renders the silent-night-h (horizontal) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderSilentNightH(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: false,
+    canvasClass: 'o-silent-night-canvas',
+    rankSnow: true
+  });
+  startSilentNightCanvas(container);
+  if (payload.rankClass && payload.rankClass.includes('rank-unreal')) {
+    startRankSnowCanvas(container);
+  }
+}
+
+/**
+ * Renders the silent-night-v (vertical) seasonal layout.
+ *
+ * @param {HTMLElement} container
+ * @param {object} payload
+ */
+function renderSilentNightV(container, payload) {
+  renderSeasonalLayout(container, payload, {
+    isVertical: true,
+    canvasClass: 'o-silent-night-canvas',
+    rankSnow: true
+  });
+  startSilentNightCanvas(container);
+  if (payload.rankClass && payload.rankClass.includes('rank-unreal')) {
+    startRankSnowCanvas(container);
+  }
 }
 
 /**
@@ -2299,6 +2560,1540 @@ function startLightningCanvas(container) {
 
   _lightningAnimId = window.requestAnimationFrame(frame);
 }
+
+// ─── Seasonal Christmas Canvas Engines ───────────────────────────────────────
+
+/**
+ * Creates a reusable DPI-aware animation controller for seasonal canvases.
+ *
+ * @param {object} config
+ * @returns {{ start: Function, stop: Function }}
+ */
+function createSeasonalCanvasController({ canvasSelector, verticalClass, defaultDims, useParentBox, createState, drawFrame }) {
+  let animId = null;
+  let resizeHandler = null;
+
+  function stop() {
+    if (animId !== null) {
+      window.cancelAnimationFrame(animId);
+      animId = null;
+    }
+    if (resizeHandler !== null) {
+      window.removeEventListener('resize', resizeHandler);
+      resizeHandler = null;
+    }
+  }
+
+  function start(container) {
+    stop();
+    if (!container || document.hidden) return;
+
+    const canvas = container.querySelector(canvasSelector);
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const isVertical = verticalClass ? container.classList.contains(verticalClass) : false;
+    let width = isVertical ? defaultDims.vw : defaultDims.hw;
+    let height = isVertical ? defaultDims.vh : defaultDims.hh;
+
+    const syncSize = () => {
+      const boxEl = useParentBox ? (canvas.parentElement || container) : container;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = boxEl.clientWidth || (isVertical ? defaultDims.vw : defaultDims.hw);
+      height = boxEl.clientHeight || (isVertical ? defaultDims.vh : defaultDims.hh);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    syncSize();
+    resizeHandler = syncSize;
+    window.addEventListener('resize', resizeHandler);
+
+    const state = createState(width, height, isVertical);
+    let lastNow = window.performance.now();
+    let simTime = 0;
+
+    const frame = now => {
+      if (document.hidden) {
+        animId = null;
+        return;
+      }
+      const dt = Math.min(0.08, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      simTime += dt;
+      ctx.clearRect(0, 0, width, height);
+      drawFrame({ ctx, W: width, H: height, isVertical, dt, simTime, state, container });
+      animId = window.requestAnimationFrame(frame);
+    };
+
+    animId = window.requestAnimationFrame(frame);
+  }
+
+  return { start, stop };
+}
+
+/**
+ * Generates a depth-layered snowflake pool shared by Frostbite and Xmas Night.
+ *
+ * @param {number} count
+ * @returns {Array<object>}
+ */
+function createSnowFlakesPool(count) {
+  return Array.from({ length: count }, (_, idx) => {
+    const layer = idx % 3;
+    return {
+      x: Math.random(),
+      y: Math.random(),
+      r: layer === 0 ? 0.65 + Math.random() * 0.45 : (layer === 1 ? 1.0 + Math.random() * 0.65 : 1.55 + Math.random() * 0.8),
+      vy: layer === 0 ? 7 + Math.random() * 4 : (layer === 1 ? 12 + Math.random() * 6 : 18 + Math.random() * 7),
+      alpha: layer === 0 ? 0.25 + Math.random() * 0.2 : (layer === 1 ? 0.4 + Math.random() * 0.25 : 0.58 + Math.random() * 0.3),
+      swayAmp: 2.5 + Math.random() * 5,
+      phase: Math.random() * Math.PI * 2,
+      crystal: layer === 2 && Math.random() > 0.45
+    };
+  });
+}
+
+/**
+ * Draws layered falling snowflakes, optionally rendering 6-spoke crystal sparkles.
+ */
+function drawSnowFlakes(ctx, flakes, count, simTime, dt, W, H, useCrystals) {
+  const wind = Math.sin(simTime * 0.42) * 7;
+  const total = Math.min(flakes.length, count);
+  for (let i = 0; i < total; i++) {
+    const flake = flakes[i];
+    flake.y += (flake.vy * dt) / H;
+    flake.x += (wind * dt) / W;
+    if (flake.y > 1.08) {
+      flake.y = -0.06;
+      flake.x = Math.random();
+    }
+    if (flake.x > 1.06) flake.x = -0.04;
+    if (flake.x < -0.06) flake.x = 1.04;
+
+    const px = flake.x * W + Math.sin(simTime * 1.4 + flake.phase) * flake.swayAmp;
+    const py = flake.y * H;
+
+    if (useCrystals && flake.crystal) {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(simTime * 0.6 + flake.phase);
+      ctx.strokeStyle = `rgba(224, 242, 254, ${flake.alpha.toFixed(3)})`;
+      ctx.lineWidth = 0.7;
+      for (let arm = 0; arm < 3; arm++) {
+        ctx.beginPath();
+        ctx.moveTo(-flake.r * 1.4, 0);
+        ctx.lineTo(flake.r * 1.4, 0);
+        ctx.stroke();
+        ctx.rotate(Math.PI / 3);
+      }
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(px, py, flake.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(248, 250, 252, ${flake.alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+  }
+}
+
+function drawTreeStar(ctx, x, y, outerR, innerR) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (Math.PI / 5) * i - Math.PI / 2;
+    const sx = x + Math.cos(angle) * r;
+    const sy = y + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.closePath();
+}
+
+function drawWinterfestOrnaments(ctx, specs, simTime) {
+  ctx.save();
+  ctx.globalAlpha = 0.30;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  specs.forEach(o => {
+    if (o.hang) {
+      const r = 4.2;
+      const sway = Math.sin(simTime * 0.75 + o.phase) * 0.8;
+      const cx = o.x + sway;
+      const cy = o.y;
+
+      ctx.strokeStyle = 'rgba(245, 208, 138, 0.6)';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(o.x, 0);
+      ctx.lineTo(cx, cy - r);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f5d08a';
+      ctx.fillRect(cx - 1.2, cy - r - 1.4, 2.4, 1.6);
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = o.kind === 'baubleRed' ? '#dc2626' : '#d97706';
+      ctx.fill();
+      ctx.strokeStyle = '#052010';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+
+      if (o.kind === 'baubleRed') {
+        ctx.beginPath();
+        ctx.moveTo(cx - r + 0.5, cy);
+        ctx.lineTo(cx + r - 0.5, cy);
+        ctx.strokeStyle = '#f5d08a';
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.15, cy - r * 0.15, r * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(245, 208, 138, 0.35)';
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.28, cy - r * 0.28, r * 0.35, Math.PI * 1.05, Math.PI * 1.55);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      return;
+    }
+
+    const dx = Math.sin(simTime * 0.7 + o.phase) * 0.4;
+    const dy = Math.cos(simTime * 0.85 + o.phase) * 0.4;
+
+    ctx.save();
+    ctx.translate(o.x + dx, o.y + dy);
+    ctx.rotate(o.rot + Math.sin(simTime * 0.6 + o.phase) * 0.04);
+    if (o.flipX) ctx.scale(-1, 1);
+    if (o.sc) ctx.scale(o.sc, o.sc);
+
+    if (o.kind === 'candycane') {
+      const traceCane = () => {
+        ctx.beginPath();
+        ctx.moveTo(0, 4.8);
+        ctx.lineTo(0, -2.2);
+        ctx.arc(-2.1, -2.2, 2.1, 0, Math.PI, true);
+      };
+      ctx.strokeStyle = '#052010';
+      ctx.lineWidth = 3.6;
+      traceCane();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.4;
+      traceCane();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([2.1, 2.1]);
+      traceCane();
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (o.kind === 'bell') {
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(0, 3.8, 1.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#052010';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-3.6, 3.2);
+      ctx.quadraticCurveTo(-2.7, -3.6, 0, -3.6);
+      ctx.quadraticCurveTo(2.7, -3.6, 3.6, 3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -4.0, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (o.kind === 'star') {
+      drawTreeStar(ctx, 0, 0, 4.5, 2.0);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    } else if (o.kind === 'stocking') {
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#052010';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-2.0, -3.4);
+      ctx.lineTo(1.8, -3.4);
+      ctx.lineTo(1.8, 1.4);
+      ctx.quadraticCurveTo(4.6, 1.8, 4.4, 3.8);
+      ctx.quadraticCurveTo(4.0, 5.2, 0.2, 5.0);
+      ctx.quadraticCurveTo(-2.2, 4.8, -2.0, 2.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-2.6, -5.0, 5.0, 2.0);
+      ctx.strokeRect(-2.6, -5.0, 5.0, 2.0);
+    } else if (o.kind === 'bow') {
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#f5d08a';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-4.2, -2.4);
+      ctx.lineTo(-4.2, 2.0);
+      ctx.closePath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(4.2, -2.4);
+      ctx.lineTo(4.2, 2.0);
+      ctx.closePath();
+      ctx.moveTo(-0.4, 0.4);
+      ctx.lineTo(-2.8, 4.4);
+      ctx.lineTo(-1.1, 4.4);
+      ctx.closePath();
+      ctx.moveTo(0.4, 0.4);
+      ctx.lineTo(2.8, 4.4);
+      ctx.lineTo(1.1, 4.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 1.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+const winterfestLoop = createSeasonalCanvasController({
+  canvasSelector: '.o-winterfest-canvas',
+  verticalClass: 'winterfest-v',
+  defaultDims: { hw: 330, hh: 70, vw: 164, vh: 106 },
+  createState: (_W, _H, isVertical) => ({
+    bokehOrbs: [
+      { x: 0.08, y: 0.22, r: 17, phase: 0.0, color: '245, 208, 138' },
+      { x: 0.24, y: 0.80, r: 14, phase: 1.4, color: '255, 213, 79' },
+      { x: 0.76, y: 0.18, r: 15, phase: 2.8, color: '245, 208, 138' },
+      { x: 0.90, y: 0.72, r: 18, phase: 4.1, color: '255, 70, 90' },
+      { x: 0.50, y: 0.14, r: 12, phase: 5.0, color: '254, 240, 138' }
+    ],
+    sparkles: Array.from({ length: 18 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.5 + Math.random() * 0.85,
+      phase: Math.random() * Math.PI * 2
+    })),
+    ornaments: isVertical
+      ? [
+        { x: 14, y: 18, kind: 'baubleRed', hang: true, rot: 0, phase: 0.0 },
+        { x: 150, y: 18, kind: 'baubleGold', hang: true, rot: 0, phase: 1.2 },
+        { x: 16, y: 52, kind: 'candycane', rot: -0.28, sc: 0.9, phase: 2.1 },
+        { x: 148, y: 52, kind: 'bell', rot: 0.2, sc: 0.9, phase: 3.0 },
+        { x: 16, y: 90, kind: 'star', rot: -0.2, sc: 0.9, phase: 3.9 },
+        { x: 148, y: 90, kind: 'stocking', rot: 0.2, sc: 0.9, phase: 4.8 },
+        { x: 42, y: 96, kind: 'bow', rot: -0.12, sc: 0.85, phase: 5.5 },
+        { x: 122, y: 10, kind: 'star', rot: 0.18, sc: 0.82, phase: 6.1 }
+      ]
+      : [
+        { x: 15, y: 18, kind: 'baubleRed', hang: true, rot: 0, phase: 0.0 },
+        { x: 46, y: 10, kind: 'star', rot: -0.18, phase: 0.8 },
+        { x: 18, y: 54, kind: 'candycane', rot: -0.32, phase: 1.6 },
+        { x: 138, y: 57, kind: 'bell', rot: 0.2, phase: 2.3 },
+        { x: 147, y: 12, kind: 'bow', rot: -0.15, phase: 3.0 },
+        { x: 196, y: 12, kind: 'candycane', rot: 0.3, flipX: true, phase: 3.7 },
+        { x: 192, y: 57, kind: 'star', rot: 0.22, sc: 0.88, phase: 4.4 },
+        { x: 284, y: 11, kind: 'bell', rot: -0.2, phase: 5.1 },
+        { x: 315, y: 18, kind: 'baubleGold', hang: true, rot: 0, phase: 5.7 },
+        { x: 312, y: 54, kind: 'stocking', rot: 0.22, phase: 6.2 }
+      ]
+  }),
+  drawFrame: ({ ctx, W, H, simTime, state }) => {
+    state.bokehOrbs.forEach(orb => {
+      const pulse = 0.55 + 0.45 * Math.sin(simTime * 0.9 + orb.phase);
+      const bx = orb.x * W;
+      const by = orb.y * H;
+      const alpha = 0.13 * pulse;
+      const grad = ctx.createRadialGradient(bx, by, 1, bx, by, orb.r);
+      grad.addColorStop(0, `rgba(${orb.color}, ${alpha.toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(bx, by, orb.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    state.sparkles.forEach(sp => {
+      const a = 0.08 + 0.28 * Math.pow(0.5 + 0.5 * Math.sin(simTime * 2.2 + sp.phase), 2);
+      ctx.beginPath();
+      ctx.arc(sp.x * W, sp.y * H, sp.r * 0.72, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(245, 208, 138, ${a.toFixed(3)})`;
+      ctx.fill();
+    });
+
+    drawWinterfestOrnaments(ctx, state.ornaments, simTime);
+  }
+});
+
+/**
+ * Starts the Winterfest canvas background loop.
+ *
+ * @param {HTMLElement} container
+ */
+function startWinterfestCanvas(container) {
+  winterfestLoop.start(container);
+}
+
+/**
+ * Stops the Winterfest canvas background loop.
+ */
+function stopWinterfestCanvas() {
+  winterfestLoop.stop();
+}
+
+function drawCornerFrost(ctx, cx, cy, sx, sy) {
+  ctx.beginPath();
+  ctx.moveTo(cx + sx * 3, cy + sy * 15);
+  ctx.lineTo(cx + sx * 3, cy + sy * 3);
+  ctx.lineTo(cx + sx * 15, cy + sy * 3);
+  ctx.moveTo(cx + sx * 3, cy + sy * 3);
+  ctx.lineTo(cx + sx * 11, cy + sy * 11);
+  ctx.moveTo(cx + sx * 7, cy + sy * 7);
+  ctx.lineTo(cx + sx * 12, cy + sy * 6);
+  ctx.moveTo(cx + sx * 7, cy + sy * 7);
+  ctx.lineTo(cx + sx * 6, cy + sy * 12);
+  ctx.stroke();
+}
+
+const frostbiteLoop = createSeasonalCanvasController({
+  canvasSelector: '.o-frostbite-canvas',
+  verticalClass: 'frostbite-v',
+  defaultDims: { hw: 330, hh: 70, vw: 164, vh: 106 },
+  createState: () => ({
+    flakes: createSnowFlakesPool(42)
+  }),
+  drawFrame: ({ ctx, W, H, dt, simTime, state }) => {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.24)';
+    ctx.lineWidth = 0.85;
+    drawCornerFrost(ctx, 0, 0, 1, 1);
+    drawCornerFrost(ctx, W, 0, -1, 1);
+    drawCornerFrost(ctx, 0, H, 1, -1);
+    drawCornerFrost(ctx, W, H, -1, -1);
+    ctx.restore();
+
+    drawSnowFlakes(ctx, state.flakes, 40, simTime, dt, W, H, true);
+  }
+});
+
+/**
+ * Starts the Frostbite crystal-snow canvas loop.
+ *
+ * @param {HTMLElement} container
+ */
+function startFrostbiteCanvas(container) {
+  frostbiteLoop.start(container);
+}
+
+/**
+ * Stops the Frostbite canvas loop.
+ */
+function stopFrostbiteCanvas() {
+  frostbiteLoop.stop();
+}
+
+const giftboxLoop = createSeasonalCanvasController({
+  canvasSelector: '.o-giftbox-canvas',
+  verticalClass: 'giftbox-v',
+  defaultDims: { hw: 330, hh: 70, vw: 164, vh: 106 },
+  createState: () => ({
+    dust: Array.from({ length: 32 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.55 + Math.random() * 0.95,
+      vy: 8 + Math.random() * 12,
+      alpha: 0.22 + Math.random() * 0.48,
+      phase: Math.random() * Math.PI * 2
+    }))
+  }),
+  drawFrame: ({ ctx, W, H, dt, simTime, state }) => {
+    state.dust.forEach(p => {
+      p.y += (p.vy * 0.65 * dt) / H;
+      if (p.y > 1.05) {
+        p.y = -0.05;
+        p.x = Math.random();
+      }
+      const shimmer = 0.55 + 0.45 * Math.sin(simTime * 1.8 + p.phase);
+      ctx.beginPath();
+      ctx.arc(p.x * W, p.y * H, p.r * 0.9, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(245, 208, 138, ${(p.alpha * shimmer).toFixed(3)})`;
+      ctx.fill();
+    });
+
+    const cycle = (simTime * 0.1) % 1;
+    if (cycle < 0.24) {
+      const t = cycle / 0.24;
+      const xCenter = -0.3 * W + t * (W * 1.6);
+      const grad = ctx.createLinearGradient(xCenter - 36, 0, xCenter + 36, H);
+      grad.addColorStop(0, 'rgba(245, 208, 138, 0)');
+      grad.addColorStop(0.5, 'rgba(255, 245, 210, 0.110)');
+      grad.addColorStop(1, 'rgba(245, 208, 138, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+});
+
+/**
+ * Starts the Gift Box gold-dust canvas loop.
+ *
+ * @param {HTMLElement} container
+ */
+function startGiftboxCanvas(container) {
+  giftboxLoop.start(container);
+}
+
+/**
+ * Stops the Gift Box canvas loop.
+ */
+function stopGiftboxCanvas() {
+  giftboxLoop.stop();
+}
+
+function drawXmasNightGroundCottageSnowman(ctx, W, H, isVertical, simTime) {
+  const groundHeight = isVertical ? 8 : 6;
+  const baseY = H - groundHeight;
+  const sx = isVertical ? W - 14 : W - 13;
+  const cx = isVertical ? 20 : 23;
+
+  const surfaceY = x => baseY
+    + 0.9 * Math.sin(x * 0.06)
+    + 0.45 * Math.sin(x * 0.17 + 1.3)
+    + 0.2 * Math.sin(x * 0.41 + 2.1)
+    - 2.0 * Math.exp(-Math.pow((x - sx) / 14, 2));
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 2) {
+    ctx.lineTo(x, surfaceY(x));
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+
+  const snowGrad = ctx.createLinearGradient(0, baseY - 3, 0, H);
+  snowGrad.addColorStop(0, 'rgba(241, 245, 249, 0.38)');
+  snowGrad.addColorStop(1, 'rgba(203, 213, 225, 0.30)');
+  ctx.fillStyle = snowGrad;
+  ctx.fill();
+
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 2) {
+    if (x === 0) ctx.moveTo(x, surfaceY(x));
+    else ctx.lineTo(x, surfaceY(x));
+  }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+
+  const cy = surfaceY(cx) + 1;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1.22, 1.22);
+  ctx.globalAlpha = 0.44;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  ctx.fillStyle = '#334155';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 0.7;
+  ctx.fillRect(-6.5, -17.5, 3, 5.5);
+  ctx.strokeRect(-6.5, -17.5, 3, 5.5);
+
+  for (let i = 0; i < 3; i++) {
+    const phase = (simTime * 0.45 + i * 0.33) % 1;
+    const py = -19.5 - phase * 7;
+    const px = -5.0 + Math.sin(phase * Math.PI * 2 + i) * 1.4;
+    const pr = 1.0 + phase * 1.1;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(226, 232, 240, ${(0.75 * (1 - phase)).toFixed(3)})`;
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#334155';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 0.8;
+  ctx.fillRect(-8, -9.5, 16, 9.5);
+  ctx.strokeRect(-8, -9.5, 16, 9.5);
+
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(-10.5, -9.2);
+  ctx.lineTo(0, -16.8);
+  ctx.lineTo(10.5, -9.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(241, 245, 249, 0.85)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-10.5, -9.2);
+  ctx.lineTo(0, -16.8);
+  ctx.lineTo(10.5, -9.2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-5.2, -5.5, 3.4, 5.5);
+
+  ctx.fillStyle = '#fde047';
+  ctx.fillRect(0.8, -6.8, 4.2, 4.0);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(2.9, -6.8);
+  ctx.lineTo(2.9, -2.8);
+  ctx.moveTo(0.8, -4.8);
+  ctx.lineTo(5.0, -4.8);
+  ctx.stroke();
+  ctx.restore();
+
+  const sy = surfaceY(sx) + 1;
+  const outlineColor = '#27272a';
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.scale(0.82, 0.82);
+  ctx.globalAlpha = 0.7;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  ctx.strokeStyle = '#3f2a17';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-5, -9);
+  ctx.lineTo(-11, -13.5);
+  ctx.moveTo(-9.2, -12.2);
+  ctx.lineTo(-9.6, -15.4);
+  ctx.moveTo(-9.2, -12.2);
+  ctx.lineTo(-12.6, -11.4);
+  ctx.moveTo(5, -9);
+  ctx.lineTo(11, -13.5);
+  ctx.moveTo(9.2, -12.2);
+  ctx.lineTo(9.6, -15.4);
+  ctx.moveTo(9.2, -12.2);
+  ctx.lineTo(12.6, -11.4);
+  ctx.stroke();
+
+  ctx.strokeStyle = outlineColor;
+  ctx.fillStyle = '#e5e7eb';
+  ctx.beginPath();
+  ctx.arc(0, -6.2, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -15.6, 4.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ef4444';
+  ctx.lineWidth = 0.7;
+  ctx.fillRect(-4.6, -12.4, 9.2, 2.1);
+  ctx.strokeRect(-4.6, -12.4, 9.2, 2.1);
+  ctx.beginPath();
+  ctx.moveTo(1.2, -10.6);
+  ctx.lineTo(3.7, -10.6);
+  ctx.lineTo(3.3, -6.4);
+  ctx.lineTo(0.9, -6.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = outlineColor;
+  ctx.beginPath();
+  ctx.moveTo(-0.6 + 0.6, -8.4);
+  ctx.arc(-0.6, -8.4, 0.6, 0, Math.PI * 2);
+  ctx.moveTo(-0.6 + 0.6, -6.0);
+  ctx.arc(-0.6, -6.0, 0.6, 0, Math.PI * 2);
+  ctx.moveTo(-0.6 + 0.6, -3.6);
+  ctx.arc(-0.6, -3.6, 0.6, 0, Math.PI * 2);
+  ctx.moveTo(-1.6 + 0.7, -16.6);
+  ctx.arc(-1.6, -16.6, 0.7, 0, Math.PI * 2);
+  ctx.moveTo(1.4 + 0.7, -16.6);
+  ctx.arc(1.4, -16.6, 0.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#f97316';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(0.2, -15.3);
+  ctx.lineTo(3.9, -14.6);
+  ctx.lineTo(0.2, -14.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(0, -19.6);
+  ctx.rotate(-0.14);
+  ctx.fillStyle = '#3b5f7d';
+  ctx.strokeStyle = outlineColor;
+  ctx.lineWidth = 0.8;
+  ctx.fillRect(-5.2, -0.8, 10.4, 1.6);
+  ctx.strokeRect(-5.2, -0.8, 10.4, 1.6);
+  ctx.fillRect(-3.4, -6.4, 6.8, 5.6);
+  ctx.strokeRect(-3.4, -6.4, 6.8, 5.6);
+  ctx.fillStyle = '#24425b';
+  ctx.fillRect(-3.4, -2.2, 6.8, 1.2);
+  ctx.restore();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawXmasNightSleighAndReindeer(ctx, W, isVertical, simTime, container) {
+  let ox = W * 0.36;
+  if (!isVertical) {
+    const badgeEl = container.querySelector('.o-rank-badge');
+    if (badgeEl && typeof badgeEl.getBoundingClientRect === 'function') {
+      const cRect = container.getBoundingClientRect();
+      const bRect = badgeEl.getBoundingClientRect();
+      const badgeRight = (bRect.width > 0 && cRect.width > 0) ? (bRect.right - cRect.left) : 0;
+      ox = badgeRight > 0 ? badgeRight + 2.5 : W * 0.48;
+    } else {
+      ox = W * 0.48;
+    }
+  }
+  const oy = (isVertical ? 44 : 15) + Math.sin(simTime * 1.1) * (isVertical ? 0.5 : 0.6);
+  const sc = isVertical ? 0.68 : 0.86;
+
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.rotate(-0.045);
+  ctx.scale(sc, sc);
+  ctx.globalAlpha = 0.52;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  ctx.strokeStyle = '#dbeafe';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(0, 5.5);
+  ctx.lineTo(17, 5.5);
+  ctx.quadraticCurveTo(21, 5.5, 20.5, 1.8);
+  ctx.moveTo(4, 5.5);
+  ctx.lineTo(4, 3.0);
+  ctx.moveTo(14, 5.5);
+  ctx.lineTo(14, 3.0);
+  ctx.stroke();
+
+  ctx.fillStyle = '#dbeafe';
+  ctx.beginPath();
+  ctx.moveTo(1, 0);
+  ctx.lineTo(0, -3.5);
+  ctx.quadraticCurveTo(4, -2.0, 8, -1.2);
+  ctx.lineTo(17.5, -2.5);
+  ctx.lineTo(16.5, 3.2);
+  ctx.lineTo(2, 3.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.arc(4.6, -3.3, 2.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.arc(10.8, -2.5, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#f1f5f9';
+  ctx.beginPath();
+  ctx.arc(11.0, -5.2, 1.75, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(12.1, -4.6, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(9.4, -6.2);
+  ctx.quadraticCurveTo(10.6, -10.2, 6.8, -8.4);
+  ctx.quadraticCurveTo(9.2, -7.2, 12.4, -6.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(9.2, -6.2);
+  ctx.lineTo(12.6, -6.2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(6.6, -8.3, 0.95, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(245, 208, 138, 0.7)';
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(13, -3.0);
+  ctx.lineTo(26, -3.1);
+  ctx.lineTo(40, -3.8);
+  ctx.lineTo(54, -4.5);
+  ctx.stroke();
+
+  const reindeerOffsets = [
+    { dx: 24, dy: -0.5, lead: false },
+    { dx: 38, dy: -1.3, lead: false },
+    { dx: 52, dy: -2.1, lead: true }
+  ];
+
+  reindeerOffsets.forEach(({ dx, dy, lead }) => {
+    ctx.save();
+    ctx.translate(dx, dy);
+
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = '#dbeafe';
+    ctx.beginPath();
+    ctx.ellipse(3.6, -2.7, 3.6, 1.45, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(-0.2, -3.2, 0.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(6.2, -3.1);
+    ctx.lineTo(7.8, -5.0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(8.2, -5.2, 1.35, 0, Math.PI * 2);
+    ctx.arc(9.3, -4.9, 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(7.4, -6.0);
+    ctx.lineTo(6.6, -6.9);
+    ctx.stroke();
+
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(1.2, -1.7);
+    ctx.lineTo(-0.8, 0.4);
+    ctx.moveTo(2.0, -1.7);
+    ctx.lineTo(0.8, 0.7);
+    ctx.moveTo(5.6, -2.0);
+    ctx.lineTo(7.8, -0.2);
+    ctx.moveTo(4.9, -1.9);
+    ctx.lineTo(6.4, 0.6);
+    ctx.stroke();
+
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(7.8, -6.3);
+    ctx.lineTo(7.3, -8.5);
+    ctx.moveTo(7.6, -7.4);
+    ctx.lineTo(6.4, -7.9);
+    ctx.moveTo(8.5, -6.3);
+    ctx.lineTo(9.0, -8.3);
+    ctx.moveTo(8.7, -7.3);
+    ctx.lineTo(9.9, -7.7);
+    ctx.stroke();
+
+    if (lead) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(10.1, -5.0, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+function drawXmasNightStreetLamp(ctx, W, H, isVertical, simTime, container) {
+  let divX = W * 0.525;
+  let divY = H * 0.5;
+  const dividerEl = container.querySelector(isVertical ? '.o-divider-h' : '.o-divider');
+  if (
+    dividerEl &&
+    typeof dividerEl.getBoundingClientRect === 'function' &&
+    typeof container.getBoundingClientRect === 'function'
+  ) {
+    const cRect = container.getBoundingClientRect();
+    const dRect = dividerEl.getBoundingClientRect();
+    if (dRect.width > 0 && cRect.width > 0) {
+      divX = (dRect.left + dRect.width / 2) - cRect.left;
+    }
+    if (dRect.height > 0 && cRect.height > 0) {
+      divY = (dRect.top + dRect.height / 2) - cRect.top;
+    }
+  }
+
+  if (isVertical) {
+    const pulse = 0.8 + 0.2 * Math.sin(simTime * 2.4);
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    const halo = ctx.createRadialGradient(W * 0.5, divY, 0.5, W * 0.5, divY, 5.5);
+    halo.addColorStop(0, `rgba(254, 240, 138, ${(0.36 * pulse).toFixed(3)})`);
+    halo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, divY, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(W * 0.5, divY, 1.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#fef9c3';
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  const groundY = (H - 6) +
+    0.9 * Math.sin(divX * 0.06) +
+    0.45 * Math.sin(divX * 0.17 + 1.3) +
+    0.2 * Math.sin(divX * 0.41 + 2.1) +
+    0.5;
+  const pulse = 0.82 + 0.18 * Math.sin(simTime * 2.2);
+  const postH = Math.max(4, groundY - 37.5);
+
+  ctx.save();
+  const halo = ctx.createRadialGradient(divX, 29.5, 0.8, divX, 29.5, 12);
+  halo.addColorStop(0, `rgba(254, 240, 138, ${(0.28 * pulse).toFixed(3)})`);
+  halo.addColorStop(0.55, `rgba(251, 191, 36, ${(0.075 * pulse).toFixed(3)})`);
+  halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(divX, 29.5, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = 0.72;
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(divX - 2.6, groundY - 1.8, 5.2, 2.0);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(divX - 1.6, groundY - 4.0, 3.2, 2.4);
+
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(divX - 0.75, 33.5, 1.5, postH);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.fillRect(divX - 0.5, 33.5, 0.55, postH);
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(divX - 3.2, 35.1, 6.4, 0.9);
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(divX, 35.5, 1.05, 0, Math.PI * 2);
+  ctx.fill();
+
+  const glassGrad = ctx.createLinearGradient(divX, 26.8, divX, 33.2);
+  glassGrad.addColorStop(0, '#fef9c3');
+  glassGrad.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = glassGrad;
+  ctx.beginPath();
+  ctx.moveTo(divX - 2.6, 26.8);
+  ctx.lineTo(divX + 2.6, 26.8);
+  ctx.lineTo(divX + 1.8, 33.2);
+  ctx.lineTo(divX - 1.8, 33.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 0.65;
+  ctx.stroke();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(divX - 3.3, 26.8);
+  ctx.lineTo(divX, 24.5);
+  ctx.lineTo(divX + 3.3, 26.8);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+  ctx.lineWidth = 0.85;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(divX - 2.4, 25.9);
+  ctx.quadraticCurveTo(divX, 24.2, divX + 2.4, 25.9);
+  ctx.stroke();
+  ctx.restore();
+}
+
+const xmasNightLoop = createSeasonalCanvasController({
+  canvasSelector: '.o-xmas-night-canvas',
+  verticalClass: 'xmas-night-v',
+  defaultDims: { hw: 330, hh: 70, vw: 164, vh: 106 },
+  createState: () => ({
+    stars: Array.from({ length: 28 }, () => ({
+      x: Math.random(),
+      y: 0.06 + Math.random() * 0.66,
+      r: 0.45 + Math.random() * 0.45,
+      baseAlpha: 0.25 + Math.random() * 0.45,
+      freq: 0.7 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2
+    })),
+    flakes: createSnowFlakesPool(42)
+  }),
+  drawFrame: ({ ctx, W, H, isVertical, dt, simTime, state, container }) => {
+    state.stars.forEach(star => {
+      const twinkle = 0.55 + 0.45 * Math.sin(simTime * star.freq + star.phase);
+      ctx.beginPath();
+      ctx.arc(star.x * W, star.y * H, star.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(248, 250, 252, ${(star.baseAlpha * twinkle).toFixed(3)})`;
+      ctx.fill();
+    });
+
+    drawXmasNightSleighAndReindeer(ctx, W, isVertical, simTime, container);
+    drawXmasNightGroundCottageSnowman(ctx, W, H, isVertical, simTime);
+    drawXmasNightStreetLamp(ctx, W, H, isVertical, simTime, container);
+    drawSnowFlakes(ctx, state.flakes, 38, simTime, dt, W, H, false);
+  }
+});
+
+/**
+ * Starts the Xmas Night sky, sleigh, cottage, snowman, and snow canvas loop.
+ *
+ * @param {HTMLElement} container
+ */
+function startXmasNightCanvas(container) {
+  xmasNightLoop.start(container);
+}
+
+/**
+ * Stops the Xmas Night canvas loop.
+ */
+function stopXmasNightCanvas() {
+  xmasNightLoop.stop();
+}
+
+function drawNativityAngel(ctx, x, y, sc, phase, simTime) {
+  const bob = Math.sin(simTime * 1.3 + phase) * 0.7;
+  const flap = Math.sin(simTime * 2.4 + phase) * 0.12;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = '#e0e7ff';
+  [-1, 1].forEach(side => {
+    ctx.save();
+    ctx.rotate(side * (0.35 + flap));
+    ctx.beginPath();
+    ctx.moveTo(0, -1);
+    ctx.quadraticCurveTo(side * 6, -6, side * 7.5, -1.5);
+    ctx.quadraticCurveTo(side * 5, -0.5, side * 1, 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.moveTo(-1.6, -1);
+  ctx.lineTo(1.6, -1);
+  ctx.lineTo(3.2, 6);
+  ctx.quadraticCurveTo(0, 7, -3.2, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#fde7c8';
+  ctx.beginPath();
+  ctx.arc(0, -3, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#fde68a';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.ellipse(0, -5.4, 1.9, 0.7, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fcd34d';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(1.2, -2.4);
+  ctx.lineTo(5.6, -4.6);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fcd34d';
+  ctx.beginPath();
+  ctx.moveTo(5.2, -5.4);
+  ctx.lineTo(6.8, -5.0);
+  ctx.lineTo(6.0, -3.8);
+  ctx.closePath();
+  ctx.fill();
+
+  const t = (simTime * 0.35 + phase) % 1;
+  const nx = 7 + t * 8;
+  const ny = -4 - t * 6;
+  const noteColor = `rgba(253, 230, 138, ${(0.95 * (1 - t)).toFixed(3)})`;
+  ctx.save();
+  ctx.globalAlpha = 0.78;
+  ctx.fillStyle = noteColor;
+  ctx.beginPath();
+  ctx.ellipse(nx, ny, 1.25, 0.95, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = noteColor;
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(nx + 1.1, ny);
+  ctx.lineTo(nx + 1.1, ny - 3.8);
+  ctx.lineTo(nx + 2.6, ny - 3.0);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawNativityMage(ctx, x, baseY, sc, robe, phase, simTime) {
+  const step = Math.sin(simTime * 3.2 + phase);
+  ctx.save();
+  ctx.translate(x, baseY - Math.abs(step) * 0.5);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = robe;
+  ctx.beginPath();
+  ctx.moveTo(-1.8, -11);
+  ctx.lineTo(1.6, -11);
+  ctx.lineTo(4.2, 0);
+  ctx.lineTo(-4.0, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#fde68a';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-4, 0);
+  ctx.lineTo(4.2, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = '#f1d3b0';
+  ctx.beginPath();
+  ctx.arc(0.3, -12.8, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fcd34d';
+  ctx.beginPath();
+  ctx.moveTo(-1.5, -14.2);
+  ctx.lineTo(-1.5, -16.4);
+  ctx.lineTo(-0.7, -15.2);
+  ctx.lineTo(0.3, -16.8);
+  ctx.lineTo(1.2, -15.2);
+  ctx.lineTo(2.0, -16.4);
+  ctx.lineTo(2.0, -14.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.fillRect(2.4, -8.4, 2.6, 2.2);
+
+  ctx.strokeStyle = '#a8a29e';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-3.2, 0.2);
+  ctx.lineTo(-2.4 + step * 0.4, -14.5);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawNativitySheep(ctx, x, baseY, sc) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(-2, -3.2, 2.0, 0, Math.PI * 2);
+  ctx.arc(0, -3.8, 2.2, 0, Math.PI * 2);
+  ctx.arc(2, -3.2, 2.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#57534e';
+  ctx.beginPath();
+  ctx.ellipse(4.0, -3.8, 1.3, 1.0, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#57534e';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(-1.6, -1.4);
+  ctx.lineTo(-1.6, 0);
+  ctx.moveTo(1.6, -1.4);
+  ctx.lineTo(1.6, 0);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawNativityStable(ctx, cx, baseY, sc, tw) {
+  ctx.save();
+  ctx.translate(cx, baseY);
+  ctx.scale(sc, sc);
+
+  ctx.strokeStyle = '#d6b98c';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-15, 0);
+  ctx.lineTo(-15, -17);
+  ctx.moveTo(15, 0);
+  ctx.lineTo(15, -17);
+  ctx.stroke();
+
+  const innerGlow = ctx.createRadialGradient(0, -6, 1, 0, -6, 16);
+  innerGlow.addColorStop(0, `rgba(253, 230, 138, ${(0.35 * tw).toFixed(3)})`);
+  innerGlow.addColorStop(1, 'rgba(253, 230, 138, 0)');
+  ctx.fillStyle = innerGlow;
+  ctx.fillRect(-15, -17, 30, 17);
+
+  ctx.fillStyle = '#c8a676';
+  ctx.beginPath();
+  ctx.moveTo(-19, -16);
+  ctx.lineTo(0, -24);
+  ctx.lineTo(19, -16);
+  ctx.lineTo(17, -14.5);
+  ctx.lineTo(0, -21.5);
+  ctx.lineTo(-17, -14.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#a8a29e';
+  ctx.beginPath();
+  ctx.ellipse(-13, -13.2, 2.2, 1.4, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-15, -12.4, 1.2, 1.0, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-12, -14.4);
+  ctx.lineTo(-11.6, -17);
+  ctx.lineTo(-11, -14.6);
+  ctx.closePath();
+  ctx.moveTo(-13, -14.5);
+  ctx.lineTo(-13.2, -17.1);
+  ctx.lineTo(-12.4, -14.6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#93c5fd';
+  ctx.beginPath();
+  ctx.moveTo(-11, 0);
+  ctx.quadraticCurveTo(-11.5, -6, -9, -9);
+  ctx.quadraticCurveTo(-7, -10.5, -6, -8);
+  ctx.lineTo(-5, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#f1d3b0';
+  ctx.beginPath();
+  ctx.arc(-8.2, -9.6, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#bfdbfe';
+  ctx.beginPath();
+  ctx.arc(-8.4, -9.9, 1.9, Math.PI * 0.9, Math.PI * 2.1);
+  ctx.fill();
+
+  ctx.fillStyle = '#a47a4a';
+  ctx.beginPath();
+  ctx.moveTo(-4, -1);
+  ctx.lineTo(4, -1);
+  ctx.lineTo(5.5, -4.2);
+  ctx.lineTo(-5.5, -4.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#a47a4a';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-3.5, -1);
+  ctx.lineTo(-4.5, 0);
+  ctx.moveTo(3.5, -1);
+  ctx.lineTo(4.5, 0);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fcd34d';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-4.8, -4.4);
+  ctx.lineTo(-2.2, -4.4);
+  ctx.moveTo(-1.2, -4.4);
+  ctx.lineTo(1.6, -4.4);
+  ctx.moveTo(2.4, -4.4);
+  ctx.lineTo(4.8, -4.4);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff7ed';
+  ctx.beginPath();
+  ctx.ellipse(0, -5.2, 3.0, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-2.4, -5.6, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  const babyGlow = ctx.createRadialGradient(-2.4, -5.8, 0.5, -2.4, -5.8, 4.5);
+  babyGlow.addColorStop(0, `rgba(254, 243, 199, ${(0.8 * tw).toFixed(3)})`);
+  babyGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+  ctx.fillStyle = babyGlow;
+  ctx.beginPath();
+  ctx.arc(-2.4, -5.8, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#d6b98c';
+  ctx.beginPath();
+  ctx.moveTo(7, -12);
+  ctx.lineTo(9.6, -12);
+  ctx.lineTo(11.8, 0);
+  ctx.lineTo(5.6, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#f1d3b0';
+  ctx.beginPath();
+  ctx.arc(8.4, -13.6, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#a8a29e';
+  ctx.beginPath();
+  ctx.arc(8.6, -12.6, 1.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#a47a4a';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(12.6, 0);
+  ctx.lineTo(12.2, -16.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(11.4, -16.5, 0.8, 0, Math.PI, true);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+const silentNightLoop = createSeasonalCanvasController({
+  canvasSelector: '.o-silent-night-canvas',
+  verticalClass: 'silent-night-v',
+  defaultDims: { hw: 330, hh: 70, vw: 164, vh: 106 },
+  createState: () => ({
+    stars: Array.from({ length: 22 }, () => ({
+      x: Math.random(),
+      y: 0.04 + Math.random() * 0.5,
+      r: 0.4 + Math.random() * 0.45,
+      baseAlpha: 0.22 + Math.random() * 0.4,
+      freq: 0.6 + Math.random() * 1.3,
+      phase: Math.random() * Math.PI * 2
+    }))
+  }),
+  drawFrame: ({ ctx, W, H, isVertical, simTime, state }) => {
+    const tw = 0.75 + 0.25 * Math.sin(simTime * 1.6);
+
+    state.stars.forEach(s => {
+      const twinkle = 0.55 + 0.45 * Math.sin(simTime * s.freq + s.phase);
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(254, 249, 231, ${(s.baseAlpha * twinkle).toFixed(3)})`;
+      ctx.fill();
+    });
+
+    const sx = isVertical ? W * 0.5 : W * 0.57;
+    const sy = isVertical ? 6 : 7;
+    const stableX = isVertical ? W - 26 : W - 26.5;
+    const fsc = isVertical ? 0.72 : 1;
+
+    const groundTop = H - (isVertical ? 9 : 7);
+    const duneY = x => groundTop + 1.4 * Math.sin(x * 0.035 + 0.6) + 0.7 * Math.sin(x * 0.11 + 1.9);
+
+    const roofY = duneY(stableX) - 23 * fsc;
+    const beamGrad = ctx.createLinearGradient(sx, sy, stableX, roofY);
+    beamGrad.addColorStop(0, 'rgba(253, 230, 138, 0.080)');
+    beamGrad.addColorStop(1, 'rgba(253, 230, 138, 0.02)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(stableX - 9 * fsc, roofY);
+    ctx.lineTo(stableX + 9 * fsc, roofY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 2) {
+      ctx.lineTo(x, duneY(x));
+    }
+    ctx.lineTo(W, duneY(W));
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    const duneGrad = ctx.createLinearGradient(0, groundTop - 2, 0, H);
+    duneGrad.addColorStop(0, 'rgba(120, 86, 52, 0.42)');
+    duneGrad.addColorStop(1, 'rgba(74, 52, 32, 0.55)');
+    ctx.fillStyle = duneGrad;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 2) {
+      if (x === 0) ctx.moveTo(x, duneY(x));
+      else ctx.lineTo(x, duneY(x));
+    }
+    ctx.lineTo(W, duneY(W));
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.22)';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (isVertical) {
+      drawNativityAngel(ctx, 10, 10, 0.58, 0, simTime);
+      drawNativityAngel(ctx, 24, 6.5, 0.55, 1.7, simTime);
+      drawNativityAngel(ctx, 39, 9.5, 0.52, 3.1, simTime);
+      drawNativityAngel(ctx, 53, 13.5, 0.48, 4.4, simTime);
+    } else {
+      drawNativityAngel(ctx, 10, 9, 0.75, 0, simTime);
+      drawNativityAngel(ctx, 27, 6, 0.7, 1.7, simTime);
+      drawNativityAngel(ctx, 45, 8, 0.68, 3.1, simTime);
+      drawNativityAngel(ctx, 62, 12, 0.62, 4.4, simTime);
+    }
+
+    const magiX = isVertical ? [W * 0.10, W * 0.195, W * 0.29] : [W * 0.44, W * 0.48, W * 0.52];
+    const magiSc = isVertical ? 0.72 : 0.95;
+    const magiRobes = ['#c4b5fd', '#fca5a5', '#93c5fd'];
+    const magiPhases = [0, 1.1, 2.2];
+    magiX.forEach((mx, i) => {
+      drawNativityMage(ctx, mx, duneY(mx) + 0.5, magiSc, magiRobes[i], magiPhases[i], simTime);
+    });
+
+    drawNativitySheep(ctx, stableX - 25 * fsc, duneY(stableX - 25 * fsc) + 0.3, 0.9 * fsc);
+    drawNativitySheep(ctx, stableX - 31 * fsc, duneY(stableX - 31 * fsc) + 0.3, 0.65 * fsc);
+
+    drawNativityStable(ctx, stableX, duneY(stableX) + 0.5, fsc, tw);
+    ctx.restore();
+
+    const starGlow = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, 10);
+    starGlow.addColorStop(0, `rgba(254, 243, 199, ${(0.55 * tw).toFixed(3)})`);
+    starGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    ctx.fillStyle = starGlow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(255, 251, 235, ${(0.9 * tw).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 4.5);
+    ctx.quadraticCurveTo(sx + 0.6, sy - 0.6, sx + 3.6, sy);
+    ctx.quadraticCurveTo(sx + 0.6, sy + 0.6, sx, sy + 7.5);
+    ctx.quadraticCurveTo(sx - 0.6, sy + 0.6, sx - 3.6, sy);
+    ctx.quadraticCurveTo(sx - 0.6, sy - 0.6, sx, sy - 4.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+});
+
+/**
+ * Starts the Silent Night nativity scene canvas loop.
+ *
+ * @param {HTMLElement} container
+ */
+function startSilentNightCanvas(container) {
+  silentNightLoop.start(container);
+}
+
+/**
+ * Stops the Silent Night canvas loop.
+ */
+function stopSilentNightCanvas() {
+  silentNightLoop.stop();
+}
+
+const rankSnowLoop = createSeasonalCanvasController({
+  canvasSelector: '.o-rank-snow-canvas',
+  verticalClass: 'xmas-night-v',
+  defaultDims: { hw: 96, hh: 24, vw: 96, vh: 24 },
+  useParentBox: true,
+  createState: () => ({
+    flakes: Array.from({ length: 18 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.55 + Math.random() * 0.65,
+      vy: 14 + Math.random() * 11,
+      alpha: 0.34 + Math.random() * 0.44,
+      phase: Math.random() * Math.PI * 2
+    }))
+  }),
+  drawFrame: ({ ctx, W, H, dt, simTime, state, container }) => {
+    const isSilentNight = container.classList.contains('silent-night-h') || container.classList.contains('silent-night-v');
+    state.flakes.forEach(flake => {
+      if (isSilentNight) {
+        flake.y -= (flake.vy * 0.25 * dt) / H;
+        if (flake.y < -0.08) {
+          flake.y = 1.08;
+          flake.x = Math.random();
+        }
+        const px = flake.x * W + Math.sin(simTime * 1.8 + flake.phase) * 1.5;
+        const py = flake.y * H;
+        const alpha = Math.max(0, flake.alpha * (0.45 + 0.55 * Math.sin(simTime * 2.2 + flake.phase)));
+        ctx.beginPath();
+        ctx.arc(px, py, flake.r * 0.85, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(253, 230, 138, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      } else {
+        flake.y += (flake.vy * dt) / H;
+        if (flake.y > 1.08) {
+          flake.y = -0.08;
+          flake.x = Math.random();
+        }
+        const px = flake.x * W + Math.sin(simTime * 1.8 + flake.phase) * 1.5;
+        const py = flake.y * H;
+        ctx.beginPath();
+        ctx.arc(px, py, flake.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(flake.alpha * 0.8).toFixed(3)})`;
+        ctx.fill();
+      }
+    });
+  }
+});
+
+/**
+ * Starts micro snow across the Unreal rank badge on Xmas Night.
+ *
+ * @param {HTMLElement} container
+ */
+function startRankSnowCanvas(container) {
+  rankSnowLoop.start(container);
+}
+
+/**
+ * Stops the rank badge micro snow loop.
+ */
+function stopRankSnowCanvas() {
+  rankSnowLoop.stop();
+}
 // ─────────────────────────────────────────────────────────────────────────────
 
 function updateOverlay(data) {
@@ -2352,10 +4147,10 @@ function updateOverlay(data) {
 
   const rankNumMatch = rank.match(/#(\d+)/);
   const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
-  if (rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari')) rankClass += ' rank-elite-500';
+  if (rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn')) rankClass += ' rank-elite-500';
 
   // Resolve layout-specific crown colors
-  let crownStroke = '#fbbf24'; // Default gold (Hibari / Simplified)
+  let crownStroke = '#fbbf24'; // Default gold (NCN / Simplified)
   let crownFill = 'rgba(251, 191, 36, 0.15)';
   let crownGlow = 'rgba(251, 191, 36, 0.5)';
 
@@ -2375,11 +4170,20 @@ function updateOverlay(data) {
     crownStroke = '#4ade80'; // Lightning neon green
     crownFill = 'rgba(74, 222, 128, 0.15)';
     crownGlow = 'rgba(74, 222, 128, 0.5)';
+  } else if (isSeasonalTheme(ACTIVE_LAYOUT)) {
+    crownStroke = '#fde68a';
+    crownFill = '#f5d08a';
+    crownGlow = 'rgba(245, 208, 138, 0.72)';
   }
+
+  const iconShape = isSeasonalTheme(ACTIVE_LAYOUT)
+    ? '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'
+    : '<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>';
+  const iconStrokeWidth = isSeasonalTheme(ACTIVE_LAYOUT) ? '1.6' : '2';
 
   // Special styling for Number 1
   const isNumberOne = /^#1\b/.test(rank);
-  const crownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const crownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="${iconStrokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;">${iconShape}</svg>`;
   const rankDisplay = isNumberOne ? `<span class="o-rank-icon">${crownSvg}</span> ${rank}` : rank;
 
   let gainHtml = '';
@@ -2445,7 +4249,7 @@ function updateOverlay(data) {
     }
   }
 
-  const isElite500 = rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari');
+  const isElite500 = rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn');
   const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 };
   // All layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
   // rank and ELO must come from the same source (ranked_stats) so the viewer unit is
@@ -2457,7 +4261,7 @@ function updateOverlay(data) {
   // preserving the Oli API snapshot which updates faster than the 5-min LB cron.
   const snapshotRank = data.headerRank || rank;
   const snapshotIsNumberOne = /^#1\b/.test(snapshotRank);
-  const snapshotCrownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const snapshotCrownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="${iconStrokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;">${iconShape}</svg>`;
   const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">${snapshotCrownSvg}</span> ${snapshotRank}` : snapshotRank;
   let snapshotRankClass = 'rank-unreal';
   const snapshotRankLower = snapshotRank.toLowerCase();
@@ -2468,7 +4272,7 @@ function updateOverlay(data) {
 
   const snapshotRankNumMatch = snapshotRank.match(/#(\d+)/);
   const snapshotRankNumVal = snapshotRankNumMatch ? parseInt(snapshotRankNumMatch[1], 10) : null;
-  if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari')) snapshotRankClass += ' rank-elite-500';
+  if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn')) snapshotRankClass += ' rank-elite-500';
 
   // eloNeeded must be recalculated with snapshotElo for all layouts.
   // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
@@ -2483,7 +4287,7 @@ function updateOverlay(data) {
     }
   }
 
-  const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('hibari');
+  const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn');
   // Suppress daily gain (+0 TODAY) when player has no tracked ELO (outside ~top 1000)
   const effectiveGainHtml = (!snapshotElo || snapshotElo === 0) ? '' : gainHtml;
   const simplifiedPayload = { ...payload, currentElo: snapshotElo, promotionProgression: data.promotionProgression ?? null, gainHtml: effectiveGainHtml, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
@@ -2504,9 +4308,27 @@ function updateOverlay(data) {
       stopLightningCanvas();
       stopRankElectricCanvas();
     }
+    if (!ACTIVE_LAYOUT.startsWith('winterfest')) {
+      stopWinterfestCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('frostbite')) {
+      stopFrostbiteCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('giftbox')) {
+      stopGiftboxCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('xmas-night')) {
+      stopXmasNightCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('silent-night')) {
+      stopSilentNightCanvas();
+    }
+    if (!ACTIVE_LAYOUT.startsWith('xmas-night') && !ACTIVE_LAYOUT.startsWith('silent-night')) {
+      stopRankSnowCanvas();
+    }
 
-    if (ACTIVE_LAYOUT === 'hibari-v') {
-      renderHibariV(container, simplifiedPayload);
+    if (ACTIVE_LAYOUT === 'ncn-v') {
+      renderNcnV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-h') {
       renderSimplifiedH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-v') {
@@ -2527,8 +4349,28 @@ function updateOverlay(data) {
       renderLamboV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'lambo-h') {
       renderLamboH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'winterfest-h') {
+      renderWinterfestH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'winterfest-v') {
+      renderWinterfestV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'frostbite-h') {
+      renderFrostbiteH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'frostbite-v') {
+      renderFrostbiteV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'giftbox-h') {
+      renderGiftboxH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'giftbox-v') {
+      renderGiftboxV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'xmas-night-h') {
+      renderXmasNightH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'xmas-night-v') {
+      renderXmasNightV(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'silent-night-h') {
+      renderSilentNightH(container, simplifiedPayload);
+    } else if (ACTIVE_LAYOUT === 'silent-night-v') {
+      renderSilentNightV(container, simplifiedPayload);
     } else {
-      renderHibariH(container, simplifiedPayload);
+      renderNcnH(container, simplifiedPayload);
     }
   }
 
@@ -2686,6 +4528,12 @@ document.addEventListener('visibilitychange', () => {
     stopRankFlameCanvas();
     stopLightningCanvas();
     stopRankElectricCanvas();
+    stopWinterfestCanvas();
+    stopFrostbiteCanvas();
+    stopGiftboxCanvas();
+    stopXmasNightCanvas();
+    stopSilentNightCanvas();
+    stopRankSnowCanvas();
   } else {
     // Resume canvas loops immediately if active layout is Gokudera/Yamamoto/Tsuna/Lambo
     if (container) {
@@ -2699,6 +4547,18 @@ document.addEventListener('visibilitychange', () => {
       } else if (ACTIVE_LAYOUT.startsWith('lambo')) {
         startLightningCanvas(container);
         if (container.querySelector('.o-rank-electric-canvas')) startRankElectricCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('winterfest')) {
+        startWinterfestCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('frostbite')) {
+        startFrostbiteCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('giftbox')) {
+        startGiftboxCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('xmas-night')) {
+        startXmasNightCanvas(container);
+        if (container.querySelector('.o-rank-snow-canvas')) startRankSnowCanvas(container);
+      } else if (ACTIVE_LAYOUT.startsWith('silent-night')) {
+        startSilentNightCanvas(container);
+        if (container.querySelector('.o-rank-snow-canvas')) startRankSnowCanvas(container);
       }
     }
 
@@ -2798,6 +4658,28 @@ window.startLightningCanvas = startLightningCanvas;
 window.stopLightningCanvas = stopLightningCanvas;
 window.startRankElectricCanvas = startRankElectricCanvas;
 window.stopRankElectricCanvas = stopRankElectricCanvas;
+window.renderWinterfestH = renderWinterfestH;
+window.renderWinterfestV = renderWinterfestV;
+window.renderFrostbiteH = renderFrostbiteH;
+window.renderFrostbiteV = renderFrostbiteV;
+window.renderGiftboxH = renderGiftboxH;
+window.renderGiftboxV = renderGiftboxV;
+window.renderXmasNightH = renderXmasNightH;
+window.renderXmasNightV = renderXmasNightV;
+window.startWinterfestCanvas = startWinterfestCanvas;
+window.stopWinterfestCanvas = stopWinterfestCanvas;
+window.startFrostbiteCanvas = startFrostbiteCanvas;
+window.stopFrostbiteCanvas = stopFrostbiteCanvas;
+window.startGiftboxCanvas = startGiftboxCanvas;
+window.stopGiftboxCanvas = stopGiftboxCanvas;
+window.startXmasNightCanvas = startXmasNightCanvas;
+window.stopXmasNightCanvas = stopXmasNightCanvas;
+window.renderSilentNightH = renderSilentNightH;
+window.renderSilentNightV = renderSilentNightV;
+window.startSilentNightCanvas = startSilentNightCanvas;
+window.stopSilentNightCanvas = stopSilentNightCanvas;
+window.startRankSnowCanvas = startRankSnowCanvas;
+window.stopRankSnowCanvas = stopRankSnowCanvas;
 window.getRandomInterval = getRandomInterval;
 window.restoreLastValidState = restoreLastValidState;
 window.isStreamingActive = isStreamingActive;
