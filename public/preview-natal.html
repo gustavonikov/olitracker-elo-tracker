@@ -570,6 +570,18 @@
       background: linear-gradient(to bottom, transparent, rgba(254, 240, 138, 0.9), transparent);
       animation: noel-scan-v 3.4s infinite ease-in-out;
     }
+    .theme-noel.noel-div-dust .o-divider {
+      height: 36px;
+      align-self: flex-end;
+      margin: 0 6px 8px 6px;
+      background: linear-gradient(to bottom, rgba(254, 240, 138, 0.45), rgba(226, 232, 240, 0.42), transparent);
+    }
+    .theme-noel.noel-div-lamp .o-divider {
+      background: transparent;
+    }
+    .theme-noel.noel-div-lamp .o-divider::after {
+      display: none;
+    }
     .theme-noel .o-divider-h {
       overflow: hidden;
       background: linear-gradient(to right, transparent, rgba(226, 232, 240, 0.55), transparent);
@@ -890,6 +902,13 @@
         <span class="sub-picker-label">Frostbite:</span>
         <button class="btn" id="btnFrostAurora" type="button">Aurora: Desligada</button>
       </div>
+
+      <div class="sub-picker" id="noelPicker">
+        <span class="toolbar-sep"></span>
+        <span class="sub-picker-label">Xmas Night:</span>
+        <button class="btn" id="btnNoelDust" type="button">1. Poeira Mágica</button>
+        <button class="btn active" id="btnNoelLamp" type="button">2. Lampião</button>
+      </div>
     </div>
 
     <div class="grid">
@@ -923,7 +942,7 @@
           <li><strong>1. Winterfest:</strong> fundo verde pinheiro escuro sóbrio (<code>#03130a</code> → <code>#0a2c17</code>) com piscas no divisor, bokeh quente e 6 tipos de enfeites tradicionais de árvore (bengala doce, sininho, meia, estrela, lacinho e bolas) ao redor do card.</li>
           <li><strong>2. Frostbite:</strong> travado em <strong>Gelo Cristal</strong> no <code>UNREAL</code> e sem aurora boreal por padrão (botão na barra para comparar com/sem aurora), mantendo geada nos cantos, estalactite e flocos.</li>
           <li><strong>3. Gift Box:</strong> travado no padrão <strong>Dourado Metálico</strong> com laço clássico alinhado na fita, poeira dourada e reflexo metálico.</li>
-          <li><strong>4. Xmas Night:</strong> céu noturno com estrelas, casinha ampliada c/ chaminé e fumaça à esquerda, Papai Noel de gorro vermelho e barba branca no trenó com 3 renas fofinhas logo após o <code>UNREAL</code>, e chão de neve + boneco proporcional na base.</li>
+          <li><strong>4. Xmas Night:</strong> céu noturno com estrelas, casinha ampliada c/ chaminé e fumaça à esquerda, Papai Noel de gorro vermelho e barba branca no trenó com 3 renas fofinhas logo após o <code>UNREAL</code>, lampião vitoriano nevado no divisor e chão de neve + boneco proporcional na base.</li>
           <li><strong>5. Silent Night (Presépio):</strong> céu de deserto índigo → areia, 4 anjos cantando à esquerda, estrela de Belém logo após o divisor com feixe até a manjedoura, 3 reis magos caminhando no meio e presépio à direita (Maria, José, Menino Jesus, burrinho e ovelhas).</li>
         </ul>
       </div>
@@ -937,6 +956,7 @@
     isNumberOne: false,
     isNegativeGain: false,
     frostAurora: false,
+    noelDivider: 'lamp',
     paused: false,
     zoom: 2.5,
     density: 1.0,
@@ -955,6 +975,9 @@
 
   const frostPicker = document.getElementById('frostPicker');
   const btnFrostAurora = document.getElementById('btnFrostAurora');
+  const noelPicker = document.getElementById('noelPicker');
+  const btnNoelDust = document.getElementById('btnNoelDust');
+  const btnNoelLamp = document.getElementById('btnNoelLamp');
 
   const STAR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="rgba(245, 208, 138, 0.25)" stroke="#f5d08a" stroke-width="2" stroke-linejoin="round" style="width:0.95em;height:0.95em;filter:drop-shadow(0 0 6px rgba(245,208,138,0.75));"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 
@@ -1024,6 +1047,14 @@
     phase: Math.random() * Math.PI * 2
   }));
 
+  const noelMagicDust = Array.from({ length: 16 }, () => ({
+    t: Math.random(),
+    spread: (Math.random() - 0.5) * 6,
+    r: 0.45 + Math.random() * 0.7,
+    speed: 0.28 + Math.random() * 0.25,
+    phase: Math.random() * Math.PI * 2
+  }));
+
   function updateDomState() {
     preview.classList.toggle('layout-h', !state.isVertical);
     preview.classList.toggle('layout-v', state.isVertical);
@@ -1035,9 +1066,12 @@
       'theme-silent-night'
     );
     preview.classList.add(`theme-${state.theme}`);
+    preview.classList.toggle('noel-div-dust', state.theme === 'noel' && state.noelDivider === 'dust');
+    preview.classList.toggle('noel-div-lamp', state.theme === 'noel' && state.noelDivider === 'lamp');
 
     dividerEl.className = state.isVertical ? 'o-divider-h' : 'o-divider';
     frostPicker.classList.toggle('visible', state.theme === 'frostbite');
+    noelPicker.classList.toggle('visible', state.theme === 'noel');
 
     const rankIcon = document.getElementById('rankIcon');
     const rankText = document.getElementById('rankText');
@@ -1466,13 +1500,13 @@
       const badgeRight = (bRect && pRect.width > 0) ? (bRect.right - pRect.left) / state.zoom : 0;
       ox = badgeRight > 0 ? badgeRight + 2.5 : W * 0.48;
     }
-    const oy = (state.isVertical ? 44 : 16.5) + Math.sin(simTime * 1.1) * (state.isVertical ? 0.5 : 0.6);
+    const oy = (state.isVertical ? 44 : 15) + Math.sin(simTime * 1.1) * (state.isVertical ? 0.5 : 0.6);
     const sc = state.isVertical ? 0.68 : 0.86;
 
     bgCtx.translate(ox, oy);
     bgCtx.rotate(-0.045);
     bgCtx.scale(sc, sc);
-    bgCtx.globalAlpha = Math.min(0.45, 0.30 * Math.max(0.3, state.glow));
+    bgCtx.globalAlpha = Math.min(0.72, 0.52 * Math.max(0.3, state.glow));
     bgCtx.lineCap = 'round';
     bgCtx.lineJoin = 'round';
 
@@ -1677,7 +1711,7 @@
     bgCtx.save();
     bgCtx.translate(cx, cy);
     bgCtx.scale(1.22, 1.22);
-    bgCtx.globalAlpha = Math.min(0.36, 0.23 * Math.max(0.3, state.glow));
+    bgCtx.globalAlpha = Math.min(0.62, 0.44 * Math.max(0.3, state.glow));
     bgCtx.lineJoin = 'round';
     bgCtx.lineCap = 'round';
 
@@ -1746,7 +1780,7 @@
     bgCtx.save();
     bgCtx.translate(sx, sy);
     bgCtx.scale(0.82, 0.82);
-    bgCtx.globalAlpha = 0.5;
+    bgCtx.globalAlpha = 0.7;
     bgCtx.lineJoin = 'round';
     bgCtx.lineCap = 'round';
 
@@ -1849,6 +1883,134 @@
     bgCtx.restore();
   }
 
+  function drawNoelDividerEffect(dt) {
+    const pRect = preview.getBoundingClientRect();
+    const dRect = dividerEl.getBoundingClientRect();
+    const divX = (dRect.width > 0 && pRect.width > 0) ? ((dRect.left + dRect.width / 2) - pRect.left) / state.zoom : W * 0.525;
+    const divY = (dRect.height > 0 && pRect.height > 0) ? ((dRect.top + dRect.height / 2) - pRect.top) / state.zoom : H * 0.5;
+    const glowMult = Math.min(1.4, Math.max(0.25, state.glow));
+
+    if (state.noelDivider === 'dust') {
+      if (!state.isVertical) {
+        const originGlow = bgCtx.createRadialGradient(divX, 23.5, 0.4, divX, 23.5, 5);
+        originGlow.addColorStop(0, `rgba(254, 240, 138, ${(0.28 * glowMult).toFixed(3)})`);
+        originGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        bgCtx.fillStyle = originGlow;
+        bgCtx.beginPath();
+        bgCtx.arc(divX, 23.5, 5, 0, Math.PI * 2);
+        bgCtx.fill();
+      }
+
+      const spanY = Math.max(12, (H - 7) - 23);
+      noelMagicDust.forEach((p, idx) => {
+        if (!state.paused) {
+          p.t += p.speed * dt * state.speed;
+          if (p.t > 1) p.t -= 1;
+        }
+        const fade = Math.sin(p.t * Math.PI);
+        const alpha = Math.min(0.95, 0.72 * fade * glowMult);
+        const px = state.isVertical
+          ? 16 + p.t * Math.max(20, W - 32)
+          : divX + p.spread * (0.45 + 0.75 * p.t) + Math.sin(simTime * 2.5 + p.phase) * 1.1;
+        const py = state.isVertical
+          ? divY + p.spread * 0.36 + Math.sin(simTime * 2.5 + p.phase) * 0.7
+          : 23 + p.t * spanY;
+        bgCtx.beginPath();
+        bgCtx.arc(px, py, p.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = idx % 2 === 0
+          ? `rgba(254, 240, 138, ${alpha.toFixed(3)})`
+          : `rgba(255, 251, 235, ${alpha.toFixed(3)})`;
+        bgCtx.fill();
+      });
+      return;
+    }
+
+    if (state.isVertical) {
+      const pulse = 0.8 + 0.2 * Math.sin(simTime * 2.4);
+      bgCtx.save();
+      bgCtx.globalAlpha = 0.72;
+      const halo = bgCtx.createRadialGradient(W * 0.5, divY, 0.5, W * 0.5, divY, 5.5);
+      halo.addColorStop(0, `rgba(254, 240, 138, ${(0.36 * pulse * glowMult).toFixed(3)})`);
+      halo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      bgCtx.fillStyle = halo;
+      bgCtx.beginPath();
+      bgCtx.arc(W * 0.5, divY, 5.5, 0, Math.PI * 2);
+      bgCtx.fill();
+
+      bgCtx.beginPath();
+      bgCtx.arc(W * 0.5, divY, 1.6, 0, Math.PI * 2);
+      bgCtx.fillStyle = '#fef9c3';
+      bgCtx.fill();
+      bgCtx.restore();
+      return;
+    }
+
+    const groundY = (H - 6) + 0.9 * Math.sin(divX * 0.06) + 0.45 * Math.sin(divX * 0.17 + 1.3) + 0.2 * Math.sin(divX * 0.41 + 2.1) + 0.5;
+    const pulse = 0.82 + 0.18 * Math.sin(simTime * 2.2);
+
+    bgCtx.save();
+    const halo = bgCtx.createRadialGradient(divX, 29.5, 0.8, divX, 29.5, 12);
+    halo.addColorStop(0, `rgba(254, 240, 138, ${(0.28 * pulse * glowMult).toFixed(3)})`);
+    halo.addColorStop(0.55, `rgba(251, 191, 36, ${(0.075 * pulse * glowMult).toFixed(3)})`);
+    halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    bgCtx.fillStyle = halo;
+    bgCtx.beginPath();
+    bgCtx.arc(divX, 29.5, 12, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.globalAlpha = 0.72;
+
+    bgCtx.fillStyle = '#1e293b';
+    bgCtx.fillRect(divX - 2.6, groundY - 1.8, 5.2, 2.0);
+    bgCtx.fillStyle = '#334155';
+    bgCtx.fillRect(divX - 1.6, groundY - 4.0, 3.2, 2.4);
+
+    bgCtx.fillStyle = '#475569';
+    bgCtx.fillRect(divX - 0.75, 33.5, 1.5, Math.max(4, groundY - 37.5));
+    bgCtx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+    bgCtx.fillRect(divX - 0.5, 33.5, 0.55, Math.max(4, groundY - 37.5));
+
+    bgCtx.fillStyle = '#334155';
+    bgCtx.fillRect(divX - 3.2, 35.1, 6.4, 0.9);
+    bgCtx.fillStyle = '#ef4444';
+    bgCtx.beginPath();
+    bgCtx.arc(divX, 35.5, 1.05, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    const glassGrad = bgCtx.createLinearGradient(divX, 26.8, divX, 33.2);
+    glassGrad.addColorStop(0, '#fef9c3');
+    glassGrad.addColorStop(1, '#f59e0b');
+    bgCtx.fillStyle = glassGrad;
+    bgCtx.beginPath();
+    bgCtx.moveTo(divX - 2.6, 26.8);
+    bgCtx.lineTo(divX + 2.6, 26.8);
+    bgCtx.lineTo(divX + 1.8, 33.2);
+    bgCtx.lineTo(divX - 1.8, 33.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#334155';
+    bgCtx.lineWidth = 0.65;
+    bgCtx.stroke();
+
+    bgCtx.fillStyle = '#1e293b';
+    bgCtx.beginPath();
+    bgCtx.moveTo(divX - 3.3, 26.8);
+    bgCtx.lineTo(divX, 24.5);
+    bgCtx.lineTo(divX + 3.3, 26.8);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+    bgCtx.lineWidth = 0.85;
+    bgCtx.lineCap = 'round';
+    bgCtx.beginPath();
+    bgCtx.moveTo(divX - 2.4, 25.9);
+    bgCtx.quadraticCurveTo(divX, 24.2, divX + 2.4, 25.9);
+    bgCtx.stroke();
+    bgCtx.restore();
+  }
+
   function drawNoelTheme(dt) {
     // 1. Twinkling midnight stars
     const glowMult = Math.min(1.4, Math.max(0.25, state.glow));
@@ -1865,6 +2027,7 @@
 
     // 3. Snow ground + left cottage + right snowman
     drawNoelGroundCottageAndSnowman();
+    drawNoelDividerEffect(dt);
 
     // 4. Falling snow
     drawSnowLayer(bgCtx, dt, 38, false);
@@ -2230,7 +2393,7 @@
     bgCtx.stroke();
 
     bgCtx.save();
-    bgCtx.globalAlpha = Math.min(0.48, 0.34 * Math.max(0.3, state.glow));
+    bgCtx.globalAlpha = Math.min(0.68, 0.5 * Math.max(0.3, state.glow));
     bgCtx.lineCap = 'round';
     bgCtx.lineJoin = 'round';
 
@@ -2345,6 +2508,20 @@
     state.frostAurora = !state.frostAurora;
     btnFrostAurora.textContent = state.frostAurora ? 'Aurora: Ligada' : 'Aurora: Desligada';
     btnFrostAurora.classList.toggle('active', state.frostAurora);
+  });
+
+  btnNoelDust.addEventListener('click', () => {
+    state.noelDivider = 'dust';
+    btnNoelDust.classList.add('active');
+    btnNoelLamp.classList.remove('active');
+    updateDomState();
+  });
+
+  btnNoelLamp.addEventListener('click', () => {
+    state.noelDivider = 'lamp';
+    btnNoelLamp.classList.add('active');
+    btnNoelDust.classList.remove('active');
+    updateDomState();
   });
 
   document.getElementById('btnH').addEventListener('click', () => {

@@ -1948,20 +1948,12 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .xmas-night-h .o-divider {
   width: 1px;
   height: 44px;
-  overflow: hidden;
   flex-shrink: 0;
-  background: linear-gradient(to bottom, transparent, rgba(226, 232, 240, 0.55), transparent);
+  background: transparent;
 }
 
 .xmas-night-h .o-divider::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: -45%;
-  width: 100%;
-  height: 40%;
-  background: linear-gradient(to bottom, transparent, rgba(254, 240, 138, 0.9), transparent);
-  animation: noel-scan-v 3.4s infinite ease-in-out;
+  display: none;
 }
 
 .xmas-night-v .o-divider-h {
@@ -1981,11 +1973,6 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   height: 100%;
   background: linear-gradient(to right, transparent, rgba(254, 240, 138, 0.9), transparent);
   animation: noel-scan-h 3.4s infinite ease-in-out;
-}
-
-@keyframes noel-scan-v {
-  0% { top: -45%; }
-  100% { top: 145%; }
 }
 
 @keyframes noel-scan-h {
@@ -2117,7 +2104,6 @@ body#overlay-body.is-web .overlay-container.silent-night-v {
   .o-fairy-bulb,
   .frostbite-h .o-divider::after,
   .frostbite-v .o-divider-h::after,
-  .xmas-night-h .o-divider::after,
   .xmas-night-v .o-divider-h::after,
   .silent-night-h .o-divider::after,
   .silent-night-v .o-divider-h::after {

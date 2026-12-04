@@ -3114,7 +3114,7 @@ function drawXmasNightGroundCottageSnowman(ctx, W, H, isVertical, simTime) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(1.22, 1.22);
-  ctx.globalAlpha = 0.23;
+  ctx.globalAlpha = 0.44;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
@@ -3178,7 +3178,7 @@ function drawXmasNightGroundCottageSnowman(ctx, W, H, isVertical, simTime) {
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(0.82, 0.82);
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = 0.7;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
@@ -3278,14 +3278,14 @@ function drawXmasNightSleighAndReindeer(ctx, W, isVertical, simTime, container) 
       ox = W * 0.48;
     }
   }
-  const oy = (isVertical ? 44 : 16.5) + Math.sin(simTime * 1.1) * (isVertical ? 0.5 : 0.6);
+  const oy = (isVertical ? 44 : 15) + Math.sin(simTime * 1.1) * (isVertical ? 0.5 : 0.6);
   const sc = isVertical ? 0.68 : 0.86;
 
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(-0.045);
   ctx.scale(sc, sc);
-  ctx.globalAlpha = 0.30;
+  ctx.globalAlpha = 0.52;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -3435,6 +3435,116 @@ function drawXmasNightSleighAndReindeer(ctx, W, isVertical, simTime, container) 
   ctx.restore();
 }
 
+function drawXmasNightStreetLamp(ctx, W, H, isVertical, simTime, container) {
+  let divX = W * 0.525;
+  let divY = H * 0.5;
+  const dividerEl = container.querySelector(isVertical ? '.o-divider-h' : '.o-divider');
+  if (
+    dividerEl &&
+    typeof dividerEl.getBoundingClientRect === 'function' &&
+    typeof container.getBoundingClientRect === 'function'
+  ) {
+    const cRect = container.getBoundingClientRect();
+    const dRect = dividerEl.getBoundingClientRect();
+    if (dRect.width > 0 && cRect.width > 0) {
+      divX = (dRect.left + dRect.width / 2) - cRect.left;
+    }
+    if (dRect.height > 0 && cRect.height > 0) {
+      divY = (dRect.top + dRect.height / 2) - cRect.top;
+    }
+  }
+
+  if (isVertical) {
+    const pulse = 0.8 + 0.2 * Math.sin(simTime * 2.4);
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    const halo = ctx.createRadialGradient(W * 0.5, divY, 0.5, W * 0.5, divY, 5.5);
+    halo.addColorStop(0, `rgba(254, 240, 138, ${(0.36 * pulse).toFixed(3)})`);
+    halo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, divY, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(W * 0.5, divY, 1.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#fef9c3';
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  const groundY = (H - 6) +
+    0.9 * Math.sin(divX * 0.06) +
+    0.45 * Math.sin(divX * 0.17 + 1.3) +
+    0.2 * Math.sin(divX * 0.41 + 2.1) +
+    0.5;
+  const pulse = 0.82 + 0.18 * Math.sin(simTime * 2.2);
+  const postH = Math.max(4, groundY - 37.5);
+
+  ctx.save();
+  const halo = ctx.createRadialGradient(divX, 29.5, 0.8, divX, 29.5, 12);
+  halo.addColorStop(0, `rgba(254, 240, 138, ${(0.28 * pulse).toFixed(3)})`);
+  halo.addColorStop(0.55, `rgba(251, 191, 36, ${(0.075 * pulse).toFixed(3)})`);
+  halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(divX, 29.5, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = 0.72;
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(divX - 2.6, groundY - 1.8, 5.2, 2.0);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(divX - 1.6, groundY - 4.0, 3.2, 2.4);
+
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(divX - 0.75, 33.5, 1.5, postH);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.fillRect(divX - 0.5, 33.5, 0.55, postH);
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(divX - 3.2, 35.1, 6.4, 0.9);
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(divX, 35.5, 1.05, 0, Math.PI * 2);
+  ctx.fill();
+
+  const glassGrad = ctx.createLinearGradient(divX, 26.8, divX, 33.2);
+  glassGrad.addColorStop(0, '#fef9c3');
+  glassGrad.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = glassGrad;
+  ctx.beginPath();
+  ctx.moveTo(divX - 2.6, 26.8);
+  ctx.lineTo(divX + 2.6, 26.8);
+  ctx.lineTo(divX + 1.8, 33.2);
+  ctx.lineTo(divX - 1.8, 33.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 0.65;
+  ctx.stroke();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(divX - 3.3, 26.8);
+  ctx.lineTo(divX, 24.5);
+  ctx.lineTo(divX + 3.3, 26.8);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+  ctx.lineWidth = 0.85;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(divX - 2.4, 25.9);
+  ctx.quadraticCurveTo(divX, 24.2, divX + 2.4, 25.9);
+  ctx.stroke();
+  ctx.restore();
+}
+
 const xmasNightLoop = createSeasonalCanvasController({
   canvasSelector: '.o-xmas-night-canvas',
   verticalClass: 'xmas-night-v',
@@ -3461,6 +3571,7 @@ const xmasNightLoop = createSeasonalCanvasController({
 
     drawXmasNightSleighAndReindeer(ctx, W, isVertical, simTime, container);
     drawXmasNightGroundCottageSnowman(ctx, W, H, isVertical, simTime);
+    drawXmasNightStreetLamp(ctx, W, H, isVertical, simTime, container);
     drawSnowFlakes(ctx, state.flakes, 38, simTime, dt, W, H, false);
   }
 });
