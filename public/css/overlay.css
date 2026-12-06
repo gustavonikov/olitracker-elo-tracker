@@ -1656,6 +1656,11 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   overflow: visible;
 }
 
+.winterfest-h .o-divider::after,
+.winterfest-v .o-divider-h::after {
+  display: none;
+}
+
 .o-fairy-bulb {
   position: absolute;
   width: 5px;
@@ -1871,6 +1876,11 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   box-shadow: 0 0 8px rgba(245, 208, 138, 0.4);
 }
 
+.giftbox-h .o-divider::after,
+.giftbox-v .o-divider-h::after {
+  display: none;
+}
+
 .giftbox-h .o-divider .gift-bow {
   position: absolute;
   width: 30px;
@@ -1898,13 +1908,13 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 /* 4. Xmas Night (Midnight Sky, Sleigh, Cottage & Snowman) */
 .overlay-container.xmas-night-h {
   background: linear-gradient(to right, #010308 0%, #050c1a 50%, #010308 100%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: none;
   box-shadow: none;
 }
 
 .overlay-container.xmas-night-v {
   background: linear-gradient(to bottom, #010308 0%, #050c1a 50%, #010308 100%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: none;
   box-shadow: none;
 }
 
@@ -1994,7 +2004,7 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 .overlay-container.silent-night-h,
 .overlay-container.silent-night-v {
   background: linear-gradient(to bottom, #070b22 0%, #121436 50%, #2a1f33 80%, #3a2a1f 100%);
-  border: 1px solid rgba(252, 211, 77, 0.22);
+  border: none;
   box-shadow: none;
 }
 
