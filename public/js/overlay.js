@@ -35,24 +35,24 @@ const INTERNAL_SAFETY_FALLBACK = 60000; // 1 minute
 const LOCKDOWN_FALLBACK_DURATION_MS = 30 * 60 * 1000; // 30 minutes
 
 // --- LAYOUT RESOLUTION ---
-// Reads ?layout= from the URL once at parse time. Falls back to ncn-h.
+// Reads ?layout= from the URL once at parse time. Falls back to classic-h.
 // Uses NavigationService if available (consistent with the rest of the codebase).
 const ACTIVE_LAYOUT = (() => {
   const search = window.NavigationService
     ? window.NavigationService.getSearch()
     : window.location.search;
-  const LEGACY_LAYOUT_ALIASES = { 'hibari-h': 'ncn-h', 'hibari-v': 'ncn-v' };
-  const raw = new URLSearchParams(search).get('layout') || 'ncn-h';
+  const LEGACY_LAYOUT_ALIASES = { 'hibari-h': 'classic-h', 'hibari-v': 'classic-v' };
+  const raw = new URLSearchParams(search).get('layout') || 'classic-h';
   const t = LEGACY_LAYOUT_ALIASES[raw] || raw;
   const VALID_LAYOUTS = [
-    'ncn-h', 'ncn-v', 'simplified-h', 'simplified-v',
+    'classic-h', 'classic-v', 'simplified-h', 'simplified-v',
     'yamamoto-h', 'yamamoto-v', 'gokudera-h', 'gokudera-v',
     'tsuna-h', 'tsuna-v', 'lambo-h', 'lambo-v',
     'winterfest-h', 'winterfest-v', 'frostbite-h', 'frostbite-v',
     'giftbox-h', 'giftbox-v', 'xmas-night-h', 'xmas-night-v',
     'silent-night-h', 'silent-night-v'
   ];
-  return VALID_LAYOUTS.includes(t) ? t : 'ncn-h';
+  return VALID_LAYOUTS.includes(t) ? t : 'classic-h';
 })();
 
 // --- MODE RESOLUTION ---
@@ -388,12 +388,12 @@ function formatEloMain(currentElo, promotionProgression) {
  * @returns {void}
  */
 /**
- * Renders the ncn-h (horizontal) layout into the given container.
+ * Renders the classic-h (horizontal) layout into the given container.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderNcnH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+function renderClassicH(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section left">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -413,12 +413,12 @@ function renderNcnH(container, { rankDisplay, rankClass, lastRankHtml, currentEl
 }
 
 /**
- * Renders the ncn-v (vertical) layout into the given container.
+ * Renders the classic-v (vertical) layout into the given container.
  *
  * @param {HTMLElement} container
  * @param {{ rankDisplay: string, rankClass: string, lastRankHtml: string, currentElo: number, gainHtml: string, isNumberOne: boolean }} payload
  */
-function renderNcnV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
+function renderClassicV(container, { rankDisplay, rankClass, lastRankHtml, currentElo, promotionProgression, gainHtml, isNumberOne, isElite500 }) {
   container.innerHTML = `
     <div class="overlay-section top">
       <div class="o-rank-badge ${rankClass}">${rankDisplay}</div>
@@ -4147,10 +4147,10 @@ function updateOverlay(data) {
 
   const rankNumMatch = rank.match(/#(\d+)/);
   const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
-  if (rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn')) rankClass += ' rank-elite-500';
+  if (rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('classic')) rankClass += ' rank-elite-500';
 
   // Resolve layout-specific crown colors
-  let crownStroke = '#fbbf24'; // Default gold (NCN / Simplified)
+  let crownStroke = '#fbbf24'; // Default gold (Classic / Simplified)
   let crownFill = 'rgba(251, 191, 36, 0.15)';
   let crownGlow = 'rgba(251, 191, 36, 0.5)';
 
@@ -4249,7 +4249,7 @@ function updateOverlay(data) {
     }
   }
 
-  const isElite500 = rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn');
+  const isElite500 = rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('classic');
   const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 };
   // All layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
   // rank and ELO must come from the same source (ranked_stats) so the viewer unit is
@@ -4272,7 +4272,7 @@ function updateOverlay(data) {
 
   const snapshotRankNumMatch = snapshotRank.match(/#(\d+)/);
   const snapshotRankNumVal = snapshotRankNumMatch ? parseInt(snapshotRankNumMatch[1], 10) : null;
-  if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn')) snapshotRankClass += ' rank-elite-500';
+  if (snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('classic')) snapshotRankClass += ' rank-elite-500';
 
   // eloNeeded must be recalculated with snapshotElo for all layouts.
   // The server computes nextRank.eloNeeded = targetElo - currentElo (match history).
@@ -4287,7 +4287,7 @@ function updateOverlay(data) {
     }
   }
 
-  const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('ncn');
+  const snapshotIsElite500 = snapshotRankNumVal !== null && snapshotRankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('classic');
   // Suppress daily gain (+0 TODAY) when player has no tracked ELO (outside ~top 1000)
   const effectiveGainHtml = (!snapshotElo || snapshotElo === 0) ? '' : gainHtml;
   const simplifiedPayload = { ...payload, currentElo: snapshotElo, promotionProgression: data.promotionProgression ?? null, gainHtml: effectiveGainHtml, rankDisplay: snapshotRankDisplay, rankClass: snapshotRankClass, isNumberOne: snapshotIsNumberOne, isElite500: snapshotIsElite500, lastRankHtml: simplifiedLastRankHtml };
@@ -4327,8 +4327,8 @@ function updateOverlay(data) {
       stopRankSnowCanvas();
     }
 
-    if (ACTIVE_LAYOUT === 'ncn-v') {
-      renderNcnV(container, simplifiedPayload);
+    if (ACTIVE_LAYOUT === 'classic-v') {
+      renderClassicV(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-h') {
       renderSimplifiedH(container, simplifiedPayload);
     } else if (ACTIVE_LAYOUT === 'simplified-v') {
@@ -4370,7 +4370,7 @@ function updateOverlay(data) {
     } else if (ACTIVE_LAYOUT === 'silent-night-v') {
       renderSilentNightV(container, simplifiedPayload);
     } else {
-      renderNcnH(container, simplifiedPayload);
+      renderClassicH(container, simplifiedPayload);
     }
   }
 

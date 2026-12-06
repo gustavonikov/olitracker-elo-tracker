@@ -297,17 +297,17 @@
                 <span class="url-label">Layout</span>
                 <div class="custom-select" id="layout-custom-select">
                   <button class="custom-select-trigger" id="layout-select-trigger" type="button" aria-expanded="false" aria-haspopup="listbox">
-                    <span id="layout-select-label">NCN — H</span>
+                    <span id="layout-select-label">Classic — H</span>
                     <svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="6 9 12 15 18 9"/>
                     </svg>
                   </button>
                   <div class="custom-select-dropdown" id="layout-select-dropdown" role="listbox">
-                    <div class="custom-select-option selected" data-value="ncn-h" role="option">
-                      <span>NCN — H</span>
+                    <div class="custom-select-option selected" data-value="classic-h" role="option">
+                      <span>Classic — H</span>
                     </div>
-                    <div class="custom-select-option" data-value="ncn-v" role="option">
-                      <span>NCN — V</span>
+                    <div class="custom-select-option" data-value="classic-v" role="option">
+                      <span>Classic — V</span>
                     </div>
                     <div class="custom-select-option" data-value="simplified-h" role="option">
                       <span>Simplified — H</span>
@@ -398,8 +398,8 @@
                     </div>
                   </div>
                   <select id="layout-select" style="display:none;" aria-hidden="true" tabindex="-1">
-                    <option value="ncn-h" selected>NCN — H</option>
-                    <option value="ncn-v">NCN — V</option>
+                    <option value="classic-h" selected>Classic — H</option>
+                    <option value="classic-v">Classic — V</option>
                     <option value="simplified-h">Simplified — H</option>
                     <option value="simplified-v">Simplified — V</option>
                     <option value="yamamoto-h">Yamamoto — H</option>
@@ -1231,7 +1231,7 @@
       //   3. username — last resort if no epicId is available (triggers "Outdated" on backend)
       const overlayIdentifier = window.LAST_PLAYER_DATA?.epicId || SESSION_EPIC_ID || username;
 
-      const selectedLayout = document.getElementById('layout-select')?.value || 'ncn-h';
+      const selectedLayout = document.getElementById('layout-select')?.value || 'classic-h';
       const modeParam = selectedOverlayMode === 'reload' ? '&mode=reload' : '';
       const baseUrl = `${window.location.origin}/overlay.html?id=${encodeURIComponent(overlayIdentifier)}&layout=${selectedLayout}${modeParam}`;
 
@@ -1257,8 +1257,8 @@
 
       // Update recommended OBS dimensions per layout
       const LAYOUT_DIMENSIONS = {
-        'ncn-h': '330x70px',
-        'ncn-v': '164x100px',
+        'classic-h': '330x70px',
+        'classic-v': '164x100px',
         'simplified-h': '330x70px',
         'simplified-v': '164x88px',
         'yamamoto-h': '330x70px',

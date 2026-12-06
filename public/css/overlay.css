@@ -128,7 +128,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
 
 /* Elite Top 500 - gradient accent borders */
 /* Horizontal layouts: left + right via border-image (to bottom) */
-.overlay-container.ncn-h.is-elite-500 {
+.overlay-container.classic-h.is-elite-500 {
   border-image: linear-gradient(to bottom, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) 1;
   border-left-width: 3px;
   border-right-width: 3px;
@@ -167,6 +167,11 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   white-space: nowrap;
 }
 
+.overlay-section.left,
+.overlay-section.right {
+  flex: 1 1 0;
+}
+
 .o-divider {
   width: 1px;
   height: 44px;
@@ -188,6 +193,11 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   line-height: 1;
 }
 
+.o-rank-badge:only-child,
+.o-elo-main:only-child {
+  margin-bottom: 0;
+}
+
 /* Shimmer scan: a bright point travels down the divider */
 .o-divider::after {
   content: '';
@@ -205,8 +215,8 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   100% { top: 140%; }
 }
 
-/* -- Layout: ncn-v (Vertical Layout) -- */
-.overlay-container.ncn-v {
+/* -- Layout: classic-v (Vertical Layout) -- */
+.overlay-container.classic-v {
   flex-direction: column;
   min-width: 160px;
   max-width: 210px;
@@ -219,7 +229,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   border-bottom: 3px solid rgba(139, 92, 246, 0.6);
 }
 
-.overlay-container.ncn-v.is-elite-500 {
+.overlay-container.classic-v.is-elite-500 {
   border-image: linear-gradient(to right, var(--elite-teal), var(--elite-violet), var(--elite-pink), var(--elite-amber)) 1;
   border-top-width: 3px;
   border-bottom-width: 3px;
@@ -227,14 +237,14 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   border-right-width: 0;
 }
 
-.ncn-v .overlay-section {
+.classic-v .overlay-section {
   width: 100%;
   align-items: center;
   padding: 8px;
   text-align: center;
 }
 
-/* -- Layout: simplified-h (Horizontal alias - same as ncn-h, no daily gain) -- */
+/* -- Layout: simplified-h (Horizontal alias - same as classic-h, no daily gain) -- */
 .overlay-container.simplified-h {
   flex-direction: row;
   min-width: 330px;
@@ -243,7 +253,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   padding: 12px 8px;
 }
 
-/* -- Layout: simplified-v (Vertical alias - same as ncn-v, no daily gain) -- */
+/* -- Layout: simplified-v (Vertical alias - same as classic-v, no daily gain) -- */
 .overlay-container.simplified-v {
   flex-direction: column;
   min-width: 160px;
@@ -1428,12 +1438,12 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   min-width: 330px;
   max-width: 330px;
   height: 70px;
-  padding: 8px 16px;
+  padding: 8px 10px;
   border-radius: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   position: relative;
 }
 
