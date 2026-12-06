@@ -284,6 +284,38 @@ describe('LeaderboardService - Full Suite', () => {
       expect(res.targetRank).toBe('#500');
     });
 
+    test('getNextRankInfo falls back to max cached rank (#100) for unranked player when cache is truncated', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 1, name: 'Leader', elo: 1552 },
+        { rank: 100, name: 'Cutoff', elo: 1373 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      const res = await leaderboardService.getNextRankInfo('Gold II', 1142);
+
+      expect(res).toEqual({
+        targetRank: '#100',
+        targetElo: 1373,
+        eloNeeded: 231
+      });
+    });
+
+    test('getNextRankInfo clamps ranked player outside truncated cache to max cached rank (#100)', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 1, name: 'Leader', elo: 1552 },
+        { rank: 100, name: 'Cutoff', elo: 1373 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      const res = await leaderboardService.getNextRankInfo('#250 Unreal', 1200);
+
+      expect(res).toEqual({
+        targetRank: '#100',
+        targetElo: 1373,
+        eloNeeded: 173
+      });
+    });
+
     test('loadCacheFromFile handles valid disk data', async () => {
       kvStore.isConfigured.mockReturnValue(false);
       fs.existsSync.mockReturnValue(true);

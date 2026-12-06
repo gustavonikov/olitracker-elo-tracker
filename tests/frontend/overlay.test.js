@@ -27,11 +27,11 @@ describe('OBS Overlay Logic (overlay.js)', () => {
     global.fetch = jest.fn();
 
     document.body.innerHTML = `
-      <div id="wrapper-hibari-h" class="overlay-version-wrapper">
-        <div id="overlay-hibari-h" class="overlay-container hibari-h hidden"></div>
+      <div id="wrapper-classic-h" class="overlay-version-wrapper">
+        <div id="overlay-classic-h" class="overlay-container classic-h hidden"></div>
       </div>
-      <div id="wrapper-hibari-v" class="overlay-version-wrapper">
-        <div id="overlay-hibari-v" class="overlay-container hibari-v hidden"></div>
+      <div id="wrapper-classic-v" class="overlay-version-wrapper">
+        <div id="overlay-classic-v" class="overlay-container classic-v hidden"></div>
       </div>
       <div id="wrapper-simplified-h" class="overlay-version-wrapper">
         <div id="overlay-simplified-h" class="overlay-container simplified-h hidden"></div>
@@ -63,22 +63,61 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       <div id="wrapper-lambo-v" class="overlay-version-wrapper">
         <div id="overlay-lambo-v" class="overlay-container lambo-v hidden"></div>
       </div>
+      <div id="wrapper-winterfest-h" class="overlay-version-wrapper">
+        <div id="overlay-winterfest-h" class="overlay-container winterfest-h hidden"></div>
+      </div>
+      <div id="wrapper-winterfest-v" class="overlay-version-wrapper">
+        <div id="overlay-winterfest-v" class="overlay-container winterfest-v hidden"></div>
+      </div>
+      <div id="wrapper-frostbite-h" class="overlay-version-wrapper">
+        <div id="overlay-frostbite-h" class="overlay-container frostbite-h hidden"></div>
+      </div>
+      <div id="wrapper-frostbite-v" class="overlay-version-wrapper">
+        <div id="overlay-frostbite-v" class="overlay-container frostbite-v hidden"></div>
+      </div>
+      <div id="wrapper-giftbox-h" class="overlay-version-wrapper">
+        <div id="overlay-giftbox-h" class="overlay-container giftbox-h hidden"></div>
+      </div>
+      <div id="wrapper-giftbox-v" class="overlay-version-wrapper">
+        <div id="overlay-giftbox-v" class="overlay-container giftbox-v hidden"></div>
+      </div>
+      <div id="wrapper-xmas-night-h" class="overlay-version-wrapper">
+        <div id="overlay-xmas-night-h" class="overlay-container xmas-night-h hidden"></div>
+      </div>
+      <div id="wrapper-xmas-night-v" class="overlay-version-wrapper">
+        <div id="overlay-xmas-night-v" class="overlay-container xmas-night-v hidden"></div>
+      </div>
+      <div id="wrapper-silent-night-h" class="overlay-version-wrapper">
+        <div id="overlay-silent-night-h" class="overlay-container silent-night-h hidden"></div>
+      </div>
+      <div id="wrapper-silent-night-v" class="overlay-version-wrapper">
+        <div id="overlay-silent-night-v" class="overlay-container silent-night-v hidden"></div>
+      </div>
     `;
 
     HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
       clearRect: jest.fn(),
       beginPath: jest.fn(),
+      closePath: jest.fn(),
       moveTo: jest.fn(),
       lineTo: jest.fn(),
+      quadraticCurveTo: jest.fn(),
       stroke: jest.fn(),
+      strokeRect: jest.fn(),
       fill: jest.fn(),
       fillRect: jest.fn(),
       arc: jest.fn(),
+      ellipse: jest.fn(),
       rect: jest.fn(),
       clip: jest.fn(),
       save: jest.fn(),
       restore: jest.fn(),
+      translate: jest.fn(),
+      rotate: jest.fn(),
+      scale: jest.fn(),
+      setLineDash: jest.fn(),
       createLinearGradient: jest.fn(() => ({ addColorStop: jest.fn() })),
+      createRadialGradient: jest.fn(() => ({ addColorStop: jest.fn() })),
       setTransform: jest.fn()
     }));
     window.requestAnimationFrame = jest.fn((cb) => setTimeout(() => cb(Date.now()), 16));
@@ -213,7 +252,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-classic-h');
       expect(container.classList.contains('is-number-one')).toBe(true);
       expect(container.querySelector('.o-rank-icon')).not.toBeNull();
     });
@@ -230,7 +269,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-classic-h');
       expect(container.classList.contains('is-number-one')).toBe(false);
       expect(container.querySelector('.o-rank-icon')).toBeNull();
     });
@@ -242,7 +281,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-classic-h');
       expect(container.classList.contains('is-elite-500')).toBe(true);
     });
 
@@ -253,7 +292,7 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-classic-h');
       expect(container.classList.contains('is-elite-500')).toBe(false);
     });
 
@@ -264,11 +303,11 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       };
 
       window.updateOverlay(mockData);
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-classic-h');
       expect(container.classList.contains('is-elite-500')).toBe(false);
     });
 
-    test('updateOverlay: hibari-h uses headerRank and headerElo over stale match-history rank and ELO', () => {
+    test('updateOverlay: classic-h uses headerRank and headerElo over stale match-history rank and ELO', () => {
       const mockData = {
         username: 'Nikov',
         headerRank: '#5 Unreal',
@@ -278,10 +317,46 @@ describe('OBS Overlay Logic (overlay.js)', () => {
 
       window.updateOverlay(mockData);
 
-      const container = document.getElementById('overlay-hibari-h');
+      const container = document.getElementById('overlay-classic-h');
       expect(container.querySelector('.o-rank-badge').textContent).toContain('#5 Unreal');
       expect(container.querySelector('.o-elo-main').textContent).toContain('4738');
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+962');
+    });
+
+    test('legacy ?layout=hibari-h aliases silently to classic-h', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=hibari-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.updateOverlay({
+        username: 'LegacyH',
+        headerRank: '#10 Unreal',
+        headerElo: 1500,
+        days: [{ currentElo: 1500, rank: '#10 Unreal', netChange: '+25', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-classic-h');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.classList.contains('is-elite-500')).toBe(true);
+    });
+
+    test('legacy ?layout=hibari-v aliases silently to classic-v', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=hibari-v');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.updateOverlay({
+        username: 'LegacyV',
+        headerRank: '#12 Unreal',
+        headerElo: 1600,
+        days: [{ currentElo: 1600, rank: '#12 Unreal', netChange: '+15', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-classic-v');
+      expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.o-divider-h')).not.toBeNull();
     });
   });
 
@@ -1167,6 +1242,178 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       Object.defineProperty(document, 'hidden', { value: false, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
+  });
+
+  describe('Seasonal Christmas Layouts', () => {
+    const seasonalCases = [
+      { layout: 'winterfest-h', canvasClass: '.o-winterfest-canvas', dividerClass: '.o-divider', minBulbs: 4 },
+      { layout: 'winterfest-v', canvasClass: '.o-winterfest-canvas', dividerClass: '.o-divider-h', minBulbs: 4 },
+      { layout: 'frostbite-h', canvasClass: '.o-frostbite-canvas', dividerClass: '.o-divider', minBulbs: 0 },
+      { layout: 'frostbite-v', canvasClass: '.o-frostbite-canvas', dividerClass: '.o-divider-h', minBulbs: 0 },
+      { layout: 'giftbox-h', canvasClass: '.o-giftbox-canvas', dividerClass: '.o-divider', minBulbs: 0, hasBow: true, bowGradId: 'satinGoldH' },
+      { layout: 'giftbox-v', canvasClass: '.o-giftbox-canvas', dividerClass: '.o-divider-h', minBulbs: 0, hasBow: true, bowGradId: 'satinGoldV' },
+      { layout: 'xmas-night-h', canvasClass: '.o-xmas-night-canvas', dividerClass: '.o-divider', minBulbs: 0, hasRankSnow: true },
+      { layout: 'xmas-night-v', canvasClass: '.o-xmas-night-canvas', dividerClass: '.o-divider-h', minBulbs: 0, hasRankSnow: true },
+      { layout: 'silent-night-h', canvasClass: '.o-silent-night-canvas', dividerClass: '.o-divider', minBulbs: 0, hasRankSnow: true },
+      { layout: 'silent-night-v', canvasClass: '.o-silent-night-canvas', dividerClass: '.o-divider-h', minBulbs: 0, hasRankSnow: true }
+    ];
+
+    test.each(seasonalCases)(
+      '$layout renders seasonal DOM structure, canvas, and #1 star icon',
+      ({ layout, canvasClass, dividerClass, minBulbs, hasBow, bowGradId, hasRankSnow }) => {
+        window.NavigationService.getSearch.mockReturnValue(`?id=test-epic-id&token=test-jwt&layout=${layout}`);
+        jest.resetModules();
+        require('../../public/js/utils');
+        require('../../public/js/overlay');
+
+        const mockData = {
+          username: 'SantaPlayer',
+          headerElo: 18433,
+          headerRank: '#1 Unreal',
+          days: [{ currentElo: 18354, rank: '#2 Unreal', netChange: '+79', label: 'Today' }]
+        };
+
+        window.updateOverlay(mockData);
+
+        const container = document.getElementById(`overlay-${layout}`);
+        expect(container.classList.contains('hidden')).toBe(false);
+        expect(container.classList.contains('is-number-one')).toBe(true);
+        expect(container.querySelector('.o-rank-badge').textContent).toContain('#1 Unreal');
+        expect(container.querySelector('.o-elo-main').textContent).toContain('18433 ELO');
+        expect(container.querySelector('.o-elo-daily').textContent).toContain('+79');
+        expect(container.querySelector(canvasClass)).not.toBeNull();
+        expect(container.querySelector(dividerClass)).not.toBeNull();
+
+        const starSvg = container.querySelector('.o-crown-svg');
+        expect(starSvg).not.toBeNull();
+        expect(starSvg.getAttribute('fill')).toBe('#f5d08a');
+        expect(starSvg.querySelector('polygon')).not.toBeNull();
+
+        if (minBulbs > 0) {
+          expect(container.querySelectorAll('.o-fairy-bulb').length).toBe(minBulbs);
+        }
+        if (hasBow) {
+          expect(container.querySelector('.gift-bow')).not.toBeNull();
+          expect(container.querySelector(`#${bowGradId}`)).not.toBeNull();
+        }
+        if (hasRankSnow) {
+          expect(container.querySelector('.o-rank-snow-canvas')).not.toBeNull();
+        } else {
+          expect(container.querySelector('.o-rank-snow-canvas')).toBeNull();
+        }
+
+        jest.advanceTimersByTime(120);
+        window.dispatchEvent(new Event('resize'));
+      }
+    );
+
+    test('xmas-night-h omits rank snow canvas for non-Unreal ranks', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=xmas-night-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.updateOverlay({
+        username: 'DiamondElf',
+        headerElo: 950,
+        headerRank: 'Diamond #12',
+        days: [{ currentElo: 920, rank: 'Diamond #14', netChange: '+30', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-xmas-night-h');
+      expect(container.querySelector('.o-xmas-night-canvas')).not.toBeNull();
+      expect(container.querySelector('.o-rank-snow-canvas')).toBeNull();
+    });
+
+    test('silent-night-h omits rank snow canvas for non-Unreal ranks', () => {
+      window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=silent-night-h');
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+
+      window.updateOverlay({
+        username: 'DesertShepherd',
+        headerElo: 950,
+        headerRank: 'Diamond #12',
+        days: [{ currentElo: 920, rank: 'Diamond #14', netChange: '+30', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-silent-night-h');
+      expect(container.querySelector('.o-silent-night-canvas')).not.toBeNull();
+      expect(container.querySelector('.o-rank-snow-canvas')).toBeNull();
+    });
+
+    test('direct seasonal renderers and canvas start/stop bridges work cleanly', () => {
+      const payload = {
+        rankDisplay: '#15 Unreal',
+        rankClass: 'rank-unreal',
+        lastRankHtml: '<div class="o-next-rank">221 ELO TO <strong>#14</strong></div>',
+        currentElo: 18433,
+        gainHtml: '<div class="o-elo-daily">+79 <span>TODAY</span></div>',
+        isNumberOne: false,
+        isElite500: true
+      };
+
+      const pairs = [
+        ['winterfest-h', 'renderWinterfestH', 'startWinterfestCanvas', 'stopWinterfestCanvas'],
+        ['winterfest-v', 'renderWinterfestV', 'startWinterfestCanvas', 'stopWinterfestCanvas'],
+        ['frostbite-h', 'renderFrostbiteH', 'startFrostbiteCanvas', 'stopFrostbiteCanvas'],
+        ['frostbite-v', 'renderFrostbiteV', 'startFrostbiteCanvas', 'stopFrostbiteCanvas'],
+        ['giftbox-h', 'renderGiftboxH', 'startGiftboxCanvas', 'stopGiftboxCanvas'],
+        ['giftbox-v', 'renderGiftboxV', 'startGiftboxCanvas', 'stopGiftboxCanvas'],
+        ['xmas-night-h', 'renderXmasNightH', 'startXmasNightCanvas', 'stopXmasNightCanvas'],
+        ['xmas-night-v', 'renderXmasNightV', 'startXmasNightCanvas', 'stopXmasNightCanvas'],
+        ['silent-night-h', 'renderSilentNightH', 'startSilentNightCanvas', 'stopSilentNightCanvas'],
+        ['silent-night-v', 'renderSilentNightV', 'startSilentNightCanvas', 'stopSilentNightCanvas']
+      ];
+
+      pairs.forEach(([cls, renderFn, startFn, stopFn]) => {
+        const el = document.createElement('div');
+        el.className = cls;
+        window[renderFn](el, payload);
+        expect(el.classList.contains('is-elite-500')).toBe(true);
+        window[startFn](el);
+        jest.advanceTimersByTime(40);
+        window[stopFn]();
+      });
+
+      const badgeEl = document.getElementById('overlay-xmas-night-h');
+      badgeEl.className = 'overlay-container xmas-night-h';
+      window.renderXmasNightH(badgeEl, payload);
+      window.startRankSnowCanvas(badgeEl);
+      jest.advanceTimersByTime(40);
+      window.stopRankSnowCanvas();
+
+      const silentBadgeEl = document.getElementById('overlay-silent-night-h');
+      silentBadgeEl.className = 'overlay-container silent-night-h';
+      window.renderSilentNightH(silentBadgeEl, payload);
+      window.startRankSnowCanvas(silentBadgeEl);
+      jest.advanceTimersByTime(40);
+      window.stopRankSnowCanvas();
+    });
+
+    test.each(['winterfest-h', 'frostbite-h', 'giftbox-h', 'xmas-night-h', 'silent-night-h'])(
+      'visibilitychange pauses and resumes %s canvas loops',
+      layout => {
+        window.NavigationService.getSearch.mockReturnValue(`?id=test-epic-id&token=test-jwt&layout=${layout}`);
+        jest.resetModules();
+        require('../../public/js/utils');
+        require('../../public/js/overlay');
+
+        window.updateOverlay({
+          username: 'HolidayRunner',
+          headerElo: 2100,
+          headerRank: '#8 Unreal',
+          days: [{ currentElo: 2050, rank: '#10 Unreal', netChange: '+50', label: 'Today' }]
+        });
+
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+
+        Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+    );
   });
 
   describe('Polling Loop Orchestrator', () => {

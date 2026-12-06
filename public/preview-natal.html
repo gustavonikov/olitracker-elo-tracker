@@ -1,0 +1,2603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Natal Overlay Lab v5 - 4 Temas Finais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050a08;
+      --panel: #0b1410;
+      --panel-2: #12201a;
+      --line: #1d3329;
+      --text: #eef5f1;
+      --muted: #8ea89b;
+      --gold: #f5d08a;
+      --gold-soft: rgba(245, 208, 138, 0.14);
+      --crimson: #e11d48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: radial-gradient(circle at 50% -15%, #12261c 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin: 0 0 4px;
+      letter-spacing: -0.01em;
+    }
+    h1 span { color: var(--gold); }
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0 0 18px;
+    }
+
+    /* Concept Tabs (4 themes) */
+    .concept-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .concept-tab {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 14px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .concept-tab:hover {
+      border-color: rgba(245, 208, 138, 0.55);
+      background: var(--panel-2);
+    }
+    .concept-tab.active {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(245, 208, 138, 0.12), rgba(225, 29, 72, 0.08));
+      box-shadow: 0 0 0 1px rgba(245, 208, 138, 0.25);
+    }
+    .concept-tab strong {
+      display: block;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .concept-tab span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Stage */
+    .stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 46px 36px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.025) 0%, transparent 65%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        #020403;
+      background-size: auto, 28px 28px, 28px 28px, auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      min-height: 310px;
+      overflow: visible;
+    }
+    .zoom-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.15s ease, height 0.15s ease;
+    }
+
+    /* Authentic Overlay Container */
+    .overlay-preview {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-evenly;
+      gap: 0;
+      font-family: 'Outfit', sans-serif;
+      transform-origin: center center;
+      overflow: hidden;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .overlay-preview.layout-h {
+      flex-direction: row;
+      width: 330px;
+      height: 70px;
+      padding: 10px 8px;
+    }
+    .overlay-preview.layout-v {
+      flex-direction: column;
+      width: 164px;
+      min-height: 106px;
+      height: auto;
+      padding: 2px 0;
+    }
+    .overlay-preview canvas.bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .overlay-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-evenly;
+      transition: opacity 0.18s ease;
+    }
+    .overlay-content.hidden-data { opacity: 0; }
+    .layout-h .overlay-content { flex-direction: row; }
+    .layout-v .overlay-content { flex-direction: column; }
+
+    .overlay-section {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      white-space: nowrap;
+      position: relative;
+      z-index: 2;
+    }
+    .layout-v .overlay-section {
+      width: 100%;
+      padding: 6px 6px;
+      text-align: center;
+    }
+
+    /* Typography matching overlay.css */
+    .o-rank-badge {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 900;
+      font-size: 23px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      line-height: 1;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      overflow: visible;
+    }
+    .layout-v .o-rank-badge {
+      font-size: 20px;
+      margin-bottom: 3px;
+    }
+    .o-rank-icon {
+      display: inline-flex;
+      align-items: center;
+      transform: translateY(-1px);
+      flex-shrink: 0;
+    }
+    .o-rank-text {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+    }
+    .o-rank-snow-canvas {
+      position: absolute;
+      left: -10px;
+      top: -14px;
+      width: calc(100% + 20px);
+      height: calc(100% + 24px);
+      pointer-events: none;
+      z-index: 2;
+      display: none;
+    }
+
+    .o-next-rank {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      line-height: 1.1;
+      color: #ffffff;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    .o-next-rank strong {
+      color: #ffffff;
+      font-weight: 900;
+    }
+    .o-elo-small {
+      font-size: 11px;
+      color: #ffffff;
+      font-weight: 800;
+      margin-left: 3px;
+    }
+    .o-label-to {
+      font-size: 9px;
+      margin: 0 4px;
+      color: rgba(255, 255, 255, 0.78);
+      font-weight: 800;
+    }
+    .o-next-rank-target {
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    .o-elo-main {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 24px;
+      line-height: 1;
+      letter-spacing: -0.2px;
+      margin-bottom: 4px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+    }
+    .layout-v .o-elo-main {
+      font-size: 20.5px;
+      margin-bottom: 3px;
+    }
+    .o-elo-daily {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      letter-spacing: 0.2px;
+    }
+    .o-elo-daily span {
+      font-size: 9.5px;
+      margin-left: 3px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    /* Dividers */
+    .o-divider {
+      width: 1px;
+      height: 44px;
+      margin: auto 6px;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .o-divider-h {
+      width: calc(100% - 28px);
+      height: 1px;
+      margin: 0 14px;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    /* =======================================================
+       Theme 1: Winterfest (Arvore — Enfeites Sutis + Pisca)
+       ======================================================= */
+    .overlay-preview.theme-winterfest {
+      overflow: hidden;
+      background: linear-gradient(to right, #03130a 0%, #0a2c17 50%, #03130a 100%);
+      border: none;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9);
+    }
+    .overlay-preview.theme-winterfest.layout-v {
+      background: linear-gradient(to bottom, #03130a 0%, #0a2c17 50%, #03130a 100%);
+      border: none;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9);
+    }
+    .theme-winterfest .o-rank-badge {
+      filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.42));
+    }
+    .theme-winterfest .o-rank-text {
+      background: linear-gradient(to top, #b91c1c 0%, #ef4444 45%, #fecaca 82%, #ffffff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .theme-winterfest .o-next-rank-target { color: #f5d08a; }
+    .theme-winterfest .o-elo-main { color: #f8fafc; }
+    .theme-winterfest .o-elo-daily {
+      color: #86efac;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(134, 239, 172, 0.35);
+    }
+    .theme-winterfest .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+    }
+    .theme-winterfest .o-divider {
+      background: linear-gradient(to bottom, transparent, rgba(245, 208, 138, 0.78), transparent);
+    }
+    .theme-winterfest .o-divider-h {
+      background: linear-gradient(to right, transparent, rgba(245, 208, 138, 0.78), transparent);
+    }
+
+    /* Vivid Fairy Lights on Winterfest Divider */
+    .fairy-lights {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .theme-winterfest .fairy-lights { display: block; }
+    .fairy-dot {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      animation: fairy-pulse 2.6s infinite ease-in-out;
+    }
+    .fairy-dot:nth-child(odd) {
+      background: #ff2a44;
+      box-shadow: 0 0 8px 2px rgba(255, 42, 68, 0.95);
+    }
+    .fairy-dot:nth-child(even) {
+      background: #ffe066;
+      box-shadow: 0 0 8px 2px rgba(255, 213, 79, 0.95);
+    }
+    .layout-h .fairy-dot:nth-child(1) { left: -2px; top: 14%; animation-delay: 0s; }
+    .layout-h .fairy-dot:nth-child(2) { left: -2px; top: 38%; animation-delay: 0.65s; }
+    .layout-h .fairy-dot:nth-child(3) { left: -2px; top: 62%; animation-delay: 1.3s; }
+    .layout-h .fairy-dot:nth-child(4) { left: -2px; top: 86%; animation-delay: 1.95s; }
+    .layout-v .fairy-dot:nth-child(1) { top: -2px; left: 16%; animation-delay: 0s; }
+    .layout-v .fairy-dot:nth-child(2) { top: -2px; left: 39%; animation-delay: 0.65s; }
+    .layout-v .fairy-dot:nth-child(3) { top: -2px; left: 61%; animation-delay: 1.3s; }
+    .layout-v .fairy-dot:nth-child(4) { top: -2px; left: 84%; animation-delay: 1.95s; }
+
+    @keyframes fairy-pulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.88); }
+      50% { opacity: 1; transform: scale(1.22); }
+    }
+
+    /* =======================================================
+       Theme 2: Frostbite Winterfest (Gelo Cristal Locked)
+       ======================================================= */
+    .overlay-preview.theme-frostbite {
+      background: linear-gradient(to right, #030a16 0%, #081a2e 50%, #030a16 100%);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.92),
+        inset 0 0 18px rgba(56, 189, 248, 0.08);
+    }
+    .overlay-preview.theme-frostbite.layout-v {
+      background: linear-gradient(to bottom, #030a16 0%, #081a2e 50%, #030a16 100%);
+    }
+    .theme-frostbite .o-rank-badge {
+      filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.5));
+    }
+    .theme-frostbite .o-rank-text {
+      background: linear-gradient(to top, #38bdf8 0%, #bae6fd 52%, #ffffff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .theme-frostbite .o-next-rank-target { color: #7dd3fc; }
+    .theme-frostbite .o-elo-main {
+      color: #e0f2fe;
+      text-shadow: 0 0 10px rgba(125, 211, 252, 0.35);
+    }
+    .theme-frostbite .o-elo-daily {
+      color: #6ee7b7;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 10px rgba(16, 185, 129, 0.4);
+    }
+    .theme-frostbite .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(244, 63, 94, 0.5);
+    }
+    .theme-frostbite .o-divider {
+      width: 6px;
+      height: 48px;
+      margin: auto 4px;
+      overflow: hidden;
+      background: linear-gradient(to bottom, rgba(186, 230, 253, 0.85), rgba(56, 189, 248, 0.65), rgba(224, 242, 254, 0.25));
+      clip-path: polygon(50% 0%, 88% 16%, 64% 38%, 92% 52%, 56% 78%, 50% 100%, 44% 78%, 8% 52%, 36% 38%, 12% 16%);
+      filter: drop-shadow(0 0 4px rgba(125, 211, 252, 0.65));
+    }
+    .theme-frostbite .o-divider::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: -45%;
+      width: 100%;
+      height: 40%;
+      background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.95), transparent);
+      animation: icicle-scan-v 2.8s infinite ease-in-out;
+    }
+    .theme-frostbite .o-divider-h {
+      height: 6px;
+      width: calc(100% - 26px);
+      overflow: hidden;
+      background: linear-gradient(to right, rgba(224, 242, 254, 0.35), rgba(186, 230, 253, 0.9), rgba(224, 242, 254, 0.35));
+      clip-path: polygon(0% 50%, 16% 12%, 38% 38%, 50% 8%, 62% 38%, 84% 12%, 100% 50%, 84% 88%, 62% 62%, 50% 92%, 38% 62%, 16% 88%);
+      filter: drop-shadow(0 0 4px rgba(125, 211, 252, 0.65));
+    }
+    .theme-frostbite .o-divider-h::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -45%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.95), transparent);
+      animation: icicle-scan-h 2.8s infinite ease-in-out;
+    }
+    @keyframes icicle-scan-v {
+      0% { top: -45%; }
+      100% { top: 145%; }
+    }
+    @keyframes icicle-scan-h {
+      0% { left: -45%; }
+      100% { left: 145%; }
+    }
+
+    /* =======================================================
+       Theme 3: Luxury Gift Box (Dourado Metalico Locked)
+       ======================================================= */
+    .overlay-preview.theme-giftbox {
+      overflow: visible;
+      background: linear-gradient(to right, #140407 0%, #24080e 50%, #140407 100%);
+      border: 1px solid rgba(212, 168, 83, 0.45);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.92),
+        inset 0 0 14px rgba(245, 208, 138, 0.08);
+    }
+    .overlay-preview.theme-giftbox.layout-v {
+      background: linear-gradient(to bottom, #140407 0%, #24080e 50%, #140407 100%);
+    }
+    .theme-giftbox .o-rank-badge {
+      filter: drop-shadow(0 0 8px rgba(245, 208, 138, 0.3));
+    }
+    .theme-giftbox .o-rank-text {
+      background: linear-gradient(to top, #b45309 0%, #f5d08a 58%, #fffbeb 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .theme-giftbox .o-next-rank-target { color: #f5d08a; }
+    .theme-giftbox .o-elo-main { color: #fdf8f0; }
+    .theme-giftbox .o-elo-daily {
+      color: #fde68a;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(245, 208, 138, 0.35);
+    }
+    .theme-giftbox .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98);
+    }
+    .theme-giftbox .o-divider {
+      width: 2px;
+      height: 100%;
+      margin: 0 6px;
+      background: linear-gradient(to right, #b45309, #f5d08a, #b45309);
+      box-shadow: 0 0 8px rgba(245, 208, 138, 0.4);
+    }
+    .theme-giftbox .o-divider-h {
+      height: 2px;
+      width: 100%;
+      margin: 0;
+      background: linear-gradient(to bottom, #b45309, #f5d08a, #b45309);
+      box-shadow: 0 0 8px rgba(245, 208, 138, 0.4);
+    }
+
+    .gift-bow {
+      display: none;
+      position: absolute;
+      pointer-events: none;
+      z-index: 4;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+    }
+    .theme-giftbox .gift-bow-gold { display: block; }
+    .layout-h .gift-bow {
+      width: 30px;
+      height: 33px;
+      left: 50%;
+      top: -22px;
+      transform: translateX(-50%);
+    }
+    .layout-v .gift-bow {
+      width: 30px;
+      height: 33px;
+      left: -10.5px;
+      top: -15.5px;
+      transform: rotate(-90deg);
+    }
+
+    /* =======================================================
+       Theme 4: Noite de Natal (Cottage + Sleigh + Snowman)
+       ======================================================= */
+    .overlay-preview.theme-noel {
+      overflow: hidden;
+      background: linear-gradient(to right, #010308 0%, #050c1a 50%, #010308 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.94);
+    }
+    .overlay-preview.theme-noel.layout-v {
+      background: linear-gradient(to bottom, #010308 0%, #050c1a 50%, #010308 100%);
+    }
+    .theme-noel .o-rank-snow-canvas { display: block; }
+    .theme-noel .o-rank-badge {
+      filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.38));
+    }
+    .theme-noel .o-rank-text {
+      background: linear-gradient(to top, #b91c1c 0%, #ef4444 46%, #fecaca 82%, #ffffff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .theme-noel .o-next-rank-target { color: #fde68a; }
+    .theme-noel .o-elo-main { color: #f8fafc; }
+    .theme-noel .o-elo-daily {
+      color: #86efac;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(134, 239, 172, 0.35);
+    }
+    .theme-noel .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+    }
+    .theme-noel .o-divider {
+      overflow: hidden;
+      background: linear-gradient(to bottom, transparent, rgba(226, 232, 240, 0.55), transparent);
+    }
+    .theme-noel .o-divider::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: -45%;
+      width: 100%;
+      height: 40%;
+      background: linear-gradient(to bottom, transparent, rgba(254, 240, 138, 0.9), transparent);
+      animation: noel-scan-v 3.4s infinite ease-in-out;
+    }
+    .theme-noel.noel-div-dust .o-divider {
+      height: 36px;
+      align-self: flex-end;
+      margin: 0 6px 8px 6px;
+      background: linear-gradient(to bottom, rgba(254, 240, 138, 0.45), rgba(226, 232, 240, 0.42), transparent);
+    }
+    .theme-noel.noel-div-lamp .o-divider {
+      background: transparent;
+    }
+    .theme-noel.noel-div-lamp .o-divider::after {
+      display: none;
+    }
+    .theme-noel .o-divider-h {
+      overflow: hidden;
+      background: linear-gradient(to right, transparent, rgba(226, 232, 240, 0.55), transparent);
+    }
+    .theme-noel .o-divider-h::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -45%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(to right, transparent, rgba(254, 240, 138, 0.9), transparent);
+      animation: noel-scan-h 3.4s infinite ease-in-out;
+    }
+    @keyframes noel-scan-v {
+      0% { top: -45%; }
+      100% { top: 145%; }
+    }
+    @keyframes noel-scan-h {
+      0% { left: -45%; }
+      100% { left: 145%; }
+    }
+
+    /* =======================================================
+       Theme 5: Silent Night (Presépio / Nativity)
+       ======================================================= */
+    .overlay-preview.theme-silent-night {
+      overflow: hidden;
+      background: linear-gradient(to bottom, #070b22 0%, #121436 50%, #2a1f33 80%, #3a2a1f 100%);
+      border: 1px solid rgba(252, 211, 77, 0.22);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.92);
+    }
+    .theme-silent-night .o-rank-snow-canvas { display: block; }
+    .theme-silent-night .o-rank-badge {
+      filter: drop-shadow(0 0 8px rgba(252, 211, 77, 0.4));
+    }
+    .theme-silent-night .o-rank-text {
+      background: linear-gradient(to top, #c2840c 0%, #fcd34d 48%, #fef3c7 80%, #ffffff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .theme-silent-night .o-next-rank-target { color: #fcd34d; }
+    .theme-silent-night .o-elo-main { color: #fffbeb; }
+    .theme-silent-night .o-elo-daily {
+      color: #86efac;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(134, 239, 172, 0.35);
+    }
+    .theme-silent-night .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+    }
+    .theme-silent-night .o-divider {
+      overflow: hidden;
+      background: linear-gradient(to bottom, transparent, rgba(252, 211, 77, 0.6), transparent);
+    }
+    .theme-silent-night .o-divider::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: -45%;
+      width: 100%;
+      height: 40%;
+      background: linear-gradient(to bottom, transparent, rgba(255, 251, 235, 0.95), transparent);
+      animation: nativity-scan-v 4s infinite ease-in-out;
+    }
+    .theme-silent-night .o-divider-h {
+      overflow: hidden;
+      background: linear-gradient(to right, transparent, rgba(252, 211, 77, 0.6), transparent);
+    }
+    .theme-silent-night .o-divider-h::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -45%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(to right, transparent, rgba(255, 251, 235, 0.95), transparent);
+      animation: nativity-scan-h 4s infinite ease-in-out;
+    }
+    @keyframes nativity-scan-v {
+      0% { top: -45%; }
+      100% { top: 145%; }
+    }
+    @keyframes nativity-scan-h {
+      0% { left: -45%; }
+      100% { left: 145%; }
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+      margin-bottom: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .toolbar-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--line);
+      margin: 0 2px;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font: 600 0.78rem 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .toolbar label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      cursor: pointer;
+    }
+    .toolbar input[type="range"] {
+      accent-color: var(--gold);
+      width: 96px;
+    }
+    .sub-picker {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding-left: 2px;
+    }
+    .sub-picker.visible { display: flex; }
+    .sub-picker-label {
+      font-size: 0.73rem;
+      color: var(--gold);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Sliders & Design Notes Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.98rem;
+      margin: 0 0 12px;
+      color: var(--gold);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 165px 1fr 48px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 9px;
+      font-size: 0.8rem;
+    }
+    .row label { color: var(--muted); }
+    .row input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+    }
+    .row output {
+      font-family: 'JetBrains Mono', monospace;
+      text-align: right;
+      font-size: 0.76rem;
+      color: var(--text);
+    }
+
+    .notes-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .notes-list li { margin-bottom: 8px; }
+    .notes-list li:last-child { margin-bottom: 0; }
+    .notes-list strong { color: var(--text); }
+    .notes-list code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--gold);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Natal Overlay <span>Lab v8</span> - 5 Temas</h1>
+    <p class="sub">4 temas aprovados + novo tema 5: Silent Night (Presépio).</p>
+
+    <div class="concept-tabs" id="conceptTabs">
+      <button class="concept-tab active" data-theme="winterfest" type="button">
+        <strong>1. Winterfest (Árvore)</strong>
+        <span>Verde escuro sólido, pisca-pisca vivo e enfeites natalinos discretos ao fundo</span>
+      </button>
+      <button class="concept-tab" data-theme="frostbite" type="button">
+        <strong>2. Frostbite (Cristal)</strong>
+        <span>Noite polar clean, estalactite, geada nos cantos e UNREAL Gelo Cristal (sem aurora por padrão)</span>
+      </button>
+      <button class="concept-tab" data-theme="giftbox" type="button">
+        <strong>3. Gift Box (Presente)</strong>
+        <span>Bordô-obsidiana, fita + laço clássico dourado metálico e ganho em ouro/coral</span>
+      </button>
+      <button class="concept-tab" data-theme="noel" type="button">
+        <strong>4. Xmas Night</strong>
+        <span>Céu meia-noite escuro, casinha c/ chaminé, Noel + trenó/renas e chão de neve + boneco</span>
+      </button>
+      <button class="concept-tab" data-theme="silent-night" type="button">
+        <strong>5. Silent Night (Presépio)</strong>
+        <span>Céu do deserto, anjos cantando, estrela de Belém, 3 reis magos e manjedoura c/ Maria, José e animaizinhos</span>
+      </button>
+    </div>
+
+    <div class="stage">
+      <div class="zoom-box" id="zoomBox">
+        <div class="overlay-preview layout-h theme-winterfest" id="preview">
+          <canvas class="bg-canvas" id="bgCanvas" aria-hidden="true"></canvas>
+
+          <div class="overlay-content" id="overlayData">
+            <div class="overlay-section left">
+              <div class="o-rank-badge" id="rankBadge">
+                <canvas class="o-rank-snow-canvas" id="rankSnowCanvas" aria-hidden="true"></canvas>
+                <span class="o-rank-icon" id="rankIcon"></span>
+                <span class="o-rank-text" id="rankText">#15 UNREAL</span>
+              </div>
+              <div class="o-next-rank" id="nextRank">
+                <strong>221</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">#14</span>
+              </div>
+            </div>
+
+            <div class="o-divider" id="dividerEl">
+              <div class="fairy-lights">
+                <span class="fairy-dot"></span>
+                <span class="fairy-dot"></span>
+                <span class="fairy-dot"></span>
+                <span class="fairy-dot"></span>
+              </div>
+              <svg class="gift-bow gift-bow-gold" viewBox="0 0 100 110" aria-hidden="true">
+                <defs>
+                  <linearGradient id="satinGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fbe7b0"/>
+                    <stop offset="45%" stop-color="#d9a84e"/>
+                    <stop offset="100%" stop-color="#94681f"/>
+                  </linearGradient>
+                  <linearGradient id="goldTrimB" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fffaf0"/>
+                    <stop offset="100%" stop-color="#e8c77a"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="url(#goldTrimB)" stroke-width="2.6" stroke-linejoin="round" fill="url(#satinGold)">
+                  <path d="M47 44 L34 101 L40 96 L44 104 L54 46 Z"/>
+                  <path d="M53 44 L66 101 L60 96 L56 104 L46 46 Z"/>
+                  <path d="M50 42 C40 46 22 52 14 60 C20 64 36 58 50 44 Z"/>
+                  <path d="M50 42 C60 46 78 52 86 60 C80 64 64 58 50 44 Z"/>
+                  <path d="M50 40 C40 30 22 14 10 18 C4 20 6 32 12 38 C22 46 38 44 50 40 Z"/>
+                  <path d="M50 40 C60 30 78 14 90 18 C96 20 94 32 88 38 C78 46 62 44 50 40 Z"/>
+                </g>
+                <g fill="none" stroke="#6b4a14" stroke-opacity="0.4" stroke-width="1.6" stroke-linecap="round">
+                  <path d="M48 39 C38 32 24 23 14 25"/>
+                  <path d="M52 39 C62 32 76 23 86 25"/>
+                </g>
+                <rect x="42.5" y="32" width="15" height="16" rx="4" fill="url(#satinGold)" stroke="url(#goldTrimB)" stroke-width="2.6"/>
+                <path d="M45 36 C48 38 52 38 55 36" fill="none" stroke="#6b4a14" stroke-opacity="0.4" stroke-width="1.2"/>
+              </svg>
+            </div>
+
+            <div class="overlay-section right">
+              <div class="o-elo-main">18433 ELO</div>
+              <div class="o-elo-daily" id="dailyGain">+79 <span>TODAY</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn active" id="btnH" type="button">Horizontal (330x70)</button>
+      <button class="btn" id="btnV" type="button">Vertical (164xauto)</button>
+      <span class="toolbar-sep"></span>
+      <button class="btn active" id="btnRank15" type="button">#15 UNREAL</button>
+      <button class="btn" id="btnRank1" type="button">#1 UNREAL (Estrela)</button>
+      <span class="toolbar-sep"></span>
+      <button class="btn active" id="btnGainPos" type="button">+79 TODAY</button>
+      <button class="btn" id="btnGainNeg" type="button">-12 TODAY</button>
+      <span class="toolbar-sep"></span>
+      <button class="btn" id="btnPause" type="button">Pausar</button>
+      <label><input type="checkbox" id="showData" checked> Mostrar Dados</label>
+      <label>Zoom <input type="range" id="zoom" min="1" max="3.5" step="0.25" value="2.5"> <span id="zoomOut">2.5x</span></label>
+
+      <div class="sub-picker" id="frostPicker">
+        <span class="toolbar-sep"></span>
+        <span class="sub-picker-label">Frostbite:</span>
+        <button class="btn" id="btnFrostAurora" type="button">Aurora: Desligada</button>
+      </div>
+
+      <div class="sub-picker" id="noelPicker">
+        <span class="toolbar-sep"></span>
+        <span class="sub-picker-label">Xmas Night:</span>
+        <button class="btn" id="btnNoelDust" type="button">1. Poeira Mágica</button>
+        <button class="btn active" id="btnNoelLamp" type="button">2. Lampião</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Ajuste em Tempo Real (Canvas)</h2>
+        <div class="row">
+          <label for="slDensity">Densidade (Neve/Partículas)</label>
+          <input type="range" id="slDensity" min="0" max="2" step="0.1" value="1">
+          <output id="slDensityOut">1.0</output>
+        </div>
+        <div class="row">
+          <label for="slWind">Vento Horizontal</label>
+          <input type="range" id="slWind" min="-1.5" max="1.5" step="0.1" value="0.3">
+          <output id="slWindOut">0.3</output>
+        </div>
+        <div class="row">
+          <label for="slGlow">Intensidade Efeitos</label>
+          <input type="range" id="slGlow" min="0" max="2" step="0.1" value="1">
+          <output id="slGlowOut">1.0</output>
+        </div>
+        <div class="row">
+          <label for="slSpeed">Velocidade Global</label>
+          <input type="range" id="slSpeed" min="0" max="2.5" step="0.1" value="1">
+          <output id="slSpeedOut">1.0</output>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Resumo dos 5 Temas (v8)</h2>
+        <ul class="notes-list">
+          <li><strong>1. Winterfest:</strong> fundo verde pinheiro escuro sóbrio (<code>#03130a</code> → <code>#0a2c17</code>) com piscas no divisor, bokeh quente e 6 tipos de enfeites tradicionais de árvore (bengala doce, sininho, meia, estrela, lacinho e bolas) ao redor do card.</li>
+          <li><strong>2. Frostbite:</strong> travado em <strong>Gelo Cristal</strong> no <code>UNREAL</code> e sem aurora boreal por padrão (botão na barra para comparar com/sem aurora), mantendo geada nos cantos, estalactite e flocos.</li>
+          <li><strong>3. Gift Box:</strong> travado no padrão <strong>Dourado Metálico</strong> com laço clássico alinhado na fita, poeira dourada e reflexo metálico.</li>
+          <li><strong>4. Xmas Night:</strong> céu noturno com estrelas, casinha ampliada c/ chaminé e fumaça à esquerda, Papai Noel de gorro vermelho e barba branca no trenó com 3 renas fofinhas logo após o <code>UNREAL</code>, lampião vitoriano nevado no divisor e chão de neve + boneco proporcional na base.</li>
+          <li><strong>5. Silent Night (Presépio):</strong> céu de deserto índigo → areia, 4 anjos cantando à esquerda, estrela de Belém logo após o divisor com feixe até a manjedoura, 3 reis magos caminhando no meio e presépio à direita (Maria, José, Menino Jesus, burrinho e ovelhas).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const state = {
+    theme: 'winterfest',
+    isVertical: false,
+    isNumberOne: false,
+    isNegativeGain: false,
+    frostAurora: false,
+    noelDivider: 'lamp',
+    paused: false,
+    zoom: 2.5,
+    density: 1.0,
+    wind: 0.3,
+    glow: 1.0,
+    speed: 1.0
+  };
+
+  const preview = document.getElementById('preview');
+  const zoomBox = document.getElementById('zoomBox');
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const rankSnowCanvas = document.getElementById('rankSnowCanvas');
+  const rankSnowCtx = rankSnowCanvas.getContext('2d');
+  const dividerEl = document.getElementById('dividerEl');
+
+  const frostPicker = document.getElementById('frostPicker');
+  const btnFrostAurora = document.getElementById('btnFrostAurora');
+  const noelPicker = document.getElementById('noelPicker');
+  const btnNoelDust = document.getElementById('btnNoelDust');
+  const btnNoelLamp = document.getElementById('btnNoelLamp');
+
+  const STAR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="rgba(245, 208, 138, 0.25)" stroke="#f5d08a" stroke-width="2" stroke-linejoin="round" style="width:0.95em;height:0.95em;filter:drop-shadow(0 0 6px rgba(245,208,138,0.75));"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+
+  let W = 330;
+  let H = 70;
+  let simTime = 0;
+  let lastNow = performance.now();
+
+  // Delicate snow pool
+  const snowPool = Array.from({ length: 110 }, (_, i) => {
+    const layer = i % 3;
+    return {
+      x: Math.random(),
+      y: Math.random(),
+      layer,
+      r: layer === 0 ? 0.5 + Math.random() * 0.35 : layer === 1 ? 0.85 + Math.random() * 0.45 : 1.25 + Math.random() * 0.55,
+      vy: layer === 0 ? 9 + Math.random() * 6 : layer === 1 ? 15 + Math.random() * 8 : 23 + Math.random() * 10,
+      alpha: layer === 0 ? 0.20 + Math.random() * 0.16 : layer === 1 ? 0.38 + Math.random() * 0.22 : 0.60 + Math.random() * 0.25,
+      swayFreq: 1.2 + Math.random() * 1.6,
+      swayAmp: 3 + Math.random() * 6,
+      phase: Math.random() * Math.PI * 2,
+      crystal: layer === 2 && Math.random() > 0.45
+    };
+  });
+
+  const bokehOrbs = [
+    { x: 0.08, y: 0.22, r: 17, phase: 0.0, color: '245, 208, 138' },
+    { x: 0.24, y: 0.80, r: 14, phase: 1.4, color: '255, 213, 79' },
+    { x: 0.76, y: 0.18, r: 15, phase: 2.8, color: '245, 208, 138' },
+    { x: 0.90, y: 0.72, r: 18, phase: 4.1, color: '255, 70, 90' },
+    { x: 0.50, y: 0.14, r: 12, phase: 5.0, color: '254, 240, 138' }
+  ];
+
+  const goldDustPool = Array.from({ length: 65 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.55 + Math.random() * 0.95,
+    vy: 8 + Math.random() * 12,
+    alpha: 0.22 + Math.random() * 0.48,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const rankMicroSnow = Array.from({ length: 22 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.55 + Math.random() * 0.7,
+    vy: 14 + Math.random() * 12,
+    alpha: 0.32 + Math.random() * 0.45,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const nightStars = Array.from({ length: 28 }, () => ({
+    x: Math.random(),
+    y: 0.06 + Math.random() * 0.66,
+    r: 0.45 + Math.random() * 0.45,
+    baseAlpha: 0.25 + Math.random() * 0.45,
+    freq: 0.7 + Math.random() * 1.4,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const nativityStars = Array.from({ length: 22 }, () => ({
+    x: Math.random(),
+    y: 0.04 + Math.random() * 0.5,
+    r: 0.4 + Math.random() * 0.45,
+    baseAlpha: 0.22 + Math.random() * 0.4,
+    freq: 0.6 + Math.random() * 1.3,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const noelMagicDust = Array.from({ length: 16 }, () => ({
+    t: Math.random(),
+    spread: (Math.random() - 0.5) * 6,
+    r: 0.45 + Math.random() * 0.7,
+    speed: 0.28 + Math.random() * 0.25,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  function updateDomState() {
+    preview.classList.toggle('layout-h', !state.isVertical);
+    preview.classList.toggle('layout-v', state.isVertical);
+    preview.classList.remove(
+      'theme-winterfest',
+      'theme-frostbite',
+      'theme-giftbox',
+      'theme-noel',
+      'theme-silent-night'
+    );
+    preview.classList.add(`theme-${state.theme}`);
+    preview.classList.toggle('noel-div-dust', state.theme === 'noel' && state.noelDivider === 'dust');
+    preview.classList.toggle('noel-div-lamp', state.theme === 'noel' && state.noelDivider === 'lamp');
+
+    dividerEl.className = state.isVertical ? 'o-divider-h' : 'o-divider';
+    frostPicker.classList.toggle('visible', state.theme === 'frostbite');
+    noelPicker.classList.toggle('visible', state.theme === 'noel');
+
+    const rankIcon = document.getElementById('rankIcon');
+    const rankText = document.getElementById('rankText');
+    const nextRank = document.getElementById('nextRank');
+    if (state.isNumberOne) {
+      rankIcon.innerHTML = STAR_SVG;
+      rankText.textContent = '#1 UNREAL';
+      nextRank.innerHTML = '<strong>142</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">OVER</span> <span class="o-next-rank-target">#2</span>';
+    } else {
+      rankIcon.innerHTML = '';
+      rankText.textContent = '#15 UNREAL';
+      nextRank.innerHTML = '<strong>221</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">#14</span>';
+    }
+
+    const dailyGain = document.getElementById('dailyGain');
+    dailyGain.classList.toggle('negative', state.isNegativeGain);
+    dailyGain.innerHTML = state.isNegativeGain ? '-12 <span>TODAY</span>' : '+79 <span>TODAY</span>';
+
+    resizeCanvases();
+  }
+
+  function resizeCanvases() {
+    W = preview.offsetWidth || (state.isVertical ? 164 : 330);
+    H = preview.offsetHeight || (state.isVertical ? 108 : 70);
+    const dpr = window.devicePixelRatio || 1;
+    const scaleFactor = state.zoom * dpr;
+
+    preview.style.transform = `scale(${state.zoom})`;
+    zoomBox.style.width = `${Math.round(W * state.zoom)}px`;
+    zoomBox.style.height = `${Math.round(H * state.zoom)}px`;
+
+    bgCanvas.width = Math.round(W * scaleFactor);
+    bgCanvas.height = Math.round(H * scaleFactor);
+    bgCtx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+
+    const badge = document.getElementById('rankBadge');
+    const rw = Math.max(80, badge.offsetWidth + 20);
+    const rh = Math.max(32, badge.offsetHeight + 24);
+    rankSnowCanvas.width = Math.round(rw * scaleFactor);
+    rankSnowCanvas.height = Math.round(rh * scaleFactor);
+    rankSnowCtx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+  }
+
+  function drawSnowflakeCrystal(ctx, x, y, r, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = 0.65;
+    for (let a = 0; a < 3; a++) {
+      const ang = (a * Math.PI) / 3;
+      const dx = Math.cos(ang) * r * 1.35;
+      const dy = Math.sin(ang) * r * 1.35;
+      ctx.beginPath();
+      ctx.moveTo(-dx, -dy);
+      ctx.lineTo(dx, dy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSnowLayer(ctx, dt, countLimit, crystalMode) {
+    const activeCount = Math.min(snowPool.length, Math.round(countLimit * state.density));
+    for (let i = 0; i < activeCount; i++) {
+      const f = snowPool[i];
+      if (!state.paused) {
+        f.y += (f.vy * dt * state.speed) / H;
+        f.x += ((state.wind * (10 + f.layer * 8)) * dt * state.speed) / W;
+        if (f.y > 1.06) { f.y = -0.06; f.x = Math.random(); }
+        if (f.x > 1.06) f.x = -0.06;
+        if (f.x < -0.06) f.x = 1.06;
+      }
+      const px = f.x * W + Math.sin(simTime * f.swayFreq + f.phase) * (f.swayAmp * 0.22);
+      const py = f.y * H;
+
+      if (crystalMode && f.crystal) {
+        drawSnowflakeCrystal(ctx, px, py, f.r, f.alpha);
+      } else {
+        ctx.beginPath();
+        ctx.arc(px, py, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(248, 250, 252, ${f.alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawTreeOrnaments() {
+    const specs = state.isVertical
+      ? [
+          { x: 14,  y: 18, kind: 'baubleRed',  hang: true, rot: 0,     phase: 0.0 },
+          { x: 150, y: 18, kind: 'baubleGold', hang: true, rot: 0,     phase: 1.2 },
+          { x: 16,  y: 52, kind: 'candycane',  rot: -0.28, sc: 0.9,    phase: 2.1 },
+          { x: 148, y: 52, kind: 'bell',       rot: 0.2,   sc: 0.9,    phase: 3.0 },
+          { x: 16,  y: 90, kind: 'star',       rot: -0.2,  sc: 0.9,    phase: 3.9 },
+          { x: 148, y: 90, kind: 'stocking',   rot: 0.2,   sc: 0.9,    phase: 4.8 },
+          { x: 42,  y: 96, kind: 'bow',        rot: -0.12, sc: 0.85,   phase: 5.5 },
+          { x: 122, y: 10, kind: 'star',       rot: 0.18,  sc: 0.82,   phase: 6.1 }
+        ]
+      : [
+          { x: 15,  y: 18, kind: 'baubleRed',  hang: true, rot: 0,     phase: 0.0 },
+          { x: 46,  y: 10, kind: 'star',       rot: -0.18,             phase: 0.8 },
+          { x: 18,  y: 54, kind: 'candycane',  rot: -0.32,             phase: 1.6 },
+          { x: 138, y: 57, kind: 'bell',       rot: 0.2,               phase: 2.3 },
+          { x: 147, y: 12, kind: 'bow',        rot: -0.15,             phase: 3.0 },
+          { x: 196, y: 12, kind: 'candycane',  rot: 0.3,   flipX: true, phase: 3.7 },
+          { x: 192, y: 57, kind: 'star',       rot: 0.22,  sc: 0.88,   phase: 4.4 },
+          { x: 284, y: 11, kind: 'bell',       rot: -0.2,              phase: 5.1 },
+          { x: 315, y: 18, kind: 'baubleGold', hang: true, rot: 0,     phase: 5.7 },
+          { x: 312, y: 54, kind: 'stocking',   rot: 0.22,              phase: 6.2 }
+        ];
+
+    bgCtx.save();
+    bgCtx.globalAlpha = Math.min(0.46, 0.30 * Math.max(0.3, state.glow));
+    bgCtx.lineJoin = 'round';
+    bgCtx.lineCap = 'round';
+
+    specs.forEach(o => {
+      if (o.hang) {
+        const r = 4.2;
+        const sway = Math.sin(simTime * 0.75 + o.phase) * 0.8;
+        const cx = o.x + sway;
+        const cy = o.y;
+
+        bgCtx.strokeStyle = 'rgba(245, 208, 138, 0.6)';
+        bgCtx.lineWidth = 0.6;
+        bgCtx.beginPath();
+        bgCtx.moveTo(o.x, 0);
+        bgCtx.lineTo(cx, cy - r);
+        bgCtx.stroke();
+
+        bgCtx.fillStyle = '#f5d08a';
+        bgCtx.fillRect(cx - 1.2, cy - r - 1.4, 2.4, 1.6);
+
+        bgCtx.beginPath();
+        bgCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        bgCtx.fillStyle = o.kind === 'baubleRed' ? '#dc2626' : '#d97706';
+        bgCtx.fill();
+        bgCtx.strokeStyle = '#052010';
+        bgCtx.lineWidth = 0.7;
+        bgCtx.stroke();
+
+        if (o.kind === 'baubleRed') {
+          bgCtx.beginPath();
+          bgCtx.moveTo(cx - r + 0.5, cy);
+          bgCtx.lineTo(cx + r - 0.5, cy);
+          bgCtx.strokeStyle = '#f5d08a';
+          bgCtx.lineWidth = 0.75;
+          bgCtx.stroke();
+        } else {
+          bgCtx.beginPath();
+          bgCtx.arc(cx - r * 0.15, cy - r * 0.15, r * 0.55, 0, Math.PI * 2);
+          bgCtx.fillStyle = 'rgba(245, 208, 138, 0.35)';
+          bgCtx.fill();
+        }
+
+        bgCtx.beginPath();
+        bgCtx.arc(cx - r * 0.28, cy - r * 0.28, r * 0.35, Math.PI * 1.05, Math.PI * 1.55);
+        bgCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        bgCtx.lineWidth = 0.7;
+        bgCtx.stroke();
+        return;
+      }
+
+      const dx = Math.sin(simTime * 0.7 + o.phase) * 0.4;
+      const dy = Math.cos(simTime * 0.85 + o.phase) * 0.4;
+
+      bgCtx.save();
+      bgCtx.translate(o.x + dx, o.y + dy);
+      bgCtx.rotate(o.rot + Math.sin(simTime * 0.6 + o.phase) * 0.04);
+      if (o.flipX) bgCtx.scale(-1, 1);
+      if (o.sc) bgCtx.scale(o.sc, o.sc);
+
+      if (o.kind === 'candycane') {
+        const traceCane = () => {
+          bgCtx.beginPath();
+          bgCtx.moveTo(0, 4.8);
+          bgCtx.lineTo(0, -2.2);
+          bgCtx.arc(-2.1, -2.2, 2.1, 0, Math.PI, true);
+        };
+        bgCtx.strokeStyle = '#052010';
+        bgCtx.lineWidth = 3.6;
+        traceCane();
+        bgCtx.stroke();
+
+        bgCtx.strokeStyle = '#f8fafc';
+        bgCtx.lineWidth = 2.4;
+        traceCane();
+        bgCtx.stroke();
+
+        bgCtx.strokeStyle = '#ef4444';
+        bgCtx.lineWidth = 2.4;
+        bgCtx.setLineDash([2.1, 2.1]);
+        traceCane();
+        bgCtx.stroke();
+        bgCtx.setLineDash([]);
+      } else if (o.kind === 'bell') {
+        bgCtx.fillStyle = '#d97706';
+        bgCtx.beginPath();
+        bgCtx.arc(0, 3.8, 1.0, 0, Math.PI * 2);
+        bgCtx.fill();
+
+        bgCtx.fillStyle = '#facc15';
+        bgCtx.strokeStyle = '#052010';
+        bgCtx.lineWidth = 0.7;
+        bgCtx.beginPath();
+        bgCtx.moveTo(-3.6, 3.2);
+        bgCtx.quadraticCurveTo(-2.7, -3.6, 0, -3.6);
+        bgCtx.quadraticCurveTo(2.7, -3.6, 3.6, 3.2);
+        bgCtx.closePath();
+        bgCtx.fill();
+        bgCtx.stroke();
+
+        bgCtx.fillStyle = '#ef4444';
+        bgCtx.beginPath();
+        bgCtx.arc(0, -4.0, 0.9, 0, Math.PI * 2);
+        bgCtx.fill();
+      } else if (o.kind === 'star') {
+        const outerR = 4.5;
+        const innerR = 2.0;
+        bgCtx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) bgCtx.moveTo(px, py);
+          else bgCtx.lineTo(px, py);
+        }
+        bgCtx.closePath();
+        bgCtx.fillStyle = '#fde047';
+        bgCtx.fill();
+        bgCtx.strokeStyle = '#92400e';
+        bgCtx.lineWidth = 0.6;
+        bgCtx.stroke();
+      } else if (o.kind === 'stocking') {
+        bgCtx.fillStyle = '#ef4444';
+        bgCtx.strokeStyle = '#052010';
+        bgCtx.lineWidth = 0.7;
+        bgCtx.beginPath();
+        bgCtx.moveTo(-2.0, -3.4);
+        bgCtx.lineTo(1.8, -3.4);
+        bgCtx.lineTo(1.8, 1.4);
+        bgCtx.quadraticCurveTo(4.6, 1.8, 4.4, 3.8);
+        bgCtx.quadraticCurveTo(4.0, 5.2, 0.2, 5.0);
+        bgCtx.quadraticCurveTo(-2.2, 4.8, -2.0, 2.2);
+        bgCtx.closePath();
+        bgCtx.fill();
+        bgCtx.stroke();
+
+        bgCtx.fillStyle = '#f8fafc';
+        bgCtx.fillRect(-2.6, -5.0, 5.0, 2.0);
+        bgCtx.strokeRect(-2.6, -5.0, 5.0, 2.0);
+      } else if (o.kind === 'bow') {
+        bgCtx.fillStyle = '#ef4444';
+        bgCtx.strokeStyle = '#f5d08a';
+        bgCtx.lineWidth = 0.6;
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, 0);
+        bgCtx.lineTo(-4.2, -2.4);
+        bgCtx.lineTo(-4.2, 2.0);
+        bgCtx.closePath();
+        bgCtx.moveTo(0, 0);
+        bgCtx.lineTo(4.2, -2.4);
+        bgCtx.lineTo(4.2, 2.0);
+        bgCtx.closePath();
+        bgCtx.moveTo(-0.4, 0.4);
+        bgCtx.lineTo(-2.8, 4.4);
+        bgCtx.lineTo(-1.1, 4.4);
+        bgCtx.closePath();
+        bgCtx.moveTo(0.4, 0.4);
+        bgCtx.lineTo(2.8, 4.4);
+        bgCtx.lineTo(1.1, 4.4);
+        bgCtx.closePath();
+        bgCtx.fill();
+        bgCtx.stroke();
+
+        bgCtx.beginPath();
+        bgCtx.arc(0, 0, 1.35, 0, Math.PI * 2);
+        bgCtx.fill();
+        bgCtx.stroke();
+      }
+
+      bgCtx.restore();
+    });
+
+    bgCtx.restore();
+  }
+
+  function drawWinterfestTheme(dt) {
+    if (state.glow > 0.02) {
+      bokehOrbs.forEach(orb => {
+        const pulse = 0.55 + 0.45 * Math.sin(simTime * 0.9 + orb.phase);
+        const alpha = 0.08 * pulse * state.glow;
+        const cx = orb.x * W;
+        const cy = orb.y * H;
+        const grad = bgCtx.createRadialGradient(cx, cy, 0, cx, cy, orb.r);
+        grad.addColorStop(0, `rgba(${orb.color}, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(${orb.color}, ${(alpha * 0.35).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${orb.color}, 0)`);
+        bgCtx.fillStyle = grad;
+        bgCtx.beginPath();
+        bgCtx.arc(cx, cy, orb.r, 0, Math.PI * 2);
+        bgCtx.fill();
+      });
+    }
+
+    // Gentle warm-gold twinkling sparkles
+    const sparkleCount = Math.min(22, Math.round(22 * state.density));
+    for (let i = 0; i < sparkleCount; i++) {
+      const p = goldDustPool[i];
+      if (!state.paused) {
+        p.y -= (p.vy * 0.25 * dt * state.speed) / H;
+        p.x += ((state.wind * 2.5) * dt * state.speed) / W;
+        if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+        if (p.x > 1.05) p.x = -0.05;
+        if (p.x < -0.05) p.x = 1.05;
+      }
+      const twinkle = 0.4 + 0.6 * Math.sin(simTime * 1.6 + p.phase);
+      const a = p.alpha * 0.45 * twinkle * Math.min(1.4, state.glow);
+      bgCtx.beginPath();
+      bgCtx.arc(p.x * W, p.y * H, p.r * 0.72, 0, Math.PI * 2);
+      bgCtx.fillStyle = `rgba(245, 208, 138, ${a.toFixed(3)})`;
+      bgCtx.fill();
+    }
+
+    drawTreeOrnaments();
+  }
+
+  function drawFrostbiteTheme(dt) {
+    if (state.frostAurora && state.glow > 0.02) {
+      bgCtx.save();
+      bgCtx.globalCompositeOperation = 'lighter';
+      const steps = 60;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const px = u * W;
+        const waveY = (0.58 + 0.14 * Math.sin(u * 8 + simTime * 0.45) + 0.06 * Math.cos(u * 14 - simTime * 0.3)) * H;
+        const rayH = (26 + 10 * Math.sin(u * 12 + simTime * 0.7)) * Math.min(1.4, state.glow);
+        const edge = Math.min(u / 0.12, 1) * Math.min((1 - u) / 0.12, 1);
+        const isRuby = u > 0.52;
+        const baseColor = isRuby ? '225, 29, 72' : '16, 185, 129';
+        const alpha = 0.13 * state.glow * edge;
+        const grad = bgCtx.createLinearGradient(px, waveY, px, waveY - rayH);
+        grad.addColorStop(0, `rgba(${baseColor}, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(125, 211, 252, ${(alpha * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        bgCtx.strokeStyle = grad;
+        bgCtx.lineWidth = W / steps + 1.2;
+        bgCtx.beginPath();
+        bgCtx.moveTo(px, waveY);
+        bgCtx.lineTo(px, waveY - rayH);
+        bgCtx.stroke();
+      }
+      bgCtx.restore();
+    }
+
+    const frostAlpha = Math.min(0.45, 0.24 * state.glow);
+    if (frostAlpha > 0.01) {
+      bgCtx.save();
+      bgCtx.strokeStyle = `rgba(186, 230, 253, ${frostAlpha.toFixed(3)})`;
+      bgCtx.lineWidth = 0.85;
+      const corners = [
+        [0, 0, 1, 1],
+        [W, 0, -1, 1],
+        [0, H, 1, -1],
+        [W, H, -1, -1]
+      ];
+      corners.forEach(([cx, cy, sx, sy]) => {
+        bgCtx.beginPath();
+        bgCtx.moveTo(cx + sx * 3, cy + sy * 15);
+        bgCtx.lineTo(cx + sx * 3, cy + sy * 3);
+        bgCtx.lineTo(cx + sx * 15, cy + sy * 3);
+        bgCtx.moveTo(cx + sx * 3, cy + sy * 3);
+        bgCtx.lineTo(cx + sx * 11, cy + sy * 11);
+        bgCtx.moveTo(cx + sx * 7, cy + sy * 7);
+        bgCtx.lineTo(cx + sx * 12, cy + sy * 6);
+        bgCtx.moveTo(cx + sx * 7, cy + sy * 7);
+        bgCtx.lineTo(cx + sx * 6, cy + sy * 12);
+        bgCtx.stroke();
+      });
+      bgCtx.restore();
+    }
+
+    drawSnowLayer(bgCtx, dt, 40, true);
+  }
+
+  function drawGiftboxTheme(dt) {
+    const dustCount = Math.min(goldDustPool.length, Math.round(32 * state.density));
+    for (let i = 0; i < dustCount; i++) {
+      const p = goldDustPool[i];
+      if (!state.paused) {
+        p.y += (p.vy * 0.65 * dt * state.speed) / H;
+        p.x += ((state.wind * 5) * dt * state.speed) / W;
+        if (p.y > 1.05) { p.y = -0.05; p.x = Math.random(); }
+        if (p.x > 1.05) p.x = -0.05;
+        if (p.x < -0.05) p.x = 1.05;
+      }
+      const shimmer = 0.55 + 0.45 * Math.sin(simTime * 1.8 + p.phase);
+      bgCtx.beginPath();
+      bgCtx.arc(p.x * W, p.y * H, p.r * 0.9, 0, Math.PI * 2);
+      bgCtx.fillStyle = `rgba(245, 208, 138, ${(p.alpha * shimmer * Math.min(1.5, state.glow)).toFixed(3)})`;
+      bgCtx.fill();
+    }
+
+    if (state.glow > 0.02) {
+      const cycle = (simTime * 0.1) % 1;
+      if (cycle < 0.24) {
+        const t = cycle / 0.24;
+        const xCenter = -0.3 * W + t * (W * 1.6);
+        const grad = bgCtx.createLinearGradient(xCenter - 36, 0, xCenter + 36, H);
+        grad.addColorStop(0, 'rgba(245, 208, 138, 0)');
+        grad.addColorStop(0.5, `rgba(255, 245, 210, ${(0.11 * state.glow).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(245, 208, 138, 0)');
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(0, 0, W, H);
+      }
+    }
+  }
+
+  function drawSantaSleighAndReindeer() {
+    bgCtx.save();
+    let ox = W * 0.36;
+    if (!state.isVertical) {
+      const badgeEl = document.getElementById('rankBadge');
+      const pRect = preview.getBoundingClientRect();
+      const bRect = badgeEl ? badgeEl.getBoundingClientRect() : null;
+      const badgeRight = (bRect && pRect.width > 0) ? (bRect.right - pRect.left) / state.zoom : 0;
+      ox = badgeRight > 0 ? badgeRight + 2.5 : W * 0.48;
+    }
+    const oy = (state.isVertical ? 44 : 15) + Math.sin(simTime * 1.1) * (state.isVertical ? 0.5 : 0.6);
+    const sc = state.isVertical ? 0.68 : 0.86;
+
+    bgCtx.translate(ox, oy);
+    bgCtx.rotate(-0.045);
+    bgCtx.scale(sc, sc);
+    bgCtx.globalAlpha = Math.min(0.72, 0.52 * Math.max(0.3, state.glow));
+    bgCtx.lineCap = 'round';
+    bgCtx.lineJoin = 'round';
+
+    // Sleigh runner + struts
+    bgCtx.strokeStyle = '#dbeafe';
+    bgCtx.lineWidth = 1.1;
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, 5.5);
+    bgCtx.lineTo(17, 5.5);
+    bgCtx.quadraticCurveTo(21, 5.5, 20.5, 1.8);
+    bgCtx.moveTo(4, 5.5);
+    bgCtx.lineTo(4, 3.0);
+    bgCtx.moveTo(14, 5.5);
+    bgCtx.lineTo(14, 3.0);
+    bgCtx.stroke();
+
+    // Sleigh body
+    bgCtx.fillStyle = '#dbeafe';
+    bgCtx.beginPath();
+    bgCtx.moveTo(1, 0);
+    bgCtx.lineTo(0, -3.5);
+    bgCtx.quadraticCurveTo(4, -2.0, 8, -1.2);
+    bgCtx.lineTo(17.5, -2.5);
+    bgCtx.lineTo(16.5, 3.2);
+    bgCtx.lineTo(2, 3.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Toy sack
+    bgCtx.fillStyle = '#cbd5e1';
+    bgCtx.beginPath();
+    bgCtx.arc(4.6, -3.3, 2.7, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // Santa torso, head, white beard & red Santa hat
+    bgCtx.fillStyle = '#dc2626';
+    bgCtx.beginPath();
+    bgCtx.arc(10.8, -2.5, 2.2, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#f1f5f9';
+    bgCtx.beginPath();
+    bgCtx.arc(11.0, -5.2, 1.75, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#ffffff';
+    bgCtx.beginPath();
+    bgCtx.arc(12.1, -4.6, 1.2, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#ef4444';
+    bgCtx.beginPath();
+    bgCtx.moveTo(9.4, -6.2);
+    bgCtx.quadraticCurveTo(10.6, -10.2, 6.8, -8.4);
+    bgCtx.quadraticCurveTo(9.2, -7.2, 12.4, -6.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#ffffff';
+    bgCtx.lineWidth = 1.25;
+    bgCtx.beginPath();
+    bgCtx.moveTo(9.2, -6.2);
+    bgCtx.lineTo(12.6, -6.2);
+    bgCtx.stroke();
+
+    bgCtx.fillStyle = '#ffffff';
+    bgCtx.beginPath();
+    bgCtx.arc(6.6, -8.3, 0.95, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // Rein line connecting Santa to all 3 reindeer
+    bgCtx.strokeStyle = 'rgba(245, 208, 138, 0.7)';
+    bgCtx.lineWidth = 0.55;
+    bgCtx.beginPath();
+    bgCtx.moveTo(13, -3.0);
+    bgCtx.lineTo(26, -3.1);
+    bgCtx.lineTo(40, -3.8);
+    bgCtx.lineTo(54, -4.5);
+    bgCtx.stroke();
+
+    // Three cute leaping reindeer
+    const reindeerOffsets = [
+      { dx: 24, dy: -0.5, lead: false },
+      { dx: 38, dy: -1.3, lead: false },
+      { dx: 52, dy: -2.1, lead: true }
+    ];
+
+    reindeerOffsets.forEach(({ dx, dy, lead }) => {
+      bgCtx.save();
+      bgCtx.translate(dx, dy);
+
+      // Chubby rounded body & fluffy tail
+      bgCtx.fillStyle = '#dbeafe';
+      bgCtx.strokeStyle = '#dbeafe';
+      bgCtx.beginPath();
+      bgCtx.ellipse(3.6, -2.7, 3.6, 1.45, -0.05, 0, Math.PI * 2);
+      bgCtx.fill();
+
+      bgCtx.beginPath();
+      bgCtx.arc(-0.2, -3.2, 0.65, 0, Math.PI * 2);
+      bgCtx.fill();
+
+      // Short neck, cute round head & snout
+      bgCtx.lineWidth = 1.7;
+      bgCtx.beginPath();
+      bgCtx.moveTo(6.2, -3.1);
+      bgCtx.lineTo(7.8, -5.0);
+      bgCtx.stroke();
+
+      bgCtx.beginPath();
+      bgCtx.arc(8.2, -5.2, 1.35, 0, Math.PI * 2);
+      bgCtx.arc(9.3, -4.9, 0.85, 0, Math.PI * 2);
+      bgCtx.fill();
+
+      // Tiny perky ear
+      bgCtx.lineWidth = 0.85;
+      bgCtx.beginPath();
+      bgCtx.moveTo(7.4, -6.0);
+      bgCtx.lineTo(6.6, -6.9);
+      bgCtx.stroke();
+
+      // Cute short leaping legs
+      bgCtx.lineWidth = 0.85;
+      bgCtx.beginPath();
+      bgCtx.moveTo(1.2, -1.7);
+      bgCtx.lineTo(-0.8, 0.4);
+      bgCtx.moveTo(2.0, -1.7);
+      bgCtx.lineTo(0.8, 0.7);
+      bgCtx.moveTo(5.6, -2.0);
+      bgCtx.lineTo(7.8, -0.2);
+      bgCtx.moveTo(4.9, -1.9);
+      bgCtx.lineTo(6.4, 0.6);
+      bgCtx.stroke();
+
+      // 2-pronged little antlers
+      bgCtx.lineWidth = 0.7;
+      bgCtx.beginPath();
+      bgCtx.moveTo(7.8, -6.3);
+      bgCtx.lineTo(7.3, -8.5);
+      bgCtx.moveTo(7.6, -7.4);
+      bgCtx.lineTo(6.4, -7.9);
+      bgCtx.moveTo(8.5, -6.3);
+      bgCtx.lineTo(9.0, -8.3);
+      bgCtx.moveTo(8.7, -7.3);
+      bgCtx.lineTo(9.9, -7.7);
+      bgCtx.stroke();
+
+      if (lead) {
+        bgCtx.fillStyle = '#ef4444';
+        bgCtx.beginPath();
+        bgCtx.arc(10.1, -5.0, 0.9, 0, Math.PI * 2);
+        bgCtx.fill();
+      }
+
+      bgCtx.restore();
+    });
+
+    bgCtx.restore();
+  }
+
+  function drawNoelGroundCottageAndSnowman() {
+    const groundHeight = state.isVertical ? 8 : 6;
+    const baseY = H - groundHeight;
+    const sx = state.isVertical ? W - 14 : W - 13;
+    const cx = state.isVertical ? 20 : 23;
+
+    const surfaceY = x => baseY
+      + 0.9 * Math.sin(x * 0.06)
+      + 0.45 * Math.sin(x * 0.17 + 1.3)
+      + 0.2 * Math.sin(x * 0.41 + 2.1)
+      - 2.0 * Math.exp(-Math.pow((x - sx) / 14, 2));
+
+    bgCtx.save();
+
+    // White snowdrift fill along bottom edge
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 2) {
+      bgCtx.lineTo(x, surfaceY(x));
+    }
+    bgCtx.lineTo(W, H);
+    bgCtx.closePath();
+
+    const snowGrad = bgCtx.createLinearGradient(0, baseY - 3, 0, H);
+    snowGrad.addColorStop(0, 'rgba(241, 245, 249, 0.38)');
+    snowGrad.addColorStop(1, 'rgba(203, 213, 225, 0.30)');
+    bgCtx.fillStyle = snowGrad;
+    bgCtx.fill();
+
+    // Single soft crest line
+    bgCtx.beginPath();
+    for (let x = 0; x <= W; x += 2) {
+      if (x === 0) bgCtx.moveTo(x, surfaceY(x));
+      else bgCtx.lineTo(x, surfaceY(x));
+    }
+    bgCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    bgCtx.lineWidth = 0.6;
+    bgCtx.stroke();
+
+    // Left cozy cottage with chimney & gentle smoke (1.22x scale for proportion)
+    const cy = surfaceY(cx) + 1;
+    bgCtx.save();
+    bgCtx.translate(cx, cy);
+    bgCtx.scale(1.22, 1.22);
+    bgCtx.globalAlpha = Math.min(0.62, 0.44 * Math.max(0.3, state.glow));
+    bgCtx.lineJoin = 'round';
+    bgCtx.lineCap = 'round';
+
+    // Chimney + 3 rising smoke puffs
+    bgCtx.fillStyle = '#334155';
+    bgCtx.strokeStyle = '#0f172a';
+    bgCtx.lineWidth = 0.7;
+    bgCtx.fillRect(-6.5, -17.5, 3, 5.5);
+    bgCtx.strokeRect(-6.5, -17.5, 3, 5.5);
+
+    for (let i = 0; i < 3; i++) {
+      const phase = (simTime * 0.45 + i * 0.33) % 1;
+      const py = -19.5 - phase * 7;
+      const px = -5.0 + Math.sin(phase * Math.PI * 2 + i) * 1.4;
+      const pr = 1.0 + phase * 1.1;
+      bgCtx.beginPath();
+      bgCtx.arc(px, py, pr, 0, Math.PI * 2);
+      bgCtx.fillStyle = `rgba(226, 232, 240, ${(0.75 * (1 - phase)).toFixed(3)})`;
+      bgCtx.fill();
+    }
+
+    // House walls
+    bgCtx.fillStyle = '#334155';
+    bgCtx.strokeStyle = '#0f172a';
+    bgCtx.lineWidth = 0.8;
+    bgCtx.fillRect(-8, -9.5, 16, 9.5);
+    bgCtx.strokeRect(-8, -9.5, 16, 9.5);
+
+    // Pitched roof with snow trim
+    bgCtx.fillStyle = '#475569';
+    bgCtx.beginPath();
+    bgCtx.moveTo(-10.5, -9.2);
+    bgCtx.lineTo(0, -16.8);
+    bgCtx.lineTo(10.5, -9.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+    bgCtx.stroke();
+
+    bgCtx.strokeStyle = 'rgba(241, 245, 249, 0.85)';
+    bgCtx.lineWidth = 1.2;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-10.5, -9.2);
+    bgCtx.lineTo(0, -16.8);
+    bgCtx.lineTo(10.5, -9.2);
+    bgCtx.stroke();
+
+    // Door & warm glowing 2x2 window
+    bgCtx.fillStyle = '#1e293b';
+    bgCtx.fillRect(-5.2, -5.5, 3.4, 5.5);
+
+    bgCtx.fillStyle = '#fde047';
+    bgCtx.fillRect(0.8, -6.8, 4.2, 4.0);
+    bgCtx.strokeStyle = '#334155';
+    bgCtx.lineWidth = 0.6;
+    bgCtx.beginPath();
+    bgCtx.moveTo(2.9, -6.8);
+    bgCtx.lineTo(2.9, -2.8);
+    bgCtx.moveTo(0.8, -4.8);
+    bgCtx.lineTo(5.0, -4.8);
+    bgCtx.stroke();
+    bgCtx.restore();
+
+    // Right-side icon-style snowman (0.82x scale for proportion)
+    const sy = surfaceY(sx) + 1;
+    const OUT = '#27272a';
+    bgCtx.save();
+    bgCtx.translate(sx, sy);
+    bgCtx.scale(0.82, 0.82);
+    bgCtx.globalAlpha = 0.7;
+    bgCtx.lineJoin = 'round';
+    bgCtx.lineCap = 'round';
+
+    // 1. Arms (3 clear prongs per side)
+    bgCtx.strokeStyle = '#3f2a17';
+    bgCtx.lineWidth = 1;
+
+    bgCtx.beginPath();
+    bgCtx.moveTo(-5, -9);
+    bgCtx.lineTo(-11, -13.5);
+    bgCtx.moveTo(-9.2, -12.2);
+    bgCtx.lineTo(-9.6, -15.4);
+    bgCtx.moveTo(-9.2, -12.2);
+    bgCtx.lineTo(-12.6, -11.4);
+    bgCtx.stroke();
+
+    bgCtx.beginPath();
+    bgCtx.moveTo(5, -9);
+    bgCtx.lineTo(11, -13.5);
+    bgCtx.moveTo(9.2, -12.2);
+    bgCtx.lineTo(9.6, -15.4);
+    bgCtx.moveTo(9.2, -12.2);
+    bgCtx.lineTo(12.6, -11.4);
+    bgCtx.stroke();
+
+    // 2. Body & 3. Head
+    bgCtx.lineWidth = 1;
+    bgCtx.strokeStyle = OUT;
+    bgCtx.fillStyle = '#e5e7eb';
+
+    bgCtx.beginPath();
+    bgCtx.arc(0, -6.2, 6.2, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.stroke();
+
+    bgCtx.beginPath();
+    bgCtx.arc(0, -15.6, 4.3, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.stroke();
+
+    // 4. Red scarf
+    bgCtx.fillStyle = '#ef4444';
+    bgCtx.strokeStyle = OUT;
+    bgCtx.lineWidth = 0.7;
+    bgCtx.fillRect(-4.6, -12.4, 9.2, 2.1);
+    bgCtx.strokeRect(-4.6, -12.4, 9.2, 2.1);
+
+    bgCtx.beginPath();
+    bgCtx.moveTo(1.2, -10.6);
+    bgCtx.lineTo(3.7, -10.6);
+    bgCtx.lineTo(3.3, -6.4);
+    bgCtx.lineTo(0.9, -6.8);
+    bgCtx.closePath();
+    bgCtx.fill();
+    bgCtx.stroke();
+
+    // 5. Three buttons & 6. Eyes
+    bgCtx.fillStyle = OUT;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-0.6 + 0.6, -8.4);
+    bgCtx.arc(-0.6, -8.4, 0.6, 0, Math.PI * 2);
+    bgCtx.moveTo(-0.6 + 0.6, -6.0);
+    bgCtx.arc(-0.6, -6.0, 0.6, 0, Math.PI * 2);
+    bgCtx.moveTo(-0.6 + 0.6, -3.6);
+    bgCtx.arc(-0.6, -3.6, 0.6, 0, Math.PI * 2);
+    bgCtx.moveTo(-1.6 + 0.7, -16.6);
+    bgCtx.arc(-1.6, -16.6, 0.7, 0, Math.PI * 2);
+    bgCtx.moveTo(1.4 + 0.7, -16.6);
+    bgCtx.arc(1.4, -16.6, 0.7, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // 7. Carrot nose
+    bgCtx.fillStyle = '#f97316';
+    bgCtx.strokeStyle = OUT;
+    bgCtx.lineWidth = 0.5;
+    bgCtx.beginPath();
+    bgCtx.moveTo(0.2, -15.3);
+    bgCtx.lineTo(3.9, -14.6);
+    bgCtx.lineTo(0.2, -14.0);
+    bgCtx.closePath();
+    bgCtx.fill();
+    bgCtx.stroke();
+
+    // 8. Tilted dark blue top hat with band
+    bgCtx.save();
+    bgCtx.translate(0, -19.6);
+    bgCtx.rotate(-0.14);
+    bgCtx.fillStyle = '#3b5f7d';
+    bgCtx.strokeStyle = OUT;
+    bgCtx.lineWidth = 0.8;
+    bgCtx.fillRect(-5.2, -0.8, 10.4, 1.6);
+    bgCtx.strokeRect(-5.2, -0.8, 10.4, 1.6);
+    bgCtx.fillRect(-3.4, -6.4, 6.8, 5.6);
+    bgCtx.strokeRect(-3.4, -6.4, 6.8, 5.6);
+    bgCtx.fillStyle = '#24425b';
+    bgCtx.fillRect(-3.4, -2.2, 6.8, 1.2);
+    bgCtx.restore();
+
+    bgCtx.restore();
+    bgCtx.restore();
+  }
+
+  function drawNoelDividerEffect(dt) {
+    const pRect = preview.getBoundingClientRect();
+    const dRect = dividerEl.getBoundingClientRect();
+    const divX = (dRect.width > 0 && pRect.width > 0) ? ((dRect.left + dRect.width / 2) - pRect.left) / state.zoom : W * 0.525;
+    const divY = (dRect.height > 0 && pRect.height > 0) ? ((dRect.top + dRect.height / 2) - pRect.top) / state.zoom : H * 0.5;
+    const glowMult = Math.min(1.4, Math.max(0.25, state.glow));
+
+    if (state.noelDivider === 'dust') {
+      if (!state.isVertical) {
+        const originGlow = bgCtx.createRadialGradient(divX, 23.5, 0.4, divX, 23.5, 5);
+        originGlow.addColorStop(0, `rgba(254, 240, 138, ${(0.28 * glowMult).toFixed(3)})`);
+        originGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        bgCtx.fillStyle = originGlow;
+        bgCtx.beginPath();
+        bgCtx.arc(divX, 23.5, 5, 0, Math.PI * 2);
+        bgCtx.fill();
+      }
+
+      const spanY = Math.max(12, (H - 7) - 23);
+      noelMagicDust.forEach((p, idx) => {
+        if (!state.paused) {
+          p.t += p.speed * dt * state.speed;
+          if (p.t > 1) p.t -= 1;
+        }
+        const fade = Math.sin(p.t * Math.PI);
+        const alpha = Math.min(0.95, 0.72 * fade * glowMult);
+        const px = state.isVertical
+          ? 16 + p.t * Math.max(20, W - 32)
+          : divX + p.spread * (0.45 + 0.75 * p.t) + Math.sin(simTime * 2.5 + p.phase) * 1.1;
+        const py = state.isVertical
+          ? divY + p.spread * 0.36 + Math.sin(simTime * 2.5 + p.phase) * 0.7
+          : 23 + p.t * spanY;
+        bgCtx.beginPath();
+        bgCtx.arc(px, py, p.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = idx % 2 === 0
+          ? `rgba(254, 240, 138, ${alpha.toFixed(3)})`
+          : `rgba(255, 251, 235, ${alpha.toFixed(3)})`;
+        bgCtx.fill();
+      });
+      return;
+    }
+
+    if (state.isVertical) {
+      const pulse = 0.8 + 0.2 * Math.sin(simTime * 2.4);
+      bgCtx.save();
+      bgCtx.globalAlpha = 0.72;
+      const halo = bgCtx.createRadialGradient(W * 0.5, divY, 0.5, W * 0.5, divY, 5.5);
+      halo.addColorStop(0, `rgba(254, 240, 138, ${(0.36 * pulse * glowMult).toFixed(3)})`);
+      halo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      bgCtx.fillStyle = halo;
+      bgCtx.beginPath();
+      bgCtx.arc(W * 0.5, divY, 5.5, 0, Math.PI * 2);
+      bgCtx.fill();
+
+      bgCtx.beginPath();
+      bgCtx.arc(W * 0.5, divY, 1.6, 0, Math.PI * 2);
+      bgCtx.fillStyle = '#fef9c3';
+      bgCtx.fill();
+      bgCtx.restore();
+      return;
+    }
+
+    const groundY = (H - 6) + 0.9 * Math.sin(divX * 0.06) + 0.45 * Math.sin(divX * 0.17 + 1.3) + 0.2 * Math.sin(divX * 0.41 + 2.1) + 0.5;
+    const pulse = 0.82 + 0.18 * Math.sin(simTime * 2.2);
+
+    bgCtx.save();
+    const halo = bgCtx.createRadialGradient(divX, 29.5, 0.8, divX, 29.5, 12);
+    halo.addColorStop(0, `rgba(254, 240, 138, ${(0.28 * pulse * glowMult).toFixed(3)})`);
+    halo.addColorStop(0.55, `rgba(251, 191, 36, ${(0.075 * pulse * glowMult).toFixed(3)})`);
+    halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    bgCtx.fillStyle = halo;
+    bgCtx.beginPath();
+    bgCtx.arc(divX, 29.5, 12, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.globalAlpha = 0.72;
+
+    bgCtx.fillStyle = '#1e293b';
+    bgCtx.fillRect(divX - 2.6, groundY - 1.8, 5.2, 2.0);
+    bgCtx.fillStyle = '#334155';
+    bgCtx.fillRect(divX - 1.6, groundY - 4.0, 3.2, 2.4);
+
+    bgCtx.fillStyle = '#475569';
+    bgCtx.fillRect(divX - 0.75, 33.5, 1.5, Math.max(4, groundY - 37.5));
+    bgCtx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+    bgCtx.fillRect(divX - 0.5, 33.5, 0.55, Math.max(4, groundY - 37.5));
+
+    bgCtx.fillStyle = '#334155';
+    bgCtx.fillRect(divX - 3.2, 35.1, 6.4, 0.9);
+    bgCtx.fillStyle = '#ef4444';
+    bgCtx.beginPath();
+    bgCtx.arc(divX, 35.5, 1.05, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    const glassGrad = bgCtx.createLinearGradient(divX, 26.8, divX, 33.2);
+    glassGrad.addColorStop(0, '#fef9c3');
+    glassGrad.addColorStop(1, '#f59e0b');
+    bgCtx.fillStyle = glassGrad;
+    bgCtx.beginPath();
+    bgCtx.moveTo(divX - 2.6, 26.8);
+    bgCtx.lineTo(divX + 2.6, 26.8);
+    bgCtx.lineTo(divX + 1.8, 33.2);
+    bgCtx.lineTo(divX - 1.8, 33.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#334155';
+    bgCtx.lineWidth = 0.65;
+    bgCtx.stroke();
+
+    bgCtx.fillStyle = '#1e293b';
+    bgCtx.beginPath();
+    bgCtx.moveTo(divX - 3.3, 26.8);
+    bgCtx.lineTo(divX, 24.5);
+    bgCtx.lineTo(divX + 3.3, 26.8);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+    bgCtx.lineWidth = 0.85;
+    bgCtx.lineCap = 'round';
+    bgCtx.beginPath();
+    bgCtx.moveTo(divX - 2.4, 25.9);
+    bgCtx.quadraticCurveTo(divX, 24.2, divX + 2.4, 25.9);
+    bgCtx.stroke();
+    bgCtx.restore();
+  }
+
+  function drawNoelTheme(dt) {
+    // 1. Twinkling midnight stars
+    const glowMult = Math.min(1.4, Math.max(0.25, state.glow));
+    nightStars.forEach(s => {
+      const twinkle = 0.55 + 0.45 * Math.sin(simTime * s.freq + s.phase);
+      bgCtx.beginPath();
+      bgCtx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = `rgba(248, 250, 252, ${(s.baseAlpha * twinkle * glowMult).toFixed(3)})`;
+      bgCtx.fill();
+    });
+
+    // 2. Santa's sleigh + 2 reindeer flying middle-to-right
+    drawSantaSleighAndReindeer();
+
+    // 3. Snow ground + left cottage + right snowman
+    drawNoelGroundCottageAndSnowman();
+    drawNoelDividerEffect(dt);
+
+    // 4. Falling snow
+    drawSnowLayer(bgCtx, dt, 38, false);
+  }
+
+  function drawNativityAngel(x, y, sc, phase) {
+    const bob = Math.sin(simTime * 1.3 + phase) * 0.7;
+    const flap = Math.sin(simTime * 2.4 + phase) * 0.12;
+    bgCtx.save();
+    bgCtx.translate(x, y + bob);
+    bgCtx.scale(sc, sc);
+
+    bgCtx.fillStyle = '#e0e7ff';
+    [-1, 1].forEach(side => {
+      bgCtx.save();
+      bgCtx.rotate(side * (0.35 + flap));
+      bgCtx.beginPath();
+      bgCtx.moveTo(0, -1);
+      bgCtx.quadraticCurveTo(side * 6, -6, side * 7.5, -1.5);
+      bgCtx.quadraticCurveTo(side * 5, -0.5, side * 1, 1.5);
+      bgCtx.closePath();
+      bgCtx.fill();
+      bgCtx.restore();
+    });
+
+    bgCtx.fillStyle = '#f8fafc';
+    bgCtx.beginPath();
+    bgCtx.moveTo(-1.6, -1);
+    bgCtx.lineTo(1.6, -1);
+    bgCtx.lineTo(3.2, 6);
+    bgCtx.quadraticCurveTo(0, 7, -3.2, 6);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#fde7c8';
+    bgCtx.beginPath();
+    bgCtx.arc(0, -3, 1.6, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#fde68a';
+    bgCtx.lineWidth = 0.6;
+    bgCtx.beginPath();
+    bgCtx.ellipse(0, -5.4, 1.9, 0.7, 0, 0, Math.PI * 2);
+    bgCtx.stroke();
+
+    bgCtx.strokeStyle = '#fcd34d';
+    bgCtx.lineWidth = 0.8;
+    bgCtx.beginPath();
+    bgCtx.moveTo(1.2, -2.4);
+    bgCtx.lineTo(5.6, -4.6);
+    bgCtx.stroke();
+
+    bgCtx.fillStyle = '#fcd34d';
+    bgCtx.beginPath();
+    bgCtx.moveTo(5.2, -5.4);
+    bgCtx.lineTo(6.8, -5.0);
+    bgCtx.lineTo(6.0, -3.8);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    const t = (simTime * 0.35 + phase) % 1;
+    const nx = 7 + t * 8;
+    const ny = -4 - t * 6;
+    const noteColor = `rgba(253, 230, 138, ${(0.95 * (1 - t)).toFixed(3)})`;
+    bgCtx.save();
+    bgCtx.globalAlpha = 0.78;
+    bgCtx.fillStyle = noteColor;
+    bgCtx.beginPath();
+    bgCtx.ellipse(nx, ny, 1.25, 0.95, -0.4, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.strokeStyle = noteColor;
+    bgCtx.lineWidth = 0.65;
+    bgCtx.beginPath();
+    bgCtx.moveTo(nx + 1.1, ny);
+    bgCtx.lineTo(nx + 1.1, ny - 3.8);
+    bgCtx.lineTo(nx + 2.6, ny - 3.0);
+    bgCtx.stroke();
+    bgCtx.restore();
+
+    bgCtx.restore();
+  }
+
+  function drawNativityMage(x, baseY, sc, robe, phase) {
+    const step = Math.sin(simTime * 3.2 + phase);
+    bgCtx.save();
+    bgCtx.translate(x, baseY - Math.abs(step) * 0.5);
+    bgCtx.scale(sc, sc);
+
+    bgCtx.fillStyle = robe;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-1.8, -11);
+    bgCtx.lineTo(1.6, -11);
+    bgCtx.lineTo(4.2, 0);
+    bgCtx.lineTo(-4.0, 0);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#fde68a';
+    bgCtx.lineWidth = 0.5;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-4, 0);
+    bgCtx.lineTo(4.2, 0);
+    bgCtx.stroke();
+
+    bgCtx.fillStyle = '#f1d3b0';
+    bgCtx.beginPath();
+    bgCtx.arc(0.3, -12.8, 1.7, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#fcd34d';
+    bgCtx.beginPath();
+    bgCtx.moveTo(-1.5, -14.2);
+    bgCtx.lineTo(-1.5, -16.4);
+    bgCtx.lineTo(-0.7, -15.2);
+    bgCtx.lineTo(0.3, -16.8);
+    bgCtx.lineTo(1.2, -15.2);
+    bgCtx.lineTo(2.0, -16.4);
+    bgCtx.lineTo(2.0, -14.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#fde68a';
+    bgCtx.fillRect(2.4, -8.4, 2.6, 2.2);
+
+    bgCtx.strokeStyle = '#a8a29e';
+    bgCtx.lineWidth = 0.7;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-3.2, 0.2);
+    bgCtx.lineTo(-2.4 + step * 0.4, -14.5);
+    bgCtx.stroke();
+
+    bgCtx.restore();
+  }
+
+  function drawNativitySheep(x, baseY, sc) {
+    bgCtx.save();
+    bgCtx.translate(x, baseY);
+    bgCtx.scale(sc, sc);
+
+    bgCtx.fillStyle = '#f8fafc';
+    bgCtx.beginPath();
+    bgCtx.arc(-2, -3.2, 2.0, 0, Math.PI * 2);
+    bgCtx.arc(0, -3.8, 2.2, 0, Math.PI * 2);
+    bgCtx.arc(2, -3.2, 2.0, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#57534e';
+    bgCtx.beginPath();
+    bgCtx.ellipse(4.0, -3.8, 1.3, 1.0, 0.3, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#57534e';
+    bgCtx.lineWidth = 0.6;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-1.6, -1.4);
+    bgCtx.lineTo(-1.6, 0);
+    bgCtx.moveTo(1.6, -1.4);
+    bgCtx.lineTo(1.6, 0);
+    bgCtx.stroke();
+
+    bgCtx.restore();
+  }
+
+  function drawNativityStable(cx, baseY, sc, tw) {
+    bgCtx.save();
+    bgCtx.translate(cx, baseY);
+    bgCtx.scale(sc, sc);
+
+    bgCtx.strokeStyle = '#d6b98c';
+    bgCtx.lineWidth = 1.1;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-15, 0);
+    bgCtx.lineTo(-15, -17);
+    bgCtx.moveTo(15, 0);
+    bgCtx.lineTo(15, -17);
+    bgCtx.stroke();
+
+    const innerGlow = bgCtx.createRadialGradient(0, -6, 1, 0, -6, 16);
+    innerGlow.addColorStop(0, `rgba(253, 230, 138, ${(0.35 * tw).toFixed(3)})`);
+    innerGlow.addColorStop(1, 'rgba(253, 230, 138, 0)');
+    bgCtx.fillStyle = innerGlow;
+    bgCtx.fillRect(-15, -17, 30, 17);
+
+    bgCtx.fillStyle = '#c8a676';
+    bgCtx.beginPath();
+    bgCtx.moveTo(-19, -16);
+    bgCtx.lineTo(0, -24);
+    bgCtx.lineTo(19, -16);
+    bgCtx.lineTo(17, -14.5);
+    bgCtx.lineTo(0, -21.5);
+    bgCtx.lineTo(-17, -14.5);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#a8a29e';
+    bgCtx.beginPath();
+    bgCtx.ellipse(-13, -13.2, 2.2, 1.4, -0.3, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.beginPath();
+    bgCtx.ellipse(-15, -12.4, 1.2, 1.0, 0, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.beginPath();
+    bgCtx.moveTo(-12, -14.4);
+    bgCtx.lineTo(-11.6, -17);
+    bgCtx.lineTo(-11, -14.6);
+    bgCtx.closePath();
+    bgCtx.moveTo(-13, -14.5);
+    bgCtx.lineTo(-13.2, -17.1);
+    bgCtx.lineTo(-12.4, -14.6);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#93c5fd';
+    bgCtx.beginPath();
+    bgCtx.moveTo(-11, 0);
+    bgCtx.quadraticCurveTo(-11.5, -6, -9, -9);
+    bgCtx.quadraticCurveTo(-7, -10.5, -6, -8);
+    bgCtx.lineTo(-5, 0);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#f1d3b0';
+    bgCtx.beginPath();
+    bgCtx.arc(-8.2, -9.6, 1.5, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#bfdbfe';
+    bgCtx.beginPath();
+    bgCtx.arc(-8.4, -9.9, 1.9, Math.PI * 0.9, Math.PI * 2.1);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#a47a4a';
+    bgCtx.beginPath();
+    bgCtx.moveTo(-4, -1);
+    bgCtx.lineTo(4, -1);
+    bgCtx.lineTo(5.5, -4.2);
+    bgCtx.lineTo(-5.5, -4.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#a47a4a';
+    bgCtx.lineWidth = 0.7;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-3.5, -1);
+    bgCtx.lineTo(-4.5, 0);
+    bgCtx.moveTo(3.5, -1);
+    bgCtx.lineTo(4.5, 0);
+    bgCtx.stroke();
+
+    bgCtx.strokeStyle = '#fcd34d';
+    bgCtx.lineWidth = 0.5;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-4.8, -4.4);
+    bgCtx.lineTo(-2.2, -4.4);
+    bgCtx.moveTo(-1.2, -4.4);
+    bgCtx.lineTo(1.6, -4.4);
+    bgCtx.moveTo(2.4, -4.4);
+    bgCtx.lineTo(4.8, -4.4);
+    bgCtx.stroke();
+
+    bgCtx.fillStyle = '#fff7ed';
+    bgCtx.beginPath();
+    bgCtx.ellipse(0, -5.2, 3.0, 1.3, 0, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.beginPath();
+    bgCtx.arc(-2.4, -5.6, 1.1, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    const babyGlow = bgCtx.createRadialGradient(-2.4, -5.8, 0.5, -2.4, -5.8, 4.5);
+    babyGlow.addColorStop(0, `rgba(254, 243, 199, ${(0.8 * tw).toFixed(3)})`);
+    babyGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    bgCtx.fillStyle = babyGlow;
+    bgCtx.beginPath();
+    bgCtx.arc(-2.4, -5.8, 4.5, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#d6b98c';
+    bgCtx.beginPath();
+    bgCtx.moveTo(7, -12);
+    bgCtx.lineTo(9.6, -12);
+    bgCtx.lineTo(11.8, 0);
+    bgCtx.lineTo(5.6, 0);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#f1d3b0';
+    bgCtx.beginPath();
+    bgCtx.arc(8.4, -13.6, 1.6, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = '#a8a29e';
+    bgCtx.beginPath();
+    bgCtx.arc(8.6, -12.6, 1.0, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = '#a47a4a';
+    bgCtx.lineWidth = 0.8;
+    bgCtx.beginPath();
+    bgCtx.moveTo(12.6, 0);
+    bgCtx.lineTo(12.2, -16.5);
+    bgCtx.stroke();
+    bgCtx.beginPath();
+    bgCtx.arc(11.4, -16.5, 0.8, 0, Math.PI, true);
+    bgCtx.stroke();
+
+    bgCtx.restore();
+  }
+
+  function drawNativityTheme() {
+    const glowMult = Math.min(1.4, Math.max(0.25, state.glow));
+    const tw = 0.75 + 0.25 * Math.sin(simTime * 1.6);
+
+    nativityStars.forEach(s => {
+      const twinkle = 0.55 + 0.45 * Math.sin(simTime * s.freq + s.phase);
+      bgCtx.beginPath();
+      bgCtx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = `rgba(254, 249, 231, ${(s.baseAlpha * twinkle * glowMult).toFixed(3)})`;
+      bgCtx.fill();
+    });
+
+    const sx = state.isVertical ? W * 0.5 : W * 0.57;
+    const sy = state.isVertical ? 6 : 7;
+    const stableX = state.isVertical ? W - 26 : W - 26.5;
+    const fsc = state.isVertical ? 0.72 : 1;
+
+    const groundTop = H - (state.isVertical ? 9 : 7);
+    const duneY = x => groundTop + 1.4 * Math.sin(x * 0.035 + 0.6) + 0.7 * Math.sin(x * 0.11 + 1.9);
+
+    const roofY = duneY(stableX) - 23 * fsc;
+    const beamGrad = bgCtx.createLinearGradient(sx, sy, stableX, roofY);
+    beamGrad.addColorStop(0, `rgba(253, 230, 138, ${(0.08 * glowMult).toFixed(3)})`);
+    beamGrad.addColorStop(1, 'rgba(253, 230, 138, 0.02)');
+    bgCtx.fillStyle = beamGrad;
+    bgCtx.beginPath();
+    bgCtx.moveTo(sx, sy);
+    bgCtx.lineTo(stableX - 9 * fsc, roofY);
+    bgCtx.lineTo(stableX + 9 * fsc, roofY);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 2) {
+      bgCtx.lineTo(x, duneY(x));
+    }
+    bgCtx.lineTo(W, duneY(W));
+    bgCtx.lineTo(W, H);
+    bgCtx.closePath();
+    const duneGrad = bgCtx.createLinearGradient(0, groundTop - 2, 0, H);
+    duneGrad.addColorStop(0, 'rgba(120, 86, 52, 0.42)');
+    duneGrad.addColorStop(1, 'rgba(74, 52, 32, 0.55)');
+    bgCtx.fillStyle = duneGrad;
+    bgCtx.fill();
+
+    bgCtx.beginPath();
+    for (let x = 0; x <= W; x += 2) {
+      if (x === 0) bgCtx.moveTo(x, duneY(x));
+      else bgCtx.lineTo(x, duneY(x));
+    }
+    bgCtx.lineTo(W, duneY(W));
+    bgCtx.strokeStyle = 'rgba(253, 230, 138, 0.22)';
+    bgCtx.lineWidth = 0.6;
+    bgCtx.stroke();
+
+    bgCtx.save();
+    bgCtx.globalAlpha = Math.min(0.68, 0.5 * Math.max(0.3, state.glow));
+    bgCtx.lineCap = 'round';
+    bgCtx.lineJoin = 'round';
+
+    if (state.isVertical) {
+      drawNativityAngel(10, 10, 0.58, 0);
+      drawNativityAngel(24, 6.5, 0.55, 1.7);
+      drawNativityAngel(39, 9.5, 0.52, 3.1);
+      drawNativityAngel(53, 13.5, 0.48, 4.4);
+    } else {
+      drawNativityAngel(10, 9, 0.75, 0);
+      drawNativityAngel(27, 6, 0.7, 1.7);
+      drawNativityAngel(45, 8, 0.68, 3.1);
+      drawNativityAngel(62, 12, 0.62, 4.4);
+    }
+
+    const magiX = state.isVertical ? [W * 0.10, W * 0.195, W * 0.29] : [W * 0.44, W * 0.48, W * 0.52];
+    const magiSc = state.isVertical ? 0.72 : 0.95;
+    const magiRobes = ['#c4b5fd', '#fca5a5', '#93c5fd'];
+    const magiPhases = [0, 1.1, 2.2];
+    magiX.forEach((mx, i) => {
+      drawNativityMage(mx, duneY(mx) + 0.5, magiSc, magiRobes[i], magiPhases[i]);
+    });
+
+    drawNativitySheep(stableX - 25 * fsc, duneY(stableX - 25 * fsc) + 0.3, 0.9 * fsc);
+    drawNativitySheep(stableX - 31 * fsc, duneY(stableX - 31 * fsc) + 0.3, 0.65 * fsc);
+
+    drawNativityStable(stableX, duneY(stableX) + 0.5, fsc, tw);
+    bgCtx.restore();
+
+    const starGlow = bgCtx.createRadialGradient(sx, sy, 0.5, sx, sy, 10);
+    starGlow.addColorStop(0, `rgba(254, 243, 199, ${(0.55 * tw * glowMult).toFixed(3)})`);
+    starGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    bgCtx.fillStyle = starGlow;
+    bgCtx.beginPath();
+    bgCtx.arc(sx, sy, 10, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = `rgba(255, 251, 235, ${(0.9 * tw).toFixed(3)})`;
+    bgCtx.beginPath();
+    bgCtx.moveTo(sx, sy - 4.5);
+    bgCtx.quadraticCurveTo(sx + 0.6, sy - 0.6, sx + 3.6, sy);
+    bgCtx.quadraticCurveTo(sx + 0.6, sy + 0.6, sx, sy + 7.5);
+    bgCtx.quadraticCurveTo(sx - 0.6, sy + 0.6, sx - 3.6, sy);
+    bgCtx.quadraticCurveTo(sx - 0.6, sy - 0.6, sx, sy - 4.5);
+    bgCtx.closePath();
+    bgCtx.fill();
+  }
+
+  function drawRankBadgeSnow(dt) {
+    const rw = rankSnowCanvas.width / (state.zoom * (window.devicePixelRatio || 1));
+    const rh = rankSnowCanvas.height / (state.zoom * (window.devicePixelRatio || 1));
+    rankSnowCtx.clearRect(0, 0, rw, rh);
+    if (state.theme !== 'noel' && state.theme !== 'silent-night') return;
+
+    const count = Math.min(rankMicroSnow.length, Math.round(14 * state.density));
+    for (let i = 0; i < count; i++) {
+      const f = rankMicroSnow[i];
+      if (state.theme === 'silent-night') {
+        if (!state.paused) {
+          f.y -= (f.vy * 0.25 * dt * state.speed) / rh;
+          if (f.y < -0.08) { f.y = 1.08; f.x = Math.random(); }
+        }
+        const px = f.x * rw + Math.sin(simTime * 1.8 + f.phase) * 1.5;
+        const py = f.y * rh;
+        const a = Math.max(0, f.alpha * (0.45 + 0.55 * Math.sin(simTime * 2.2 + f.phase)));
+        rankSnowCtx.beginPath();
+        rankSnowCtx.arc(px, py, f.r * 0.85, 0, Math.PI * 2);
+        rankSnowCtx.fillStyle = `rgba(253, 230, 138, ${a.toFixed(3)})`;
+        rankSnowCtx.fill();
+      } else {
+        if (!state.paused) {
+          f.y += (f.vy * dt * state.speed) / rh;
+          if (f.y > 1.08) { f.y = -0.08; f.x = Math.random(); }
+        }
+        const px = f.x * rw + Math.sin(simTime * 1.8 + f.phase) * 1.5;
+        const py = f.y * rh;
+        rankSnowCtx.beginPath();
+        rankSnowCtx.arc(px, py, f.r, 0, Math.PI * 2);
+        rankSnowCtx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * 0.8).toFixed(3)})`;
+        rankSnowCtx.fill();
+      }
+    }
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.08, (now - lastNow) / 1000);
+    lastNow = now;
+    if (!state.paused) simTime += dt * state.speed;
+
+    bgCtx.clearRect(0, 0, W, H);
+    if (state.theme === 'winterfest') drawWinterfestTheme(dt);
+    else if (state.theme === 'frostbite') drawFrostbiteTheme(dt);
+    else if (state.theme === 'giftbox') drawGiftboxTheme(dt);
+    else if (state.theme === 'noel') drawNoelTheme(dt);
+    else if (state.theme === 'silent-night') drawNativityTheme();
+
+    drawRankBadgeSnow(dt);
+    requestAnimationFrame(frame);
+  }
+
+  // Event bindings
+  document.getElementById('conceptTabs').addEventListener('click', e => {
+    const btn = e.target.closest('.concept-tab');
+    if (!btn) return;
+    document.querySelectorAll('.concept-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.theme = btn.dataset.theme;
+    updateDomState();
+  });
+
+  btnFrostAurora.addEventListener('click', () => {
+    state.frostAurora = !state.frostAurora;
+    btnFrostAurora.textContent = state.frostAurora ? 'Aurora: Ligada' : 'Aurora: Desligada';
+    btnFrostAurora.classList.toggle('active', state.frostAurora);
+  });
+
+  btnNoelDust.addEventListener('click', () => {
+    state.noelDivider = 'dust';
+    btnNoelDust.classList.add('active');
+    btnNoelLamp.classList.remove('active');
+    updateDomState();
+  });
+
+  btnNoelLamp.addEventListener('click', () => {
+    state.noelDivider = 'lamp';
+    btnNoelLamp.classList.add('active');
+    btnNoelDust.classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnH').addEventListener('click', () => {
+    state.isVertical = false;
+    document.getElementById('btnH').classList.add('active');
+    document.getElementById('btnV').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnV').addEventListener('click', () => {
+    state.isVertical = true;
+    document.getElementById('btnV').classList.add('active');
+    document.getElementById('btnH').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnRank15').addEventListener('click', () => {
+    state.isNumberOne = false;
+    document.getElementById('btnRank15').classList.add('active');
+    document.getElementById('btnRank1').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnRank1').addEventListener('click', () => {
+    state.isNumberOne = true;
+    document.getElementById('btnRank1').classList.add('active');
+    document.getElementById('btnRank15').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnGainPos').addEventListener('click', () => {
+    state.isNegativeGain = false;
+    document.getElementById('btnGainPos').classList.add('active');
+    document.getElementById('btnGainNeg').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnGainNeg').addEventListener('click', () => {
+    state.isNegativeGain = true;
+    document.getElementById('btnGainNeg').classList.add('active');
+    document.getElementById('btnGainPos').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnPause').addEventListener('click', e => {
+    state.paused = !state.paused;
+    e.target.textContent = state.paused ? 'Continuar' : 'Pausar';
+    e.target.classList.toggle('active', state.paused);
+  });
+
+  document.getElementById('showData').addEventListener('change', e => {
+    document.getElementById('overlayData').classList.toggle('hidden-data', !e.target.checked);
+  });
+
+  document.getElementById('zoom').addEventListener('input', e => {
+    state.zoom = parseFloat(e.target.value);
+    document.getElementById('zoomOut').textContent = `${state.zoom}x`;
+    resizeCanvases();
+  });
+
+  const bindSlider = (id, outId, key) => {
+    const el = document.getElementById(id);
+    const out = document.getElementById(outId);
+    el.addEventListener('input', () => {
+      state[key] = parseFloat(el.value);
+      out.textContent = parseFloat(el.value).toFixed(1);
+    });
+  };
+  bindSlider('slDensity', 'slDensityOut', 'density');
+  bindSlider('slWind', 'slWindOut', 'wind');
+  bindSlider('slGlow', 'slGlowOut', 'glow');
+  bindSlider('slSpeed', 'slSpeedOut', 'speed');
+
+  window.addEventListener('resize', resizeCanvases);
+  updateDomState();
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

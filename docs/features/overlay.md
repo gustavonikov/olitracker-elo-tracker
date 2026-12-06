@@ -8,7 +8,7 @@ The Overlay is a high-fidelity, real-time ELO HUD designed for broadcasters (OBS
 
 The overlay UI is optically balanced for clarity at any scale:
 
-* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Hibari/Simplified, Storm Red (`#ff3355`) for Gokudera, Rain Cyan (`#00f0ff`) for Yamamoto, Sky Orange/Gold (`#ff9500`) for Tsuna, and Lightning Green (`#4ade80`) for Lambo.
+* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Classic/Simplified, Storm Red (`#ff3355`) for Gokudera, Rain Cyan (`#00f0ff`) for Yamamoto, Sky Orange/Gold (`#ff9500`) for Tsuna, and Lightning Green (`#4ade80`) for Lambo. For seasonal Christmas layouts (`winterfest`, `frostbite`, `giftbox`, `xmas-night`, `silent-night`), the `#1` badge displays a golden Christmas star SVG (`#f5d08a`) instead of a crown.
 * **ELO Precision:** Shows true current standing. For the #1 player, dynamically shows the **ELO Lead** over the runner-up.
 * **Progress Bar:**
   * **Standard:** Shows "ELO Needed to [Next Rank]".
@@ -135,8 +135,8 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 
 | Layout | Character | Orientation | Status |
 | --- | --- | --- | --- |
-| `hibari-h` | Hibari ☁️ (Cloud) | Horizontal (rank left / ELO right) | ✅ Default |
-| `hibari-v` | Hibari ☁️ (Cloud) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `classic-h` | Classic (Default Purple Base) | Horizontal (rank left / ELO right) | ✅ Default |
+| `classic-v` | Classic (Default Purple Base) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 | `simplified-h` | — | Horizontal (rank left / ELO right, no daily gain) | ✅ Implemented |
 | `simplified-v` | — | Vertical (rank top / ELO bottom, no daily gain) | ✅ Implemented |
 | `yamamoto-h` | Yamamoto 🌧️ (Rain) | Horizontal (rank left / ELO right) | ✅ Implemented |
@@ -147,19 +147,29 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 | `tsuna-v` | Tsuna 🌌 (Sky / Aurora) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 | `lambo-h` | Lambo ⚡ (Lightning) | Horizontal (rank left / ELO right) | ✅ Implemented |
 | `lambo-v` | Lambo ⚡ (Lightning) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `winterfest-h` | Winterfest 🎄 (Pine & Ornaments) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `winterfest-v` | Winterfest 🎄 (Pine & Ornaments) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `frostbite-h` | Frostbite ❄️ (Gelo Cristal & Ice) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `frostbite-v` | Frostbite ❄️ (Gelo Cristal & Ice) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `giftbox-h` | Gift Box 🎁 (Metallic Gold Ribbon) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `giftbox-v` | Gift Box 🎁 (Metallic Gold Ribbon) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `xmas-night-h` | Xmas Night 🛷 (Sleigh, Cottage & Snow) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `xmas-night-v` | Xmas Night 🛷 (Sleigh, Cottage & Snow) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `silent-night-h` | Silent Night 🌟 (Nativity / Desert Horizon) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `silent-night-v` | Silent Night 🌟 (Nativity / Desert Horizon) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 
-> **Fallback:** If `?layout=` is absent or invalid, the system defaults to `hibari-h` with zero console error.
+> **Fallback & Legacy Alias:** Legacy `?layout=hibari-h` / `?layout=hibari-v` URLs silently alias to `classic-h` / `classic-v` for backward compatibility. If `?layout=` is absent or invalid, the system defaults to `classic-h` with zero console error.
 
 ### URL Structure
 
 ```text
-/overlay.html?id=<epicId>&token=<jwt>&platform=twitch&layout=hibari-v
+/overlay.html?id=<epicId>&token=<jwt>&platform=twitch&layout=classic-v
 ```
 
 ### Dashboard Integration
 
 * The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
-* **OBS recommended dimensions** are dynamically updated per layout: `hibari-h` → `236×64px`, `hibari-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`, `gokudera-h` → `330×70px`, `gokudera-v` → `164×100px`, `tsuna-h` → `330×70px`, `tsuna-v` → `164×100px`, `lambo-h` → `330×70px`, `lambo-v` → `164×100px`.
+* **OBS recommended dimensions** are dynamically updated per layout: `classic-h` → `330×70px`, `classic-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`, `gokudera-h` → `330×70px`, `gokudera-v` → `164×100px`, `tsuna-h` → `330×70px`, `tsuna-v` → `164×100px`, `lambo-h` → `330×70px`, `lambo-v` → `164×100px`, `winterfest-h` → `330×70px`, `winterfest-v` → `164×106px`, `frostbite-h` → `330×70px`, `frostbite-v` → `164×106px`, `giftbox-h` → `330×70px`, `giftbox-v` → `164×106px`, `xmas-night-h` → `330×70px`, `xmas-night-v` → `164×106px`, `silent-night-h` → `330×70px`, `silent-night-v` → `164×106px`.
 
 ### FOIT Prevention (Flash of Incorrect Style)
 
@@ -175,14 +185,14 @@ The displayed ELO value and rank position use **different data sources** dependi
 
 | Layout family | ELO source | Rank source | Rationale |
 | --- | --- | --- | --- |
-| `hibari-h`, `hibari-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v` | Match history — `days[0].currentElo` | Match history — `days[0].rank` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
+| `classic-h`, `classic-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v`, `winterfest-h`, `winterfest-v`, `frostbite-h`, `frostbite-v`, `giftbox-h`, `giftbox-v`, `xmas-night-h`, `xmas-night-v`, `silent-night-h`, `silent-night-v` | Match history — `days[0].currentElo` | Match history — `days[0].rank` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
 | `simplified-h`, `simplified-v` | Real-time API snapshot — `headerElo` (`ranked_stats.elo`) | Real-time API snapshot — `headerRank` (`ranked_stats.rank`) | No daily gain displayed, so consistency with `netChange` is not required. Both fields always reflect the post-match state, even when the match history bucket is stale (profile cold). |
 
 **Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` and `ranked_stats.rank` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` and `days[0].rank` reflect the pre-match values while `headerElo`/`headerRank` reflect the post-match state.
 
-**eloNeeded ("X ELO to #3") and display policy.** Simplified layouts (`simplified-h`, `simplified-v`) no longer display the rank chip — removed for information parity with `simplified-h`. For hibari layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering (stored in the `simplifiedLastRankHtml` variable, which — despite the name — exclusively feeds `lastRankHtml` for hibari-h and hibari-v via `simplifiedPayload`).
+**eloNeeded ("X ELO to #3") and display policy.** Simplified layouts (`simplified-h`, `simplified-v`) no longer display the rank chip — removed for information parity with `simplified-h`. For Classic layouts, `overlay.js` recalculates `eloNeeded = Math.max(0, targetElo - snapshotElo)` client-side when `snapshotElo !== currentElo`, replacing the server value before rendering (stored in the `simplifiedLastRankHtml` variable, which — despite the name — exclusively feeds `lastRankHtml` for classic-h and classic-v via `simplifiedPayload`).
 
-> **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on hibari layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for hibari must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
+> **Rule:** Do NOT unify these two sources. The `currentElo` / `netChange` consistency on Classic layouts is load-bearing — breaking it would cause the displayed daily gain to not add up to the displayed ELO. The client-side recalculation of `eloNeeded` for Classic must stay in `overlay.js` — do NOT move it to `playerService` as it would affect all layouts.
 
 ### Promotion Progression Fallback (all layouts)
 
@@ -205,14 +215,14 @@ When the active layout is `simplified-h` or `simplified-v`, `overlay.js` appends
 
 | Layout | `previousElo` stored in `eloMemory` | Server comparison source (`currentEloForDetection`) |
 | --- | --- | --- |
-| `hibari-h`, `hibari-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v` | `data.days[0].currentElo` | `currentElo` (match history) |
+| `classic-h`, `classic-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v`, `winterfest-h`, `winterfest-v`, `frostbite-h`, `frostbite-v`, `giftbox-h`, `giftbox-v`, `xmas-night-h`, `xmas-night-v`, `silent-night-h`, `silent-night-v` | `data.days[0].currentElo` | `currentElo` (match history) |
 | `simplified-h`, `simplified-v` | `data.headerElo` (snapshot) | `result.headerElo \|\| currentElo` |
 
 **Cold-start fallback (no `previousEloOverride` in request):**
 
 | Layout | Server fallback source |
 | --- | --- |
-| hibari / yamamoto / gokudera / tsuna / lambo | `cachedEntry.data.days[0].currentElo` |
+| classic / yamamoto / gokudera / tsuna / lambo / winterfest / frostbite / giftbox / xmas-night / silent-night | `cachedEntry.data.days[0].currentElo` |
 | simplified | `cachedEntry.data.headerElo` |
 
 If both `eloMemory` and `searchCache` are empty (page reload + cold instance), `previousElo = 0` and no change is detected on the first poll — same behavior for all layouts.

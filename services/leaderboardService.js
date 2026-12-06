@@ -235,15 +235,18 @@ function createLeaderboardService(mode) {
     const rankMatch = currentRankStr ? currentRankStr.match(/#(\d+)/) : null;
     const currentRankNum = rankMatch ? parseInt(rankMatch[1], 10) : null;
 
+    const maxCachedRank = leaderboardCache.reduce((max, p) => (p.rank > max ? p.rank : max), 0);
+    const effectiveCap = Math.min(modeCfg.unrealCap, maxCachedRank);
+
     let targetRankNum = null;
     let targetElo = null;
 
-    // Decide target rank
+    // Decide target rank (falls back to highest cached rank when upstream pagination is truncated, e.g. top-100)
     if (currentRankNum && currentRankNum > 1) {
       targetRankNum = currentRankNum - 1;
-      if (targetRankNum > modeCfg.unrealCap) targetRankNum = modeCfg.unrealCap;
+      if (targetRankNum > effectiveCap) targetRankNum = effectiveCap;
     } else if (!currentRankNum) {
-      targetRankNum = modeCfg.unrealCap;
+      targetRankNum = effectiveCap;
     }
 
     // Find target in cache
