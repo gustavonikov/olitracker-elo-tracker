@@ -114,7 +114,7 @@ The overlay maintains a 30s in-tab client cache (`StorageService`). On cache hit
 * **Jitter:** First load uses `1–5s` randomized delay to stagger initial handshakes across platforms, letting the backend Sticky Cache pair Leader/Shadow sessions correctly.
 * **`503` Lockdown:** If circuit breaker fires, overlay enters cool-down (default 30min), showing a maintenance message.
 * **Visibility Wake-Up:** Only applies to real streaming environments (OBS/Streamlabs/TikTok). If the OBS Browser Source was inactive longer than the current `min` valve interval, the overlay triggers an immediate catch-up sync on visibility restore. **Web browser views and preview iframes are snapshot-only** — they never re-poll on wake, regardless of how long the tab was inactive.
-* **Persistence Fail-Safe:** Last valid ELO/rank are stored in `localStorage` and shown immediately on load to prevent blank flashes during the first network round-trip.
+* **Persistence Fail-Safe:** Last valid ELO/rank are stored in `localStorage` and shown immediately on load to prevent blank flashes during the first network round-trip. Entries are only written when the server returns a fresh ELO, only hydrated for same-day transient glitches, and automatically purged when a player is unranked in the current season or outside the tracked ELO top (`promotionProgression` active without ELO).
 
 ---
 
@@ -199,7 +199,7 @@ The displayed ELO value and rank position use **different data sources** dependi
 Oli only computes ELO for roughly the top 1000. Outside it, `ranked_stats['ranked-br-combined'].elo` is `null`, so both `headerElo` and `days[0].currentElo` are `0`. In that case every layout shows the division promotion progress (`promotion_progression`, 0-100) in `.o-elo-main` as a compact `50%` instead of `0 ELO`.
 
 - **Pipeline:** `apiAdapter` (`promotion_progression` → `promotionProgression`, `null` when absent) → `scraperTransformer.transformPlayerData` (both return paths) → `playerService.processedData` → `overlay.js` (`simplifiedPayload.promotionProgression`).
-- **Display rule:** `formatEloMain(currentElo, promotionProgression)` in `overlay.js` — progression is shown only when the resolved ELO is falsy **and** `promotionProgression` is a finite number. Any real ELO (including the `localStorage` last-valid fallback and the leaderboard ELO fallback for simplified layouts) always wins. Without progression the legacy `N ELO` text is kept.
+- **Display rule:** `formatEloMain(currentElo, promotionProgression)` in `overlay.js` — progression is shown only when the resolved ELO is falsy **and** `promotionProgression` is a finite number. Whenever the live server response has no ELO and `promotionProgression` is present, it takes precedence over any cached `localStorage` ELO (and purges the stale cache entry); live server/leaderboard ELO always wins. Without progression the legacy `N ELO` text is kept.
 - **Daily gain:** stays hidden while there is no ELO (existing `effectiveGainHtml` rule).
 - **Scraper path:** legacy, always sends `promotionProgression: null`.
 
