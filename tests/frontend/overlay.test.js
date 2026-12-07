@@ -1533,4 +1533,137 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       consoleSpy.mockRestore();
     });
   });
+
+  describe('Season Reset & Stale Persistence Fail-Safe', () => {
+    const todayUtc = new Date().toISOString().split('T')[0];
+
+    test('unranked in new season purges stale localStorage even if date matches today', () => {
+      const key = 'overlay_last_valid_state_twitch kyriexz';
+      localStorage.setItem(key, JSON.stringify({
+        elo: 3950,
+        rank: '#169 Unreal',
+        rankHtml: '<div class="o-next-rank">50 ELO to #168</div>',
+        gain: '+0',
+        date: todayUtc,
+        timestamp: Date.now()
+      }));
+
+      window.updateOverlay({
+        username: 'Twitch Kyriexz',
+        headerRank: null,
+        headerElo: null,
+        promotionProgression: null,
+        days: [{ currentElo: 0, rank: null, netChange: '+0', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-classic-h');
+      const badge = container.querySelector('.o-rank-badge');
+      expect(badge.textContent).toBe('Unranked');
+      expect(badge.classList.contains('rank-unranked')).toBe(true);
+      expect(badge.classList.contains('rank-unreal')).toBe(false);
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+      expect(container.querySelector('.o-elo-main').textContent).toBe('0 ELO');
+      expect(container.querySelector('.o-elo-daily')).toBeNull();
+      expect(container.querySelector('.o-next-rank')).toBeNull();
+      expect(localStorage.getItem(key)).toBeNull();
+    });
+
+    test('new season rank with promotionProgression and null ELO overrides stale localStorage ELO', () => {
+      const key = 'overlay_last_valid_state_twitch kyriexz';
+      localStorage.setItem(key, JSON.stringify({
+        elo: 3950,
+        rank: '#169 Unreal',
+        date: todayUtc,
+        timestamp: Date.now()
+      }));
+
+      window.updateOverlay({
+        username: 'Twitch Kyriexz',
+        headerRank: 'Gold II',
+        headerElo: null,
+        promotionProgression: 50,
+        days: [{ currentElo: 0, rank: 'Gold II', netChange: '+0', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-classic-h');
+      const badge = container.querySelector('.o-rank-badge');
+      expect(badge.textContent).toBe('Gold II');
+      expect(badge.classList.contains('rank-gold')).toBe(true);
+      expect(container.querySelector('.o-elo-main').textContent).toBe('50%');
+      expect(container.querySelector('.o-elo-daily')).toBeNull();
+      expect(localStorage.getItem(key)).toBeNull();
+    });
+
+    test('multi-day stale localStorage is NOT hydrated on 0 ELO and NOT refreshed', () => {
+      const key = 'overlay_last_valid_state_staleuser';
+      localStorage.setItem(key, JSON.stringify({
+        elo: 3950,
+        rank: '#169 Unreal',
+        date: '2026-12-03',
+        timestamp: 1000
+      }));
+
+      window.updateOverlay({
+        username: 'StaleUser',
+        headerRank: '#50 Unreal',
+        headerElo: null,
+        promotionProgression: null,
+        days: [{ currentElo: 0, rank: '#50 Unreal', netChange: '+0', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-classic-h');
+      expect(container.querySelector('.o-elo-main').textContent).toBe('0 ELO');
+      expect(JSON.parse(localStorage.getItem(key)).date).toBe('2026-12-03');
+    });
+
+    test('same-day transient glitch preserves same-day cache without refreshing timestamp', () => {
+      const key = 'overlay_last_valid_state_activepro';
+      localStorage.setItem(key, JSON.stringify({
+        elo: 4500,
+        rank: '#10 Unreal',
+        rankHtml: '<div class="o-next-rank">10 ELO to #9</div>',
+        gain: '+120',
+        date: todayUtc,
+        timestamp: 123456
+      }));
+
+      window.updateOverlay({
+        username: 'ActivePro',
+        headerRank: null,
+        headerElo: null,
+        promotionProgression: null,
+        days: [{ currentElo: 0, rank: 'Unreal', netChange: '+0', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-classic-h');
+      expect(container.querySelector('.o-rank-badge').textContent).toContain('#10 Unreal');
+      expect(container.querySelector('.o-elo-main').textContent).toBe('4500 ELO');
+      expect(JSON.parse(localStorage.getItem(key)).timestamp).toBe(123456);
+    });
+
+    test('non-Unreal rank with fresh ELO overwrites stale #1 Unreal in localStorage', () => {
+      const key = 'overlay_last_valid_state_emiptest';
+      localStorage.setItem(key, JSON.stringify({
+        elo: 10017,
+        rank: '#1 Unreal',
+        date: todayUtc,
+        timestamp: 123456
+      }));
+
+      window.updateOverlay({
+        username: 'EmipTest',
+        headerRank: 'Champion III',
+        headerElo: 2451,
+        promotionProgression: 66,
+        days: [{ currentElo: 2428, rank: 'Champion III', netChange: '+48', label: 'Today' }]
+      });
+
+      const container = document.getElementById('overlay-classic-h');
+      expect(container.querySelector('.o-rank-badge').textContent).toBe('Champion III');
+      expect(container.querySelector('.o-elo-main').textContent).toBe('2451 ELO');
+      const persisted = JSON.parse(localStorage.getItem(key));
+      expect(persisted.elo).toBe(2451);
+      expect(persisted.rank).toBe('Champion III');
+    });
+  });
 });

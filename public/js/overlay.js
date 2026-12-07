@@ -4096,6 +4096,26 @@ function stopRankSnowCanvas() {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Maps a rank string to its CSS tier class.
+ * Ensures non-Unreal tiers and Unranked do not inherit Unreal visual effects.
+ *
+ * @param {string} rankStr - Display rank string (e.g., '#5 Unreal', 'Champion III', 'Unranked').
+ * @returns {string} CSS class name.
+ */
+function resolveRankClass(rankStr) {
+  const lower = (rankStr || '').toLowerCase();
+  if (lower.includes('unranked')) return 'rank-unranked';
+  if (lower.includes('champion')) return 'rank-champion';
+  if (lower.includes('elite')) return 'rank-elite';
+  if (lower.includes('diamond')) return 'rank-diamond';
+  if (lower.includes('platinum')) return 'rank-platinum';
+  if (lower.includes('gold')) return 'rank-gold';
+  if (lower.includes('silver')) return 'rank-silver';
+  if (lower.includes('bronze')) return 'rank-bronze';
+  return 'rank-unreal';
+}
+
 function updateOverlay(data) {
   const container = getActiveLayoutContainer();
 
@@ -4105,23 +4125,49 @@ function updateOverlay(data) {
   const username = data.username || 'unknown';
   const effectiveMode = data.mode || ACTIVE_MODE;
   const modeKey = effectiveMode === 'reload' ? '_reload' : '';
+  const todayStr = new Date().toISOString().split('T')[0];
 
-  // --- PERSISTENCE FAIL-SAFE (V4.3) ---
-  // If the server returns 0 ELO or missing rank, but we have a valid history, we FREEZE the UI.
-  const savedState = localStorage.getItem(`${UI_CACHE_KEY}${modeKey}_${username.toLowerCase()}`);
-  const prevData = JSON.parse(savedState || '{}');
+  // --- PERSISTENCE FAIL-SAFE (V4.4) ---
+  // Only hydrate from same-day localStorage on transient glitches — never across days/seasons,
+  // never when the player is unranked in the current season, and never over promotionProgression%.
+  const uiCacheKey = `${UI_CACHE_KEY}${modeKey}_${username.toLowerCase()}`;
+  const savedState = localStorage.getItem(uiCacheKey);
+  let prevData = {};
+  try {
+    prevData = JSON.parse(savedState || '{}') || {};
+  } catch {
+    prevData = {};
+  }
 
-  const currentElo = (today.currentElo > 0) ? today.currentElo : (prevData.elo || 0);
-  const rank = (today.rank && today.rank.includes('#')) ? today.rank : (prevData.rank || today.rank || 'Unreal');
+  const hasFreshHeaderElo = typeof data.headerElo === 'number' && data.headerElo > 0;
+  const hasFreshHistoryElo = typeof today.currentElo === 'number' && today.currentElo > 0;
+  const hasFreshElo = hasFreshHeaderElo || hasFreshHistoryElo;
+  const hasFreshRank = Boolean(data.headerRank || today.rank);
+  const hasPromotionProgression = Number.isFinite(data.promotionProgression);
+  const isUnrankedInSeason = !hasFreshRank && !hasFreshElo && !hasPromotionProgression;
+  const isSameDayCache = prevData.date === todayStr;
+  const canUsePrevElo = isSameDayCache && !isUnrankedInSeason && !hasPromotionProgression;
+
+  const currentElo = hasFreshHistoryElo
+    ? today.currentElo
+    : (canUsePrevElo ? (prevData.elo || 0) : 0);
+
+  const isBareUnreal = typeof today.rank === 'string' && today.rank.trim().toLowerCase() === 'unreal';
+  const hasSameDayUnrealPlacement = isSameDayCache && typeof prevData.rank === 'string' && prevData.rank.includes('#');
+  const rank = isUnrankedInSeason
+    ? 'Unranked'
+    : (today.rank && (!isBareUnreal || !hasSameDayUnrealPlacement))
+      ? today.rank
+      : (hasSameDayUnrealPlacement ? prevData.rank : (today.rank || 'Unranked'));
 
   const nextRankInfo = data.nextRank;
   const leadRankInfo = data.leadRank;
 
   // --- UTC DATE ALIGNMENT (Fix for "Yesterday's Gain" appearing today) ---
-  const todayStr = new Date().toISOString().split('T')[0];
-  const isActualToday = data.days[0] && (
-    data.days[0].label.toLowerCase().includes('today') ||
-    data.days[0].label.includes(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }))
+  const topLabel = data.days[0]?.label || '';
+  const isActualToday = Boolean(data.days[0]) && (
+    topLabel.toLowerCase().includes('today') ||
+    topLabel.includes(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }))
   );
 
   let dailyGainStr = String(today.netChange || '+0');
@@ -4138,12 +4184,7 @@ function updateOverlay(data) {
   const isNegative = dailyGainStr.includes('-');
   const isPositive = dailyGainStr.includes('+');
 
-  let rankClass = 'rank-unreal';
-  const rankLower = rank.toLowerCase();
-  if (rankLower.includes('champion')) rankClass = 'rank-champion';
-  else if (rankLower.includes('elite')) rankClass = 'rank-elite';
-  else if (rankLower.includes('diamond')) rankClass = 'rank-diamond';
-  else if (rankLower.includes('platinum')) rankClass = 'rank-platinum';
+  let rankClass = resolveRankClass(rank);
 
   const rankNumMatch = rank.match(/#(\d+)/);
   const rankNumVal = rankNumMatch ? parseInt(rankNumMatch[1], 10) : null;
@@ -4193,8 +4234,7 @@ function updateOverlay(data) {
     gainHtml = `<div class="o-elo-daily negative">${dailyGainStr} <span>TODAY</span></div>`;
   } else {
     // FALLBACK: If API failed but we are in the same day, keep the cached gain
-    const sameDay = prevData.date === todayStr;
-    const displayGain = (today.currentElo === 0 && sameDay && prevData.gain) ? prevData.gain : dailyGainStr;
+    const displayGain = (today.currentElo === 0 && canUsePrevElo && prevData.gain) ? prevData.gain : dailyGainStr;
     gainHtml = `<div class="o-elo-daily" style="color:#64748b; text-shadow:none;">${displayGain} <span>TODAY</span></div>`;
   }
 
@@ -4207,19 +4247,35 @@ function updateOverlay(data) {
   }
 
   // Determine which rank HTML to use (Fresh vs Cached)
-  let lastRankHtml = currentRankHtml || ((prevData.date === todayStr) ? prevData.rankHtml : '');
+  let lastRankHtml = currentRankHtml || (canUsePrevElo ? prevData.rankHtml : '');
+
+  // All layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
+  // rank and ELO must come from the same source (ranked_stats) so the viewer unit is
+  // coherent. The gain (gainHtml) stays from match-history deltas and is a separate metric.
+  const snapshotElo = hasFreshHeaderElo ? data.headerElo : currentElo;
+
+  // All layouts use snapshotRank (ranked_stats.unreal_placement) — more real-time than
+  // ranked_data.unreal_placement (per-match). Not overridden by LB cache on the server,
+  // preserving the Oli API snapshot which updates faster than the 5-min LB cron.
+  const snapshotRank = isUnrankedInSeason ? 'Unranked' : (data.headerRank || rank);
 
   // [V5.6] PERSISTENCE FAIL-SAFE: ONLY for real streaming environments (OBS/Streamlabs/TikTok)
   // This prevents 'localStorage pollution' when viewing overlays in a regular web browser.
-  if (currentElo > 0 && EnvironmentService.isStreamingEnv()) {
-    localStorage.setItem(`${UI_CACHE_KEY}${modeKey}_${username.toLowerCase()}`, JSON.stringify({
-      elo: currentElo,
-      rank: rank,
-      rankHtml: lastRankHtml,
-      gain: dailyGainStr,
-      date: todayStr,
-      timestamp: Date.now()
-    }));
+  // Only persist when the server returned fresh ELO — never re-save hydrated prevData (prevents
+  // cross-season/cross-day zombie state). Purge stale entries on season reset or progression-only state.
+  if (EnvironmentService.isStreamingEnv()) {
+    if (hasFreshElo && snapshotElo > 0) {
+      localStorage.setItem(uiCacheKey, JSON.stringify({
+        elo: snapshotElo,
+        rank: snapshotRank,
+        rankHtml: lastRankHtml,
+        gain: dailyGainStr,
+        date: todayStr,
+        timestamp: Date.now()
+      }));
+    } else if (isUnrankedInSeason || hasPromotionProgression) {
+      localStorage.removeItem(uiCacheKey);
+    }
   }
 
   // --- SESSION START ELO SAVE ---
@@ -4251,24 +4307,11 @@ function updateOverlay(data) {
 
   const isElite500 = rankNumVal !== null && rankNumVal <= 500 && ACTIVE_LAYOUT.startsWith('classic');
   const payload = { rankDisplay, rankClass, lastRankHtml, currentElo, gainHtml, isNumberOne, isElite500 };
-  // All layouts use snapshotElo (ranked_stats.elo) — the real-time ELO snapshot.
-  // rank and ELO must come from the same source (ranked_stats) so the viewer unit is
-  // coherent. The gain (gainHtml) stays from match-history deltas and is a separate metric.
-  const snapshotElo = data.headerElo || currentElo;
 
-  // All layouts use snapshotRank (ranked_stats.unreal_placement) — more real-time than
-  // ranked_data.unreal_placement (per-match). Not overridden by LB cache on the server,
-  // preserving the Oli API snapshot which updates faster than the 5-min LB cron.
-  const snapshotRank = data.headerRank || rank;
   const snapshotIsNumberOne = /^#1\b/.test(snapshotRank);
   const snapshotCrownSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${crownFill}" stroke="${crownStroke}" stroke-width="${iconStrokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="o-crown-svg" style="width: 1em; height: 1em; vertical-align: middle; filter: drop-shadow(0 0 5px ${crownGlow}); margin-right: 2px; display: inline-block;">${iconShape}</svg>`;
   const snapshotRankDisplay = snapshotIsNumberOne ? `<span class="o-rank-icon">${snapshotCrownSvg}</span> ${snapshotRank}` : snapshotRank;
-  let snapshotRankClass = 'rank-unreal';
-  const snapshotRankLower = snapshotRank.toLowerCase();
-  if (snapshotRankLower.includes('champion')) snapshotRankClass = 'rank-champion';
-  else if (snapshotRankLower.includes('elite')) snapshotRankClass = 'rank-elite';
-  else if (snapshotRankLower.includes('diamond')) snapshotRankClass = 'rank-diamond';
-  else if (snapshotRankLower.includes('platinum')) snapshotRankClass = 'rank-platinum';
+  let snapshotRankClass = resolveRankClass(snapshotRank);
 
   const snapshotRankNumMatch = snapshotRank.match(/#(\d+)/);
   const snapshotRankNumVal = snapshotRankNumMatch ? parseInt(snapshotRankNumMatch[1], 10) : null;
