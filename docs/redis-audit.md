@@ -54,8 +54,8 @@ Based on telemetry analysis, the following commands are the most used:
 
 ### 3.3. Application State & Config
 
-- **`leaderboard`** (String/JSON): Cache of the official Battle Royale Top 500 players.
-- **`leaderboard:reload`** (String/JSON): Cache of the official Ranked Reload Top 500 players.
+- **`leaderboard`** (String/JSON): Cache of the official Battle Royale Top 500 players (loaded into server RAM on cold start and reloaded on warm instances every 5 minutes via `CONFIG.CACHE.LEADERBOARD_RAM_TTL`).
+- **`leaderboard:reload`** (String/JSON): Cache of the official Ranked Reload Top 500 players (same 5-minute warm-instance RAM reload via `CONFIG.CACHE.LEADERBOARD_RAM_TTL`).
 - **`config:overlay`** (Hash): Dynamic runtime settings (Refresh rates, Allowlist).
 
 ## 4. Interaction Flows

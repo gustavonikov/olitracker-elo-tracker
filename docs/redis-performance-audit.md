@@ -119,6 +119,12 @@ Set `TELEMETRY_ENABLED=false` in the Vercel environment to skip the admin-only c
 - **Rationale**: Serverless instances benefit from longer TTL when warm. Write-invalidation on admin save ensures emergency changes (e.g. hibernation) take effect immediately.
 - **Consistency**: The cache is automatically invalidated when a user updates settings via the Admin UI.
 
+### E. Leaderboard Warm-Instance RAM Cache
+
+- **Implementation**: Server-RAM cache for leaderboard snapshots (`leaderboard` / `leaderboard:reload`), refreshed from Vercel KV on warm serverless instances after **5 minutes** (`CONFIG.CACHE.LEADERBOARD_RAM_TTL`).
+- **Rationale**: Prevents warm instances from serving stale cold-start snapshots during long streaming sessions while bounding Redis cost to at most 1 `GET` per 5 minutes per active warm instance (`lastStorageSyncTime` tracks sync attempts, not payload timestamp, so cron delays or transient KV errors back off for a full TTL window without read loops).
+- **Concurrency & Resilience**: Concurrent reads during reload share a single in-flight promise (`_loadPromise`); KV errors or empty responses preserve the existing in-memory snapshot and never trigger background scraping.
+
 ---
 
 > [!IMPORTANT]
