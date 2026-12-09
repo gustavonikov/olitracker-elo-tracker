@@ -47,6 +47,7 @@ const CONFIG = {
     SEARCH_RESULT_TTL: 7 * 1000,                // 7 sec    (Fast Response for Humans) [RAM — playerService]
     OVERLAY_CACHE_TTL: 30 * 1000,              // 30 sec    (Stealth for Streamers) [RAM — playerService]
     ADMIN_CONFIG_CACHE_TTL: 5 * 60 * 1000,     // 5 min    (Overlay admin settings — warm instance optimization) [RAM — adminService]
+    LEADERBOARD_RAM_TTL: 5 * 60 * 1000,        // 5 min    (Leaderboard snapshot — warm instance reload from KV) [RAM — leaderboardService]
     INITIAL_BOOT_THRESHOLD: 2 * 60 * 60 * 1000 // 2 hours  (Initial refresh if KV is empty on first deploy) [RAM — leaderboardService]
   },
 

@@ -136,7 +136,6 @@ describe('LeaderboardService - Full Suite', () => {
       kvStore.isConfigured.mockReturnValue(true);
       kvStore.get.mockResolvedValue({ data: [{ rank: 1, elo: 500 }], timestamp: now });
 
-      // Call suggestion WITHOUT calling initialize first
       const info = await leaderboardService.getLeaderboardSuggestions();
 
       expect(kvStore.get).toHaveBeenCalledWith('leaderboard', 1);
@@ -150,7 +149,6 @@ describe('LeaderboardService - Full Suite', () => {
       const kvPromise = new Promise(resolve => { resolveKv = resolve; });
       kvStore.get.mockReturnValue(kvPromise);
 
-      // Fire multiple concurrent requests on a fresh instance
       const p1 = leaderboardService.getLeaderboardSuggestions();
       const p2 = leaderboardService.getNextRankInfo('#10', 1000);
 
@@ -158,7 +156,23 @@ describe('LeaderboardService - Full Suite', () => {
 
       await Promise.all([p1, p2]);
 
-      // kvStore.get should only be called ONCE
+      expect(kvStore.get).toHaveBeenCalledTimes(1);
+    });
+
+    test('initialize returns the same in-flight promise when called concurrently', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+
+      let resolveKv;
+      kvStore.get.mockReturnValue(new Promise(resolve => { resolveKv = resolve; }));
+
+      const p1 = leaderboardService.initialize();
+      const p2 = leaderboardService.initialize();
+
+      expect(p2).toBe(p1);
+
+      resolveKv({ data: [{ rank: 1, elo: 5000 }], timestamp: now });
+      await Promise.all([p1, p2]);
+
       expect(kvStore.get).toHaveBeenCalledTimes(1);
     });
   });
@@ -557,6 +571,163 @@ describe('LeaderboardService - Full Suite', () => {
       await leaderboardService.forMode('reload').refreshCache('cron');
 
       expect(fs.writeFileSync).toHaveBeenCalledWith(expect.stringContaining('leaderboard_reload_cache.json'), expect.any(String));
+    });
+  });
+
+  describe('Warm-instance RAM TTL reload', () => {
+    const CONFIG = require('../../config/config');
+    const RAM_TTL = CONFIG.CACHE.LEADERBOARD_RAM_TTL;
+
+    test('does not re-read KV before LEADERBOARD_RAM_TTL elapses', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValue({
+        data: [{ rank: 106, name: 'ECP Clensh', elo: 3017 }],
+        timestamp: now
+      });
+
+      await leaderboardService.initialize();
+      jest.setSystemTime(now + RAM_TTL - 1000);
+
+      expect(await leaderboardService.getEloByRank('#106 Unreal')).toBe(3017);
+      expect(await leaderboardService.getNextRankInfo('#107 Unreal', 3014)).toEqual({
+        targetRank: '#106',
+        targetElo: 3017,
+        eloNeeded: 3
+      });
+      expect(kvStore.get).toHaveBeenCalledTimes(1);
+    });
+
+    test('re-reads KV after LEADERBOARD_RAM_TTL elapses and updates getNextRankInfo / getEloByRank', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get
+        .mockResolvedValueOnce({
+          data: [
+            { rank: 105, name: 'Froztiny', elo: 3019 },
+            { rank: 106, name: 'ECP Clensh', elo: 3017 }
+          ],
+          timestamp: now
+        })
+        .mockResolvedValueOnce({
+          data: [
+            { rank: 106, name: 'Dawgithan', elo: 3022 },
+            { rank: 107, name: 'Froztiny', elo: 3019 }
+          ],
+          timestamp: now + RAM_TTL
+        });
+
+      await leaderboardService.initialize();
+      expect(await leaderboardService.getNextRankInfo('#107 Unreal', 3019)).toBeNull();
+
+      jest.setSystemTime(now + RAM_TTL);
+
+      expect(await leaderboardService.getNextRankInfo('#107 Unreal', 3019)).toEqual({
+        targetRank: '#106',
+        targetElo: 3022,
+        eloNeeded: 3
+      });
+      expect(await leaderboardService.getEloByRank('#106 Unreal')).toBe(3022);
+      expect(kvStore.get).toHaveBeenCalledTimes(2);
+    });
+
+    test('deduplicates concurrent warm reloads after TTL expiry into a single kvStore.get call', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValueOnce({
+        data: [{ rank: 1, name: 'Leader', elo: 4500 }],
+        timestamp: now
+      });
+
+      await leaderboardService.initialize();
+      jest.setSystemTime(now + RAM_TTL);
+
+      let resolveReload;
+      kvStore.get.mockReturnValueOnce(new Promise(resolve => { resolveReload = resolve; }));
+
+      const p1 = leaderboardService.getNextRankInfo('#2 Unreal', 4400);
+      const p2 = leaderboardService.getEloByRank('#1 Unreal');
+      const p3 = leaderboardService.getRankByName('Leader');
+
+      resolveReload({
+        data: [{ rank: 1, name: 'Leader', elo: 4530 }],
+        timestamp: now + RAM_TTL
+      });
+
+      const [nextInfo, elo, rank] = await Promise.all([p1, p2, p3]);
+
+      expect(kvStore.get).toHaveBeenCalledTimes(2);
+      expect(nextInfo).toEqual({ targetRank: '#1', targetElo: 4530, eloNeeded: 130 });
+      expect(elo).toBe(4530);
+      expect(rank).toBe('#1 Unreal');
+    });
+
+    test('preserves cache and backs off for another TTL window when warm reload errors or returns empty', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValueOnce({
+        data: [{ rank: 1, name: 'Leader', elo: 4500 }],
+        timestamp: now
+      });
+
+      await leaderboardService.initialize();
+
+      jest.setSystemTime(now + RAM_TTL);
+      kvStore.get.mockRejectedValueOnce(new Error('KV timeout'));
+      expect(await leaderboardService.getEloByRank('#1 Unreal')).toBe(4500);
+      expect(kvStore.get).toHaveBeenCalledTimes(2);
+      expect(scraper.scrapeTopPlayers).not.toHaveBeenCalled();
+
+      jest.setSystemTime(now + RAM_TTL + 60000);
+      expect(await leaderboardService.getEloByRank('#1 Unreal')).toBe(4500);
+      expect(kvStore.get).toHaveBeenCalledTimes(2);
+
+      jest.setSystemTime(now + RAM_TTL * 2);
+      kvStore.get.mockResolvedValueOnce(null);
+      expect(await leaderboardService.getEloByRank('#1 Unreal')).toBe(4500);
+      expect(kvStore.get).toHaveBeenCalledTimes(3);
+      expect(scraper.scrapeTopPlayers).not.toHaveBeenCalled();
+
+      jest.setSystemTime(now + RAM_TTL * 2 + 60000);
+      expect(await leaderboardService.getEloByRank('#1 Unreal')).toBe(4500);
+      expect(kvStore.get).toHaveBeenCalledTimes(3);
+    });
+
+    test('does not re-read KV immediately after an in-instance refreshCache resets lastStorageSyncTime', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      kvStore.get.mockResolvedValueOnce({
+        data: [{ rank: 1, name: 'Old', elo: 4000 }],
+        timestamp: now
+      });
+
+      await leaderboardService.initialize();
+
+      jest.setSystemTime(now + RAM_TTL - 1000);
+      scraper.scrapeTopPlayers.mockResolvedValueOnce([{ rank: 1, name: 'Fresh', elo: 4600 }]);
+      await leaderboardService.refreshCache('cron');
+
+      jest.setSystemTime(now + RAM_TTL + 1000);
+      expect(await leaderboardService.getEloByRank('#1 Unreal')).toBe(4600);
+      expect(kvStore.get).toHaveBeenCalledTimes(1);
+    });
+
+    test('forMode("reload") reloads from "leaderboard:reload" independently when its TTL expires', async () => {
+      kvStore.isConfigured.mockReturnValue(true);
+      const reloadLb = leaderboardService.forMode('reload');
+
+      kvStore.get
+        .mockResolvedValueOnce({
+          data: [{ rank: 3, name: 'ReloadGuy', elo: 20000 }],
+          timestamp: now
+        })
+        .mockResolvedValueOnce({
+          data: [{ rank: 3, name: 'ReloadGuy', elo: 20500 }],
+          timestamp: now + RAM_TTL
+        });
+
+      await reloadLb.initialize();
+      expect(await reloadLb.getEloByRank('#3 Unreal')).toBe(20000);
+
+      jest.setSystemTime(now + RAM_TTL);
+      expect(await reloadLb.getEloByRank('#3 Unreal')).toBe(20500);
+      expect(kvStore.get).toHaveBeenNthCalledWith(1, 'leaderboard:reload', 1);
+      expect(kvStore.get).toHaveBeenNthCalledWith(2, 'leaderboard:reload', 1);
     });
   });
 });

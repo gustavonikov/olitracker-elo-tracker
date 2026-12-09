@@ -27,6 +27,7 @@ function createLeaderboardService(mode) {
 
   let leaderboardCache = [];
   let lastFetchTime = 0;
+  let lastStorageSyncTime = 0; // Wall-clock ms of last KV read or in-instance refresh (drives warm RAM TTL)
   let refreshPromise = null;
   let _loadPromise = null; // Guards against race condition on cold start: requests await KV load before checking timestamps
   let _initialized = false;
@@ -91,6 +92,8 @@ function createLeaderboardService(mode) {
         logger.error(`${tag} TECHNICAL ERROR fetching from Vercel KV: ${err.message}`);
         // Return 'error' instead of false to signify technical failure vs empty data
         return 'TECHNICAL_ERROR';
+      } finally {
+        lastStorageSyncTime = Date.now();
       }
     }
 
@@ -152,6 +155,7 @@ function createLeaderboardService(mode) {
         if (leaderboard && leaderboard.length > 0) {
           leaderboardCache = leaderboard;
           lastFetchTime = Date.now();
+          lastStorageSyncTime = lastFetchTime;
           await saveCacheToFile(); // Ensure save is awaited in the refresh process
           logger.info(`${tag} Update complete. Total: ${leaderboardCache.length} players.`);
         } else {
@@ -174,47 +178,66 @@ function createLeaderboardService(mode) {
    * @returns {Promise<void>}
    * @async
    */
-  async function initialize() {
-    logger.info(`${tag} Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
+  function initialize() {
+    if (_loadPromise) return _loadPromise;
+    _initialized = true;
 
-    // 1. Try to load old data first (Vercel KV or File)
-    // Store the promise so concurrent requests on cold start can await it before checking lastFetchTime
-    _loadPromise = loadCacheFromFile();
-    const loadResult = await _loadPromise;
+    const p = (async () => {
+      logger.info(`${tag} Initializing. Storage Mode: ${kvStore.isConfigured() ? 'CLOUD (Vercel KV)' : 'LOCAL (Filesystem)'}`);
 
-    // 2. Initial check: If cache is very old or empty, trigger refresh
-    // CRITICAL: We only trigger 'boot' if we are SURE the cache is missing (loadResult === false).
-    // If loadResult is 'TECHNICAL_ERROR', we DO NOT trigger boot immediately to avoid
-    // redundant scrapes during transient network issues.
-    const now = Date.now();
-    const isCacheEmpty = leaderboardCache.length === 0;
-    const isCacheExtremelyOld = (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD;
+      // 1. Try to load old data first (Vercel KV or File)
+      const loadResult = await loadCacheFromFile();
 
-    if (loadResult === false && (isCacheEmpty || isCacheExtremelyOld)) {
-      logger.info(`${tag} Initial background refresh started.`);
-      // NON-BLOCKING: Fire and forget the boot scrape
-      refreshCache('boot').catch(err => logger.error(`${tag} Initial refresh failed: ${err.message}`));
-    } else if (loadResult === 'TECHNICAL_ERROR') {
-      logger.warn(`${tag} Skipping BOOT refresh due to KV technical error. Will retry on next request or cron.`);
-    }
+      // 2. Initial check: If cache is very old or empty, trigger refresh
+      // CRITICAL: We only trigger 'boot' if we are SURE the cache is missing (loadResult === false).
+      // If loadResult is 'TECHNICAL_ERROR', we DO NOT trigger boot immediately to avoid
+      // redundant scrapes during transient network issues.
+      const now = Date.now();
+      const isCacheEmpty = leaderboardCache.length === 0;
+      const isCacheExtremelyOld = (now - lastFetchTime) > CONFIG.CACHE.INITIAL_BOOT_THRESHOLD;
+
+      if (loadResult === false && (isCacheEmpty || isCacheExtremelyOld)) {
+        logger.info(`${tag} Initial background refresh started.`);
+        // NON-BLOCKING: Fire and forget the boot scrape
+        refreshCache('boot').catch(err => logger.error(`${tag} Initial refresh failed: ${err.message}`));
+      } else if (loadResult === 'TECHNICAL_ERROR') {
+        logger.warn(`${tag} Skipping BOOT refresh due to KV technical error. Will retry on next request or cron.`);
+      }
+    })().finally(() => {
+      if (_loadPromise === p) _loadPromise = null;
+    });
+
+    _loadPromise = p;
+    return p;
   }
 
   /**
-   * Lazy initialization guard shared by every read path.
-   * Triggers initialize() on first use, or awaits the in-flight KV load to avoid the cold-start race
-   * where lastFetchTime = 0 triggers a spurious fallback refresh.
+   * Lazy initialization and warm-instance TTL guard shared by every read path.
+   * Triggers initialize() on cold start, awaits any in-flight KV load, and reloads from KV
+   * once CONFIG.CACHE.LEADERBOARD_RAM_TTL has elapsed so warm instances pick up cron updates.
    *
    * @returns {Promise<void>}
    * @async
    */
   async function ensureReady() {
     if (!_initialized) {
-      _initialized = true;
-      _loadPromise = initialize(); // Fire and don't re-entry
+      await initialize();
+      return;
+    }
+
+    if (_loadPromise) {
+      // Wait for initial/warm KV load to complete (fast, ~50-200ms) before reading cache.
       await _loadPromise;
-    } else if (_loadPromise) {
-      // Wait for initial KV load to complete (fast, ~50-200ms) before checking lastFetchTime.
-      await _loadPromise;
+      return;
+    }
+
+    const isRamStale = (Date.now() - lastStorageSyncTime) >= CONFIG.CACHE.LEADERBOARD_RAM_TTL;
+    if (isRamStale && kvStore.isConfigured()) {
+      const reloadPromise = loadCacheFromFile().finally(() => {
+        if (_loadPromise === reloadPromise) _loadPromise = null;
+      });
+      _loadPromise = reloadPromise;
+      await reloadPromise;
     }
   }
 
