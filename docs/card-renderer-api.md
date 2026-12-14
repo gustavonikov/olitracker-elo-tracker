@@ -18,7 +18,7 @@ Generates the full HTML string for a single day result card displayed in the loo
 | `context.username` | `string` | ✅ | Epic Games username. |
 | `context.url` | `string` | ✅ | Player profile URL to Oli Tracker (web-facing). |
 | `context.showName` | `boolean` | ❌ (default: `false`) | Whether to render the player header section (name, rank, next rank chips). |
-| `context.nextRankInfo` | `Object\|null` | ❌ (default: `null`) | Next promotion rank info (`{ targetRank, targetElo, eloNeeded }`). |
+| `context.nextRankInfo` | `Object\|null` | ❌ (default: `null`) | Next promotion rank info (`{ targetRank, targetElo, eloNeeded }`). `eloNeeded` is `targetElo - playerElo`, floored at `1` on an ELO tie (1 point overtakes the rank above); `null` when the target is below the player. |
 | `context.leadRankInfo` | `Object\|null` | ❌ (default: `null`) | **Threat** chip: the player ranked just below who is chasing you (`{ targetRank, targetElo, leadElo }`). Label renders as "Threat" in the UI. |
 | `context.seasonal` | `Object\|null` | ❌ (default: `null`) | Seasonal stats for the Automated Sync status. |
 | `context.avatar` | `string\|null` | ❌ (default: `null`) | URL from `cached_avatar` (Oli Tracker API). Renders a circular `<img class="player-avatar">` (or `<video class="player-avatar" autoplay loop muted playsinline>` for `.mp4`/`.webm` videos) in the left slot of the header grid, next to the player name. `null` on scraper-fallback path — header renders without image. Only passed for the first card (`showName: true`). |
