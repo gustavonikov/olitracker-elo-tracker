@@ -4322,8 +4322,8 @@ function updateOverlay(data) {
   // When snapshotElo != currentElo, the displayed ELO and eloNeeded would diverge.
   let simplifiedLastRankHtml = lastRankHtml;
   if (nextRankInfo && nextRankInfo.targetElo && snapshotElo !== currentElo) {
-    const adjustedEloNeeded = Math.max(0, nextRankInfo.targetElo - snapshotElo);
-    if (adjustedEloNeeded > 0) {
+    if (nextRankInfo.targetElo >= snapshotElo) {
+      const adjustedEloNeeded = Math.max(1, nextRankInfo.targetElo - snapshotElo);
       simplifiedLastRankHtml = `<div class="o-next-rank"><strong>${adjustedEloNeeded}</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">${nextRankInfo.targetRank}</span></div>`;
     } else {
       simplifiedLastRankHtml = '';

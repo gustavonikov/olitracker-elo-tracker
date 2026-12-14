@@ -275,6 +275,34 @@ describe('LeaderboardService - Full Suite', () => {
       expect(result.targetRank).toBe('#3');
     });
 
+    test('getNextRankInfo returns eloNeeded 1 when tied in ELO with the rank above', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 246, name: 'Flobba', elo: 3225 },
+        { rank: 247, name: 'Froztiny', elo: 3225 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      const result = await leaderboardService.getNextRankInfo('#247 Unreal', 3225);
+
+      expect(result).toEqual({
+        targetRank: '#246',
+        targetElo: 3225,
+        eloNeeded: 1
+      });
+    });
+
+    test('getNextRankInfo returns null when targetElo is strictly below playerElo', async () => {
+      scraper.scrapeTopPlayers.mockResolvedValue([
+        { rank: 246, name: 'Other', elo: 3224 },
+        { rank: 247, name: 'Froztiny', elo: 3225 }
+      ]);
+      await leaderboardService.refreshCache();
+
+      const result = await leaderboardService.getNextRankInfo('#247 Unreal', 3225);
+
+      expect(result).toBeNull();
+    });
+
     test('getLeadRankInfo returns null if leaderboard is empty', async () => {
       expect(await leaderboardService.getLeadRankInfo('#10', 1000)).toBeNull();
     });

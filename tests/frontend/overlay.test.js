@@ -1666,4 +1666,49 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(persisted.rank).toBe('Champion III');
     });
   });
+
+  describe('nextRank recalculation with snapshotElo', () => {
+    test('renders 1 ELO to targetRank when snapshotElo ties targetElo', () => {
+      window.updateOverlay({
+        username: 'Froztiny',
+        headerRank: '#247 Unreal',
+        headerElo: 3225,
+        nextRank: { targetRank: '#246', targetElo: 3225, eloNeeded: 25 },
+        days: [{ currentElo: 3200, rank: '#247 Unreal', netChange: '+0', label: 'Today' }]
+      });
+
+      const nextRankEl = document.getElementById('overlay-classic-h').querySelector('.o-next-rank');
+      expect(nextRankEl).not.toBeNull();
+      expect(nextRankEl.textContent).toContain('1');
+      expect(nextRankEl.textContent).toContain('#246');
+    });
+
+    test('suppresses .o-next-rank when snapshotElo exceeds targetElo', () => {
+      window.updateOverlay({
+        username: 'Froztiny',
+        headerRank: '#247 Unreal',
+        headerElo: 3230,
+        nextRank: { targetRank: '#246', targetElo: 3225, eloNeeded: 25 },
+        days: [{ currentElo: 3200, rank: '#247 Unreal', netChange: '+0', label: 'Today' }]
+      });
+
+      const nextRankEl = document.getElementById('overlay-classic-h').querySelector('.o-next-rank');
+      expect(nextRankEl).toBeNull();
+    });
+
+    test('recalculates adjustedEloNeeded when snapshotElo is below targetElo', () => {
+      window.updateOverlay({
+        username: 'Froztiny',
+        headerRank: '#247 Unreal',
+        headerElo: 3210,
+        nextRank: { targetRank: '#246', targetElo: 3225, eloNeeded: 25 },
+        days: [{ currentElo: 3200, rank: '#247 Unreal', netChange: '+0', label: 'Today' }]
+      });
+
+      const nextRankEl = document.getElementById('overlay-classic-h').querySelector('.o-next-rank');
+      expect(nextRankEl).not.toBeNull();
+      expect(nextRankEl.textContent).toContain('15');
+      expect(nextRankEl.textContent).toContain('#246');
+    });
+  });
 });

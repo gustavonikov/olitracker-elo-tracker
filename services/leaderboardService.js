@@ -278,14 +278,14 @@ function createLeaderboardService(mode) {
       if (targetPlayer) targetElo = targetPlayer.elo;
     }
 
-    // Return data if the target has more ELO.
+    // Return data if the target has >= ELO (a tie requires 1 ELO to overtake).
     // Guard: playerElo must be > 0 — when the Oli API returns null/0 ELO (known cold-profile bug),
-    // the condition targetElo > 0 would be true and eloNeeded would equal targetElo instead of the diff.
-    if (targetElo && playerElo > 0 && targetElo > playerElo) {
+    // the condition targetElo >= playerElo would be true and eloNeeded would equal targetElo instead of the diff.
+    if (targetElo && playerElo > 0 && targetElo >= playerElo) {
       return {
         targetRank: `#${targetRankNum}`,
         targetElo: targetElo,
-        eloNeeded: targetElo - playerElo
+        eloNeeded: Math.max(1, targetElo - playerElo)
       };
     }
 
