@@ -274,7 +274,7 @@ body#overlay-body.is-preview .overlay-version-wrapper {
   text-align: center;
 }
 
-/* Horizontal divider for hibari-v */
+/* Horizontal divider for classic-v */
 .o-divider-h {
   width: calc(100% - 32px);
   height: 1px;
@@ -1425,6 +1425,766 @@ body#overlay-body.is-web .overlay-container.lambo-v {
   text-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Theme: Ryohei — Sun Flame (Sol / Ativacao)
+   Canonical palette:
+   - Base dark: rgb(10, 9, 2) -> rgb(24, 21, 5)
+   - Sun base: #ca8a04
+   - Sun glow: #facc15
+   - Sun core: #fef9c3
+───────────────────────────────────────────────────────────────────────────── */
+
+/* -- ryohei-h: Horizontal Layout -- */
+.overlay-container.ryohei-h {
+  flex-direction: row;
+  min-width: 300px;
+  max-width: 360px;
+  height: 70px;
+  padding: 0 10px;
+  background: linear-gradient(to right, rgb(10, 9, 2) 0%, rgb(24, 21, 5) 50%, rgb(10, 9, 2) 100%);
+  backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  animation: ryohei-glow-pulse-h 3s infinite ease-in-out;
+}
+
+/* -- ryohei-v: Vertical Layout -- */
+.overlay-container.ryohei-v {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 210px;
+  min-height: fit-content;
+  padding: 0;
+  background: linear-gradient(to bottom, rgb(10, 9, 2) 0%, rgb(24, 21, 5) 50%, rgb(10, 9, 2) 100%);
+  backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  animation: ryohei-glow-pulse-v 3s infinite ease-in-out;
+}
+
+.ryohei-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+
+.ryohei-h .overlay-section,
+.ryohei-v .overlay-section,
+.ryohei-h .o-divider,
+.ryohei-v .o-divider-h {
+  position: relative;
+  z-index: 2;
+}
+
+.ryohei-h .ryohei-canvas,
+.ryohei-v .ryohei-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.overlay-container.ryohei-h::before,
+.overlay-container.ryohei-v::before,
+.overlay-container.ryohei-h::after,
+.overlay-container.ryohei-v::after {
+  display: none;
+}
+
+@keyframes ryohei-glow-pulse-h {
+  0%, 100% {
+    box-shadow:
+      inset 3px 0 10px rgba(250, 204, 21, 0.05),
+      inset -3px 0 10px rgba(250, 204, 21, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 3px 0 18px rgba(250, 204, 21, 0.11),
+      inset -3px 0 18px rgba(250, 204, 21, 0.11);
+  }
+}
+
+@keyframes ryohei-glow-pulse-v {
+  0%, 100% {
+    box-shadow:
+      inset 0 3px 10px rgba(250, 204, 21, 0.05),
+      inset 0 -3px 10px rgba(250, 204, 21, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 0 3px 18px rgba(250, 204, 21, 0.11),
+      inset 0 -3px 18px rgba(250, 204, 21, 0.11);
+  }
+}
+
+/* Unified vital heartbeat (1.8s) + stronger solar pulse on every 3rd beat with Maximum Cannon */
+.ryohei-h .o-rank-badge,
+.ryohei-v .o-rank-badge {
+  position: relative;
+  overflow: visible;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.48));
+  transform-origin: center center;
+  text-shadow: none;
+  animation: none;
+}
+
+.ryohei-h .o-rank-badge.sun-beat,
+.ryohei-v .o-rank-badge.sun-beat {
+  animation: ryohei-heartbeat 0.56s ease-out;
+}
+
+.ryohei-h .o-rank-badge.sun-pulse,
+.ryohei-v .o-rank-badge.sun-pulse {
+  animation: ryohei-sun-pulse 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ryohei-heartbeat {
+  0% { transform: scale(1); }
+  22% { transform: scale(1.032); }
+  44% { transform: scale(1); }
+  68% { transform: scale(1.022); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ryohei-sun-pulse {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.48));
+  }
+  20% {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 14px rgba(254, 249, 195, 0.85));
+  }
+  46% {
+    transform: scale(1);
+  }
+  70% {
+    transform: scale(1.028);
+    filter: drop-shadow(0 0 11px rgba(250, 204, 21, 0.68));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.48));
+  }
+}
+
+.ryohei-h .rank-unreal:not(.rank-elite-500),
+.ryohei-v .rank-unreal:not(.rank-elite-500) {
+  color: #facc15;
+  text-shadow: none;
+  animation: none;
+}
+
+.ryohei-h .o-rank-text,
+.ryohei-v .o-rank-text {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  background: linear-gradient(to top, #ca8a04 0%, #facc15 48%, #fef9c3 85%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ryohei-h .o-next-rank-target,
+.ryohei-v .o-next-rank-target {
+  color: #facc15;
+}
+
+.ryohei-h .o-elo-main,
+.ryohei-v .o-elo-main {
+  background: none;
+  -webkit-text-fill-color: initial;
+  animation: none;
+  color: #fefce8;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+}
+
+.ryohei-h .o-elo-daily,
+.ryohei-v .o-elo-daily {
+  color: #fef08a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(250, 204, 21, 0.35);
+}
+
+.ryohei-h .o-elo-daily.negative,
+.ryohei-v .o-elo-daily.negative {
+  color: var(--red-400);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+}
+
+/* Sunbeam divider — thin (1px), bright, tapered ends with shimmer kept */
+.ryohei-h .o-divider {
+  width: 1px;
+  height: 48px;
+  background: linear-gradient(
+    to top,
+    transparent 0%,
+    rgba(255, 255, 255, 0.96) 18%,
+    rgba(254, 249, 195, 0.88) 48%,
+    rgba(250, 204, 21, 0.45) 78%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 4px rgba(254, 249, 195, 0.85)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.55));
+}
+
+.ryohei-h .o-divider::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 42%;
+  background: linear-gradient(to top, transparent, rgba(255, 255, 255, 0.95), rgba(254, 249, 195, 0.8), transparent);
+  animation: ryohei-scan-v 1.8s infinite ease-out;
+}
+
+.ryohei-v .o-divider-h {
+  width: calc(100% - 28px);
+  height: 1px;
+  margin: 0 14px;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(250, 204, 21, 0.45) 18%,
+    #ffffff 50%,
+    rgba(250, 204, 21, 0.45) 82%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 4px rgba(254, 249, 195, 0.85)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.55));
+}
+
+.ryohei-v .o-divider-h::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 34%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.95), rgba(254, 249, 195, 0.8), transparent);
+  animation: ryohei-scan-h 1.8s infinite ease-in-out;
+}
+
+@keyframes ryohei-scan-v {
+  0% { bottom: -40%; }
+  100% { bottom: 140%; }
+}
+
+@keyframes ryohei-scan-h {
+  0% { left: -36%; }
+  100% { left: 136%; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Theme: Mukuro — Mist Flame (Nevoa / Construcao)
+   Canonical palette:
+   - Base dark: rgb(8, 6, 20) -> rgb(17, 13, 38)
+   - Indigo base: #4338ca
+   - Mist glow: #818cf8
+   - Six Paths accent: #dc2626
+   Note: NO backdrop-filter (OBS has nothing behind to blur)
+───────────────────────────────────────────────────────────────────────────── */
+
+/* -- mukuro-h: Horizontal Layout -- */
+.overlay-container.mukuro-h {
+  flex-direction: row;
+  min-width: 300px;
+  max-width: 360px;
+  height: 70px;
+  padding: 0 10px;
+  background: linear-gradient(to right, rgb(8, 6, 20) 0%, rgb(17, 13, 38) 50%, rgb(8, 6, 20) 100%);
+  backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  animation: mukuro-glow-pulse-h 7.5s infinite ease-in-out;
+}
+
+/* -- mukuro-v: Vertical Layout -- */
+.overlay-container.mukuro-v {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 210px;
+  min-height: fit-content;
+  padding: 0;
+  background: linear-gradient(to bottom, rgb(8, 6, 20) 0%, rgb(17, 13, 38) 50%, rgb(8, 6, 20) 100%);
+  backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  animation: mukuro-glow-pulse-v 7.5s infinite ease-in-out;
+}
+
+.mukuro-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+
+.mukuro-h .overlay-section,
+.mukuro-v .overlay-section,
+.mukuro-h .o-divider,
+.mukuro-v .o-divider-h {
+  position: relative;
+  z-index: 2;
+}
+
+.mukuro-h .mukuro-canvas,
+.mukuro-v .mukuro-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glass-look inner sheen without backdrop-filter */
+.overlay-container.mukuro-h::before,
+.overlay-container.mukuro-v::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 1;
+  mix-blend-mode: normal;
+  background-image: linear-gradient(135deg, rgba(196, 181, 253, 0.08) 0%, transparent 42%, rgba(67, 56, 202, 0.08) 100%);
+}
+
+.overlay-container.mukuro-h::after,
+.overlay-container.mukuro-v::after {
+  display: none;
+}
+
+@keyframes mukuro-glow-pulse-h {
+  0%, 100% {
+    box-shadow:
+      inset 3px 0 10px rgba(129, 140, 248, 0.05),
+      inset -3px 0 10px rgba(129, 140, 248, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 3px 0 18px rgba(129, 140, 248, 0.11),
+      inset -3px 0 18px rgba(129, 140, 248, 0.11);
+  }
+}
+
+@keyframes mukuro-glow-pulse-v {
+  0%, 100% {
+    box-shadow:
+      inset 0 3px 10px rgba(129, 140, 248, 0.05),
+      inset 0 -3px 10px rgba(129, 140, 248, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 0 3px 18px rgba(129, 140, 248, 0.11),
+      inset 0 -3px 18px rgba(129, 140, 248, 0.11);
+  }
+}
+
+.mukuro-h .o-rank-badge,
+.mukuro-v .o-rank-badge {
+  position: relative;
+  overflow: visible;
+  filter: drop-shadow(0 0 8px rgba(129, 140, 248, 0.45));
+  text-shadow: none;
+  animation: none;
+}
+
+.mukuro-h .rank-unreal:not(.rank-elite-500),
+.mukuro-v .rank-unreal:not(.rank-elite-500) {
+  color: #818cf8;
+  text-shadow: none;
+  animation: none;
+}
+
+.mukuro-h .o-rank-text,
+.mukuro-v .o-rank-text {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  background:
+    linear-gradient(105deg, transparent 42%, rgba(220, 38, 38, 0.92) 49%, rgba(254, 202, 202, 0.95) 51%, transparent 58%),
+    linear-gradient(to top, #4338ca 0%, #818cf8 55%, #e0e7ff 100%);
+  background-size: 260% 100%, 100% 100%;
+  background-position: 140% 0, 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: mukuro-red-glint 6s infinite ease-in-out;
+}
+
+@keyframes mukuro-red-glint {
+  0%, 74% { background-position: 145% 0, 0 0; }
+  92%, 100% { background-position: -45% 0, 0 0; }
+}
+
+/* Illusion chromatic ghost — ONLY on rank text & next-rank, NEVER on ELO */
+.mukuro-h.illusion .o-rank-text::before,
+.mukuro-h.illusion .o-rank-text::after,
+.mukuro-v.illusion .o-rank-text::before,
+.mukuro-v.illusion .o-rank-text::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  -webkit-text-fill-color: initial;
+  background: none;
+}
+
+.mukuro-h.illusion .o-rank-text::before,
+.mukuro-v.illusion .o-rank-text::before {
+  color: rgba(129, 140, 248, 0.58);
+  transform: translate(2px, -0.5px);
+  clip-path: inset(0 0 42% 0);
+}
+
+.mukuro-h.illusion .o-rank-text::after,
+.mukuro-v.illusion .o-rank-text::after {
+  color: rgba(220, 38, 38, 0.52);
+  transform: translate(-1.5px, 0.8px);
+  clip-path: inset(46% 0 0 0);
+}
+
+.mukuro-h.illusion .o-next-rank,
+.mukuro-v.illusion .o-next-rank {
+  text-shadow: 2px 0 rgba(129, 140, 248, 0.6), -1.5px 0 rgba(220, 38, 38, 0.5), 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.mukuro-h .o-next-rank-target,
+.mukuro-v .o-next-rank-target {
+  color: #a5b4fc;
+}
+
+.mukuro-h .o-elo-main,
+.mukuro-v .o-elo-main {
+  background: none;
+  -webkit-text-fill-color: initial;
+  animation: none;
+  color: #eef2ff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+}
+
+.mukuro-h .o-elo-daily,
+.mukuro-v .o-elo-daily {
+  color: #a5b4fc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(129, 140, 248, 0.38);
+}
+
+.mukuro-h .o-elo-daily.negative,
+.mukuro-v .o-elo-daily.negative {
+  color: var(--red-400);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(220, 38, 38, 0.5);
+}
+
+/* Dissolving segment divider */
+.mukuro-h .o-divider,
+.mukuro-v .o-divider-h {
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mukuro-h .o-divider::after,
+.mukuro-v .o-divider-h::after {
+  display: none;
+}
+
+.mukuro-h .o-divider {
+  flex-direction: column;
+  width: 2px;
+  height: 44px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.mukuro-v .o-divider-h {
+  flex-direction: row;
+  width: calc(100% - 28px);
+  height: 2px;
+  margin: 0 14px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.mist-seg {
+  display: block;
+  border-radius: 1px;
+  background: linear-gradient(180deg, rgba(129, 140, 248, 0.25), rgba(196, 181, 253, 0.9), rgba(129, 140, 248, 0.25));
+  box-shadow: 0 0 5px rgba(129, 140, 248, 0.45);
+  animation: mist-dissolve 4s infinite ease-in-out;
+}
+
+.mukuro-h .mist-seg {
+  width: 1.5px;
+  height: 4.5px;
+}
+
+.mukuro-v .mist-seg {
+  width: 12px;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(129, 140, 248, 0.25), rgba(196, 181, 253, 0.9), rgba(129, 140, 248, 0.25));
+}
+
+@keyframes mist-dissolve {
+  0%, 100% { opacity: 0.95; }
+  45% { opacity: 0.08; }
+  60% { opacity: 0.04; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Theme: Hibari — Cloud Flame (Nuvem / Propagacao)
+   Canonical palette:
+   - Base dark: rgb(10, 10, 16) -> rgb(19, 14, 27)
+   - Cloud base: #b942ca
+   - Cloud glow: #d897e2
+───────────────────────────────────────────────────────────────────────────── */
+
+/* -- hibari-h: Horizontal Layout -- */
+.overlay-container.hibari-h {
+  flex-direction: row;
+  min-width: 300px;
+  max-width: 360px;
+  height: 70px;
+  padding: 0 10px;
+  border-radius: 2px;
+  background: linear-gradient(to right, rgb(10, 10, 16) 0%, rgb(19, 14, 27) 50%, rgb(10, 10, 16) 100%);
+  backdrop-filter: none;
+  border: none;
+  overflow: hidden;
+  box-shadow: none;
+  animation: hibari-glow-pulse-h 6s infinite ease-in-out;
+}
+
+/* -- hibari-v: Vertical Layout -- */
+.overlay-container.hibari-v {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 210px;
+  min-height: fit-content;
+  padding: 0;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, rgb(10, 10, 16) 0%, rgb(19, 14, 27) 50%, rgb(10, 10, 16) 100%);
+  backdrop-filter: none;
+  border: none;
+  overflow: hidden;
+  box-shadow: none;
+  animation: hibari-glow-pulse-v 6s infinite ease-in-out;
+}
+
+.hibari-v .overlay-section {
+  width: 100%;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+
+.hibari-h .overlay-section,
+.hibari-v .overlay-section,
+.hibari-h .o-divider,
+.hibari-v .o-divider-h {
+  position: relative;
+  z-index: 2;
+}
+
+.hibari-h .hibari-canvas,
+.hibari-v .hibari-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.overlay-container.hibari-h::before,
+.overlay-container.hibari-v::before,
+.overlay-container.hibari-h::after,
+.overlay-container.hibari-v::after {
+  display: none;
+}
+
+@keyframes hibari-glow-pulse-h {
+  0%, 100% {
+    box-shadow:
+      inset 3px 0 10px rgba(185, 66, 202, 0.05),
+      inset -3px 0 10px rgba(185, 66, 202, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 3px 0 18px rgba(185, 66, 202, 0.11),
+      inset -3px 0 18px rgba(185, 66, 202, 0.11);
+  }
+}
+
+@keyframes hibari-glow-pulse-v {
+  0%, 100% {
+    box-shadow:
+      inset 0 3px 10px rgba(185, 66, 202, 0.05),
+      inset 0 -3px 10px rgba(185, 66, 202, 0.05);
+  }
+  50% {
+    box-shadow:
+      inset 0 3px 18px rgba(185, 66, 202, 0.11),
+      inset 0 -3px 18px rgba(185, 66, 202, 0.11);
+  }
+}
+
+.hibari-h .o-rank-badge,
+.hibari-v .o-rank-badge {
+  position: relative;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px rgba(185, 66, 202, 0.45));
+  text-shadow: none;
+  animation: none;
+}
+
+.hibari-h .rank-unreal:not(.rank-elite-500),
+.hibari-v .rank-unreal:not(.rank-elite-500) {
+  color: #b942ca;
+  text-shadow: none;
+  animation: none;
+}
+
+.hibari-h .o-rank-text,
+.hibari-v .o-rank-text {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  background: linear-gradient(to top, #7e22ce 0%, #b942ca 52%, #f5d0fe 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Centered propagation echoes via aria-hidden spans (no duplicated accessibility text) */
+.hibari-h .o-rank-echo,
+.hibari-v .o-rank-echo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  background: none;
+  -webkit-text-fill-color: rgba(216, 151, 226, 0.55);
+  color: rgba(216, 151, 226, 0.55);
+  transform-origin: center center;
+  opacity: 0;
+  z-index: -1;
+}
+
+.hibari-h .o-rank-echo-1,
+.hibari-v .o-rank-echo-1 {
+  animation: hibari-echo 6s infinite ease-out;
+}
+
+.hibari-h .o-rank-echo-2,
+.hibari-v .o-rank-echo-2 {
+  animation: hibari-echo 6s infinite ease-out 0.22s;
+}
+
+@keyframes hibari-echo {
+  0%, 72% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  76% {
+    transform: scale(1.01);
+    opacity: 0.48;
+  }
+  98%, 100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+
+.hibari-h .o-next-rank-target,
+.hibari-v .o-next-rank-target {
+  color: #d897e2;
+}
+
+.hibari-h .o-elo-main,
+.hibari-v .o-elo-main {
+  background: none;
+  -webkit-text-fill-color: initial;
+  animation: none;
+  color: #faf5ff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+}
+
+.hibari-h .o-elo-daily,
+.hibari-v .o-elo-daily {
+  color: #e9d5ff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(185, 66, 202, 0.4);
+}
+
+.hibari-h .o-elo-daily.negative,
+.hibari-v .o-elo-daily.negative {
+  color: var(--red-400);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+}
+
+/* Sharp disciplined divider with tapered ends & shortened perch height for Hibird */
+.hibari-h .o-divider {
+  width: 1px;
+  height: 34px;
+  margin-top: 14px;
+  margin-bottom: 2px;
+  background: linear-gradient(to bottom, transparent 0%, rgba(216, 151, 226, 0.65) 14%, rgba(185, 66, 202, 0.52) 55%, transparent 100%);
+  overflow: hidden;
+}
+
+.hibari-h .o-divider::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 38%;
+  background: linear-gradient(to bottom, transparent, #f5d0fe, transparent);
+  animation: hibari-scan-v 2.5s infinite ease-in-out;
+}
+
+.hibari-v .o-divider-h {
+  width: calc(100% - 28px);
+  height: 1px;
+  margin: 0 14px;
+  background: linear-gradient(to right, transparent 0%, rgba(185, 66, 202, 0.52) 50%, transparent 100%);
+  overflow: hidden;
+}
+
+.hibari-v .o-divider-h::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 32%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, #f5d0fe, transparent);
+  animation: hibari-scan-h 2.5s infinite ease-in-out;
+}
+
+@keyframes hibari-scan-v {
+  0% { top: -40%; }
+  100% { top: 140%; }
+}
+
+@keyframes hibari-scan-h {
+  0% { left: -36%; }
+  100% { left: 136%; }
+}
+
 /* =========================================================================
    Seasonal Christmas Themes (Winterfest, Frostbite, Gift Box, Xmas Night)
    ========================================================================= */
@@ -2095,6 +2855,12 @@ body#overlay-body.is-web .overlay-container.lambo-v {
 }
 
 /* Web Preview Elevation (kept out of transparent OBS Browser Source) */
+body#overlay-body.is-web .overlay-container.ryohei-h,
+body#overlay-body.is-web .overlay-container.ryohei-v,
+body#overlay-body.is-web .overlay-container.mukuro-h,
+body#overlay-body.is-web .overlay-container.mukuro-v,
+body#overlay-body.is-web .overlay-container.hibari-h,
+body#overlay-body.is-web .overlay-container.hibari-v,
 body#overlay-body.is-web .overlay-container.winterfest-h,
 body#overlay-body.is-web .overlay-container.winterfest-v,
 body#overlay-body.is-web .overlay-container.frostbite-h,
@@ -2121,6 +2887,25 @@ body#overlay-body.is-web .overlay-container.silent-night-v {
   .lambo-v .o-rank-badge,
   .lambo-h .o-divider::after,
   .lambo-v .o-divider-h::after,
+  .overlay-container.ryohei-h,
+  .overlay-container.ryohei-v,
+  .ryohei-h .o-rank-badge.sun-beat,
+  .ryohei-v .o-rank-badge.sun-beat,
+  .ryohei-h .o-rank-badge.sun-pulse,
+  .ryohei-v .o-rank-badge.sun-pulse,
+  .ryohei-h .o-divider::after,
+  .ryohei-v .o-divider-h::after,
+  .overlay-container.mukuro-h,
+  .overlay-container.mukuro-v,
+  .mukuro-h .o-rank-text,
+  .mukuro-v .o-rank-text,
+  .mist-seg,
+  .overlay-container.hibari-h,
+  .overlay-container.hibari-v,
+  .hibari-h .o-rank-echo,
+  .hibari-v .o-rank-echo,
+  .hibari-h .o-divider::after,
+  .hibari-v .o-divider-h::after,
   .o-fairy-bulb,
   .frostbite-h .o-divider::after,
   .frostbite-v .o-divider-h::after,

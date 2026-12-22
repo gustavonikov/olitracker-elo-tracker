@@ -60,6 +60,16 @@ Inventário completo de `@keyframes` e padrões de transição do projeto.
 | `noel-scan-h` | `3.4s infinite ease-in-out` | Horizontal starlight shimmer sweep | Xmas Night vertical divider glint |
 | `nativity-scan-v` | `4s infinite ease-in-out` | Vertical warm starlight shimmer sweep | Silent Night horizontal divider glint |
 | `nativity-scan-h` | `4s infinite ease-in-out` | Horizontal warm starlight shimmer sweep | Silent Night vertical divider glint |
+| `ryohei-glow-pulse-h` / `ryohei-glow-pulse-v` | `3s infinite ease-in-out` | Inset lemon-yellow edge glow | Ryohei container idle |
+| `ryohei-heartbeat` | `0.56s ease-out` | Subtle double-scale pulse | Ryohei rank badge (beats 1 & 2) |
+| `ryohei-sun-pulse` | `0.56s cubic-bezier(0.22, 1, 0.36, 1)` | Stronger scale + cream drop-shadow pulse | Ryohei rank badge + Maximum Cannon (every 3rd beat) |
+| `ryohei-scan-v` / `ryohei-scan-h` | `1.8s infinite` | Bright white-yellow sunbeam sweep | Ryohei vertical / horizontal divider shimmer |
+| `mukuro-glow-pulse-h` / `mukuro-glow-pulse-v` | `7.5s infinite ease-in-out` | Inset indigo calm edge glow | Mukuro container idle |
+| `mukuro-red-glint` | `6s infinite ease-in-out` | Diagonal crimson glint sweep | Mukuro rank text |
+| `mist-dissolve` | `3.6–4.5s infinite ease-in-out` | Staggered opacity fade (`0.95 → 0.04`) | Mukuro 7-segment divider |
+| `hibari-glow-pulse-h` / `hibari-glow-pulse-v` | `6s infinite ease-in-out` | Inset magenta-purple edge glow | Hibari container idle |
+| `hibari-echo` | `6s infinite ease-out` | Centered scale (`1 → 1.15`) + fade | Hibari `aria-hidden` UNREAL propagation echoes |
+| `hibari-scan-v` / `hibari-scan-h` | `2.5s infinite ease-in-out` | Sharp magenta-white light sweep | Hibari vertical / horizontal divider scan |
 
 ### `results.css`
 
