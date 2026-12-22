@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Vongola Guardians Lab — Ryohei · Mukuro · Hibari</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07060a;
+      --panel: #0f0d14;
+      --panel-2: #171420;
+      --line: #272236;
+      --text: #f3f1f8;
+      --muted: #9890aa;
+      --accent: #fb923c;
+      --accent-soft: rgba(251, 146, 60, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: radial-gradient(circle at 50% -15%, #1d1410 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin: 0 0 4px;
+      letter-spacing: -0.01em;
+    }
+    h1 span { color: var(--accent); }
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0 0 18px;
+    }
+
+    /* Concept Tabs (3 themes) */
+    .concept-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .concept-tab {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 14px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .concept-tab:hover {
+      border-color: rgba(251, 146, 60, 0.55);
+      background: var(--panel-2);
+    }
+    .concept-tab.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(251, 146, 60, 0.13), rgba(251, 146, 60, 0.04));
+      box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.25);
+    }
+    .concept-tab[data-theme="ryohei"].active {
+      border-color: #facc15;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.13), rgba(202, 138, 4, 0.05));
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.25);
+    }
+    .concept-tab[data-theme="mukuro"].active {
+      border-color: #818cf8;
+      background: linear-gradient(135deg, rgba(129, 140, 248, 0.15), rgba(67, 56, 202, 0.06));
+      box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.25);
+    }
+    .concept-tab[data-theme="hibari"].active {
+      border-color: #d897e2;
+      background: linear-gradient(135deg, rgba(185, 66, 202, 0.16), rgba(185, 66, 202, 0.05));
+      box-shadow: 0 0 0 1px rgba(216, 151, 226, 0.25);
+    }
+    .concept-tab strong {
+      display: block;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .concept-tab span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Stage */
+    .stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 46px 36px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.025) 0%, transparent 65%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        #030205;
+      background-size: auto, 28px 28px, 28px 28px, auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      min-height: 310px;
+      overflow: visible;
+    }
+    .zoom-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.15s ease, height 0.15s ease;
+    }
+
+    /* Authentic Overlay Container */
+    .overlay-preview {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-evenly;
+      gap: 0;
+      font-family: 'Outfit', sans-serif;
+      transform-origin: center center;
+      overflow: hidden;
+      border-radius: 8px;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, border-radius 0.2s ease;
+    }
+    .overlay-preview.layout-h {
+      flex-direction: row;
+      width: 330px;
+      height: 70px;
+      padding: 10px 8px;
+    }
+    .overlay-preview.layout-v {
+      flex-direction: column;
+      width: 164px;
+      min-height: 100px;
+      height: auto;
+      padding: 2px 0;
+    }
+    .overlay-preview canvas.bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .overlay-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-evenly;
+      transition: opacity 0.18s ease;
+    }
+    .overlay-content.hidden-data { opacity: 0; }
+    .layout-h .overlay-content { flex-direction: row; }
+    .layout-v .overlay-content { flex-direction: column; }
+
+    .overlay-section {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      white-space: nowrap;
+      position: relative;
+      z-index: 2;
+    }
+    .layout-v .overlay-section {
+      width: 100%;
+      padding: 6px 6px;
+      text-align: center;
+    }
+
+    /* Typography matching overlay.css */
+    .o-rank-badge {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 900;
+      font-size: 23px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      line-height: 1;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      overflow: visible;
+    }
+    .layout-v .o-rank-badge {
+      font-size: 20px;
+      margin-bottom: 3px;
+    }
+    .o-rank-icon {
+      display: inline-flex;
+      align-items: center;
+      transform: translateY(-1px);
+      flex-shrink: 0;
+    }
+    .o-rank-text {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+    }
+    .o-rank-fx-canvas {
+      position: absolute;
+      left: -10px;
+      top: -14px;
+      width: calc(100% + 20px);
+      height: calc(100% + 24px);
+      pointer-events: none;
+      z-index: 2;
+      display: none;
+    }
+
+    .o-next-rank {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      line-height: 1.1;
+      color: #ffffff;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    .o-next-rank strong {
+      color: #ffffff;
+      font-weight: 900;
+    }
+    .o-elo-small {
+      font-size: 11px;
+      color: #ffffff;
+      font-weight: 800;
+      margin-left: 3px;
+    }
+    .o-label-to {
+      font-size: 9px;
+      margin: 0 4px;
+      color: rgba(255, 255, 255, 0.78);
+      font-weight: 800;
+    }
+    .o-next-rank-target {
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    .o-elo-main {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 24px;
+      line-height: 1;
+      letter-spacing: -0.2px;
+      margin-bottom: 4px;
+      color: #f8fafc;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+    }
+    .layout-v .o-elo-main {
+      font-size: 20.5px;
+      margin-bottom: 3px;
+    }
+    .o-elo-daily {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      letter-spacing: 0.2px;
+    }
+    .o-elo-daily span {
+      font-size: 9.5px;
+      margin-left: 3px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    /* Dividers */
+    .o-divider {
+      width: 1px;
+      height: 44px;
+      margin: auto 6px;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .o-divider-h {
+      width: calc(100% - 28px);
+      height: 1px;
+      margin: 0 14px;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    /* =======================================================
+       Theme 1: Ryohei — Sun Flame (Yellow / Activation)
+       Ritmo: 3s glow (agitado) · 1.5s scan · heartbeat 1.6s
+       ======================================================= */
+    .overlay-preview.theme-ryohei {
+      background: linear-gradient(to right, rgb(10, 9, 2) 0%, rgb(24, 21, 5) 50%, rgb(10, 9, 2) 100%);
+      border: none;
+      box-shadow: none;
+      animation: ryohei-glow-pulse-h 3s infinite ease-in-out;
+    }
+    .overlay-preview.theme-ryohei.layout-v {
+      background: linear-gradient(to bottom, rgb(10, 9, 2) 0%, rgb(24, 21, 5) 50%, rgb(10, 9, 2) 100%);
+      animation: ryohei-glow-pulse-v 3s infinite ease-in-out;
+    }
+    @keyframes ryohei-glow-pulse-h {
+      0%, 100% {
+        box-shadow:
+          inset 3px 0 10px rgba(250, 204, 21, 0.05),
+          inset -3px 0 10px rgba(250, 204, 21, 0.05);
+      }
+      50% {
+        box-shadow:
+          inset 3px 0 18px rgba(250, 204, 21, 0.11),
+          inset -3px 0 18px rgba(250, 204, 21, 0.11);
+      }
+    }
+    @keyframes ryohei-glow-pulse-v {
+      0%, 100% {
+        box-shadow:
+          inset 0 3px 10px rgba(250, 204, 21, 0.05),
+          inset 0 -3px 10px rgba(250, 204, 21, 0.05);
+      }
+      50% {
+        box-shadow:
+          inset 0 3px 18px rgba(250, 204, 21, 0.11),
+          inset 0 -3px 18px rgba(250, 204, 21, 0.11);
+      }
+    }
+
+    /* Unified vital heartbeat (every 1.8s) + stronger solar pulse on every 3rd beat with Maximum Cannon */
+    .theme-ryohei .o-rank-badge {
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.48));
+      transform-origin: center center;
+    }
+    .theme-ryohei .o-rank-badge.sun-beat {
+      animation: ryohei-heartbeat 0.56s ease-out;
+    }
+    .theme-ryohei .o-rank-badge.sun-pulse {
+      animation: ryohei-sun-pulse 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes ryohei-heartbeat {
+      0% { transform: scale(1); }
+      22% { transform: scale(1.032); }
+      44% { transform: scale(1); }
+      68% { transform: scale(1.022); }
+      100% { transform: scale(1); }
+    }
+    @keyframes ryohei-sun-pulse {
+      0% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.48));
+      }
+      20% {
+        transform: scale(1.055);
+        filter: drop-shadow(0 0 14px rgba(254, 249, 195, 0.85));
+      }
+      46% {
+        transform: scale(1);
+      }
+      70% {
+        transform: scale(1.028);
+        filter: drop-shadow(0 0 11px rgba(250, 204, 21, 0.68));
+      }
+      100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.48));
+      }
+    }
+    .theme-ryohei .o-rank-text {
+      background: linear-gradient(to top, #ca8a04 0%, #facc15 48%, #fef9c3 85%, #ffffff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .theme-ryohei .o-next-rank-target { color: #facc15; }
+    .theme-ryohei .o-elo-main { color: #fefce8; }
+    .theme-ryohei .o-elo-daily {
+      color: #fef08a;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(250, 204, 21, 0.35);
+    }
+    .theme-ryohei .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+    }
+
+    /* Sunbeam ("Raio de Sol") divider rising from the bottom-center sun — thin (1px), bright & tapered ends */
+    .theme-ryohei .o-divider {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(
+        to top,
+        transparent 0%,
+        rgba(255, 255, 255, 0.96) 18%,
+        rgba(254, 249, 195, 0.88) 48%,
+        rgba(250, 204, 21, 0.45) 78%,
+        transparent 100%
+      );
+      filter: drop-shadow(0 0 4px rgba(254, 249, 195, 0.85)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.55));
+    }
+    .theme-ryohei .o-divider::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 42%;
+      background: linear-gradient(to top, transparent, rgba(255, 255, 255, 0.95), rgba(254, 249, 195, 0.8), transparent);
+      animation: ryohei-scan-v 1.8s infinite ease-out;
+    }
+    .theme-ryohei .o-divider-h {
+      height: 1px;
+      background: linear-gradient(
+        to right,
+        transparent 0%,
+        rgba(250, 204, 21, 0.45) 18%,
+        #ffffff 50%,
+        rgba(250, 204, 21, 0.45) 82%,
+        transparent 100%
+      );
+      filter: drop-shadow(0 0 4px rgba(254, 249, 195, 0.85)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.55));
+    }
+    .theme-ryohei .o-divider-h::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 34%;
+      height: 100%;
+      background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.95), rgba(254, 249, 195, 0.8), transparent);
+      animation: ryohei-scan-h 1.8s infinite ease-in-out;
+    }
+    @keyframes ryohei-scan-v {
+      0% { bottom: -40%; }
+      100% { bottom: 140%; }
+    }
+    @keyframes ryohei-scan-h {
+      0% { left: -36%; }
+      100% { left: 136%; }
+    }
+
+    /* =======================================================
+       Theme 2: Mukuro — Mist Flame (Indigo / Illusion)
+       Ritmo: 7.5s glow (calmo) · 4s dissolve · 6s red glint
+       Note: NO backdrop-filter (OBS has nothing behind to blur)
+       ======================================================= */
+    .overlay-preview.theme-mukuro {
+      background: linear-gradient(to right, rgb(8, 6, 20) 0%, rgb(17, 13, 38) 50%, rgb(8, 6, 20) 100%);
+      border: none;
+      box-shadow: none;
+      animation: mukuro-glow-pulse-h 7.5s infinite ease-in-out;
+    }
+    .overlay-preview.theme-mukuro.layout-v {
+      background: linear-gradient(to bottom, rgb(8, 6, 20) 0%, rgb(17, 13, 38) 50%, rgb(8, 6, 20) 100%);
+      animation: mukuro-glow-pulse-v 7.5s infinite ease-in-out;
+    }
+    /* Glass-look inner sheen without backdrop-filter */
+    .overlay-preview.theme-mukuro::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        linear-gradient(135deg, rgba(196, 181, 253, 0.08) 0%, transparent 42%, rgba(67, 56, 202, 0.08) 100%);
+    }
+    @keyframes mukuro-glow-pulse-h {
+      0%, 100% {
+        box-shadow:
+          inset 3px 0 10px rgba(129, 140, 248, 0.05),
+          inset -3px 0 10px rgba(129, 140, 248, 0.05);
+      }
+      50% {
+        box-shadow:
+          inset 3px 0 18px rgba(129, 140, 248, 0.11),
+          inset -3px 0 18px rgba(129, 140, 248, 0.11);
+      }
+    }
+    @keyframes mukuro-glow-pulse-v {
+      0%, 100% {
+        box-shadow:
+          inset 0 3px 10px rgba(129, 140, 248, 0.05),
+          inset 0 -3px 10px rgba(129, 140, 248, 0.05);
+      }
+      50% {
+        box-shadow:
+          inset 0 3px 18px rgba(129, 140, 248, 0.11),
+          inset 0 -3px 18px rgba(129, 140, 248, 0.11);
+      }
+    }
+
+    .theme-mukuro .o-rank-badge {
+      filter: drop-shadow(0 0 8px rgba(129, 140, 248, 0.45));
+    }
+    .theme-mukuro .o-rank-text {
+      background:
+        linear-gradient(105deg, transparent 42%, rgba(220, 38, 38, 0.92) 49%, rgba(254, 202, 202, 0.95) 51%, transparent 58%),
+        linear-gradient(to top, #4338ca 0%, #818cf8 55%, #e0e7ff 100%);
+      background-size: 260% 100%, 100% 100%;
+      background-position: 140% 0, 0 0;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: mukuro-red-glint 6s infinite ease-in-out;
+    }
+    @keyframes mukuro-red-glint {
+      0%, 74% { background-position: 145% 0, 0 0; }
+      92%, 100% { background-position: -45% 0, 0 0; }
+    }
+
+    /* Illusion chromatic ghost — ONLY on rank text & next-rank, NEVER on ELO */
+    .theme-mukuro.illusion .o-rank-text::before,
+    .theme-mukuro.illusion .o-rank-text::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      -webkit-text-fill-color: initial;
+      background: none;
+    }
+    .theme-mukuro.illusion .o-rank-text::before {
+      color: rgba(129, 140, 248, 0.58);
+      transform: translate(2px, -0.5px);
+      clip-path: inset(0 0 42% 0);
+    }
+    .theme-mukuro.illusion .o-rank-text::after {
+      color: rgba(220, 38, 38, 0.52);
+      transform: translate(-1.5px, 0.8px);
+      clip-path: inset(46% 0 0 0);
+    }
+    .theme-mukuro.illusion .o-next-rank {
+      text-shadow: 2px 0 rgba(129, 140, 248, 0.6), -1.5px 0 rgba(220, 38, 38, 0.5), 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .theme-mukuro .o-next-rank-target { color: #a5b4fc; }
+    .theme-mukuro .o-elo-main { color: #eef2ff; }
+    .theme-mukuro .o-elo-daily {
+      color: #a5b4fc;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(129, 140, 248, 0.38);
+    }
+    .theme-mukuro .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(220, 38, 38, 0.5);
+    }
+
+    /* Dissolving segment divider */
+    .theme-mukuro .o-divider,
+    .theme-mukuro .o-divider-h {
+      background: transparent;
+      overflow: visible;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .theme-mukuro .o-divider {
+      flex-direction: column;
+      width: 2px;
+      height: 44px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    }
+    .theme-mukuro .o-divider-h {
+      flex-direction: row;
+      height: 2px;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    }
+    .mist-seg {
+      display: block;
+      border-radius: 1px;
+      background: linear-gradient(180deg, rgba(129, 140, 248, 0.25), rgba(196, 181, 253, 0.9), rgba(129, 140, 248, 0.25));
+      box-shadow: 0 0 5px rgba(129, 140, 248, 0.45);
+      animation: mist-dissolve 4s infinite ease-in-out;
+    }
+    .layout-h .mist-seg {
+      width: 1.5px;
+      height: 4.5px;
+    }
+    .layout-v .mist-seg {
+      width: 12px;
+      height: 1.5px;
+      background: linear-gradient(90deg, rgba(129, 140, 248, 0.25), rgba(196, 181, 253, 0.9), rgba(129, 140, 248, 0.25));
+    }
+    @keyframes mist-dissolve {
+      0%, 100% { opacity: 0.95; }
+      45% { opacity: 0.08; }
+      60% { opacity: 0.04; }
+    }
+
+    /* =======================================================
+       Theme 3: Hibari — Cloud Flame (Magenta-Purple / Propagation)
+       Ritmo: 6s glow · 2.5s scan · 6s propagation echoes
+       ======================================================= */
+    .overlay-preview.theme-hibari {
+      border-radius: 2px;
+      background: linear-gradient(to right, rgb(10, 10, 16) 0%, rgb(19, 14, 27) 50%, rgb(10, 10, 16) 100%);
+      border: none;
+      box-shadow: none;
+      animation: hibari-glow-pulse-h 6s infinite ease-in-out;
+    }
+    .overlay-preview.theme-hibari.layout-v {
+      background: linear-gradient(to bottom, rgb(10, 10, 16) 0%, rgb(19, 14, 27) 50%, rgb(10, 10, 16) 100%);
+      animation: hibari-glow-pulse-v 6s infinite ease-in-out;
+    }
+    @keyframes hibari-glow-pulse-h {
+      0%, 100% {
+        box-shadow:
+          inset 3px 0 10px rgba(185, 66, 202, 0.05),
+          inset -3px 0 10px rgba(185, 66, 202, 0.05);
+      }
+      50% {
+        box-shadow:
+          inset 3px 0 18px rgba(185, 66, 202, 0.11),
+          inset -3px 0 18px rgba(185, 66, 202, 0.11);
+      }
+    }
+    @keyframes hibari-glow-pulse-v {
+      0%, 100% {
+        box-shadow:
+          inset 0 3px 10px rgba(185, 66, 202, 0.05),
+          inset 0 -3px 10px rgba(185, 66, 202, 0.05);
+      }
+      50% {
+        box-shadow:
+          inset 0 3px 18px rgba(185, 66, 202, 0.11),
+          inset 0 -3px 18px rgba(185, 66, 202, 0.11);
+      }
+    }
+
+    .theme-hibari .o-rank-badge {
+      filter: drop-shadow(0 0 7px rgba(185, 66, 202, 0.45));
+    }
+    .theme-hibari .o-rank-text {
+      background: linear-gradient(to top, #7e22ce 0%, #b942ca 52%, #f5d0fe 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    /* Centered propagation echoes (distinct from Mukuro's horizontal offset) */
+    .theme-hibari .o-rank-text::before,
+    .theme-hibari .o-rank-text::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      background: none;
+      -webkit-text-fill-color: rgba(216, 151, 226, 0.55);
+      color: rgba(216, 151, 226, 0.55);
+      transform-origin: center center;
+      opacity: 0;
+      z-index: -1;
+    }
+    .theme-hibari .o-rank-text::before {
+      animation: hibari-echo 6s infinite ease-out;
+    }
+    .theme-hibari .o-rank-text::after {
+      animation: hibari-echo 6s infinite ease-out 0.22s;
+    }
+    @keyframes hibari-echo {
+      0%, 72% {
+        transform: scale(1);
+        opacity: 0;
+      }
+      76% {
+        transform: scale(1.01);
+        opacity: 0.48;
+      }
+      98%, 100% {
+        transform: scale(1.15);
+        opacity: 0;
+      }
+    }
+
+    .theme-hibari .o-next-rank-target { color: #d897e2; }
+    .theme-hibari .o-elo-main { color: #faf5ff; }
+    .theme-hibari .o-elo-daily {
+      color: #e9d5ff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(185, 66, 202, 0.4);
+    }
+    .theme-hibari .o-elo-daily.negative {
+      color: #fca5a5;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(248, 113, 113, 0.45);
+    }
+
+    /* Sharp disciplined divider with tapered ends & 2.5s magenta scan */
+    .theme-hibari .o-divider {
+      width: 1px;
+      height: 44px;
+      background: linear-gradient(to bottom, transparent 0%, rgba(185, 66, 202, 0.55) 50%, transparent 100%);
+      overflow: hidden;
+    }
+    .theme-hibari.hibird-on-divider.layout-h .o-divider {
+      height: 34px;
+      margin-top: 14px;
+      margin-bottom: 2px;
+      background: linear-gradient(to bottom, transparent 0%, rgba(216, 151, 226, 0.65) 14%, rgba(185, 66, 202, 0.52) 55%, transparent 100%);
+    }
+    .theme-hibari .o-divider::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 38%;
+      background: linear-gradient(to bottom, transparent, #f5d0fe, transparent);
+      animation: hibari-scan-v 2.5s infinite ease-in-out;
+    }
+    .theme-hibari .o-divider-h {
+      height: 1px;
+      background: linear-gradient(to right, transparent 0%, rgba(185, 66, 202, 0.52) 50%, transparent 100%);
+      overflow: hidden;
+    }
+    .theme-hibari .o-divider-h::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 32%;
+      height: 100%;
+      background: linear-gradient(to right, transparent, #f5d0fe, transparent);
+      animation: hibari-scan-h 2.5s infinite ease-in-out;
+    }
+    @keyframes hibari-scan-v {
+      0% { top: -40%; }
+      100% { top: 140%; }
+    }
+    @keyframes hibari-scan-h {
+      0% { left: -36%; }
+      100% { left: 136%; }
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+      margin-bottom: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .toolbar-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--line);
+      margin: 0 2px;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font: 600 0.78rem 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .toolbar label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      cursor: pointer;
+    }
+    .toolbar input[type="range"] {
+      accent-color: var(--accent);
+      width: 96px;
+    }
+    .sub-picker {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding-left: 2px;
+    }
+    .sub-picker.visible { display: flex; }
+    .sub-picker-label {
+      font-size: 0.73rem;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Sliders & Design Notes Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.98rem;
+      margin: 0 0 12px;
+      color: var(--accent);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 165px 1fr 48px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 9px;
+      font-size: 0.8rem;
+    }
+    .row label { color: var(--muted); }
+    .row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .row output {
+      font-family: 'JetBrains Mono', monospace;
+      text-align: right;
+      font-size: 0.76rem;
+      color: var(--text);
+    }
+
+    .notes-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .notes-list li { margin-bottom: 8px; }
+    .notes-list li:last-child { margin-bottom: 0; }
+    .notes-list strong { color: var(--text); }
+    .notes-list code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .overlay-preview,
+      .overlay-preview *,
+      .overlay-preview *::before,
+      .overlay-preview *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Vongola Guardians <span>Lab</span> — Ryohei · Mukuro · Hibari</h1>
+    <p class="sub">Preview isolado dos 3 guardiões restantes para aprovar paleta, ritmo e efeitos antes da integração no overlay real.</p>
+
+    <div class="concept-tabs" id="conceptTabs">
+      <button class="concept-tab active" data-theme="ryohei" type="button">
+        <strong>1. Ryohei — Sun Flame</strong>
+        <span>Sol nascente suave no centro-inferior (#facc15), raios difusos, divisor raio de sol e Maximum Cannon</span>
+      </button>
+      <button class="concept-tab" data-theme="mukuro" type="button">
+        <strong>2. Mukuro — Mist Flame</strong>
+        <span>Névoa procedural orgânica, Olho dos Seis Caminhos (六) sutil e silhuetas de névoa de Mukuro & Chrome</span>
+      </button>
+      <button class="concept-tab" data-theme="hibari" type="button">
+        <strong>3. Hibari — Cloud Flame</strong>
+        <span>Nuvens suaves em HiDPI (#b942ca) preenchendo o céu em ciclo de propagação, divisor afiado e Hibird</span>
+      </button>
+    </div>
+
+    <div class="stage">
+      <div class="zoom-box" id="zoomBox">
+        <div class="overlay-preview layout-h theme-ryohei" id="preview">
+          <canvas class="bg-canvas" id="bgCanvas" aria-hidden="true"></canvas>
+
+          <div class="overlay-content" id="overlayData">
+            <div class="overlay-section left">
+              <div class="o-rank-badge" id="rankBadge">
+                <canvas class="o-rank-fx-canvas" id="rankFxCanvas" aria-hidden="true"></canvas>
+                <span class="o-rank-icon" id="rankIcon"></span>
+                <span class="o-rank-text" id="rankText" data-text="#15 UNREAL">#15 UNREAL</span>
+              </div>
+              <div class="o-next-rank" id="nextRank">
+                <strong>221</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">#14</span>
+              </div>
+            </div>
+
+            <div class="o-divider" id="dividerEl"></div>
+
+            <div class="overlay-section right">
+              <div class="o-elo-main">18433 ELO</div>
+              <div class="o-elo-daily" id="dailyGain">+79 <span>TODAY</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn active" id="btnH" type="button">Horizontal (330x70)</button>
+      <button class="btn" id="btnV" type="button">Vertical (164xauto)</button>
+      <span class="toolbar-sep"></span>
+      <button class="btn active" id="btnRank15" type="button">#15 UNREAL</button>
+      <button class="btn" id="btnRank1" type="button">#1 UNREAL (Coroa)</button>
+      <span class="toolbar-sep"></span>
+      <button class="btn active" id="btnGainPos" type="button">+79 TODAY</button>
+      <button class="btn" id="btnGainNeg" type="button">-12 TODAY</button>
+      <span class="toolbar-sep"></span>
+      <button class="btn" id="btnPause" type="button">Pausar</button>
+      <label><input type="checkbox" id="showData" checked> Mostrar Dados</label>
+      <label>Zoom <input type="range" id="zoom" min="1" max="3.5" step="0.25" value="2.5"> <span id="zoomOut">2.5x</span></label>
+
+      <div class="sub-picker visible" id="ryoheiPicker">
+        <span class="toolbar-sep"></span>
+        <span class="sub-picker-label">Ryohei:</span>
+        <button class="btn" id="btnCannonNow" type="button">Maximum Cannon: agora</button>
+      </div>
+
+      <div class="sub-picker" id="mukuroPicker">
+        <span class="toolbar-sep"></span>
+        <span class="sub-picker-label">Mukuro:</span>
+        <button class="btn" id="btnIllusionNow" type="button">Construir Ilusão: agora</button>
+        <button class="btn" id="btnSilhouettesNow" type="button">Silhuetas: agora</button>
+      </div>
+
+      <div class="sub-picker" id="hibariPicker">
+        <span class="toolbar-sep"></span>
+        <span class="sub-picker-label">Hibird:</span>
+        <button class="btn active" data-hibird="divider" type="button">No Divisor</button>
+        <button class="btn" data-hibird="corner" type="button">Canto Direito</button>
+        <button class="btn" data-hibird="elo" type="button">Em cima do ELO</button>
+        <button class="btn" data-hibird="unreal" type="button">Em cima do UNREAL</button>
+        <button class="btn" data-hibird="off" type="button">Desligado</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Ajuste em Tempo Real (Canvas)</h2>
+        <div class="row">
+          <label for="slDensity">Densidade (Partículas)</label>
+          <input type="range" id="slDensity" min="0" max="2" step="0.1" value="1">
+          <output id="slDensityOut">1.0</output>
+        </div>
+        <div class="row">
+          <label for="slGlow">Intensidade Efeitos</label>
+          <input type="range" id="slGlow" min="0" max="2" step="0.1" value="1">
+          <output id="slGlowOut">1.0</output>
+        </div>
+        <div class="row">
+          <label for="slSpeed">Velocidade Global</label>
+          <input type="range" id="slSpeed" min="0" max="2.5" step="0.1" value="1">
+          <output id="slSpeedOut">1.0</output>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Resumo dos 3 Guardiões</h2>
+        <ul class="notes-list">
+          <li><strong>1. Ryohei (Sun Flame — Ativação):</strong> paleta amarelo-limão <code>#facc15</code> / base <code>#ca8a04</code> / núcleo <code>#fef9c3</code> (sem laranja do Tsuna e sem dourado do Reborn). Sol nascente suave no centro-inferior com raios bem difusos abrindo para os dois lados (que intensificam no <em>Maximum Cannon</em>), partículas de calor/vitalidade subindo, divisor em formato de <strong>raio de sol</strong> luminoso e batimento vital contínuo (<code>1.8s</code>) com a onda solar <em>Maximum Cannon</em> sincronizada a cada 3 batimentos.</li>
+          <li><strong>2. Mukuro (Mist Flame — Construção):</strong> índigo <code>#4338ca</code> / glow <code>#818cf8</code> com toque único em vermelho <code>#dc2626</code>. Névoa procedural orgânica (ruído fBm suave) + pétalas de lótus; a cada ciclo a névoa <strong>constrói</strong> o <em>Olho dos Seis Caminhos</em> (<code>六</code>) bem sutil e centralizado no divisor (com glitch cromático rápido apenas em rank/próximo rank, nunca no ELO), seguido das <strong>duas silhuetas de névoa de Mukuro &amp; Chrome</strong> antes de tudo se desfazer. <em>Nota OBS:</em> sem <code>backdrop-filter</code>.</li>
+          <li><strong>3. Hibari (Cloud Flame — Propagação):</strong> magenta canônico <code>#b942ca</code> / glow <code>#d897e2</code>, cantos quase retos (<code>2px</code>), nuvens suaves em HiDPI (sem borrão nem contornos) espalhadas por todo o céu em opacidade baixa e elegante em ciclo de propagação — começa pouca, cresce e se multiplica pelo card e depois recolhe — com divisor reto e afiado (scan <code>2.5s</code>), ecos no <code>UNREAL</code> e <em>Hibird</em> pousado com posição configurável. Na integração real, o nome <code>hibari</code> vai substituir o alias legado que hoje aponta para <code>classic</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const state = {
+    theme: 'ryohei',
+    isVertical: false,
+    isNumberOne: false,
+    isNegativeGain: false,
+    hibirdPos: 'divider',
+    paused: false,
+    zoom: 2.5,
+    density: 1.0,
+    glow: 1.0,
+    speed: 1.0
+  };
+
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const preview = document.getElementById('preview');
+  const zoomBox = document.getElementById('zoomBox');
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const rankBadge = document.getElementById('rankBadge');
+  const rankFxCanvas = document.getElementById('rankFxCanvas');
+  const rankFxCtx = rankFxCanvas.getContext('2d');
+  const dividerEl = document.getElementById('dividerEl');
+
+  const ryoheiPicker = document.getElementById('ryoheiPicker');
+  const mukuroPicker = document.getElementById('mukuroPicker');
+  const hibariPicker = document.getElementById('hibariPicker');
+
+  // Crown SVG matching public/js/overlay.js
+  function buildCrownSvg(stroke, fill, glow, gemColor) {
+    const gem = gemColor
+      ? `<circle cx="12" cy="14" r="1.7" fill="${gemColor}" stroke="none"/>`
+      : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:0.95em;height:0.95em;filter:drop-shadow(0 0 5px ${glow});"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>${gem}</svg>`;
+  }
+
+  function getThemeCrownSvg() {
+    if (state.theme === 'ryohei') {
+      return buildCrownSvg('#facc15', 'rgba(250, 204, 21, 0.16)', 'rgba(250, 204, 21, 0.6)');
+    }
+    if (state.theme === 'mukuro') {
+      return buildCrownSvg('#818cf8', 'rgba(129, 140, 248, 0.16)', 'rgba(129, 140, 248, 0.6)', '#dc2626');
+    }
+    return buildCrownSvg('#d897e2', 'rgba(216, 151, 226, 0.16)', 'rgba(185, 66, 202, 0.65)');
+  }
+
+  let W = 330;
+  let H = 70;
+  let simTime = 0;
+  let lastNow = performance.now();
+
+  // ---- PROCEDURAL NOISE (fBm) & OFFSCREEN BUFFERS ----
+  const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp01((x - e0) / (e1 - e0));
+    return t * t * (3 - 2 * t);
+  };
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const noisePerm = new Uint8Array(512);
+  (() => {
+    const base = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) base[i] = i;
+    let seed = 13379;
+    for (let i = 255; i > 0; i--) {
+      seed = (seed * 16807) % 2147483647;
+      const j = seed % (i + 1);
+      const tmp = base[i];
+      base[i] = base[j];
+      base[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) noisePerm[i] = base[i & 255];
+  })();
+
+  function hash2(ix, iy) {
+    return noisePerm[(noisePerm[ix & 255] + (iy & 255)) & 255] / 255;
+  }
+
+  function valNoise2D(x, y) {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const a = hash2(ix, iy);
+    const b = hash2(ix + 1, iy);
+    const c = hash2(ix, iy + 1);
+    const d = hash2(ix + 1, iy + 1);
+    return lerp(lerp(a, b, u), lerp(c, d, u), v);
+  }
+
+  function fbm2D(x, y, octaves) {
+    let sum = 0;
+    let amp = 0.5;
+    let freq = 1;
+    let norm = 0;
+    for (let i = 0; i < octaves; i++) {
+      sum += amp * valNoise2D(x * freq, y * freq);
+      norm += amp;
+      amp *= 0.5;
+      freq *= 2.02;
+    }
+    return sum / norm;
+  }
+
+  const mistOffscreen = document.createElement('canvas');
+  const mistCtx = mistOffscreen.getContext('2d');
+  let mistImgData = null;
+
+  // ---- RYOHEI STATE ----
+  const heatParticles = Array.from({ length: 80 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.6 + Math.random() * 1.15,
+    vy: 20 + Math.random() * 28,
+    alpha: 0.15 + Math.random() * 0.3,
+    swayFreq: 2.2 + Math.random() * 2.4,
+    swayAmp: 2 + Math.random() * 4.5,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const BEAT_PERIOD = 1.8;
+  const heartbeatState = {
+    timer: 0.9,
+    beatCount: 0
+  };
+
+  const cannonState = {
+    active: false,
+    elapsed: 0,
+    duration: 0.56,
+    cx: 85,
+    cy: 30
+  };
+
+  function triggerMaximumCannon(resetClock = true) {
+    const pRect = preview.getBoundingClientRect();
+    const bRect = rankBadge.getBoundingClientRect();
+    cannonState.cx = ((bRect.left + bRect.width / 2) - pRect.left) / state.zoom;
+    cannonState.cy = ((bRect.top + bRect.height / 2) - pRect.top) / state.zoom;
+    cannonState.active = true;
+    cannonState.elapsed = 0;
+    if (resetClock) {
+      heartbeatState.timer = 0;
+      heartbeatState.beatCount = 0;
+    }
+    if (!prefersReducedMotion) {
+      rankBadge.classList.remove('sun-beat', 'sun-pulse');
+      void rankBadge.offsetWidth;
+      rankBadge.classList.add('sun-pulse');
+    }
+  }
+
+  // ---- MUKURO STATE ----
+  const lotusPetals = Array.from({ length: 16 }, (_, i) => ({
+    x: Math.random(),
+    y: Math.random(),
+    size: 2.9 + (i % 3) * 0.9,
+    vy: 6.5 + Math.random() * 7.5,
+    vx: 4 + Math.random() * 5,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() > 0.5 ? 1 : -1) * (0.4 + Math.random() * 0.6),
+    alpha: 0.24 + Math.random() * 0.16,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const illusionState = {
+    active: false,
+    elapsed: 0,
+    duration: 6.8,
+    nextTimer: 1.6
+  };
+
+  function triggerIllusion() {
+    illusionState.active = true;
+    illusionState.elapsed = 0;
+    illusionState.nextTimer = 10 + Math.random() * 4;
+    preview.classList.remove('illusion');
+  }
+
+  function triggerSilhouettes() {
+    illusionState.active = true;
+    illusionState.elapsed = 2.20;
+    illusionState.nextTimer = 10 + Math.random() * 4;
+    preview.classList.remove('illusion');
+  }
+
+  // ---- HIBARI STATE ----
+  // Crisp HiDPI unified vector clouds spread across the sky in a 12s Propagation cycle
+  const hibariCloudsH = [
+    // 2 starter clouds visible even at prop = 0 (sparse corner clouds)
+    { x: 0.14, y: 0.28, sx: 0.72, sy: 0.68, t0: 0.00, t1: 0.52, s0: 0.52, s1: 1.12, drift: 7, baseAlpha: 0.34, phase: 0.2, flip: false, variant: 0 },
+    { x: 0.86, y: 0.76, sx: 0.76, sy: 0.70, t0: 0.00, t1: 0.52, s0: 0.52, s1: 1.15, drift: -8, baseAlpha: 0.36, phase: 1.9, flip: true, variant: 1 },
+    // 6 propagation clouds that bloom & multiply across the whole overlay sky (0 -> 1)
+    { x: 0.80, y: 0.24, sx: 0.74, sy: 0.68, t0: 0.08, t1: 0.66, s0: 0.34, s1: 1.10, drift: -7, baseAlpha: 0.38, phase: 3.1, flip: true, variant: 0 },
+    { x: 0.20, y: 0.78, sx: 0.78, sy: 0.70, t0: 0.16, t1: 0.72, s0: 0.34, s1: 1.14, drift: 9, baseAlpha: 0.40, phase: 4.2, flip: false, variant: 1 },
+    { x: 0.50, y: 0.20, sx: 0.68, sy: 0.62, t0: 0.26, t1: 0.82, s0: 0.30, s1: 1.06, drift: 6, baseAlpha: 0.32, phase: 1.1, flip: false, variant: 1 },
+    { x: 0.54, y: 0.82, sx: 0.72, sy: 0.64, t0: 0.34, t1: 0.88, s0: 0.30, s1: 1.08, drift: -7, baseAlpha: 0.34, phase: 2.6, flip: true, variant: 0 },
+    { x: 0.34, y: 0.50, sx: 0.66, sy: 0.60, t0: 0.44, t1: 0.94, s0: 0.28, s1: 1.02, drift: 5, baseAlpha: 0.30, phase: 5.0, flip: false, variant: 0 },
+    { x: 0.68, y: 0.52, sx: 0.68, sy: 0.62, t0: 0.55, t1: 1.00, s0: 0.28, s1: 1.04, drift: -5, baseAlpha: 0.31, phase: 0.7, flip: true, variant: 1 }
+  ];
+
+  const hibariCloudsV = [
+    { x: 0.24, y: 0.18, sx: 0.68, sy: 0.64, t0: 0.00, t1: 0.52, s0: 0.52, s1: 1.10, drift: 5, baseAlpha: 0.34, phase: 0.4, flip: false, variant: 0 },
+    { x: 0.78, y: 0.84, sx: 0.72, sy: 0.66, t0: 0.00, t1: 0.52, s0: 0.52, s1: 1.12, drift: -5, baseAlpha: 0.36, phase: 2.1, flip: true, variant: 1 },
+    { x: 0.78, y: 0.28, sx: 0.66, sy: 0.62, t0: 0.12, t1: 0.70, s0: 0.32, s1: 1.06, drift: -5, baseAlpha: 0.38, phase: 3.3, flip: true, variant: 0 },
+    { x: 0.22, y: 0.78, sx: 0.70, sy: 0.64, t0: 0.20, t1: 0.78, s0: 0.32, s1: 1.08, drift: 5, baseAlpha: 0.38, phase: 1.3, flip: false, variant: 1 },
+    { x: 0.50, y: 0.42, sx: 0.68, sy: 0.62, t0: 0.32, t1: 0.86, s0: 0.30, s1: 1.02, drift: 4, baseAlpha: 0.30, phase: 4.4, flip: false, variant: 1 },
+    { x: 0.48, y: 0.62, sx: 0.66, sy: 0.60, t0: 0.42, t1: 0.94, s0: 0.28, s1: 1.02, drift: -4, baseAlpha: 0.31, phase: 5.1, flip: true, variant: 0 },
+    { x: 0.52, y: 0.22, sx: 0.60, sy: 0.56, t0: 0.52, t1: 1.00, s0: 0.28, s1: 1.00, drift: 4, baseAlpha: 0.30, phase: 0.9, flip: true, variant: 0 }
+  ];
+
+  // Divider builders per theme
+  function rebuildDividerContent() {
+    dividerEl.innerHTML = '';
+    if (state.theme === 'mukuro') {
+      const count = 7;
+      for (let i = 0; i < count; i++) {
+        const seg = document.createElement('span');
+        seg.className = 'mist-seg';
+        seg.style.animationDelay = `${(-Math.random() * 4).toFixed(2)}s`;
+        seg.style.animationDuration = `${(3.6 + Math.random() * 0.9).toFixed(2)}s`;
+        dividerEl.appendChild(seg);
+      }
+    }
+  }
+
+  function updateDomState() {
+    preview.classList.toggle('layout-h', !state.isVertical);
+    preview.classList.toggle('layout-v', state.isVertical);
+    preview.classList.remove('theme-ryohei', 'theme-mukuro', 'theme-hibari', 'illusion', 'hibird-on-divider');
+    preview.classList.add(`theme-${state.theme}`);
+    preview.classList.toggle('hibird-on-divider', state.theme === 'hibari' && state.hibirdPos === 'divider');
+    rankBadge.classList.remove('sun-beat', 'sun-pulse');
+    heartbeatState.timer = 0.9;
+    heartbeatState.beatCount = 0;
+    illusionState.active = false;
+
+    dividerEl.className = state.isVertical ? 'o-divider-h' : 'o-divider';
+    rebuildDividerContent();
+
+    ryoheiPicker.classList.toggle('visible', state.theme === 'ryohei');
+    mukuroPicker.classList.toggle('visible', state.theme === 'mukuro');
+    hibariPicker.classList.toggle('visible', state.theme === 'hibari');
+
+    const rankIcon = document.getElementById('rankIcon');
+    const rankText = document.getElementById('rankText');
+    const nextRank = document.getElementById('nextRank');
+    if (state.isNumberOne) {
+      rankIcon.innerHTML = getThemeCrownSvg();
+      rankText.textContent = '#1 UNREAL';
+      rankText.setAttribute('data-text', '#1 UNREAL');
+      nextRank.innerHTML = '<strong>142</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">OVER</span> <span class="o-next-rank-target">#2</span>';
+    } else {
+      rankIcon.innerHTML = '';
+      rankText.textContent = '#15 UNREAL';
+      rankText.setAttribute('data-text', '#15 UNREAL');
+      nextRank.innerHTML = '<strong>221</strong> <span class="o-elo-small">ELO</span> <span class="o-label-to">to</span> <span class="o-next-rank-target">#14</span>';
+    }
+
+    const dailyGain = document.getElementById('dailyGain');
+    dailyGain.classList.toggle('negative', state.isNegativeGain);
+    dailyGain.innerHTML = state.isNegativeGain ? '-12 <span>TODAY</span>' : '+79 <span>TODAY</span>';
+
+    resizeCanvases();
+  }
+
+  function resizeCanvases() {
+    W = preview.offsetWidth || (state.isVertical ? 164 : 330);
+    H = preview.offsetHeight || (state.isVertical ? 102 : 70);
+    const dpr = window.devicePixelRatio || 1;
+    const scaleFactor = state.zoom * dpr;
+
+    preview.style.transform = `scale(${state.zoom})`;
+    zoomBox.style.width = `${Math.round(W * state.zoom)}px`;
+    zoomBox.style.height = `${Math.round(H * state.zoom)}px`;
+
+    bgCanvas.width = Math.round(W * scaleFactor);
+    bgCanvas.height = Math.round(H * scaleFactor);
+    bgCtx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+
+    const rw = Math.max(80, rankBadge.offsetWidth + 20);
+    const rh = Math.max(32, rankBadge.offsetHeight + 24);
+    rankFxCanvas.width = Math.round(rw * scaleFactor);
+    rankFxCanvas.height = Math.round(rh * scaleFactor);
+    rankFxCtx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+  }
+
+  // ---- DRAW: RYOHEI ----
+  function drawRyoheiTheme(dt) {
+    const animate = !state.paused && !prefersReducedMotion;
+    const glowMul = state.glow;
+    const sunCx = W * 0.5;
+    const sunCy = H + (state.isVertical ? 8 : 5);
+    const flareBoost = cannonState.active
+      ? Math.max(0, 1 - (cannonState.elapsed / cannonState.duration) * 1.6) * 0.55
+      : 0;
+
+    // 1. Soft horizon sunrise dome (gentle ambient warmth — NO orange/gold)
+    bgCtx.save();
+    const domeR = (state.isVertical ? 78 : 118) * (1 + flareBoost * 0.25);
+    const domeGrad = bgCtx.createRadialGradient(sunCx, sunCy, 4, sunCx, sunCy, domeR);
+    domeGrad.addColorStop(0, `rgba(254, 249, 195, ${Math.min(0.42, (0.24 + flareBoost * 0.14) * glowMul).toFixed(4)})`);
+    domeGrad.addColorStop(0.45, `rgba(250, 204, 21, ${Math.min(0.22, (0.10 + flareBoost * 0.08) * glowMul).toFixed(4)})`);
+    domeGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    bgCtx.fillStyle = domeGrad;
+    bgCtx.beginPath();
+    bgCtx.arc(sunCx, sunCy, domeR, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // 2. Soft feathered sunbeams fanning symmetrically left & right from bottom-center
+    const rayLen = Math.max(W, H) * 0.95;
+    const rayCount = 8;
+    const angStart = -Math.PI + 0.16;
+    const angEnd = -0.16;
+    const passes = [
+      { spreadMul: 1.9, alphaMul: 0.22 },
+      { spreadMul: 1.25, alphaMul: 0.38 },
+      { spreadMul: 0.65, alphaMul: 0.45 }
+    ];
+    for (let i = 0; i < rayCount; i++) {
+      const frac = i / (rayCount - 1);
+      const ang = angStart + frac * (angEnd - angStart) + Math.sin(simTime * 0.3 + i * 0.7) * 0.04;
+      const baseSpread = (i % 2 === 0 ? 0.10 : 0.075);
+      const peakAlpha = Math.min(0.14, (i % 2 === 0 ? 0.065 : 0.045) * glowMul + flareBoost * 0.04);
+
+      for (let p = 0; p < passes.length; p++) {
+        const sp = baseSpread * passes[p].spreadMul;
+        const a = peakAlpha * passes[p].alphaMul;
+        const rayGrad = bgCtx.createLinearGradient(
+          sunCx,
+          sunCy,
+          sunCx + Math.cos(ang) * rayLen,
+          sunCy + Math.sin(ang) * rayLen
+        );
+        rayGrad.addColorStop(0, `rgba(254, 249, 195, ${a.toFixed(4)})`);
+        rayGrad.addColorStop(0.38, `rgba(250, 204, 21, ${(a * 0.55).toFixed(4)})`);
+        rayGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        bgCtx.fillStyle = rayGrad;
+        bgCtx.beginPath();
+        bgCtx.moveTo(sunCx, sunCy);
+        bgCtx.lineTo(sunCx + Math.cos(ang - sp) * rayLen, sunCy + Math.sin(ang - sp) * rayLen);
+        bgCtx.lineTo(sunCx + Math.cos(ang + sp) * rayLen, sunCy + Math.sin(ang + sp) * rayLen);
+        bgCtx.closePath();
+        bgCtx.fill();
+      }
+    }
+
+    // 3. Soft sun crown peeking at bottom-center (feathered radial glow, zero hard edge)
+    const sunPulse = Math.sin((simTime / 3) * Math.PI * 2) * 1.0;
+    const sunR = (state.isVertical ? 15 : 17) + sunPulse + flareBoost * 2.5;
+    const orbGrad = bgCtx.createRadialGradient(sunCx, sunCy, 0.5, sunCx, sunCy, sunR * 1.35);
+    orbGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.88, 0.72 * Math.min(1.2, glowMul)).toFixed(3)})`);
+    orbGrad.addColorStop(0.36, `rgba(254, 249, 195, ${Math.min(0.76, 0.56 * Math.min(1.2, glowMul)).toFixed(3)})`);
+    orbGrad.addColorStop(0.68, `rgba(250, 204, 21, ${Math.min(0.42, 0.28 * Math.min(1.2, glowMul)).toFixed(3)})`);
+    orbGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    bgCtx.fillStyle = orbGrad;
+    bgCtx.beginPath();
+    bgCtx.arc(sunCx, sunCy, sunR * 1.35, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // 3b. Subtle soft sun rays gently radiating from behind #rankBadge (UNREAL)
+    const pRect = preview.getBoundingClientRect();
+    const bRect = rankBadge.getBoundingClientRect();
+    const rx = (bRect.width > 0 && state.zoom > 0)
+      ? ((bRect.left + bRect.width / 2) - pRect.left) / state.zoom
+      : (state.isVertical ? W * 0.5 : W * 0.25);
+    const ry = (bRect.height > 0 && state.zoom > 0)
+      ? ((bRect.top + bRect.height / 2) - pRect.top) / state.zoom
+      : (state.isVertical ? H * 0.24 : H * 0.38);
+    const uRayLen = state.isVertical ? 36 : 44;
+    const uRayCount = 8;
+    const uRot = simTime * 0.14;
+    const uPeak = Math.min(0.08, 0.042 * glowMul + flareBoost * 0.03);
+    const uPasses = [
+      { spread: 0.16, mul: 0.4 },
+      { spread: 0.09, mul: 0.6 }
+    ];
+    for (let i = 0; i < uRayCount; i++) {
+      const ang = uRot + (i / uRayCount) * Math.PI * 2;
+      for (let p = 0; p < uPasses.length; p++) {
+        const sp = uPasses[p].spread;
+        const a = uPeak * uPasses[p].mul;
+        const ug = bgCtx.createLinearGradient(
+          rx,
+          ry,
+          rx + Math.cos(ang) * uRayLen,
+          ry + Math.sin(ang) * uRayLen
+        );
+        ug.addColorStop(0, `rgba(254, 249, 195, ${a.toFixed(4)})`);
+        ug.addColorStop(0.55, `rgba(250, 204, 21, ${(a * 0.45).toFixed(4)})`);
+        ug.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        bgCtx.fillStyle = ug;
+        bgCtx.beginPath();
+        bgCtx.moveTo(rx, ry);
+        bgCtx.lineTo(rx + Math.cos(ang - sp) * uRayLen, ry + Math.sin(ang - sp) * uRayLen);
+        bgCtx.lineTo(rx + Math.cos(ang + sp) * uRayLen, ry + Math.sin(ang + sp) * uRayLen);
+        bgCtx.closePath();
+        bgCtx.fill();
+      }
+    }
+    bgCtx.restore();
+
+    // 4. Fast rising heat/vitality particles from bottom
+    const count = Math.min(heatParticles.length, Math.round(40 * state.density));
+    for (let i = 0; i < count; i++) {
+      const p = heatParticles[i];
+      if (animate) {
+        p.y -= (p.vy * dt * state.speed) / H;
+        if (p.y < -0.08) {
+          p.y = 1.06;
+          p.x = Math.random();
+        }
+      }
+      const px = p.x * W + Math.sin(simTime * p.swayFreq + p.phase) * p.swayAmp;
+      const py = p.y * H;
+      const fade = Math.max(0, Math.min(1, p.y * 1.4));
+      const alpha = Math.min(0.45, p.alpha * fade * (0.45 + 0.55 * glowMul));
+      bgCtx.beginPath();
+      bgCtx.arc(px, py, p.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = i % 3 === 0
+        ? `rgba(254, 249, 195, ${alpha.toFixed(3)})`
+        : `rgba(250, 204, 21, ${alpha.toFixed(3)})`;
+      bgCtx.fill();
+    }
+
+    // 5. Unified single-clock vital heartbeat (1.8s) + Maximum Cannon shockwave every 3rd beat
+    if (animate) {
+      heartbeatState.timer += dt * state.speed;
+      if (heartbeatState.timer >= BEAT_PERIOD) {
+        heartbeatState.timer -= BEAT_PERIOD;
+        heartbeatState.beatCount += 1;
+        if (heartbeatState.beatCount % 3 === 0) {
+          triggerMaximumCannon(false);
+        } else {
+          rankBadge.classList.remove('sun-beat', 'sun-pulse');
+          void rankBadge.offsetWidth;
+          rankBadge.classList.add('sun-beat');
+        }
+      }
+      if (cannonState.active) {
+        cannonState.elapsed += dt * state.speed;
+        if (cannonState.elapsed >= cannonState.duration) {
+          cannonState.active = false;
+          rankBadge.classList.remove('sun-pulse');
+        }
+      }
+    }
+
+    if (cannonState.active) {
+      const t = Math.min(1, cannonState.elapsed / cannonState.duration);
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      const radius = easeOut * 62;
+      const ringAlpha = (1 - t) * Math.min(1, 0.78 * glowMul);
+
+      // Full-background flash decaying fast from 8%
+      const flashAlpha = Math.max(0, (1 - t * 2.1) * 0.08 * Math.min(1.4, glowMul));
+      if (flashAlpha > 0.002) {
+        bgCtx.fillStyle = `rgba(254, 249, 195, ${flashAlpha.toFixed(4)})`;
+        bgCtx.fillRect(0, 0, W, H);
+      }
+
+      // Outer yellow shockwave ring
+      bgCtx.save();
+      bgCtx.beginPath();
+      bgCtx.arc(cannonState.cx, cannonState.cy, radius, 0, Math.PI * 2);
+      bgCtx.strokeStyle = `rgba(250, 204, 21, ${ringAlpha.toFixed(3)})`;
+      bgCtx.lineWidth = Math.max(0.8, 3.2 * (1 - t));
+      bgCtx.stroke();
+
+      // Inner white core ring
+      bgCtx.beginPath();
+      bgCtx.arc(cannonState.cx, cannonState.cy, radius * 0.94, 0, Math.PI * 2);
+      bgCtx.strokeStyle = `rgba(254, 249, 195, ${(ringAlpha * 0.85).toFixed(3)})`;
+      bgCtx.lineWidth = Math.max(0.5, 1.3 * (1 - t));
+      bgCtx.stroke();
+      bgCtx.restore();
+    }
+  }
+
+  // ---- DRAW: MUKURO ----
+  function getDividerCenter() {
+    const pRect = preview.getBoundingClientRect();
+    const dRect = dividerEl.getBoundingClientRect();
+    if (dRect.width > 0 && dRect.height > 0 && state.zoom > 0) {
+      return {
+        x: ((dRect.left + dRect.width / 2) - pRect.left) / state.zoom,
+        y: ((dRect.top + dRect.height / 2) - pRect.top) / state.zoom
+      };
+    }
+    return { x: W * 0.5, y: H * 0.5 };
+  }
+
+  function drawSixPathsEye(cx, cy, scale, construct, vis, glitchAmt, isGhost) {
+    const halfW = 20 * scale;
+    const openH = 10.8 * scale * (0.08 + 0.92 * construct);
+    const offsetX = isGhost ? 2.2 * glitchAmt : 0;
+    // Much subtler, ghostly phantom opacity so it reads as an illusion inside the mist
+    const alpha = vis * 0.34 * (isGhost ? 0.65 * glitchAmt : 1);
+    if (alpha <= 0.008) return;
+
+    bgCtx.save();
+    bgCtx.translate(cx + offsetX, cy);
+
+    // Almond eye contour
+    bgCtx.beginPath();
+    bgCtx.moveTo(-halfW, 0);
+    bgCtx.quadraticCurveTo(0, -openH * 1.45, halfW, 0);
+    bgCtx.quadraticCurveTo(0, openH * 1.45, -halfW, 0);
+    bgCtx.closePath();
+
+    if (!isGhost) {
+      bgCtx.fillStyle = `rgba(38, 6, 16, ${(alpha * 0.24).toFixed(4)})`;
+      bgCtx.fill();
+    }
+
+    bgCtx.strokeStyle = isGhost
+      ? `rgba(129, 140, 248, ${(alpha * 0.72).toFixed(4)})`
+      : `rgba(220, 38, 38, ${(alpha * 0.72).toFixed(4)})`;
+    bgCtx.lineWidth = 1.25;
+    if (!isGhost) {
+      bgCtx.shadowColor = 'rgba(220, 38, 38, 0.55)';
+      bgCtx.shadowBlur = 7;
+    }
+    bgCtx.stroke();
+
+    // Clip iris, rotating Six Paths ring & kanji 六 strictly inside the opening eyelids
+    bgCtx.save();
+    bgCtx.clip();
+
+    const irisR = 10 * scale;
+    if (!isGhost) {
+      const irisGrad = bgCtx.createRadialGradient(0, 0, 1, 0, 0, irisR * 1.15);
+      irisGrad.addColorStop(0, `rgba(220, 38, 38, ${(alpha * 0.34).toFixed(4)})`);
+      irisGrad.addColorStop(0.65, `rgba(153, 27, 27, ${(alpha * 0.20).toFixed(4)})`);
+      irisGrad.addColorStop(1, 'rgba(67, 56, 202, 0)');
+      bgCtx.fillStyle = irisGrad;
+      bgCtx.beginPath();
+      bgCtx.arc(0, 0, irisR * 1.15, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+
+    // Rotating 6-segment outer illusion ring
+    const rot = simTime * 0.35;
+    bgCtx.strokeStyle = isGhost
+      ? `rgba(129, 140, 248, ${(alpha * 0.65).toFixed(4)})`
+      : `rgba(248, 113, 113, ${(alpha * 0.68).toFixed(4)})`;
+    bgCtx.lineWidth = 0.85;
+    for (let s = 0; s < 6; s++) {
+      const start = rot + s * (Math.PI / 3) + 0.16;
+      const end = start + Math.PI / 3 - 0.32;
+      bgCtx.beginPath();
+      bgCtx.arc(0, 0, irisR * 1.24, start, end);
+      bgCtx.stroke();
+    }
+
+    // Solid inner iris ring
+    bgCtx.lineWidth = 0.95;
+    bgCtx.beginPath();
+    bgCtx.arc(0, 0, irisR * 0.86, 0, Math.PI * 2);
+    bgCtx.stroke();
+
+    // Kanji 六 (Six Paths) in the pupil
+    bgCtx.fillStyle = isGhost
+      ? `rgba(129, 140, 248, ${(alpha * 0.78).toFixed(4)})`
+      : `rgba(254, 202, 202, ${(alpha * 0.80).toFixed(4)})`;
+    if (!isGhost) {
+      bgCtx.shadowColor = 'rgba(220, 38, 38, 0.72)';
+      bgCtx.shadowBlur = 5;
+    }
+    bgCtx.font = `800 ${Math.round(13 * scale)}px "Outfit", serif`;
+    bgCtx.textAlign = 'center';
+    bgCtx.textBaseline = 'middle';
+    bgCtx.fillText('六', 0, 0.8);
+
+    bgCtx.restore();
+    bgCtx.restore();
+  }
+
+  function drawMukuroSilhouette(x, baseY, sc, alpha) {
+    bgCtx.save();
+    bgCtx.translate(x, baseY);
+    bgCtx.scale(sc, sc);
+
+    const grad = bgCtx.createLinearGradient(0, -44, 0, 0);
+    grad.addColorStop(0, `rgba(196, 181, 253, ${(alpha * 1.05).toFixed(4)})`);
+    grad.addColorStop(0.55, `rgba(129, 140, 248, ${(alpha * 0.82).toFixed(4)})`);
+    grad.addColorStop(1, 'rgba(67, 56, 202, 0)');
+    bgCtx.fillStyle = grad;
+    bgCtx.shadowColor = `rgba(165, 180, 252, ${(alpha * 0.75).toFixed(4)})`;
+    bgCtx.shadowBlur = 5;
+
+    // Shoulders & high collar bust
+    bgCtx.beginPath();
+    bgCtx.moveTo(-17, 0);
+    bgCtx.quadraticCurveTo(-15, -13, -7, -15);
+    bgCtx.lineTo(-5.5, -20);
+    bgCtx.lineTo(-2.5, -17);
+    bgCtx.lineTo(2.5, -17);
+    bgCtx.lineTo(5.5, -20);
+    bgCtx.lineTo(7, -15);
+    bgCtx.quadraticCurveTo(15, -13, 17, 0);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Head silhouette + unmistakable spiky pineapple-leaf crown tuft & bangs
+    bgCtx.beginPath();
+    bgCtx.moveTo(-4, -18);
+    bgCtx.lineTo(-7.5, -23);
+    bgCtx.quadraticCurveTo(-10, -29, -8.5, -34);
+    // Side locks
+    bgCtx.lineTo(-12.5, -36);
+    bgCtx.quadraticCurveTo(-8.5, -37.5, -6.5, -39.5);
+    // Iconic top spiky pineapple tufts
+    bgCtx.lineTo(-9, -45);
+    bgCtx.lineTo(-3, -40.5);
+    bgCtx.lineTo(1.5, -47);
+    bgCtx.lineTo(3.5, -40.5);
+    bgCtx.lineTo(9.5, -44);
+    bgCtx.lineTo(6.5, -37);
+    bgCtx.lineTo(11, -33.5);
+    bgCtx.quadraticCurveTo(9, -27, 6.5, -22);
+    bgCtx.lineTo(4, -18);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Subtle crimson glint for Mukuro's right eye
+    bgCtx.shadowColor = `rgba(220, 38, 38, ${(alpha * 1.4).toFixed(4)})`;
+    bgCtx.shadowBlur = 4;
+    bgCtx.fillStyle = `rgba(220, 38, 38, ${Math.min(0.45, alpha * 1.4).toFixed(4)})`;
+    bgCtx.beginPath();
+    bgCtx.arc(-2.6, -29.5, 1.35, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.restore();
+  }
+
+  function drawChromeSilhouette(x, baseY, sc, alpha) {
+    bgCtx.save();
+    bgCtx.translate(x, baseY);
+    bgCtx.scale(sc, sc);
+
+    const grad = bgCtx.createLinearGradient(0, -40, 0, 0);
+    grad.addColorStop(0, `rgba(196, 181, 253, ${(alpha * 1.05).toFixed(4)})`);
+    grad.addColorStop(0.55, `rgba(129, 140, 248, ${(alpha * 0.80).toFixed(4)})`);
+    grad.addColorStop(1, 'rgba(67, 56, 202, 0)');
+    bgCtx.fillStyle = grad;
+    bgCtx.shadowColor = `rgba(165, 180, 252, ${(alpha * 0.72).toFixed(4)})`;
+    bgCtx.shadowBlur = 5;
+
+    // Slender shoulders & uniform collar
+    bgCtx.beginPath();
+    bgCtx.moveTo(-14.5, 0);
+    bgCtx.quadraticCurveTo(-13, -12, -5.5, -14.5);
+    bgCtx.lineTo(-3.5, -18);
+    bgCtx.lineTo(3.5, -18);
+    bgCtx.lineTo(5.5, -14.5);
+    bgCtx.quadraticCurveTo(13, -12, 14.5, 0);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Head + choppy short bob + small spiky top tufts
+    bgCtx.beginPath();
+    bgCtx.moveTo(-4, -17);
+    bgCtx.lineTo(-9.5, -18.5);
+    bgCtx.quadraticCurveTo(-11.5, -24, -10.5, -30);
+    bgCtx.lineTo(-12.5, -32.5);
+    bgCtx.quadraticCurveTo(-9, -35.5, -6, -37.5);
+    bgCtx.lineTo(-7.5, -42.5);
+    bgCtx.lineTo(-2, -38.5);
+    bgCtx.lineTo(1.5, -43.5);
+    bgCtx.lineTo(3.5, -38);
+    bgCtx.lineTo(8, -40);
+    bgCtx.quadraticCurveTo(11, -34, 10.5, -27);
+    bgCtx.lineTo(11, -18.5);
+    bgCtx.lineTo(4, -17);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Dark-indigo eyepatch & diagonal strap over right eye
+    bgCtx.shadowBlur = 0;
+    bgCtx.strokeStyle = `rgba(15, 10, 34, ${Math.min(0.65, alpha * 1.4).toFixed(4)})`;
+    bgCtx.lineWidth = 0.85;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-7.5, -32);
+    bgCtx.lineTo(6.5, -23.5);
+    bgCtx.stroke();
+    bgCtx.fillStyle = `rgba(15, 10, 34, ${Math.min(0.7, alpha * 1.55).toFixed(4)})`;
+    bgCtx.beginPath();
+    bgCtx.ellipse(-2.4, -28.4, 2.2, 1.55, 0.35, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    bgCtx.restore();
+  }
+
+  function drawMukuroAndChromeSilhouettes(divCenter, silAlpha, t) {
+    if (silAlpha <= 0.008) return;
+    // Double-eased silky 1 -> 2 split over 1.85s + gentle fade-out evaporation lift
+    const sRaw = smoothstep(2.25, 4.10, t);
+    const splitProg = sRaw * sRaw * (3 - 2 * sRaw);
+    const rejoin = smoothstep(5.1, 6.8, t) * 0.18;
+    const lift = smoothstep(4.95, 6.80, t) * 4;
+    const centerX = state.isVertical ? W * 0.5 : divCenter.x;
+    const maxOffset = state.isVertical ? 24 : 28;
+    const offset = maxOffset * splitProg * (1 - rejoin);
+    const baseY = H - 1 - lift;
+
+    // Subtle misty glow burst right at center while the single figure splits in two
+    if (splitProg < 0.35) {
+      const burstT = 1 - splitProg / 0.35;
+      const ba = Math.min(0.32, silAlpha * 1.15 * burstT);
+      bgCtx.save();
+      const burst = bgCtx.createRadialGradient(centerX, H - 22 - lift * 0.5, 1, centerX, H - 22 - lift * 0.5, 26);
+      burst.addColorStop(0, `rgba(196, 181, 253, ${ba.toFixed(4)})`);
+      burst.addColorStop(0.55, `rgba(129, 140, 248, ${(ba * 0.5).toFixed(4)})`);
+      burst.addColorStop(1, 'rgba(67, 56, 202, 0)');
+      bgCtx.fillStyle = burst;
+      bgCtx.beginPath();
+      bgCtx.arc(centerX, H - 22 - lift * 0.5, 26, 0, Math.PI * 2);
+      bgCtx.fill();
+      bgCtx.restore();
+    }
+
+    if (state.isVertical) {
+      drawMukuroSilhouette(centerX - offset, baseY, 0.82, silAlpha);
+      drawChromeSilhouette(centerX + offset, baseY, 0.78, silAlpha);
+    } else {
+      drawMukuroSilhouette(centerX - offset, baseY, 0.90, silAlpha);
+      drawChromeSilhouette(centerX + offset, baseY, 0.86, silAlpha);
+    }
+  }
+
+  function drawMukuroTheme(dt) {
+    const animate = !state.paused && !prefersReducedMotion;
+    const glowMul = state.glow;
+
+    // 6.8s cycle: Stage 1 (0-2.45s) Subtle Eye -> Stage 2 (2.15-6.8s) Smooth Mukuro & Chrome split
+    if (animate) {
+      if (illusionState.active) {
+        illusionState.elapsed += dt * state.speed;
+        const t = illusionState.elapsed;
+        if (t >= 0.55 && t <= 0.95) {
+          preview.classList.add('illusion');
+        } else {
+          preview.classList.remove('illusion');
+        }
+        if (t >= illusionState.duration) {
+          illusionState.active = false;
+          preview.classList.remove('illusion');
+        }
+      } else {
+        illusionState.nextTimer -= dt * state.speed;
+        if (illusionState.nextTimer <= 0) {
+          triggerIllusion();
+        }
+      }
+    }
+
+    let eyeConstruct = 0;
+    let eyeVis = 0;
+    let glitchAmt = 0;
+    let silAlpha = 0;
+    if (illusionState.active) {
+      const t = illusionState.elapsed;
+      if (t <= 2.45) {
+        eyeConstruct = smoothstep(0.0, 0.75, t);
+        const eyeDissolve = 1 - smoothstep(1.65, 2.45, t);
+        eyeVis = eyeConstruct * eyeDissolve * Math.min(1.15, glowMul);
+        if (t >= 0.55 && t <= 0.95) {
+          glitchAmt = Math.sin(((t - 0.55) / 0.40) * Math.PI);
+        }
+      }
+      if (t >= 2.15 && t <= 6.8) {
+        const silIn = smoothstep(2.15, 3.35, t);
+        const silOutRaw = 1 - smoothstep(4.95, 6.80, t);
+        const silOut = silOutRaw * silOutRaw;
+        silAlpha = silIn * silOut * Math.min(0.28, 0.24 * glowMul);
+      }
+    }
+
+    // 1. Procedural organic fBm mist rendered via offscreen ImageData (zero wave lines)
+    const densityMul = Math.min(1.3, state.density);
+    if (densityMul > 0.04) {
+      const mw = state.isVertical ? 56 : 88;
+      const mh = state.isVertical ? 36 : 24;
+      if (mistOffscreen.width !== mw || mistOffscreen.height !== mh || !mistImgData) {
+        mistOffscreen.width = mw;
+        mistOffscreen.height = mh;
+        mistImgData = mistCtx.createImageData(mw, mh);
+      }
+      const data = mistImgData.data;
+      const drift1 = simTime * 0.12;
+      const drift2 = simTime * 0.09;
+      const driftY = simTime * 0.04;
+      const eyeBoost = eyeVis * 0.16;
+
+      for (let py = 0; py < mh; py++) {
+        const v = py / (mh - 1);
+        const vertBias = 0.42 + 0.58 * Math.pow(v, 0.75);
+        for (let px = 0; px < mw; px++) {
+          const u = px / (mw - 1);
+          const n1 = fbm2D(u * 2.6 - drift1, v * 3.4 + 0.3, 3);
+          const n2 = fbm2D(u * 4.4 + drift2 + 7.1, v * 4.8 - driftY, 2);
+          const m = n1 * 0.62 + n2 * 0.38;
+          const shaped = smoothstep(0.34, 0.82, m);
+          const alphaF = Math.min(0.42, shaped * vertBias * 0.44 * glowMul * densityMul);
+
+          // Color ramp: deep indigo (67,56,202) -> glowing mist lavender (178,188,255)
+          const cT = clamp01(shaped * 1.15);
+          let r = lerp(67, 178, cT);
+          let g = lerp(56, 188, cT);
+          let b = lerp(202, 255, cT);
+
+          // Subtle crimson tint near center while the Six Paths Eye constructs
+          if (eyeBoost > 0.01) {
+            const dx = (u - 0.5) * 1.45;
+            const dy = (v - 0.5) * 1.2;
+            const centerMask = Math.max(0, 1 - (dx * dx + dy * dy) * 3.1) * eyeBoost;
+            r = lerp(r, 220, centerMask);
+            g = lerp(g, 38, centerMask);
+            b = lerp(b, 56, centerMask);
+          }
+
+          const idx = (py * mw + px) * 4;
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
+          data[idx + 3] = Math.round(alphaF * 255);
+        }
+      }
+      mistCtx.putImageData(mistImgData, 0, 0);
+      bgCtx.save();
+      bgCtx.imageSmoothingEnabled = true;
+      bgCtx.drawImage(mistOffscreen, 0, 0, W, H);
+      bgCtx.restore();
+    }
+
+    const divCenter = getDividerCenter();
+
+    // 2. Stage 1 — Subtle, smaller Six Paths Eye dead-center on the divider
+    if (illusionState.active && eyeVis > 0.01) {
+      const eyeScale = state.isVertical ? 0.74 : 0.78;
+      if (glitchAmt > 0.05) {
+        drawSixPathsEye(divCenter.x, divCenter.y, eyeScale, eyeConstruct, eyeVis, glitchAmt, true);
+        bgCtx.save();
+        const ma = Math.min(0.14, glitchAmt * 0.12 * glowMul);
+        bgCtx.fillStyle = `rgba(220, 38, 38, ${ma.toFixed(4)})`;
+        bgCtx.fillRect(0, H * 0.34 + Math.sin(simTime * 26) * 2, W, 1);
+        bgCtx.fillStyle = `rgba(129, 140, 248, ${(ma * 0.9).toFixed(4)})`;
+        bgCtx.fillRect(0, H * 0.68 - Math.sin(simTime * 22) * 2, W, 1);
+        bgCtx.restore();
+      }
+      drawSixPathsEye(divCenter.x, divCenter.y, eyeScale, eyeConstruct, eyeVis, glitchAmt, false);
+    }
+
+    // 3. Stage 2 — Ethereal mist silhouettes splitting 1 -> 2 (Mukuro & Chrome Dokuro)
+    if (illusionState.active && silAlpha > 0.008) {
+      drawMukuroAndChromeSilhouettes(divCenter, silAlpha, illusionState.elapsed);
+    }
+
+    // 4. Slow falling lotus petals (pale violet #c4b5fd)
+    const petalCount = Math.min(lotusPetals.length, Math.round(9 * state.density));
+    for (let i = 0; i < petalCount; i++) {
+      const p = lotusPetals[i];
+      if (animate) {
+        p.y += (p.vy * dt * state.speed) / H;
+        p.x += ((p.vx + Math.sin(simTime * 0.9 + p.phase) * 3) * dt * state.speed) / W;
+        p.rot += p.vrot * dt * state.speed;
+        if (p.y > 1.12 || p.x > 1.12) {
+          p.y = -0.1;
+          p.x = Math.random() * 0.92;
+        }
+      }
+      const px = p.x * W;
+      const py = p.y * H;
+      const alpha = Math.min(0.4, p.alpha * (0.5 + 0.5 * glowMul));
+      bgCtx.save();
+      bgCtx.translate(px, py);
+      bgCtx.rotate(p.rot);
+      bgCtx.fillStyle = `rgba(196, 181, 253, ${alpha.toFixed(3)})`;
+      bgCtx.beginPath();
+      bgCtx.moveTo(0, -p.size);
+      bgCtx.quadraticCurveTo(p.size * 0.72, -p.size * 0.1, 0, p.size);
+      bgCtx.quadraticCurveTo(-p.size * 0.72, -p.size * 0.1, 0, -p.size);
+      bgCtx.closePath();
+      bgCtx.fill();
+      bgCtx.restore();
+    }
+  }
+
+  // ---- DRAW: HIBARI ----
+  function buildCloudPath(ctx, variant) {
+    ctx.beginPath();
+    if (variant === 1) {
+      // Wide drifting cumulus: 4 uneven billowy crests over a soft horizontal base
+      ctx.moveTo(-36, 11);
+      ctx.bezierCurveTo(-45, 11, -46, -2, -33, -3);
+      ctx.bezierCurveTo(-31, -15, -15, -19, -9, -11);
+      ctx.bezierCurveTo(-4, -24, 14, -24, 18, -11);
+      ctx.bezierCurveTo(26, -15, 36, -9, 34, -1);
+      ctx.bezierCurveTo(45, 0, 44, 11, 33, 11);
+      ctx.closePath();
+    } else {
+      // Classic asymmetric cumulus: soft flat bottom, left shoulder, tall main billow, trailing puffs
+      ctx.moveTo(-34, 11);
+      ctx.bezierCurveTo(-44, 11, -44, -1, -31, -2);
+      ctx.bezierCurveTo(-30, -14, -16, -16, -11, -8);
+      ctx.bezierCurveTo(-6, -25, 15, -26, 20, -10);
+      ctx.bezierCurveTo(28, -14, 37, -7, 35, 1);
+      ctx.bezierCurveTo(44, 2, 43, 11, 32, 11);
+      ctx.closePath();
+    }
+  }
+
+  function drawVectorCloud(cx, cy, sx, sy, alpha, glowMul, flip, variant) {
+    if (alpha <= 0.01) return;
+    const fx = flip ? -1 : 1;
+    const a = Math.min(0.58, alpha * (0.65 + 0.45 * glowMul));
+
+    bgCtx.save();
+    bgCtx.translate(cx, cy);
+    bgCtx.scale(sx * fx, sy);
+
+    // 1. Soft outer magenta Cloud Flame rim halo + unified volumetric body (ZERO circle seams)
+    buildCloudPath(bgCtx, variant);
+    bgCtx.shadowColor = `rgba(185, 66, 202, ${(a * 0.65).toFixed(4)})`;
+    bgCtx.shadowBlur = 6;
+    bgCtx.shadowOffsetY = -1.5;
+
+    const bodyGrad = bgCtx.createLinearGradient(0, -24, 0, 12);
+    bodyGrad.addColorStop(0.00, `rgba(228, 165, 244, ${a.toFixed(4)})`);
+    bodyGrad.addColorStop(0.28, `rgba(185, 66, 202, ${(a * 0.88).toFixed(4)})`);
+    bodyGrad.addColorStop(0.68, `rgba(88, 24, 128, ${(a * 0.72).toFixed(4)})`);
+    bodyGrad.addColorStop(1.00, `rgba(28, 10, 48, ${(a * 0.25).toFixed(4)})`);
+    bgCtx.fillStyle = bodyGrad;
+    bgCtx.fill();
+
+    // 2. Soft internal top-crest highlight clipped strictly inside the unified cloud silhouette
+    bgCtx.shadowBlur = 0;
+    bgCtx.shadowOffsetY = 0;
+    bgCtx.clip();
+    const sheen = bgCtx.createRadialGradient(3, -20, 2, 3, -12, 34);
+    sheen.addColorStop(0, `rgba(245, 208, 254, ${(a * 0.42).toFixed(4)})`);
+    sheen.addColorStop(0.55, `rgba(216, 151, 226, ${(a * 0.16).toFixed(4)})`);
+    sheen.addColorStop(1, 'rgba(185, 66, 202, 0)');
+    bgCtx.fillStyle = sheen;
+    bgCtx.fillRect(-48, -28, 96, 42);
+
+    bgCtx.restore();
+  }
+
+  function drawPerchedHibird(x, y) {
+    const bob = Math.sin(simTime * 3.1) * 0.35;
+    const twitch = Math.sin(simTime * 7.2) > 0.94 ? -0.6 : 0;
+
+    bgCtx.save();
+    bgCtx.translate(x, y + bob);
+
+    // Dainty perched legs/feet
+    bgCtx.strokeStyle = '#f59e0b';
+    bgCtx.lineWidth = 0.85;
+    bgCtx.beginPath();
+    bgCtx.moveTo(-1.2, 2.4);
+    bgCtx.lineTo(-1.2, 4.4);
+    bgCtx.moveTo(0.9, 2.4);
+    bgCtx.lineTo(0.9, 4.4);
+    bgCtx.stroke();
+
+    // Slender pointed tail angled slightly down-right
+    bgCtx.fillStyle = '#eab308';
+    bgCtx.beginPath();
+    bgCtx.moveTo(2.4, 0.5);
+    bgCtx.lineTo(6.6, 1.9);
+    bgCtx.lineTo(5.6, 2.7);
+    bgCtx.lineTo(1.8, 1.6);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Sleek tilted oval torso (delicate canary silhouette)
+    bgCtx.fillStyle = '#fde047';
+    bgCtx.shadowColor = 'rgba(253, 224, 71, 0.42)';
+    bgCtx.shadowBlur = 3;
+    bgCtx.beginPath();
+    bgCtx.ellipse(0, 0.2, 3.4, 2.2, -0.38, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // Proportional small head & delicate crest feather
+    bgCtx.shadowBlur = 0;
+    bgCtx.fillStyle = '#fef08a';
+    bgCtx.beginPath();
+    bgCtx.arc(-2.5, -2.0, 1.85, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.beginPath();
+    bgCtx.moveTo(-2.4, -3.7);
+    bgCtx.lineTo(-1.3, -5.0);
+    bgCtx.lineTo(-1.5, -3.4);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Fine pointed orange beak (facing left)
+    bgCtx.fillStyle = '#f59e0b';
+    bgCtx.beginPath();
+    bgCtx.moveTo(-4.2, -2.2);
+    bgCtx.lineTo(-6.0, -1.7);
+    bgCtx.lineTo(-4.2, -1.2);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    // Tiny crisp eye
+    bgCtx.fillStyle = '#18181b';
+    bgCtx.beginPath();
+    bgCtx.arc(-3.0, -2.2, 0.48, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // Fine tucked wing with occasional subtle twitch
+    bgCtx.fillStyle = '#fef9c3';
+    bgCtx.beginPath();
+    bgCtx.ellipse(0.6, 0.2 + twitch, 1.95, 0.95, -0.32, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    // Subtle floating musical note ♪ (4.5s cycle)
+    const notePhase = (simTime % 4.5) / 4.5;
+    if (notePhase < 0.48 && !prefersReducedMotion) {
+      const nt = notePhase / 0.48;
+      const na = Math.sin(nt * Math.PI) * 0.85;
+      bgCtx.fillStyle = `rgba(254, 240, 138, ${na.toFixed(3)})`;
+      bgCtx.font = '700 7px "Outfit", sans-serif';
+      bgCtx.textAlign = 'center';
+      bgCtx.fillText('♪', -5.4 - Math.sin(nt * 5) * 1.2, -4.6 - nt * 7.5);
+    }
+    bgCtx.restore();
+  }
+
+  function drawHibariTheme() {
+    const glowMul = state.glow;
+
+    // 1. Crisp HiDPI soft volumetric clouds filling the overlay in a 13.2s Propagation cycle (with 1.8s peak hold)
+    if (state.density > 0.05) {
+      const clouds = state.isVertical ? hibariCloudsV : hibariCloudsH;
+      const cycle = simTime % 13.2;
+      let propRaw;
+      if (cycle < 5.0) {
+        propRaw = smoothstep(0.0, 5.0, cycle);
+      } else if (cycle < 6.8) {
+        propRaw = 1.0;
+      } else if (cycle < 11.8) {
+        propRaw = 1 - smoothstep(6.8, 11.8, cycle);
+      } else {
+        propRaw = 0.0;
+      }
+      const prop = clamp01(propRaw * Math.min(1.25, state.density * 0.95));
+
+      for (let i = 0; i < clouds.length; i++) {
+        const c = clouds[i];
+        const growth = c.t0 === 0 ? lerp(0.5, 1, smoothstep(0, c.t1, prop)) : smoothstep(c.t0, c.t1, prop);
+        if (growth <= 0.02) continue;
+        const sc = lerp(c.s0, c.s1, growth);
+        const cx = c.x * W + Math.sin(simTime * 0.28 + c.phase) * c.drift;
+        const cy = c.y * H + Math.cos(simTime * 0.34 + c.phase) * 2.2;
+        const alpha = c.baseAlpha * growth;
+        drawVectorCloud(cx, cy, c.sx * sc, c.sy * sc, alpha, glowMul, c.flip, c.variant);
+      }
+    }
+
+    // 2. Perched Hibird
+    if (state.hibirdPos !== 'off') {
+      const pRect = preview.getBoundingClientRect();
+      let hx = W - 15;
+      let hy = H - 12;
+      if (state.hibirdPos === 'divider') {
+        const dRect = dividerEl.getBoundingClientRect();
+        if (dRect.width > 0 && dRect.height > 0 && state.zoom > 0) {
+          if (state.isVertical) {
+            hx = ((dRect.right - pRect.left) / state.zoom) - 12;
+            hy = ((dRect.top - pRect.top) / state.zoom) - 4.4;
+          } else {
+            hx = ((dRect.left + dRect.width / 2) - pRect.left) / state.zoom;
+            hy = ((dRect.top - pRect.top) / state.zoom) - 4.2;
+          }
+        }
+      } else if (state.hibirdPos === 'corner') {
+        hx = W - 15;
+        hy = H - 12;
+      } else if (state.hibirdPos === 'elo') {
+        const eloEl = document.querySelector('.o-elo-main');
+        const eRect = eloEl.getBoundingClientRect();
+        hx = Math.min(W - 12, ((eRect.right - pRect.left) / state.zoom) - 10);
+        hy = Math.max(9, ((eRect.top - pRect.top) / state.zoom) - 4);
+      } else if (state.hibirdPos === 'unreal') {
+        const rRect = document.getElementById('rankText').getBoundingClientRect();
+        hx = Math.min(W - 12, ((rRect.right - pRect.left) / state.zoom) - 16);
+        hy = Math.max(9, ((rRect.top - pRect.top) / state.zoom) - 4);
+      }
+      drawPerchedHibird(hx, hy);
+    }
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.08, (now - lastNow) / 1000);
+    lastNow = now;
+    if (!state.paused && !prefersReducedMotion) simTime += dt * state.speed;
+
+    // Clear full backing pixel buffer to prevent subpixel particle residue on odd heights
+    const dpr = window.devicePixelRatio || 1;
+    const scaleFactor = state.zoom * dpr;
+    bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    bgCtx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+
+    if (state.theme === 'ryohei') drawRyoheiTheme(dt);
+    else if (state.theme === 'mukuro') drawMukuroTheme(dt);
+    else if (state.theme === 'hibari') drawHibariTheme();
+
+    requestAnimationFrame(frame);
+  }
+
+  // Event bindings
+  document.getElementById('conceptTabs').addEventListener('click', e => {
+    const btn = e.target.closest('.concept-tab');
+    if (!btn) return;
+    document.querySelectorAll('.concept-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.theme = btn.dataset.theme;
+    updateDomState();
+  });
+
+  document.getElementById('btnCannonNow').addEventListener('click', () => triggerMaximumCannon(true));
+  document.getElementById('btnIllusionNow').addEventListener('click', triggerIllusion);
+  document.getElementById('btnSilhouettesNow').addEventListener('click', triggerSilhouettes);
+
+  hibariPicker.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-hibird]');
+    if (!btn) return;
+    state.hibirdPos = btn.dataset.hibird;
+    hibariPicker.querySelectorAll('button[data-hibird]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    preview.classList.toggle('hibird-on-divider', state.theme === 'hibari' && state.hibirdPos === 'divider');
+  });
+
+  document.getElementById('btnH').addEventListener('click', () => {
+    state.isVertical = false;
+    document.getElementById('btnH').classList.add('active');
+    document.getElementById('btnV').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnV').addEventListener('click', () => {
+    state.isVertical = true;
+    document.getElementById('btnV').classList.add('active');
+    document.getElementById('btnH').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnRank15').addEventListener('click', () => {
+    state.isNumberOne = false;
+    document.getElementById('btnRank15').classList.add('active');
+    document.getElementById('btnRank1').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnRank1').addEventListener('click', () => {
+    state.isNumberOne = true;
+    document.getElementById('btnRank1').classList.add('active');
+    document.getElementById('btnRank15').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnGainPos').addEventListener('click', () => {
+    state.isNegativeGain = false;
+    document.getElementById('btnGainPos').classList.add('active');
+    document.getElementById('btnGainNeg').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnGainNeg').addEventListener('click', () => {
+    state.isNegativeGain = true;
+    document.getElementById('btnGainNeg').classList.add('active');
+    document.getElementById('btnGainPos').classList.remove('active');
+    updateDomState();
+  });
+
+  document.getElementById('btnPause').addEventListener('click', e => {
+    state.paused = !state.paused;
+    e.target.textContent = state.paused ? 'Continuar' : 'Pausar';
+    e.target.classList.toggle('active', state.paused);
+  });
+
+  document.getElementById('showData').addEventListener('change', e => {
+    document.getElementById('overlayData').classList.toggle('hidden-data', !e.target.checked);
+  });
+
+  document.getElementById('zoom').addEventListener('input', e => {
+    state.zoom = parseFloat(e.target.value);
+    document.getElementById('zoomOut').textContent = `${state.zoom}x`;
+    resizeCanvases();
+  });
+
+  const bindSlider = (id, outId, key) => {
+    const el = document.getElementById(id);
+    const out = document.getElementById(outId);
+    el.addEventListener('input', () => {
+      state[key] = parseFloat(el.value);
+      out.textContent = parseFloat(el.value).toFixed(1);
+    });
+  };
+  bindSlider('slDensity', 'slDensityOut', 'density');
+  bindSlider('slGlow', 'slGlowOut', 'glow');
+  bindSlider('slSpeed', 'slSpeedOut', 'speed');
+
+  window.addEventListener('resize', resizeCanvases);
+  document.fonts?.ready?.then(resizeCanvases);
+  updateDomState();
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
