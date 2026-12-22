@@ -3722,16 +3722,16 @@ const hibariCanvasController = createSeasonalCanvasController({
     if (!reducedMotion) state.elapsed += dt;
     const tClock = state.elapsed;
 
-    // 1. HiDPI unified Bezier clouds in a 13.2s Propagation cycle (with 1.8s peak hold)
+    // 1. HiDPI unified Bezier clouds in a 12.2s Propagation cycle (with 5.0s peak hold)
     const clouds = isVertical ? HIBARI_CLOUDS_V : HIBARI_CLOUDS_H;
-    const cycle = tClock % 13.2;
+    const cycle = tClock % 12.2;
     let propRaw;
-    if (cycle < 5.0) {
-      propRaw = guardianSmoothstep(0.0, 5.0, cycle);
-    } else if (cycle < 6.8) {
+    if (cycle < 3.2) {
+      propRaw = guardianSmoothstep(0.0, 3.2, cycle);
+    } else if (cycle < 8.2) {
       propRaw = 1.0;
-    } else if (cycle < 11.8) {
-      propRaw = 1 - guardianSmoothstep(6.8, 11.8, cycle);
+    } else if (cycle < 11.4) {
+      propRaw = 1 - guardianSmoothstep(8.2, 11.4, cycle);
     } else {
       propRaw = 0.0;
     }
