@@ -63,6 +63,24 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       <div id="wrapper-lambo-v" class="overlay-version-wrapper">
         <div id="overlay-lambo-v" class="overlay-container lambo-v hidden"></div>
       </div>
+      <div id="wrapper-ryohei-h" class="overlay-version-wrapper">
+        <div id="overlay-ryohei-h" class="overlay-container ryohei-h hidden"></div>
+      </div>
+      <div id="wrapper-ryohei-v" class="overlay-version-wrapper">
+        <div id="overlay-ryohei-v" class="overlay-container ryohei-v hidden"></div>
+      </div>
+      <div id="wrapper-mukuro-h" class="overlay-version-wrapper">
+        <div id="overlay-mukuro-h" class="overlay-container mukuro-h hidden"></div>
+      </div>
+      <div id="wrapper-mukuro-v" class="overlay-version-wrapper">
+        <div id="overlay-mukuro-v" class="overlay-container mukuro-v hidden"></div>
+      </div>
+      <div id="wrapper-hibari-h" class="overlay-version-wrapper">
+        <div id="overlay-hibari-h" class="overlay-container hibari-h hidden"></div>
+      </div>
+      <div id="wrapper-hibari-v" class="overlay-version-wrapper">
+        <div id="overlay-hibari-v" class="overlay-container hibari-v hidden"></div>
+      </div>
       <div id="wrapper-winterfest-h" class="overlay-version-wrapper">
         <div id="overlay-winterfest-h" class="overlay-container winterfest-h hidden"></div>
       </div>
@@ -102,6 +120,11 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       moveTo: jest.fn(),
       lineTo: jest.fn(),
       quadraticCurveTo: jest.fn(),
+      bezierCurveTo: jest.fn(),
+      fillText: jest.fn(),
+      createImageData: jest.fn((w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })),
+      putImageData: jest.fn(),
+      drawImage: jest.fn(),
       stroke: jest.fn(),
       strokeRect: jest.fn(),
       fill: jest.fn(),
@@ -323,40 +346,45 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(container.querySelector('.o-elo-daily').textContent).toContain('+962');
     });
 
-    test('legacy ?layout=hibari-h aliases silently to classic-h', () => {
+    test('?layout=hibari-h renders native hibari-h Cloud Flame layout', () => {
       window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=hibari-h');
       jest.resetModules();
       require('../../public/js/utils');
       require('../../public/js/overlay');
 
       window.updateOverlay({
-        username: 'LegacyH',
+        username: 'HibariH',
         headerRank: '#10 Unreal',
         headerElo: 1500,
         days: [{ currentElo: 1500, rank: '#10 Unreal', netChange: '+25', label: 'Today' }]
       });
 
-      const container = document.getElementById('overlay-classic-h');
+      const container = document.getElementById('overlay-hibari-h');
       expect(container.classList.contains('hidden')).toBe(false);
-      expect(container.classList.contains('is-elite-500')).toBe(true);
+      expect(container.classList.contains('is-elite-500')).toBe(false);
+      expect(container.querySelector('.hibari-canvas')).not.toBeNull();
+      expect(container.querySelectorAll('.o-rank-echo[aria-hidden="true"]')).toHaveLength(2);
+      expect(document.getElementById('overlay-classic-h').classList.contains('hidden')).toBe(true);
     });
 
-    test('legacy ?layout=hibari-v aliases silently to classic-v', () => {
+    test('?layout=hibari-v renders native hibari-v Cloud Flame layout', () => {
       window.NavigationService.getSearch.mockReturnValue('?id=test-epic-id&token=test-jwt&layout=hibari-v');
       jest.resetModules();
       require('../../public/js/utils');
       require('../../public/js/overlay');
 
       window.updateOverlay({
-        username: 'LegacyV',
+        username: 'HibariV',
         headerRank: '#12 Unreal',
         headerElo: 1600,
         days: [{ currentElo: 1600, rank: '#12 Unreal', netChange: '+15', label: 'Today' }]
       });
 
-      const container = document.getElementById('overlay-classic-v');
+      const container = document.getElementById('overlay-hibari-v');
       expect(container.classList.contains('hidden')).toBe(false);
+      expect(container.querySelector('.hibari-canvas')).not.toBeNull();
       expect(container.querySelector('.o-divider-h')).not.toBeNull();
+      expect(document.getElementById('overlay-classic-v').classList.contains('hidden')).toBe(true);
     });
   });
 
@@ -1709,6 +1737,168 @@ describe('OBS Overlay Logic (overlay.js)', () => {
       expect(nextRankEl).not.toBeNull();
       expect(nextRankEl.textContent).toContain('15');
       expect(nextRankEl.textContent).toContain('#246');
+    });
+  });
+
+  describe('Vongola Guardians (Ryohei, Mukuro, Hibari)', () => {
+    const loadWithLayout = (layout) => {
+      window.NavigationService.getSearch.mockReturnValue(`?id=test-epic-id&token=test-jwt&layout=${layout}`);
+      jest.resetModules();
+      require('../../public/js/utils');
+      require('../../public/js/overlay');
+    };
+
+    test('renders ryohei-h and ryohei-v with Sun Flame canvas and lemon-yellow #1 crown', () => {
+      loadWithLayout('ryohei-h');
+      window.updateOverlay({
+        username: 'RyoheiH',
+        headerRank: '#1 Unreal',
+        headerElo: 18433,
+        days: [{ currentElo: 18433, rank: '#1 Unreal', netChange: '+79', label: 'Today' }]
+      });
+
+      const hEl = document.getElementById('overlay-ryohei-h');
+      expect(hEl.classList.contains('hidden')).toBe(false);
+      expect(hEl.querySelector('.ryohei-canvas')).not.toBeNull();
+      expect(hEl.querySelector('.o-divider')).not.toBeNull();
+      expect(hEl.querySelector('.o-rank-text').getAttribute('data-text')).toBe('#1 Unreal');
+      expect(hEl.querySelector('.o-rank-icon svg').getAttribute('stroke')).toBe('#facc15');
+      expect(hEl.querySelector('.o-rank-icon').parentElement.classList.contains('o-rank-badge')).toBe(true);
+
+      loadWithLayout('ryohei-v');
+      window.updateOverlay({
+        username: 'RyoheiV',
+        headerRank: '#15 Unreal',
+        headerElo: 15000,
+        days: [{ currentElo: 15000, rank: '#15 Unreal', netChange: '+10', label: 'Today' }]
+      });
+
+      const vEl = document.getElementById('overlay-ryohei-v');
+      expect(vEl.classList.contains('hidden')).toBe(false);
+      expect(vEl.querySelector('.ryohei-canvas')).not.toBeNull();
+      expect(vEl.querySelector('.o-divider-h')).not.toBeNull();
+    });
+
+    test('renders mukuro-h and mukuro-v with 7 mist segments and indigo crown + red gem', () => {
+      loadWithLayout('mukuro-h');
+      window.updateOverlay({
+        username: 'MukuroH',
+        headerRank: '#1 Unreal',
+        headerElo: 18433,
+        days: [{ currentElo: 18433, rank: '#1 Unreal', netChange: '+40', label: 'Today' }]
+      });
+
+      const hEl = document.getElementById('overlay-mukuro-h');
+      expect(hEl.classList.contains('hidden')).toBe(false);
+      expect(hEl.querySelector('.mukuro-canvas')).not.toBeNull();
+      expect(hEl.querySelectorAll('.o-divider .mist-seg')).toHaveLength(7);
+      const crown = hEl.querySelector('.o-rank-icon svg');
+      expect(crown.getAttribute('stroke')).toBe('#818cf8');
+      expect(crown.querySelector('circle[fill="#dc2626"]')).not.toBeNull();
+
+      loadWithLayout('mukuro-v');
+      window.updateOverlay({
+        username: 'MukuroV',
+        headerRank: '#7 Unreal',
+        headerElo: 14000,
+        days: [{ currentElo: 14000, rank: '#7 Unreal', netChange: '-12', label: 'Today' }]
+      });
+
+      const vEl = document.getElementById('overlay-mukuro-v');
+      expect(vEl.classList.contains('hidden')).toBe(false);
+      expect(vEl.querySelectorAll('.o-divider-h .mist-seg')).toHaveLength(7);
+    });
+
+    test('renders hibari-h with magenta #1 crown, aria-hidden echoes on Unreal only', () => {
+      loadWithLayout('hibari-h');
+      window.updateOverlay({
+        username: 'HibariOne',
+        headerRank: '#1 Unreal',
+        headerElo: 19000,
+        days: [{ currentElo: 19000, rank: '#1 Unreal', netChange: '+50', label: 'Today' }]
+      });
+
+      const el = document.getElementById('overlay-hibari-h');
+      expect(el.classList.contains('hidden')).toBe(false);
+      expect(el.querySelector('.o-rank-icon svg').getAttribute('stroke')).toBe('#d897e2');
+      const echoes = el.querySelectorAll('.o-rank-echo[aria-hidden="true"]');
+      expect(echoes).toHaveLength(2);
+      expect(echoes[0].textContent).toBe('#1 Unreal');
+
+      window.updateOverlay({
+        username: 'HibariChamp',
+        headerRank: 'Champion II',
+        headerElo: 0,
+        promotionProgression: 45,
+        days: [{ currentElo: 0, rank: 'Champion II', netChange: '+0', label: 'Today' }]
+      });
+      expect(el.querySelectorAll('.o-rank-echo')).toHaveLength(0);
+    });
+
+    test('Smart Pause visibilitychange stops and resumes Guardian canvas animations cleanly', () => {
+      const cancelSpy = jest.spyOn(window, 'cancelAnimationFrame');
+      const rafSpy = jest.spyOn(window, 'requestAnimationFrame');
+
+      try {
+        loadWithLayout('mukuro-h');
+        window.updateOverlay({
+          username: 'MukuroPause',
+          headerRank: '#5 Unreal',
+          headerElo: 16000,
+          days: [{ currentElo: 16000, rank: '#5 Unreal', netChange: '+20', label: 'Today' }]
+        });
+        const mukuroEl = document.getElementById('overlay-mukuro-h');
+        mukuroEl.classList.add('illusion');
+
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(cancelSpy).toHaveBeenCalled();
+        expect(mukuroEl.classList.contains('illusion')).toBe(false);
+
+        const rafCallsBefore = rafSpy.mock.calls.length;
+        Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(rafSpy.mock.calls.length).toBeGreaterThan(rafCallsBefore);
+      } finally {
+        Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+        cancelSpy.mockRestore();
+        rafSpy.mockRestore();
+      }
+    });
+
+    test('handles prefers-reduced-motion and missing getBoundingClientRect without throwing', () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = jest.fn(() => ({ matches: true }));
+      const el = document.getElementById('overlay-ryohei-h');
+      const originalRect = el.getBoundingClientRect;
+      el.getBoundingClientRect = undefined;
+
+      try {
+        loadWithLayout('ryohei-h');
+        expect(() => {
+          window.updateOverlay({
+            username: 'RyoheiSafe',
+            headerRank: '#9 Unreal',
+            headerElo: 15500,
+            days: [{ currentElo: 15500, rank: '#9 Unreal', netChange: '+12', label: 'Today' }]
+          });
+          jest.advanceTimersByTime(64);
+        }).not.toThrow();
+      } finally {
+        window.matchMedia = originalMatchMedia;
+        el.getBoundingClientRect = originalRect;
+      }
+    });
+
+    test('unknown layout slug still falls back safely to classic-h', () => {
+      loadWithLayout('nonexistent-x');
+      window.updateOverlay({
+        username: 'FallbackUser',
+        headerRank: '#20 Unreal',
+        headerElo: 12000,
+        days: [{ currentElo: 12000, rank: '#20 Unreal', netChange: '+5', label: 'Today' }]
+      });
+      expect(document.getElementById('overlay-classic-h').classList.contains('hidden')).toBe(false);
     });
   });
 });
