@@ -27,7 +27,7 @@ Cada guardião tem sua chama exclusiva e personalidade distinta — são a espin
 | **Vibe do overlay** | Dark, minimal, cantos quase retos (`2px`), sem bordas externas, nuvens etéreas em propagação e autoridade silenciosa. |
 | **CSS core** | `background: linear-gradient(rgb(10,10,16) → rgb(19,14,27))` · `border: none` · `border-radius: 2px` · glow-pulse magenta `6s` · divider `1px` afiado (`hibari-scan-v`/`hibari-scan-h` `2.5s`) · ecos no UNREAL (`aria-hidden`) |
 | **Diferencial** | Sem suavidade excessiva. Divisor reto e afiado servindo de poleiro para o Hibird. |
-| **Elemento de chama** | Nuvens vetoriais Bezier em HiDPI (`13.2s` ciclo de propagação com `1.8s` de pico) + canário **Hibird** pousado no divisor (padrão) com nota musical periódica `♪`. |
+| **Elemento de chama** | Nuvens vetoriais Bezier em HiDPI (`12.2s` ciclo de propagação com `5.0s` de pico) + canário **Hibird** pousado no divisor (padrão) com nota musical periódica `♪`. |
 | **Gap atual** | Resolvido — alias legado `hibari → classic` removido; tema nativo com propagação visual e paleta canônica implementados. |
 | **Layouts** | hibari-h ✅ · hibari-v ✅ |
 | **Status** | ✅ Implementado (fidelidade total) |
@@ -265,7 +265,7 @@ Documenta as animações ambiente implementadas e o inventário de planejamento 
 | `hibari-scan-v` | `.hibari-h .o-divider::after` | 2.5s loop | Scan vertical afiado da linha | Sempre |
 | `hibari-scan-h` | `.hibari-v .o-divider-h::after` | 2.5s loop | Scan horizontal afiado da linha | Sempre |
 | `hibari-echo` | `.o-rank-echo-1` / `.o-rank-echo-2` (`aria-hidden`) | 6s loop (delay `0s` / `0.22s`) | Ecos centralizados de propagação no UNREAL | Rank Unreal |
-| Canvas `hibariCanvasController` | `.hibari-canvas` | 13.2s ciclo | Nuvens vetoriais Bezier em HiDPI (`1.8s` de pico) + Hibird pousado no divisor | Sempre |
+| Canvas `hibariCanvasController` | `.hibari-canvas` | 12.2s ciclo | Nuvens vetoriais Bezier em HiDPI (`5.0s` de pico) + Hibird pousado no divisor | Sempre |
 
 > **Nota sobre Classic (`classic-h`/`classic-v`):** `glow-pulse`, `divider-scan`, `divider-scan-h`, `rank-soft-pulse`, `shine-sweep` e `is-elite-500` permanecem exclusivos dos layouts Classic após a remoção do alias legado de Hibari.
 
