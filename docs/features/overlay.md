@@ -8,7 +8,7 @@ The Overlay is a high-fidelity, real-time ELO HUD designed for broadcasters (OBS
 
 The overlay UI is optically balanced for clarity at any scale:
 
-* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Classic/Simplified, Storm Red (`#ff3355`) for Gokudera, Rain Cyan (`#00f0ff`) for Yamamoto, Sky Orange/Gold (`#ff9500`) for Tsuna, and Lightning Green (`#4ade80`) for Lambo. For seasonal Christmas layouts (`winterfest`, `frostbite`, `giftbox`, `xmas-night`, `silent-night`), the `#1` badge displays a golden Christmas star SVG (`#f5d08a`) instead of a crown.
+* **Rank Badge & The Crown:** Displays the current rank emblem. If ranked **#1**, a layout-aware inline SVG crown is rendered with theme-matched colors and glow effects: gold for Classic/Simplified, Storm Red (`#ff3355`) for Gokudera, Rain Cyan (`#00f0ff`) for Yamamoto, Sky Orange/Gold (`#ff9500`) for Tsuna, Lightning Green (`#4ade80`) for Lambo, Sun Lemon Yellow (`#facc15`) for Ryohei, Mist Indigo (`#818cf8` with a crimson `#dc2626` center gem) for Mukuro, and Cloud Magenta (`#d897e2`) for Hibari. For seasonal Christmas layouts (`winterfest`, `frostbite`, `giftbox`, `xmas-night`, `silent-night`), the `#1` badge displays a golden Christmas star SVG (`#f5d08a`) instead of a crown.
 * **ELO Precision:** Shows true current standing. For the #1 player, dynamically shows the **ELO Lead** over the runner-up.
 * **Progress Bar:**
   * **Standard:** Shows "ELO Needed to [Next Rank]".
@@ -147,6 +147,12 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 | `tsuna-v` | Tsuna 🌌 (Sky / Aurora) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 | `lambo-h` | Lambo ⚡ (Lightning) | Horizontal (rank left / ELO right) | ✅ Implemented |
 | `lambo-v` | Lambo ⚡ (Lightning) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `ryohei-h` | Ryohei ☀️ (Sun) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `ryohei-v` | Ryohei ☀️ (Sun) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `mukuro-h` | Mukuro 🌫️ (Mist) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `mukuro-v` | Mukuro 🌫️ (Mist) | Vertical (rank top / ELO bottom) | ✅ Implemented |
+| `hibari-h` | Hibari ☁️ (Cloud) | Horizontal (rank left / ELO right) | ✅ Implemented |
+| `hibari-v` | Hibari ☁️ (Cloud) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 | `winterfest-h` | Winterfest 🎄 (Pine & Ornaments) | Horizontal (rank left / ELO right) | ✅ Implemented |
 | `winterfest-v` | Winterfest 🎄 (Pine & Ornaments) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 | `frostbite-h` | Frostbite ❄️ (Gelo Cristal & Ice) | Horizontal (rank left / ELO right) | ✅ Implemented |
@@ -158,7 +164,7 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 | `silent-night-h` | Silent Night 🌟 (Nativity / Desert Horizon) | Horizontal (rank left / ELO right) | ✅ Implemented |
 | `silent-night-v` | Silent Night 🌟 (Nativity / Desert Horizon) | Vertical (rank top / ELO bottom) | ✅ Implemented |
 
-> **Fallback & Legacy Alias:** Legacy `?layout=hibari-h` / `?layout=hibari-v` URLs silently alias to `classic-h` / `classic-v` for backward compatibility. If `?layout=` is absent or invalid, the system defaults to `classic-h` with zero console error.
+> **Fallback & Native Hibari Layouts:** `?layout=hibari-h` and `?layout=hibari-v` are now native Cloud Flame layouts (the legacy alias to `classic-h` / `classic-v` has been removed). If `?layout=` is absent or invalid, the system defaults to `classic-h` with zero console error.
 
 ### URL Structure
 
@@ -169,7 +175,7 @@ The overlay supports multiple named layouts via the `?layout=` URL parameter. Ea
 ### Dashboard Integration
 
 * The dashboard Layout Dropdown auto-injects `&layout=<selected>` into the generated overlay URL.
-* **OBS recommended dimensions** are dynamically updated per layout: `classic-h` → `330×70px`, `classic-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`, `gokudera-h` → `330×70px`, `gokudera-v` → `164×100px`, `tsuna-h` → `330×70px`, `tsuna-v` → `164×100px`, `lambo-h` → `330×70px`, `lambo-v` → `164×100px`, `winterfest-h` → `330×70px`, `winterfest-v` → `164×106px`, `frostbite-h` → `330×70px`, `frostbite-v` → `164×106px`, `giftbox-h` → `330×70px`, `giftbox-v` → `164×106px`, `xmas-night-h` → `330×70px`, `xmas-night-v` → `164×106px`, `silent-night-h` → `330×70px`, `silent-night-v` → `164×106px`.
+* **OBS recommended dimensions** are dynamically updated per layout: `classic-h` → `330×70px`, `classic-v` → `164×100px`, `simplified-h` → `200×56px`, `simplified-v` → `164×88px`, `yamamoto-h` → `330×70px`, `yamamoto-v` → `164×100px`, `gokudera-h` → `330×70px`, `gokudera-v` → `164×100px`, `tsuna-h` → `330×70px`, `tsuna-v` → `164×100px`, `lambo-h` → `330×70px`, `lambo-v` → `164×100px`, `ryohei-h` → `330×70px`, `ryohei-v` → `164×100px`, `mukuro-h` → `330×70px`, `mukuro-v` → `164×100px`, `hibari-h` → `330×70px`, `hibari-v` → `164×100px`, `winterfest-h` → `330×70px`, `winterfest-v` → `164×106px`, `frostbite-h` → `330×70px`, `frostbite-v` → `164×106px`, `giftbox-h` → `330×70px`, `giftbox-v` → `164×106px`, `xmas-night-h` → `330×70px`, `xmas-night-v` → `164×106px`, `silent-night-h` → `330×70px`, `silent-night-v` → `164×106px`.
 
 ### FOIT Prevention (Flash of Incorrect Style)
 
@@ -185,7 +191,7 @@ The displayed ELO value and rank position use **different data sources** dependi
 
 | Layout family | ELO source | Rank source | Rationale |
 | --- | --- | --- | --- |
-| `classic-h`, `classic-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v`, `winterfest-h`, `winterfest-v`, `frostbite-h`, `frostbite-v`, `giftbox-h`, `giftbox-v`, `xmas-night-h`, `xmas-night-v`, `silent-night-h`, `silent-night-v` | Match history — `days[0].currentElo` | Match history — `days[0].rank` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
+| `classic-h`, `classic-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v`, `ryohei-h`, `ryohei-v`, `mukuro-h`, `mukuro-v`, `hibari-h`, `hibari-v`, `winterfest-h`, `winterfest-v`, `frostbite-h`, `frostbite-v`, `giftbox-h`, `giftbox-v`, `xmas-night-h`, `xmas-night-v`, `silent-night-h`, `silent-night-v` | Match history — `days[0].currentElo` | Match history — `days[0].rank` | Must stay consistent with `netChange` (daily gain), which is computed from match deltas. Using a different source would make `ELO - netChange ≠ startElo`. |
 | `simplified-h`, `simplified-v` | Real-time API snapshot — `headerElo` (`ranked_stats.elo`) | Real-time API snapshot — `headerRank` (`ranked_stats.rank`) | No daily gain displayed, so consistency with `netChange` is not required. Both fields always reflect the post-match state, even when the match history bucket is stale (profile cold). |
 
 **Why match history can lag:** When a player finishes a match, the API updates `ranked_stats.elo` and `ranked_stats.rank` immediately, but the `match_history` bucket is written with a delay (or not written at all if the profile is cold). In this window, `days[0].currentElo` and `days[0].rank` reflect the pre-match values while `headerElo`/`headerRank` reflect the post-match state.
@@ -215,14 +221,14 @@ When the active layout is `simplified-h` or `simplified-v`, `overlay.js` appends
 
 | Layout | `previousElo` stored in `eloMemory` | Server comparison source (`currentEloForDetection`) |
 | --- | --- | --- |
-| `classic-h`, `classic-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v`, `winterfest-h`, `winterfest-v`, `frostbite-h`, `frostbite-v`, `giftbox-h`, `giftbox-v`, `xmas-night-h`, `xmas-night-v`, `silent-night-h`, `silent-night-v` | `data.days[0].currentElo` | `currentElo` (match history) |
+| `classic-h`, `classic-v`, `yamamoto-h`, `yamamoto-v`, `gokudera-h`, `gokudera-v`, `tsuna-h`, `tsuna-v`, `lambo-h`, `lambo-v`, `ryohei-h`, `ryohei-v`, `mukuro-h`, `mukuro-v`, `hibari-h`, `hibari-v`, `winterfest-h`, `winterfest-v`, `frostbite-h`, `frostbite-v`, `giftbox-h`, `giftbox-v`, `xmas-night-h`, `xmas-night-v`, `silent-night-h`, `silent-night-v` | `data.days[0].currentElo` | `currentElo` (match history) |
 | `simplified-h`, `simplified-v` | `data.headerElo` (snapshot) | `result.headerElo \|\| currentElo` |
 
 **Cold-start fallback (no `previousEloOverride` in request):**
 
 | Layout | Server fallback source |
 | --- | --- |
-| classic / yamamoto / gokudera / tsuna / lambo / winterfest / frostbite / giftbox / xmas-night / silent-night | `cachedEntry.data.days[0].currentElo` |
+| classic / yamamoto / gokudera / tsuna / lambo / ryohei / mukuro / hibari / winterfest / frostbite / giftbox / xmas-night / silent-night | `cachedEntry.data.days[0].currentElo` |
 | simplified | `cachedEntry.data.headerElo` |
 
 If both `eloMemory` and `searchCache` are empty (page reload + cold instance), `previousElo = 0` and no change is detected on the first poll — same behavior for all layouts.
